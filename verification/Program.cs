@@ -42,3 +42,21 @@ var twelve = new PracticeSession(GlyphCatalog.For(3)[12]);
 Check(twelve.Submit(1,twelve.Glyph.Cells[1][0])==StrokeResult.Start,"Require the tens cell first");
 Check(twelve.Submit(0,twelve.CurrentCell[0])==StrokeResult.Accepted && twelve.Cell==1,"Move to ones cell");
 Console.WriteLine($"Verified {strokes} reference strokes plus order, direction, early release, closed loops, retries and place order.");
+
+
+var questions = FruitQuestion.Starter;
+Check(questions.Count == 5 && questions[0].Fruit == FruitKind.Apple && questions[0].Quantity == 3, "Start with three apples");
+Check(questions.Select(q => q.Quantity).OrderBy(x => x).SequenceEqual(Enumerable.Range(1, 5)), "Count one to five");
+foreach (var question in questions)
+{
+    Check(question.Choices.Count == 3 && question.Choices.Distinct().Count() == 3 && question.Choices.Contains(question.Quantity), "Three distinct answers");
+}
+var apples = new FruitCountingRound(questions[0]);
+Check(apples.TryCount(2, out int first) && first == 1, "Count in any tap order");
+Check(!apples.TryCount(2, out int again) && again == 1 && apples.Counted == 1, "No double counting");
+Check(!apples.TryCount(-1, out _), "Ignore touches beyond fruits");
+Check(apples.Answer(2) == CountAnswer.Retry && apples.Counted == 1 && !apples.IsComplete, "Wrong answer preserves count");
+Check(apples.ResetCount() && apples.Counted == 0 && apples.TryCount(2, out int afterReset) && afterReset == 1, "Reset counting marks");
+Check(apples.Answer(3) == CountAnswer.Correct && apples.IsComplete, "Accept mental counting without requiring taps");
+Check(apples.Answer(3) == CountAnswer.Ignored && !apples.TryCount(0, out _) && !apples.ResetCount(), "Commit the answer once");
+Console.WriteLine("Verified fruit quantities, options, unique taps, retry, reset, and one-time completion.");

@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace Taltalk
 {
-    public sealed class PracticeApp : MonoBehaviour
+    public sealed partial class PracticeApp : MonoBehaviour
     {
         private static readonly Color Ink = new Color32(70, 47, 33, 255);
         private static readonly Color Cream = new Color32(255, 248, 228, 255);
@@ -37,9 +37,8 @@ namespace Taltalk
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1280, 720);
             scaler.matchWidthOrHeight = .55f;
-            var backdrop = canvas.AddComponent<RawImage>();
-            backdrop.texture = Resources.Load<Texture>("Taltalk/Garden");
-            backdrop.color = backdrop.texture != null ? Color.white : new Color32(184, 218, 231, 255);
+            backdrop = canvas.AddComponent<RawImage>();
+            SetBackdrop("Garden");
             backdrop.raycastTarget = false;
             if (FindObjectOfType<EventSystem>() == null)
             {
@@ -48,7 +47,7 @@ namespace Taltalk
             }
             safe = Rect(canvas.transform, "Safe area", 0, 0, 1, 1);
             UpdateSafeArea();
-            ShowCatalog();
+            ShowHome();
         }
 
         private void Update()
@@ -67,6 +66,7 @@ namespace Taltalk
             var size = new Vector2(Mathf.Max(1, Screen.width), Mathf.Max(1, Screen.height));
             safe.anchorMin = new Vector2(oldSafeArea.xMin / size.x, oldSafeArea.yMin / size.y);
             safe.anchorMax = new Vector2(oldSafeArea.xMax / size.x, oldSafeArea.yMax / size.y);
+            FrameBackdrop();
         }
 
         private void NewPage()
@@ -84,6 +84,8 @@ namespace Taltalk
         private void ShowCatalog()
         {
             NewPage();
+            SetBackdrop("Garden");
+            Button(page, "홈", .015f, .86f, .113f, .97f, Cream, ShowHome);
             Label(page, "자유 따라쓰기", 46, .12f, .82f, .88f, .98f, Gold);
             var panel = Rect(page, "Catalog", .13f, .13f, .93f, .81f);
             panel.gameObject.AddComponent<Image>().color = Cream;

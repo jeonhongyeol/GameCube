@@ -2,3 +2,4 @@
 *.jpg binary
 *.ttf binary
 OFL.txt -whitespace
+*.png binary
