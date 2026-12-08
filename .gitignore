@@ -1,0 +1,11 @@
+/Taltalk/Library/
+/Taltalk/Temp/
+/Taltalk/Logs/
+/Taltalk/UserSettings/
+/Taltalk/Obj/
+/Taltalk/Builds/
+/verification/bin/
+/verification/obj/
+*.apk
+*.aab
+.DS_Store
