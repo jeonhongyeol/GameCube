@@ -100,13 +100,14 @@ namespace Taltalk
             LeaveLesson();
             NewPage();
             SetBackdrop("Meadow");
-            ReadMenu("HangulMapGuide");
+            ReadMenu("GuideUnlockHangul");
             Heading("한글 모험", .21f, .78f, .88f, .96f);
             WoodButton("홈", .024f, .86f, .13f, .975f, Cream, ShowHome, 23);
             WoodButton("도감", .86f, .86f, .976f, .975f, Cream, ShowGallery, 23);
             Text hint = Plaque("반딧불을 만나고, 낱말을 싣고, 글자를 써 봐!", 24, .19f, .11f, .82f, .23f);
             ApplyWoodSurface(hint.transform.parent.GetComponent<Image>(), Cream);
             bool unlocked = true;
+            Button first = null, recommended = null;
             for (int i = 0; i < LessonPlan.HangulWorlds.Count; i++)
             {
                 LessonMode world = LessonPlan.HangulWorlds[i];
@@ -120,21 +121,35 @@ namespace Taltalk
                 var art = Rect(panel, "World", .046f, .078f, .954f, .927f).gameObject.AddComponent<RawImage>();
                 art.texture = Resources.Load<Texture2D>("Taltalk/" + WorldArt(world));
                 art.color = canEnter ? Color.white : new Color(.55f, .59f, .57f);
-                art.raycastTarget = false;
                 FitArtwork(art, .5f, .5f, .275f * .908f * 16 / 9 / (.39f * .849f));
-                WoodButton(WorldTitle(world), left, .25f, left + .275f, .40f, canEnter ? Gold : Cream, () =>
+                var artButton = art.gameObject.AddComponent<Button>();
+                artButton.targetGraphic = art;
+                artButton.onClick.AddListener(EnterWorld);
+                var enter = WoodButton(WorldTitle(world), left, .25f, left + .275f, .40f, canEnter ? Gold : Cream, EnterWorld, 26);
+
+                void EnterWorld()
                 {
                     if (!canEnter)
                     {
                         hint.text = "앞에 있는 모험부터 끝내 봐!";
+                        ChildCueNow("GuideUnlockHangul");
+                        PointChildGuide();
                         return;
                     }
                     StartWorld(world);
-                }, 26);
+                }
                 var status = Plaque(cleared ? "완료" : canEnter ? "열림" : "잠김", 21,
                     left + .071f, .65f, left + .205f, .75f);
                 ApplyWoodSurface(status.transform.parent.GetComponent<Image>(), cleared ? Green : Cream);
+                if (first == null) first = enter;
+                if (recommended == null && canEnter && !cleared) recommended = enter;
                 unlocked &= cleared;
+            }
+            var next = recommended ?? first;
+            if (next != null)
+            {
+                GuideToward((RectTransform)next.transform);
+                HighlightContinue(next);
             }
         }
 

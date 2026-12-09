@@ -13,16 +13,12 @@ namespace Taltalk
         private RectTransform pauseOverlay, pauseDim;
         private CanvasGroup suspendedPage;
         private Button activityReplay;
-        private string activityCue, activityDetail;
-
         private void SetActivityInstruction(string cue, string detail = null, bool autoplay = true)
         {
-            activityCue = cue;
-            activityDetail = detail;
-            if (autoplay) ReplayActivityInstruction();
+            StartChildGuide(cue, detail, autoplay);
         }
 
-        private void ReplayActivityInstruction() => sound.Prompt(activityCue, activityDetail);
+        private void ReplayActivityInstruction() => SpeakChildGuide(replay: true, point: true);
 
         private void LessonNavigation()
         {
@@ -38,6 +34,9 @@ namespace Taltalk
             StopDemo();
             foreach (var drag in page.GetComponentsInChildren<WordTileDrag>()) drag.CancelDrag();
             sound.Stop();
+            RemoveGuidePointer();
+            suspendedGuide = childGuide;
+            childGuide = null;
             PersistLesson();
             EventSystem.current?.SetSelectedGameObject(null);
 
@@ -73,6 +72,9 @@ namespace Taltalk
         private void ClosePauseOverlay()
         {
             if (pauseOverlay == null) return;
+            EndChildGuide();
+            childGuide = suspendedGuide;
+            suspendedGuide = null;
             pauseOverlay.gameObject.SetActive(false);
             Destroy(pauseOverlay.gameObject);
             pauseOverlay = null;
@@ -115,10 +117,14 @@ namespace Taltalk
             title.fontStyle = FontStyle.Bold;
             Label(page, $"완료 {lesson.Index}개 · 전체 {lesson.Items.Count}개", 24,
                 .285f, .53f, .68f, .62f, Color.clear);
-            HighlightContinue(WoodButton("이어 하기", .30f, .42f, .665f, .531f, Green, resume, 28));
+            var keepGoing = WoodButton("이어 하기", .30f, .42f, .665f, .531f, Green, resume, 28);
+            HighlightContinue(keepGoing);
             WoodButton("자유 따라쓰기", .30f, .314f, .531f, .418f, Gold, PracticeFromLesson, 24);
             WoodButton("홈", .545f, .314f, .665f, .418f, Cream, ShowHome, 22);
-            sound.Prompt("Rest");
+            ReplayButton(.682f, .779f, .863f, .875f, ReplayActivityInstruction, 20);
+            StartChildGuide("Rest", menu: true);
+            ChangeChildGuide("GuideRest");
+            GuideToward((RectTransform)keepGoing.transform);
         }
 
         private void PracticeFromLesson()

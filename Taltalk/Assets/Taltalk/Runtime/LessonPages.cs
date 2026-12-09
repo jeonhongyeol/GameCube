@@ -57,9 +57,10 @@ namespace Taltalk
             NewPage();
             backAction = null;
             SetBackdrop("Meadow");
-            ReadMenu("HomeGuide");
+            ReadMenu("GuideHome");
             Heading(AppIdentity.DisplayName, .15f, .79f, .78f, .96f);
-            WoodButton("오늘의 학습", .18f, .08f, .49f, .235f, Green, ShowToday);
+            var daily = WoodButton("오늘의 학습", .18f, .08f, .49f, .235f, Green, ShowToday);
+            GuideToward((RectTransform)daily.transform);
             AdventureCard("한글 모험", "Meadow", .07f, .46f, Gold, ShowHangulMap);
             AdventureCard("수학 탐험", "Orchard", .54f, .93f, Sky, ShowMath);
             WoodButton("자유 따라쓰기", .53f, .08f, .84f, .235f, Gold, ShowCatalog);
@@ -97,8 +98,11 @@ namespace Taltalk
             bool complete = saved?.Index == total;
             string progress = saved == null ? $"추천 {DailyMinutes}분 · 내 속도로 해 봐!" : $"완료 {saved.Index}개 · 전체 {total}개";
             Plaque(progress, 28, .36f, .42f, .90f, .53f);
-            HighlightContinue(WoodButton(saved == null ? "시작하기" : complete ? "결과 보기" : "이어 하기",
-                .42f, .24f, .83f, .39f, Green, () => OpenLesson(LessonMode.Today)));
+            var play = WoodButton(saved == null ? "시작하기" : complete ? "결과 보기" : "이어 하기",
+                .42f, .24f, .83f, .39f, Green, () => OpenLesson(LessonMode.Today));
+            HighlightContinue(play);
+            GuideToward((RectTransform)play.transform);
+            ChangeChildGuide("GuideDailyRepeat");
             if (saved != null && !complete)
                 WoodButton("새로 시작", .45f, .07f, .80f, .19f, Cream, ConfirmDailyRestart, 25);
             AddReviewOffer(.04f, .22f, .365f, .41f);
@@ -111,7 +115,9 @@ namespace Taltalk
             SetBackdrop("Garden");
             Heading("오늘의 학습을 새로 할까?", .13f, .69f, .95f, .90f);
             Plaque("지금 이어 할 문제부터 다시 시작할 수 있어.", 28, .25f, .52f, .92f, .64f);
-            WoodButton("이어 하기", .32f, .28f, .57f, .44f, Green, () => OpenLesson(LessonMode.Today));
+            var resume = WoodButton("이어 하기", .32f, .28f, .57f, .44f, Green, () => OpenLesson(LessonMode.Today));
+            ReadMenu("GuideStartOver");
+            GuideToward((RectTransform)resume.transform);
             WoodButton("처음부터 하기", .61f, .28f, .91f, .44f, Gold, () => OpenLesson(LessonMode.Today, true));
         }
 
@@ -120,26 +126,42 @@ namespace Taltalk
             LeaveLesson();
             NewPage();
             SetBackdrop("Orchard");
-            ReadMenu("MathMapGuide");
+            ReadMenu(MathSkill == 1 ? "GuideUnlockBlocks" : "MathMapGuide");
             WoodButton("홈", .025f, .86f, .13f, .97f, Cream, ShowHome, 23);
             Heading("수학 탐험", .27f, .75f, .92f, .94f);
             Text hint = Plaque("과일을 하나씩 세어 보자!", 24, .37f, .69f, .87f, .79f);
-            WoodButton("과일 세기", .37f, .49f, .63f, .64f, Green, () => StartWorld(LessonMode.Counting));
+            var fruit = WoodButton("과일 세기", .37f, .49f, .63f, .64f, Green, () => StartWorld(LessonMode.Counting));
             WoodButton("큰 수 세기", .67f, .49f, .93f, .64f, Gold, () =>
             {
-                if (MathSkill < 1) hint.text = "먼저 과일 세기를 끝내 봐!";
+                if (MathSkill < 1)
+                {
+                    hint.text = "먼저 과일 세기를 끝내 봐!";
+                    ChildCueNow("GuideUnlockFruit");
+                    PointChildGuide();
+                }
                 else StartWorld(LessonMode.BigCounting);
             });
-            WoodButton("더하고 빼기", .37f, .29f, .63f, .44f, Gold, () =>
+            var blocks = WoodButton("더하고 빼기", .37f, .29f, .63f, .44f, Gold, () =>
             {
-                if (MathSkill < 1) hint.text = "먼저 과일 세기를 끝내 봐!";
+                if (MathSkill < 1)
+                {
+                    hint.text = "먼저 과일 세기를 끝내 봐!";
+                    ChildCueNow("GuideUnlockFruit");
+                    PointChildGuide();
+                }
                 else StartWorld(LessonMode.Operations);
             });
             WoodButton("많고 적음 비교", .67f, .29f, .93f, .44f, Gold, () =>
             {
-                if (MathSkill < 2) hint.text = "더 담고 빼는 놀이부터 해 봐!";
+                if (MathSkill < 2)
+                {
+                    hint.text = "더 담고 빼는 놀이부터 해 봐!";
+                    ChildCueNow(MathSkill == 0 ? "GuideUnlockFruit" : "GuideUnlockBlocks");
+                    PointChildGuide();
+                }
                 else StartWorld(LessonMode.Comparing);
             }, 27);
+            GuideToward((RectTransform)(MathSkill == 1 ? blocks : fruit).transform);
         }
 
         private void OpenLesson(LessonMode mode, bool restart = false, ReviewSkill? focus = null)
@@ -252,6 +274,7 @@ namespace Taltalk
         {
             if (lesson == null || !AcceptingAnswer || !lesson.TryCommit(displayedIndex)) return;
             questionActive = false;
+            EndChildGuide();
             if (activityReplay != null) activityReplay.interactable = false;
             checkpoint.Attempts++;
             if (checkpoint.CurrentHelp) checkpoint.Helped++;
@@ -355,8 +378,11 @@ namespace Taltalk
             var stop = WoodButton("그만", primary == null ? .434f : .623f, .446f,
                 primary == null ? .779f : .855f, .563f, Cream, ShowHome, 27);
             HighlightContinue(primary ?? stop);
-            ReplayButton(.744f, .809f, .885f, .895f, () => sound.Prompt(voiceCue), 20);
-            sound.Prompt(voiceCue);
+            ReplayButton(.744f, .809f, .885f, .895f, ReplayActivityInstruction, 20);
+            StartChildGuide(voiceCue, menu: true);
+            if (nextMode.HasValue) ChangeChildGuide("GuideNextWorld");
+            else if (lessonMode != LessonMode.Today && lessonMode != LessonMode.Review) ChangeChildGuide("GuideEndWorld");
+            GuideToward((RectTransform)(primary ?? stop).transform);
         }
 
         private LessonMode? NextChapter()

@@ -14,10 +14,11 @@ namespace Taltalk
             LeaveLesson();
             NewPage();
             SetBackdrop("Meadow");
-            ReadMenu("CompanionGuide");
+            ReadMenu("GuideCompanion");
             backAction = firstVisit ? (System.Action)(() => JoinCompanion(false)) : ShowHome;
             Heading("함께 갈 친구를 골라 봐!", .13f, .77f, .87f, .95f);
-            CompanionCard(false, .20f, .46f);
+            var firstFriend = CompanionCard(false, .20f, .46f);
+            GuideToward((RectTransform)firstFriend.transform);
             CompanionCard(true, .54f, .80f);
             if (firstVisit)
                 WoodButton("모리와 바로 시작", .32f, .07f, .68f, .19f, Cream, () => JoinCompanion(false), 25);
@@ -25,15 +26,17 @@ namespace Taltalk
                 WoodButton("뒤로", .025f, .85f, .14f, .975f, Cream, ShowHome, 23);
         }
 
-        private void CompanionCard(bool panda, float left, float right)
+        private Button CompanionCard(bool panda, float left, float right)
         {
             var card = Rect(page, panda ? "판다 그림" : "모리 그림", left, .34f, right, .75f);
             var frame = card.gameObject.AddComponent<Image>();
             ApplyWoodSurface(frame, panda ? Sky : Gold);
-            frame.raycastTarget = false;
+            var cardTarget = card.gameObject.AddComponent<Button>();
+            cardTarget.targetGraphic = frame;
+            cardTarget.onClick.AddListener(() => JoinCompanion(panda));
             var portrait = CompanionPortrait(card, panda, .09f, .10f, .91f, .91f);
             if (portrait != null && !ReduceMotion) portrait.gameObject.AddComponent<CompanionReaction>();
-            WoodButton(panda ? "판다와 탐험" : "모리와 탐험", left, .21f, right, .37f,
+            return WoodButton(panda ? "판다와 탐험" : "모리와 탐험", left, .21f, right, .37f,
                 panda ? Sky : Gold, () => JoinCompanion(panda), 28);
         }
 

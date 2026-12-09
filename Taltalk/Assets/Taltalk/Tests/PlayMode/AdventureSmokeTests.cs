@@ -110,6 +110,23 @@ namespace Taltalk.Tests
         }
 
         [UnityTest]
+        public IEnumerator QuietFruitScreenPointsAtTheNextUncountedFruitEvenWhenMuted()
+        {
+            yield return WaitForHome();
+            Tap("수학 탐험");
+            Tap("과일 세기");
+            GameObject.Find("사과 1").GetComponent<Button>().onClick.Invoke();
+            See("1개 세었어!");
+            var secondFruit = GameObject.Find("사과 2").transform;
+            float deadline = Time.realtimeSinceStartup + 10;
+            while (secondFruit.Find("Child guide pointer") == null && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.That(secondFruit.Find("Child guide pointer"), Is.Not.Null);
+            Assert.That(GameObject.Find("사과 1").transform.Find("Child guide pointer"), Is.Null);
+            Assert.That(secondFruit.Find("Child guide pointer").GetComponent<Graphic>().raycastTarget, Is.False);
+        }
+
+        [UnityTest]
         public IEnumerator DailyRouteResumesAndFreeWritingIsAlwaysAvailable()
         {
             yield return WaitForHome();

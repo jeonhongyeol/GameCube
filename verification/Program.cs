@@ -155,6 +155,21 @@ Check(apples.Answer(3) == CountAnswer.Correct && apples.IsComplete, "Accept ment
 Check(apples.Answer(3) == CountAnswer.Ignored && !apples.TryCount(0, out _) && !apples.ResetCount(), "Commit the answer once");
 Console.WriteLine("Verified fruit quantities, options, unique taps, retry, reset, and one-time completion.");
 
+var childGuide = new ChildGuideClock(isMenu: false);
+Check(!childGuide.Advance(6, true) && !childGuide.Advance(10, false),
+    "Wait for silence before giving a reminder");
+Check(!childGuide.Advance(6, true) && childGuide.Advance(1, true),
+    "Give the first activity reminder after seven quiet seconds");
+Check(!childGuide.Advance(4, false) && !childGuide.Advance(11, true) && childGuide.Advance(1, true),
+    "Repeat an activity reminder after twelve quiet seconds without interrupting audio");
+childGuide.ObserveInput();
+Check(!childGuide.Advance(6, true) && childGuide.Advance(1, true),
+    "Fresh interaction resets the activity's reminder interval");
+var menuGuide = new ChildGuideClock(isMenu: true);
+Check(!menuGuide.Advance(11, true) && menuGuide.Advance(1, true) &&
+    !menuGuide.Advance(17, true) && menuGuide.Advance(1, true), "Give menus more quiet time to choose");
+Console.WriteLine("Verified first and repeated reminders, interaction reset, and audio precedence.");
+
 var small = LessonPlan.Build(LessonMode.Counting);
 var big = LessonPlan.Build(LessonMode.BigCounting);
 Check(small.Select(item => item.Fruit.Quantity).OrderBy(n => n).SequenceEqual(Enumerable.Range(0, 6)),

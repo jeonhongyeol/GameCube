@@ -13,9 +13,11 @@ namespace Taltalk
         internal float Demo = -1;
         internal int DemoStroke;
         internal System.Action<StrokeResult, bool> Feedback;
+        internal System.Action OtherCellTouched;
         private readonly List<InkPoint> trace = new List<InkPoint>();
         private int? pointer;
         private float cellChangedAt = float.NegativeInfinity;
+        private float guideVisibleUntil = float.NegativeInfinity;
         internal bool AnimateCellChange;
         internal bool IsDrawing => pointer.HasValue;
         private static readonly Color32 Paper = new Color32(255, 251, 233, 255);
@@ -57,7 +59,12 @@ namespace Taltalk
             }
             if (pointer.HasValue) return;
             InkPoint start = Point(e);
-            if (!start.IsFinite || start.X < 0 || start.X > 1 || start.Y < 0 || start.Y > 1) return;
+            if (!start.IsFinite) return;
+            if (start.X < 0 || start.X > 1 || start.Y < 0 || start.Y > 1)
+            {
+                if (Session.Glyph.Cells.Length > 1) OtherCellTouched?.Invoke();
+                return;
+            }
             pointer = e.pointerId;
             trace.Add(start);
         }
@@ -99,11 +106,25 @@ namespace Taltalk
             SetVerticesDirty();
         }
 
+        internal void EmphasizeStart()
+        {
+            if (!Preview || Session.IsComplete) return;
+            guideVisibleUntil = Time.unscaledTime + 2.7f;
+            SetVerticesDirty();
+        }
+
         private void LateUpdate()
         {
-            if (!AnimateCellChange || float.IsNegativeInfinity(cellChangedAt)) return;
-            if (Time.unscaledTime - cellChangedAt >= .62f) cellChangedAt = float.NegativeInfinity;
-            SetVerticesDirty();
+            if (!float.IsNegativeInfinity(guideVisibleUntil) && Time.unscaledTime >= guideVisibleUntil)
+            {
+                guideVisibleUntil = float.NegativeInfinity;
+                SetVerticesDirty();
+            }
+            if (AnimateCellChange && !float.IsNegativeInfinity(cellChangedAt))
+            {
+                if (Time.unscaledTime - cellChangedAt >= .62f) cellChangedAt = float.NegativeInfinity;
+                SetVerticesDirty();
+            }
         }
 
         protected override void OnPopulateMesh(VertexHelper mesh)
@@ -156,6 +177,12 @@ namespace Taltalk
                 if (unfinished && (Preview || Demo >= 0))
                 {
                     InkPoint[] stroke = strokes[focusedStroke];
+                    if (Time.unscaledTime < guideVisibleUntil)
+                    {
+                        Vector2 start = ToLocal(cell, stroke[0]);
+                        Disc(mesh, start, cell.width * .059f, new Color32(255, 205, 103, 255));
+                        Disc(mesh, start, cell.width * .048f, new Color32(255, 246, 193, 255));
+                    }
                     Marker(mesh, cell, stroke, focusedStroke + 1);
                     if (Demo >= 0)
                     {

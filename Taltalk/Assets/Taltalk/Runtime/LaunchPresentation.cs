@@ -14,7 +14,7 @@ namespace Taltalk
 
         private void ReadMenu(string cue)
         {
-            if (!buildingFirstMenu && launchArtwork == null) sound.Prompt(cue);
+            StartChildGuide(cue, autoplay: !buildingFirstMenu && launchArtwork == null, menu: true);
         }
 
         private void ShowLaunchPresentation(Transform canvas)
@@ -22,7 +22,7 @@ namespace Taltalk
             var art = Resources.Load<Texture2D>("Taltalk/Launch");
             if (art == null)
             {
-                ReadMenu(ChoseCompanion ? "HomeGuide" : "CompanionGuide");
+                ReplayActivityInstruction();
                 return;
             }
 
@@ -82,7 +82,7 @@ namespace Taltalk
             launchSafeArea = null;
             fade.gameObject.SetActive(false);
             Destroy(fade.gameObject);
-            ReadMenu(ChoseCompanion ? "HomeGuide" : "CompanionGuide");
+            SpeakChildGuide(point: true);
         }
     }
 }

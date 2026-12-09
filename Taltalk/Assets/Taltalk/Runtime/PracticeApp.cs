@@ -80,6 +80,7 @@ namespace Taltalk
             if (pad != null && pad.IsDrawing && Input.touchCount > 1) pad.Cancel();
             TickCaregiver();
             TickLesson();
+            TickChildGuide();
             TickAndroidAccessibility();
             if (Screen.safeArea != oldSafeArea || resolution.x != Screen.width || resolution.y != Screen.height)
             {
@@ -122,6 +123,7 @@ namespace Taltalk
                 pendingAdvance = null;
             }
             ClosePauseOverlay();
+            EndChildGuide();
             StopDemo();
             sound.Stop();
             backAction = ShowHome;
@@ -130,7 +132,6 @@ namespace Taltalk
             studyClock.Pause();
             questionActive = false;
             activityReplay = null;
-            activityCue = activityDetail = null;
             stage = null;
             stageCompanion = null;
             if (page != null)
@@ -153,7 +154,7 @@ namespace Taltalk
             NewPage(forWriting: true);
             backAction = ExitPracticeCatalog;
             SetBackdrop("WritingGarden");
-            sound.Prompt("CatalogGuide");
+            ReadMenu("CatalogGuide");
             WritingButton(page, practiceReturn.HasValue ? "학습으로" : "홈", .035f, .846f, .171f, .981f,
                 WritingTone.Ivory, ExitPracticeCatalog, 24, WritingIcon.Kind.Back);
             Heading("자유 따라쓰기", .21f, .838f, .83f, .981f);
@@ -189,14 +190,17 @@ namespace Taltalk
                 first = RangeStart(numberRange);
                 end = RangeEnd(numberRange) + 1;
             }
+            Button firstChoice = null;
             for (int i = first; i < end; i++)
             {
                 int index = i;
                 int cell = i - first;
                 float x = .033f + cell % 7 * .135f;
                 float y = (numeric ? .292f : .55f) - cell / 7 * .215f;
-                WritingButton(panel, glyphs[i].Name, x, y, x + .124f, y + .183f, WritingTone.Honey, () => Open(index), 38);
+                var choice = WritingButton(panel, glyphs[i].Name, x, y, x + .124f, y + .183f, WritingTone.Honey, () => Open(index), 38);
+                if (firstChoice == null) firstChoice = choice;
             }
+            if (firstChoice != null) GuideToward((RectTransform)firstChoice.transform);
             Label(page, "연습할 글자나 숫자를 골라 봐!", 25, .22f, .013f, .78f, .106f, Cream);
         }
 
@@ -268,6 +272,11 @@ namespace Taltalk
             pad.Preview = showGuide;
             pad.AnimateCellChange = !ReduceMotion;
             pad.Feedback = Result;
+            pad.OtherCellTouched = () =>
+            {
+                ChildCueNow(session.Cell == 0 ? "GuideWriteLeft" : "GuideWriteRight");
+                pad.EmphasizeStart();
+            };
 
             WritingButton(page, "시범 보기", .148f, .012f, .377f, .143f, WritingTone.Honey, StartDemo, 34, WritingIcon.Kind.Play);
             WritingButton(page, showGuide ? "혼자 쓰기" : "도움 켜기", .397f, .012f, .627f, .143f, WritingTone.Ivory,
@@ -297,7 +306,11 @@ namespace Taltalk
             }, 34, WritingIcon.Kind.Reset);
             activityReplay = WritingButton(page, "다시 듣기", .844f, .713f, .976f, .822f, WritingTone.Ivory,
                 () => { if (!guideInLesson || AcceptingAnswer) ReplayActivityInstruction(); }, 25, WritingIcon.Kind.Sound);
-            SetActivityInstruction(WritingCue(session.Glyph.Name), autoplay: readPrompt);
+            string glyphCue = WritingCue(session.Glyph.Name);
+            string writingHint = showGuide ? "GuideWriteStart" : "GuideWriteSolo";
+            SetActivityInstruction(glyphCue, writingHint, autoplay: readPrompt);
+            childGuide.ShowStep = pad.EmphasizeStart;
+            ChangeChildGuide(writingHint, glyphCue, speakWhenQuiet: !readPrompt);
             if (questionActive) studyClock.ObserveInput();
             RefreshStatus();
         }
@@ -310,7 +323,9 @@ namespace Taltalk
                 {
                     if (!ReduceMotion) stageCompanion?.Nod();
                     if (changedCell)
-                        sound.Prompt(IsPlaceValuePractice ? "WritingSecondNumber" : "WritingSecondLetter");
+                        ChangeChildGuide(IsPlaceValuePractice ? "WritingSecondNumber" : "WritingSecondLetter", speakWhenQuiet: true);
+                    else
+                        ChangeChildGuide(showGuide ? "GuideWriteNextStroke" : "GuideWriteSolo", speakWhenQuiet: true);
                 }
                 if (guideInLesson)
                 {
@@ -326,6 +341,7 @@ namespace Taltalk
                 }
                 if (session.IsComplete)
                 {
+                    EndChildGuide();
                     sound.Answer(true, 0);
                     CelebrateStage();
                     HighlightContinue(writingForward);
@@ -334,7 +350,12 @@ namespace Taltalk
                         int next = item + 1;
                         pendingAdvance = StartCoroutine(AdvanceAfterFeedback(page, IsPlaceValuePractice ? 2.6f : 1.45f, () => Open(next)));
                     }
-                    else sound.Then("WritingDone");
+                    else
+                    {
+                        sound.Then("WritingDone");
+                        StartChildGuide("WritingDone", autoplay: false, menu: true);
+                        GuideToward((RectTransform)writingForward.transform);
+                    }
                 }
                 if (session.IsComplete) PlayerPrefs.DeleteKey(SaveKey);
                 else PlayerPrefs.SetInt(SaveKey, session.Cell * 100 + session.Stroke);
@@ -348,7 +369,8 @@ namespace Taltalk
                 : result == StrokeResult.Direction ? "화살표 방향으로 그어 봐!"
                 : result == StrokeResult.Path ? "이번 획만 다시 따라가 봐!"
                 : "끝까지 그은 뒤에 손을 떼어 봐!";
-            sound.Prompt(result == StrokeResult.Start ? "WritingStart" : result == StrokeResult.Direction ? "WritingDirection" : "WritingRetry");
+            ChildCueNow(result == StrokeResult.Start ? "WritingStart" : result == StrokeResult.Direction ? "WritingDirection" : "WritingRetry");
+            pad.EmphasizeStart();
         }
 
         private bool IsPlaceValuePractice => !guideInLesson && category == 3 && item >= 10;
@@ -436,6 +458,7 @@ namespace Taltalk
 
         private void OnApplicationPause(bool paused)
         {
+            guideAppPaused = paused;
             if (paused) SuspendInput();
             else if (status != null && pad != null && !session.IsComplete) RefreshStatus();
         }
@@ -449,6 +472,8 @@ namespace Taltalk
         {
             RelockCaregiver();
             studyClock.Pause();
+            childGuide?.Clock.ObserveInput();
+            RemoveGuidePointer();
             StopDemo();
             if (page != null)
                 foreach (var drag in page.GetComponentsInChildren<WordTileDrag>()) drag.CancelDrag();
