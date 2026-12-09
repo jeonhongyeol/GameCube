@@ -8,11 +8,13 @@ namespace Taltalk
         private sealed class CompanionActor
         {
             internal Toy Body;
-            internal Transform Head, Tail;
+            internal Transform Head, Tail, Jaw;
             internal readonly Transform[] Eyes = new Transform[2];
             internal readonly Transform[] Arms = new Transform[2];
+            internal readonly Transform[] Feet = new Transform[2];
             internal float Age, Phase, Size;
-            internal float Nod = -1, Cheer = -1;
+            internal float Nod = -1, Cheer = -1, Guide = -1;
+            internal Vector2 Look;
             internal bool Motion;
         }
 
@@ -48,8 +50,11 @@ namespace Taltalk
             if (!panda) AddFoxTail(actor);
             foreach (int side in new[] { -1, 1 })
             {
-                Piece(body, PrimitiveType.Sphere, side * .176f, -.638f, -.018f, .248f, .30f, .27f, coat, -side * 9f);
-                Piece(body, PrimitiveType.Sphere, side * .196f, -.704f, -.124f, .278f, .161f, .337f, panda ? FurBlue : Cocoa);
+                var ankle = Joint("Step pivot", body.Root, new Vector3(side * .176f, -.53f, -.018f));
+                actor.Feet[side < 0 ? 0 : 1] = ankle;
+                var leg = new Toy { Root = ankle };
+                Piece(leg, PrimitiveType.Sphere, 0, -.108f, 0, .248f, .30f, .27f, coat, -side * 9f);
+                Piece(leg, PrimitiveType.Sphere, side * .020f, -.174f, -.106f, .278f, .161f, .337f, panda ? FurBlue : Cocoa);
                 AddArm(actor, side, coat, panda ? FurBlue : Cocoa);
             }
             AddSatchel(body);
@@ -76,8 +81,11 @@ namespace Taltalk
                 arch.localPosition = new Vector3(side * .206f, .334f, -.321f);
                 arch.localRotation = Quaternion.Euler(0, side * -19f, side * -4f);
             }
-            Piece(head, PrimitiveType.Sphere, 0, -.081f, -.389f, .254f, .181f, .114f, Cocoa);
-            Piece(head, PrimitiveType.Sphere, 0, -.114f, -.443f, .142f, .065f, .035f, new Color32(234, 117, 113, 255));
+            actor.Jaw = Joint("Speech jaw", head.Root, new Vector3(0, -.034f, -.444f));
+            var jaw = new Toy { Root = actor.Jaw };
+            Piece(jaw, PrimitiveType.Sphere, 0, -.046f, -.007f, .236f, .169f, .094f, Cocoa);
+            Piece(jaw, PrimitiveType.Sphere, 0, -.083f, -.049f, .130f, .057f, .032f, new Color32(234, 117, 113, 255));
+            actor.Jaw.localScale = new Vector3(1, .54f, 1);
             Piece(head, PrimitiveType.Sphere, -.076f, .030f, -.407f, .218f, .137f, .162f, PlushCream, -10);
             Piece(head, PrimitiveType.Sphere, .076f, .030f, -.407f, .218f, .137f, .162f, PlushCream, 10);
             Piece(head, PrimitiveType.Sphere, 0, .071f, -.489f, .163f, .096f, .097f, Cocoa);
@@ -227,7 +235,23 @@ namespace Taltalk
 
         internal void Celebrate()
         {
-            foreach (var actor in companions) actor.Cheer = 0;
+            foreach (var actor in companions)
+            {
+                actor.Cheer = 0;
+                if (actor.Motion) CheerConfetti(actor.Body.Position + Vector2.up * .15f);
+            }
+        }
+
+        internal void PointAt(RectTransform target)
+        {
+            var view = (RectTransform)transform;
+            var where = (Vector2)view.InverseTransformPoint(target.TransformPoint(target.rect.center));
+            var location = Rect.PointToNormalized(view.rect, where);
+            foreach (var actor in companions)
+            {
+                actor.Look = location - actor.Body.Position;
+                actor.Guide = 0;
+            }
         }
 
         private void AnimateCompanion(float delta)
@@ -241,22 +265,41 @@ namespace Taltalk
                 float waveAge = Mathf.Repeat(age, 5.8f) - .17f;
                 float wave = Gesture(waveAge, 1.40f);
                 float nod = Gesture(actor.Nod, .49f);
-                float cheer = Gesture(actor.Cheer, .88f);
+                float anticipation = Gesture(actor.Cheer, .22f);
+                float cheer = Gesture(actor.Cheer - .20f, .69f);
+                float settle = Gesture(actor.Cheer - .80f, .22f);
+                float point = Gesture(actor.Guide, 1.25f);
+                float speech = narration != null ? narration.SpeechLevel : 0;
                 if (actor.Nod >= 0) actor.Nod += delta;
                 if (actor.Cheer >= 0) actor.Cheer += delta;
+                if (actor.Guide >= 0) actor.Guide += delta;
                 float blink = Mathf.Repeat(age + .54f, 4.1f);
                 float eyes = blink < .18f ? 1 - .94f * Mathf.Sin(blink * Mathf.PI / .18f) : 1;
+                float arrive = Mathf.SmoothStep(0, 1, Mathf.Clamp01(actor.Age / .62f));
+                float enterStep = Gesture(actor.Age, .62f) * Mathf.Sin(actor.Age * 24f);
+                float turn = point * Mathf.Clamp(actor.Look.x * 55f, -22f, 22f);
+                float reach = Mathf.Clamp(36f + actor.Look.y * 77f, 13f, 56f) * point;
+                float leftReach = actor.Look.x < 0 ? reach : 0;
+                float rightReach = actor.Look.x >= 0 ? reach : 0;
 
                 Position(actor.Body);
                 var root = actor.Body.Root;
-                root.localPosition += new Vector3(.078f * breath, .036f * breath + .58f * cheer, 0);
-                root.localScale = new Vector3(1 + .018f * breath, 1 - .015f * breath + .061f * cheer, 1) * actor.Size;
-                root.localRotation = Quaternion.Euler(-2, -8 + 11 * Mathf.Sin(age * 1.36f) - 9 * nod, 3 * breath - 9 * cheer);
-                actor.Head.localRotation = Quaternion.Euler(3 * breath + 18 * nod - 7 * cheer, -8 * nod, 5 * breath - 7 * cheer);
+                root.localPosition += new Vector3(.072f * breath - .36f * (1 - arrive),
+                    .034f * breath + .91f * cheer + .07f * Mathf.Abs(enterStep) - .10f * anticipation, 0);
+                root.localScale = new Vector3(1 + .018f * breath + .078f * anticipation,
+                    1 - .015f * breath + .071f * cheer - .11f * anticipation - .066f * settle, 1) * actor.Size;
+                root.localRotation = Quaternion.Euler(-2, -8 + 11 * Mathf.Sin(age * 1.36f) - 9 * nod - turn * .45f,
+                    3 * breath - 12 * cheer + 4 * enterStep);
+                actor.Head.localRotation = Quaternion.Euler(3 * breath + 18 * nod - 7 * cheer + 7 * speech,
+                    -8 * nod - turn * .68f, 5 * breath - 7 * cheer);
+                actor.Jaw.localScale = new Vector3(1 - .09f * speech, .54f + 1.04f * speech + .29f * cheer, 1);
                 actor.Eyes[0].localScale = actor.Eyes[1].localScale = new Vector3(1, eyes, 1);
-                actor.Arms[0].localRotation = Quaternion.Euler(0, -16 * cheer, -12 * breath - 67 * cheer);
-                actor.Arms[1].localRotation = Quaternion.Euler(0, -19 * nod,
-                    11 * breath + 65 * wave + 23 * wave * Mathf.Sin(waveAge * 22f) + 54 * nod + 74 * cheer);
+                actor.Arms[0].localRotation = Quaternion.Euler(0, -16 * cheer - leftReach * .38f,
+                    -12 * breath - 67 * cheer - leftReach - 12 * speech);
+                actor.Arms[1].localRotation = Quaternion.Euler(0, -19 * nod + rightReach * .38f,
+                    11 * breath + 63 * wave * (1 - point) + 21 * wave * Mathf.Sin(waveAge * 22f) + 45 * nod + 74 * cheer + rightReach + 12 * speech);
+                actor.Feet[0].localRotation = Quaternion.Euler(22 * cheer - 24 * enterStep, 0, 12 * cheer);
+                actor.Feet[1].localRotation = Quaternion.Euler(-38 * cheer + 24 * enterStep, 0, -15 * cheer);
                 if (actor.Tail != null)
                     actor.Tail.localRotation = Quaternion.Euler(0, 13 * Mathf.Sin(age * 3.3f), 6 * breath - 14 * cheer);
             }

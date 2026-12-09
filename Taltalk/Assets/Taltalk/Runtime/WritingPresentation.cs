@@ -37,9 +37,9 @@ namespace Taltalk
             if (aquaFrame != null) Destroy(aquaFrame);
         }
 
-        private void ShowWritingPortrait()
+        private void ShowWritingCompanion()
         {
-            stage = ToyStage.Attach(page);
+            stage = ToyStage.Attach(page, sound);
             if (stage != null)
             {
                 stage.Companion(WithPanda, !ReduceMotion, .174f, .402f, 2.06f);

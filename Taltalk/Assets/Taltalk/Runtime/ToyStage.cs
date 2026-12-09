@@ -18,10 +18,12 @@ namespace Taltalk
         private Camera stageCamera;
         private RawImage image;
         private RenderTexture target;
+        private LessonSound narration;
         private Shader shader;
         private Material stageComposite;
         private Toy scaleBeam;
         private float lastAspect;
+        private float finaleCameraTime = 1;
         private Vector2Int requestedSize;
         private float nextTargetRecovery;
         private bool sceneryOnly;
@@ -32,13 +34,14 @@ namespace Taltalk
             public Vector2 Position;
             public float Angle, Tilt;
             public float TapAge = -1;
+            public float ArrivalAge = float.PositiveInfinity;
             public bool KeepOnRefresh;
             public List<Transform> Wheels;
             public float Roll;
             public float FitWidth;
         }
 
-        public static ToyStage Attach(RectTransform parent, bool behindArtwork = true, bool sceneryOnly = false)
+        public static ToyStage Attach(RectTransform parent, LessonSound sound, bool behindArtwork = true, bool sceneryOnly = false)
         {
             var shader = Resources.Load<Shader>("Taltalk/Toy");
             if (shader == null || !shader.isSupported || !SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGB32))
@@ -51,6 +54,7 @@ namespace Taltalk
             rect.offsetMin = rect.offsetMax = Vector2.zero;
             if (behindArtwork) rect.SetAsFirstSibling();
             var stage = canvas.AddComponent<ToyStage>();
+            stage.narration = sound;
             stage.sceneryOnly = sceneryOnly;
             if (stage.Setup(shader)) return stage;
             canvas.SetActive(false);
@@ -298,8 +302,26 @@ namespace Taltalk
         internal void Tap(Toy toy)
         {
             if (toy == null) return;
+            toy.ArrivalAge = float.PositiveInfinity;
             toy.Angle = 24;
             toy.TapAge = 0;
+        }
+
+        internal void Arrive(Toy toy, int order)
+        {
+            toy.ArrivalAge = -.035f * Mathf.Min(order, 5);
+            UpdateArrival(toy, 0);
+        }
+
+        private void UpdateArrival(Toy toy, float delta)
+        {
+            const float duration = .47f;
+            if (toy.ArrivalAge >= duration) return;
+            toy.ArrivalAge = Mathf.Min(duration, toy.ArrivalAge + delta);
+            float t = Mathf.Clamp01(toy.ArrivalAge / duration);
+            Position(toy);
+            toy.Root.localPosition += Vector3.up * (.40f * Mathf.Sin(t * Mathf.PI) - .15f * (1 - t));
+            toy.Root.localRotation = Quaternion.Euler(-18f * (1 - t), 28f * (1 - t), -12f * Mathf.Sin(t * Mathf.PI));
         }
 
         internal void PauseRendering(bool paused)
@@ -320,6 +342,7 @@ namespace Taltalk
             float dt = Time.unscaledDeltaTime;
             foreach (Toy toy in toys)
             {
+                UpdateArrival(toy, dt);
                 if (toy.TapAge >= 0)
                 {
                     toy.TapAge += dt;
@@ -338,6 +361,22 @@ namespace Taltalk
             BreatheBubbles();
             PlaceSeesawWeights();
             AnimateCompanion(dt);
+            AnimateFinaleCamera(dt);
+        }
+
+        internal void BeginFinaleCamera()
+        {
+            finaleCameraTime = 0;
+            AnimateFinaleCamera(0);
+        }
+
+        private void AnimateFinaleCamera(float delta)
+        {
+            if (finaleCameraTime >= 1) return;
+            finaleCameraTime = Mathf.Min(1, finaleCameraTime + delta / .87f);
+            float remaining = 1 - Mathf.SmoothStep(0, 1, finaleCameraTime);
+            stageCamera.orthographicSize = StageHeight * .5f * (1 + remaining * .09f);
+            stageCamera.transform.localPosition = new Vector3(-.31f * remaining, .17f * remaining, -16);
         }
 
         private void ReleaseTarget()

@@ -16,7 +16,7 @@ namespace Taltalk
         private void CreateStage(string cleanBackground)
         {
             if (Resources.Load<Texture2D>("Taltalk/" + cleanBackground) != null) SetBackdrop(cleanBackground);
-            stage = ToyStage.Attach(page);
+            stage = ToyStage.Attach(page, sound);
             ShowStageCompanion();
             stage?.Decorate(cleanBackground, !ReduceMotion);
         }
@@ -24,7 +24,7 @@ namespace Taltalk
         private void AnimateScenery(string theme)
         {
             if (ReduceMotion) return;
-            stage = ToyStage.Attach(page, sceneryOnly: true);
+            stage = ToyStage.Attach(page, sound, sceneryOnly: true);
             stage?.Decorate(theme, animate: true);
         }
 

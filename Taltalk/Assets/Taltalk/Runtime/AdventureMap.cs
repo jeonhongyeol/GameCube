@@ -100,7 +100,7 @@ namespace Taltalk
             LeaveLesson();
             NewPage();
             SetBackdrop("Meadow");
-            ReadMenu("GuideUnlockHangul");
+            ReadMenu(HasAward(LessonMode.HangulSounds) ? "GuideUnlockHangul" : "HangulMapGuide");
             AnimateScenery("Meadow");
             Heading("한글 모험", .21f, .78f, .88f, .96f);
             WoodButton("홈", .024f, .86f, .13f, .975f, Cream, ShowHome, 23);
@@ -164,7 +164,7 @@ namespace Taltalk
             title.fontStyle = FontStyle.Bold;
             ApplyWoodSurface(title.transform.parent.GetComponent<Image>(), Gold);
             WoodButton("홈", .024f, .86f, .13f, .975f, Cream, ShowHome, 23);
-            stage = ToyStage.Attach(page);
+            stage = ToyStage.Attach(page, sound);
             stage?.Decorate("Meadow", !ReduceMotion);
             if (stage != null) stage.Companion(WithPanda, !ReduceMotion, .164f, .397f, 1.79f);
             else ShowStoryPortrait(.033f, .24f, .276f, .65f);

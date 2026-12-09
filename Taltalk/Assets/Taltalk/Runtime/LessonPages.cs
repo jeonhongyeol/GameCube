@@ -73,7 +73,7 @@ namespace Taltalk
             daylight.enabled = true;
             AdventureCard("반딧불 초원", "Meadow", .036f, .462f, WritingTone.Leaf, ShowHangulMap);
             AdventureCard("과일 숲", "FruitForest", .538f, .964f, WritingTone.Ivory, ShowMath);
-            stage = ToyStage.Attach(page, behindArtwork: false);
+            stage = ToyStage.Attach(page, sound, behindArtwork: false);
             if (stage == null) ShowStoryPortrait(.397f, .231f, .603f, .608f);
             else
             {

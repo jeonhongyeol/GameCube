@@ -225,6 +225,9 @@ namespace Taltalk.Tests
             Tap("10부터 20까지");
             Tap("12");
             See("1/2 칸  ·  십의 자리  ·  1/1 획");
+            int stages = GameObject.Find("Practice").GetComponentsInChildren<RawImage>()
+                .Count(image => image.name == "Live toys");
+            Assert.That(stages, Is.LessThanOrEqualTo(1));
             Tap("다음");
             See("13 따라 써 봐!");
             Tap("이전");
@@ -448,7 +451,7 @@ namespace Taltalk.Tests
             var writingCues = "ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ가나다고비".Select(c => c.ToString())
                 .Append("나비").Concat(Enumerable.Range(0, 100).Select(n => n.ToString(CultureInfo.InvariantCulture)))
                 .Select(glyph => "Write" + string.Concat(glyph.Select(c => ((int)c).ToString("X4", CultureInfo.InvariantCulture))));
-            string[] sharedCues = { "Good", "Nice", "Excellent", "Chime", "Ga", "CountAgain", "CountEmpty", "Rest",
+            string[] sharedCues = { "Good", "Nice", "Excellent", "Chime", "Ga", "CountAgain", "CountEmpty", "Rest", "HangulMapGuide",
                 "ListenInstruction", "WordInstruction", "CountApple", "CountPear", "CountStrawberry", "ChapterContinue",
                 "ChapterDone", "ChapterStop", "DailyDone", "ReviewDone", "WritingSecondNumber", "WritingSecondLetter", "WritingDone" };
             foreach (string cue in sharedCues.Concat(countingCues).Concat(writingCues))

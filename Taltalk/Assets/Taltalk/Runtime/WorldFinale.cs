@@ -33,7 +33,11 @@ namespace Taltalk
 
             bool animate = firstArrival && !ReduceMotion;
             stage?.PresentFinale(mode, animate);
-            if (animate) CelebrateStage();
+            if (animate)
+            {
+                stage?.BeginFinaleCamera();
+                CelebrateStage();
+            }
 
             string story = mode switch
             {

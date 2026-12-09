@@ -117,6 +117,7 @@ namespace Taltalk
                 {
                     float size = quantity > 10 ? .66f : rows > 1 ? .76f : quantity > 3 ? 1.05f : 1.49f;
                     toy = stage.Fruit(kind, x, y, size);
+                    if (!ReduceMotion && quantity <= 10) stage.Arrive(toy, i);
                 }
                 else if (texture != null)
                 {

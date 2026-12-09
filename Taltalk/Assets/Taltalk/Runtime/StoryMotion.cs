@@ -11,6 +11,7 @@ namespace Taltalk
             public Vector2 Drift;
             public float Size, Phase, Speed;
             public float Life, Age;
+            public bool Confetti;
         }
 
         private static readonly Vector2[] EdgePositions =
@@ -18,6 +19,11 @@ namespace Taltalk
             new Vector2(.045f,.52f), new Vector2(.095f,.68f), new Vector2(.265f,.37f),
             new Vector2(.319f,.70f), new Vector2(.91f,.62f), new Vector2(.952f,.45f),
             new Vector2(.939f,.25f), new Vector2(.104f,.249f)
+        };
+        private static readonly Color32[] ConfettiColors =
+        {
+            new Color32(255, 194, 81, 255), new Color32(107, 193, 190, 255),
+            new Color32(240, 139, 123, 255), new Color32(179, 150, 216, 255)
         };
         private readonly List<DriftingToy> drifting = new List<DriftingToy>();
         private readonly List<(Toy Insect, Transform Left, Transform Right)> butterflies = new List<(Toy, Transform, Transform)>();
@@ -132,7 +138,8 @@ namespace Taltalk
                 {
                     float t = speck.Age / speck.Life;
                     displacement = speck.Drift * (1 - (1 - t) * (1 - t));
-                    scale = speck.Size * (1 - t);
+                    if (speck.Confetti) displacement.y -= t * t * .085f;
+                    scale = speck.Size * (speck.Confetti ? Mathf.Min(1, (1 - t) * 4) : 1 - t);
                 }
                 else
                 {
@@ -141,8 +148,23 @@ namespace Taltalk
                     scale = speck.Size * (.65f + .35f * Mathf.Sin(wave * 1.4f));
                 }
                 speck.Toy.Root.localPosition += new Vector3(displacement.x * StageHeight * lastAspect, displacement.y * StageHeight, .95f);
-                speck.Toy.Root.localRotation = Quaternion.Euler(0, speck.Age * 90 + speck.Phase, speck.Age * 24);
+                speck.Toy.Root.localRotation = speck.Confetti
+                    ? Quaternion.Euler(speck.Age * 220, speck.Age * 160 + speck.Phase, speck.Age * -130 + speck.Phase)
+                    : Quaternion.Euler(0, speck.Age * 90 + speck.Phase, speck.Age * 24);
                 speck.Toy.Root.localScale = Vector3.one * scale;
+            }
+        }
+
+        private void CheerConfetti(Vector2 start)
+        {
+            int scraps = Mathf.Min(10, 28 - drifting.Count);
+            for (int i = 0; i < scraps; i++)
+            {
+                float angle = Mathf.Lerp(.24f, 2.90f, i / 9f);
+                var tile = Root("Victory confetti", start.x, start.y, .17f);
+                Piece(tile, PrimitiveType.Cube, 0, 0, -.13f, .53f, .90f, .19f, ConfettiColors[i % ConfettiColors.Length]);
+                drifting.Add(new DriftingToy { Toy = tile, Drift = new Vector2(Mathf.Cos(angle) * .118f, Mathf.Sin(angle) * .245f),
+                    Size = .17f, Phase = 40f * i, Life = .86f + .035f * i, Confetti = true });
             }
         }
 

@@ -8,12 +8,14 @@ namespace Taltalk
     {
         private const string MuteKey = "Taltalk.settings.mute";
         private readonly Queue<AudioClip> narration = new Queue<AudioClip>();
+        private readonly float[] speechSamples = new float[256];
         private AudioSource voice, effects;
         private AudioClip chime;
         private bool readingCount;
 
         public bool Muted => PlayerPrefs.GetInt(MuteKey, 0) != 0;
         public bool HasNarration => !Muted && (narration.Count > 0 || voice.isPlaying);
+        internal float SpeechLevel { get; private set; }
 
         private void Awake()
         {
@@ -22,8 +24,8 @@ namespace Taltalk
             effects = gameObject.AddComponent<AudioSource>();
             voice.playOnAwake = effects.playOnAwake = false;
             voice.spatialBlend = effects.spatialBlend = 0;
-            voice.volume = .71f;
-            effects.volume = .18f;
+            voice.volume = .78f;
+            effects.volume = .13f;
             chime = Load("Chime");
         }
 
@@ -84,7 +86,21 @@ namespace Taltalk
             effects.Stop();
         }
 
-        private void Update() => PlayNext();
+        private void Update()
+        {
+            PlayNext();
+            float level = 0;
+            if (!Muted && voice.isPlaying)
+            {
+                voice.GetOutputData(speechSamples, 0);
+                float energy = 0;
+                for (int i = 0; i < speechSamples.Length; i++) energy += speechSamples[i] * speechSamples[i];
+                float rms = Mathf.Sqrt(energy / speechSamples.Length);
+                level = Mathf.InverseLerp(.012f, .102f, rms);
+            }
+            float speed = level >= SpeechLevel ? 19f : 11f;
+            SpeechLevel = Mathf.MoveTowards(SpeechLevel, level, speed * Time.unscaledDeltaTime);
+        }
 
         private void Enqueue(string cue)
         {
@@ -105,6 +121,7 @@ namespace Taltalk
             readingCount = false;
             narration.Clear();
             voice.Stop();
+            SpeechLevel = 0;
         }
 
         private static AudioClip Load(string cue) => Resources.Load<AudioClip>("Taltalk/Audio/" + cue);

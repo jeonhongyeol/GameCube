@@ -52,6 +52,7 @@ namespace Taltalk
             if (plan == null || plan.Target == target) return;
             RemoveGuidePointer(plan);
             plan.Target = target;
+            if (target != null && !ReduceMotion) stage?.PointAt(target);
         }
 
         private void SpeakChildGuide(bool replay = false, bool point = false)
@@ -103,7 +104,7 @@ namespace Taltalk
             var guide = childGuide;
             if (guide?.Target == null || !guide.Target.gameObject.activeInHierarchy) return;
             RemoveGuidePointer();
-            if (!ReduceMotion) stage?.ReactToProgress();
+            if (!ReduceMotion) stage?.PointAt(guide.Target);
             var marker = Rect(guide.Target, "Child guide pointer", .89f, .13f, .89f, .13f);
             marker.sizeDelta = new Vector2(58, 58);
             guide.Pointer = marker.gameObject.AddComponent<GuidePointer>();

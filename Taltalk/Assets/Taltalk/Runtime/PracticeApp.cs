@@ -244,14 +244,9 @@ namespace Taltalk
         {
             NewPage(forWriting: true);
             SetBackdrop("WritingGarden");
-            bool storyWriting = guideInLesson && lessonMode == LessonMode.HangulWriting;
-            if (storyWriting || !ReduceMotion)
-            {
-                stage = ToyStage.Attach(page, sceneryOnly: true);
-                stage?.Decorate("WritingGarden", !ReduceMotion);
-                if (storyWriting) stage?.WritingProgress(lesson.Items.Count, lesson.Index);
-            }
-            ShowWritingPortrait();
+            ShowWritingCompanion();
+            if (guideInLesson && lessonMode == LessonMode.HangulWriting)
+                stage?.WritingProgress(lesson.Items.Count, lesson.Index);
             questionActive = guideInLesson && !session.IsComplete;
             writingForward = null;
             hasNextGlyph = !guideInLesson && item + 1 < GlyphCatalog.For(category).Count;
@@ -336,7 +331,11 @@ namespace Taltalk
             {
                 if (!session.IsComplete)
                 {
-                    if (!ReduceMotion) stageCompanion?.Nod();
+                    if (!ReduceMotion)
+                    {
+                        stage?.ReactToProgress();
+                        stageCompanion?.Nod();
+                    }
                     if (changedCell)
                         ChangeChildGuide(IsPlaceValuePractice ? "WritingSecondNumber" : "WritingSecondLetter", speakWhenQuiet: true);
                     else

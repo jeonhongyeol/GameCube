@@ -110,7 +110,7 @@ namespace Taltalk
                 var panel = Rect(page, "Rest story page", .24f, .28f, .76f, .78f).gameObject.AddComponent<Image>();
                 ApplyWoodSurface(panel, Cream);
             }
-            var restStage = ToyStage.Attach(page, false);
+            var restStage = ToyStage.Attach(page, sound, false);
             if (restStage != null)
             {
                 restStage.Companion(WithPanda, !ReduceMotion, .77f, .36f, 1.64f);
