@@ -14,8 +14,9 @@ namespace Taltalk
         private AndroidJavaObject accessibilityActivity;
         private Transform accessibilityPage;
         private float accessibilityCheck;
-        private int accessibilityRevision;
+        private int accessibilityRevision, nextAccessibleId;
         private readonly Vector3[] accessibleCorners = new Vector3[4];
+        private readonly Dictionary<RectTransform, int> accessibleIds = new Dictionary<RectTransform, int>();
         private readonly Dictionary<int, Button> accessibleButtons = new Dictionary<int, Button>();
         private readonly Dictionary<Button, string> accessibleNames = new Dictionary<Button, string>();
         private string[] publishedLabels = System.Array.Empty<string>();
@@ -90,6 +91,7 @@ namespace Taltalk
                 {
                     accessibilityPage = null;
                     accessibleButtons.Clear();
+                    accessibleIds.Clear();
                     return;
                 }
                 PublishAccessiblePage();
@@ -114,6 +116,8 @@ namespace Taltalk
             {
                 accessibilityPage = root;
                 accessibilityRevision++;
+                accessibleIds.Clear();
+                nextAccessibleId = 0;
             }
 
             accessibleButtons.Clear();
@@ -143,7 +147,12 @@ namespace Taltalk
                 int bottom = ScaleToDisplay(Screen.height - bottomLeft.y, Screen.height);
                 if (right <= left || bottom <= top) continue;
 
-                int id = item.GetInstanceID() & int.MaxValue;
+                // Keep focus on the same control when its label or bounds change.
+                if (!accessibleIds.TryGetValue(item, out int id))
+                {
+                    id = ++nextAccessibleId;
+                    accessibleIds.Add(item, id);
+                }
                 labels.Add(caption);
                 packed.Add(id);
                 packed.Add(button != null ? 1 : 0);
