@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 namespace Taltalk
@@ -7,6 +8,7 @@ namespace Taltalk
         private const string MuteKey = "Taltalk.settings.mute";
         private AudioSource voice, effects;
         private AudioClip chime;
+        private Coroutine queuedPraise;
         public bool Muted => PlayerPrefs.GetInt(MuteKey, 0) != 0;
 
         private void Awake()
@@ -30,27 +32,57 @@ namespace Taltalk
 
         public void Prompt(string cue)
         {
+            CancelPraise();
             if (Muted) return;
-            voice.Stop();
-            voice.clip = Resources.Load<AudioClip>("Taltalk/Audio/" + cue);
-            if (voice.clip != null) voice.Play();
+            PlayVoice(Load(cue));
         }
 
-        public void Answer(bool last, int index)
+        public void Answer(bool last, int index, string solvedCue = null)
         {
+            CancelPraise();
             if (Muted) return;
             if (chime != null)
             {
                 effects.Stop();
                 effects.PlayOneShot(chime);
             }
-            Prompt(last ? "Excellent" : index % 2 == 0 ? "Good" : "Nice");
+            string praise = last ? "Excellent" : index % 2 == 0 ? "Good" : "Nice";
+            var word = solvedCue == null ? null : Load(solvedCue);
+            if (word == null) PlayVoice(Load(praise));
+            else
+            {
+                PlayVoice(word);
+                queuedPraise = StartCoroutine(PraiseAfter(word.length, praise));
+            }
         }
 
         public void Stop()
         {
+            CancelPraise();
             voice.Stop();
             effects.Stop();
+        }
+
+        private static AudioClip Load(string cue) => Resources.Load<AudioClip>("Taltalk/Audio/" + cue);
+
+        private void PlayVoice(AudioClip clip)
+        {
+            voice.Stop();
+            voice.clip = clip;
+            if (clip != null) voice.Play();
+        }
+
+        private IEnumerator PraiseAfter(float seconds, string cue)
+        {
+            yield return new WaitForSecondsRealtime(seconds + .05f);
+            queuedPraise = null;
+            PlayVoice(Load(cue));
+        }
+
+        private void CancelPraise()
+        {
+            if (queuedPraise != null) StopCoroutine(queuedPraise);
+            queuedPraise = null;
         }
     }
 }

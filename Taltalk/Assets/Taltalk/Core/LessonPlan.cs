@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Taltalk.Core
 {
-    public enum LessonMode { Today, Hangul, Counting, Operations, Comparing, BigCounting }
+    public enum LessonMode { Today, Hangul, Counting, Operations, Comparing, BigCounting, HangulSounds, HangulWords, HangulWriting }
     public enum Activity { Listen, Word, Trace, Count, Add, Remove, More, Fewer, Larger, Smaller }
 
     public sealed class LessonItem
@@ -58,6 +58,9 @@ namespace Taltalk.Core
 
     public static class LessonPlan
     {
+        public static IReadOnlyList<LessonMode> HangulWorlds { get; } =
+            Array.AsReadOnly(new[] { LessonMode.HangulSounds, LessonMode.HangulWords, LessonMode.HangulWriting });
+
         private static readonly LessonItem[] Listening =
         {
             LessonItem.Listen("Ga", 0, "가", "나", "다"),
@@ -96,12 +99,12 @@ namespace Taltalk.Core
 
         private static readonly LessonItem[] Operations =
         {
-            LessonItem.Transfer(false, 2, 3, 1, "4", "5", "6"),
+            LessonItem.Transfer(false, 2, 3, 1, "4", "5", "3"),
             LessonItem.Transfer(false, 3, 1, 2, "2", "3", "4"),
-            LessonItem.Transfer(false, 4, 2, 0, "6", "4", "5"),
+            LessonItem.Transfer(false, 1, 2, 0, "3", "4", "5"),
             LessonItem.Transfer(true, 5, 2, 1, "2", "3", "4"),
             LessonItem.Transfer(true, 4, 4, 0, "0", "1", "4"),
-            LessonItem.Transfer(true, 6, 2, 2, "3", "2", "4")
+            LessonItem.Transfer(true, 5, 1, 2, "3", "2", "4")
         };
 
         private static readonly LessonItem[] Comparing =
@@ -110,8 +113,8 @@ namespace Taltalk.Core
             LessonItem.Compare(Activity.Fewer, 2, 4),
             LessonItem.Compare(Activity.More, 4, 1),
             LessonItem.Compare(Activity.Fewer, 5, 2),
-            LessonItem.Compare(Activity.Larger, 7, 4),
-            LessonItem.Compare(Activity.Smaller, 8, 5)
+            LessonItem.Compare(Activity.Larger, 5, 4),
+            LessonItem.Compare(Activity.Smaller, 4, 2)
         };
 
         public static IReadOnlyList<LessonItem> Build(LessonMode mode, int minutes = 15, int skill = 0)
@@ -119,6 +122,9 @@ namespace Taltalk.Core
             switch (mode)
             {
                 case LessonMode.Hangul: return Listening.Concat(Words).Concat(Writing.Take(3)).ToArray();
+                case LessonMode.HangulSounds: return Listening;
+                case LessonMode.HangulWords: return Words;
+                case LessonMode.HangulWriting: return Writing.Take(3).ToArray();
                 case LessonMode.Counting: return Counting;
                 case LessonMode.BigCounting: return LargeCounting;
                 case LessonMode.Operations: return Operations;
@@ -131,6 +137,25 @@ namespace Taltalk.Core
                         .Concat(math.Take(length)).Concat(Writing.Take(length)).ToArray();
                 default: throw new ArgumentOutOfRangeException(nameof(mode));
             }
+        }
+
+        public static int LegacyHangulOffset(LessonMode mode)
+        {
+            switch (mode)
+            {
+                case LessonMode.HangulSounds: return 0;
+                case LessonMode.HangulWords: return Listening.Length;
+                case LessonMode.HangulWriting: return Listening.Length + Words.Length;
+                default: return -1;
+            }
+        }
+
+        public static bool CanContinueDaily(string savedDay, string today, int index, int minutes, int skill, bool hasActivity)
+        {
+            if (string.IsNullOrEmpty(savedDay)) return false;
+            int count = Build(LessonMode.Today, minutes, skill).Count;
+            if (index < 0 || index > count) return false;
+            return savedDay == today || (index < count && (index > 0 || hasActivity));
         }
     }
 

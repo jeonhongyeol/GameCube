@@ -42,11 +42,13 @@ namespace Taltalk
             rect.offsetMin = rect.offsetMax = Vector2.zero;
             rect.SetAsFirstSibling();
             var stage = canvas.AddComponent<ToyStage>();
-            stage.Setup(shader);
-            return stage;
+            if (stage.Setup(shader)) return stage;
+            canvas.SetActive(false);
+            Destroy(canvas);
+            return null;
         }
 
-        private void Setup(Shader toyShader)
+        private bool Setup(Shader toyShader)
         {
             shader = toyShader;
             image = GetComponent<RawImage>();
@@ -66,31 +68,41 @@ namespace Taltalk
             stageCamera.allowHDR = false;
             stageCamera.allowMSAA = false;
             stageCamera.useOcclusionCulling = false;
-            Resize();
+            return Resize();
         }
 
-        private void Resize()
+        private bool Resize()
         {
             Rect view = Screen.safeArea;
-            lastAspect = Mathf.Max(1f, view.width) / Mathf.Max(1f, view.height);
+            float aspect = Mathf.Max(1f, view.width) / Mathf.Max(1f, view.height);
             int width = Mathf.Min(960, Mathf.Max(320, (int)view.width));
-            int height = Mathf.Max(170, Mathf.RoundToInt(width / lastAspect));
+            int height = Mathf.Max(170, Mathf.RoundToInt(width / aspect));
             if (target == null || target.width != width || target.height != height)
             {
-                ReleaseTarget();
-                target = new RenderTexture(width, height, 16, RenderTextureFormat.ARGB32)
+                var next = new RenderTexture(width, height, 16, RenderTextureFormat.ARGB32)
                 {
                     name = "Taltalk live toys",
                     filterMode = FilterMode.Bilinear,
                     useMipMap = false,
                     autoGenerateMips = false
                 };
-                target.Create();
-                stageCamera.targetTexture = target;
-                image.texture = target;
+                if (!next.Create())
+                {
+                    Destroy(next);
+                    if (target == null) return false;
+                }
+                else
+                {
+                    ReleaseTarget();
+                    target = next;
+                    stageCamera.targetTexture = target;
+                    image.texture = target;
+                }
             }
+            lastAspect = aspect;
             stageCamera.aspect = lastAspect;
             foreach (Toy toy in toys) Position(toy);
+            return true;
         }
 
         private void Position(Toy toy)

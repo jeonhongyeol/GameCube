@@ -7,6 +7,7 @@ namespace Taltalk.Core
     {
         public readonly double X, Y;
         public InkPoint(double x, double y) { X = x; Y = y; }
+        public bool IsFinite => !double.IsNaN(X) && !double.IsNaN(Y) && !double.IsInfinity(X) && !double.IsInfinity(Y);
         public static InkPoint Lerp(InkPoint a, InkPoint b, double t) =>
             new InkPoint(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t);
         public static double Distance(InkPoint a, InkPoint b) =>
@@ -25,7 +26,8 @@ namespace Taltalk.Core
         public static StrokeResult Evaluate(IReadOnlyList<InkPoint> guide, IReadOnlyList<InkPoint> trace)
         {
             if (guide.Count < 2) throw new ArgumentException("A stroke needs at least two guide points.", nameof(guide));
-            if (trace.Count == 0 || InkPoint.Distance(guide[0], trace[0]) > StartRadius) return StrokeResult.Start;
+            if (trace.Count == 0 || !trace[0].IsFinite ||
+                InkPoint.Distance(guide[0], trace[0]) > StartRadius) return StrokeResult.Start;
 
             var lengths = new double[guide.Count];
             for (int i = 1; i < guide.Count; i++)
@@ -39,6 +41,7 @@ namespace Taltalk.Core
             double travelled = 0;
             for (int i = 1; i < trace.Count; i++)
             {
+                if (!trace[i].IsFinite) return StrokeResult.Path;
                 double distance = InkPoint.Distance(trace[i - 1], trace[i]);
                 travelled += distance;
                 if (travelled > total * 1.8 + .10) return StrokeResult.Path;

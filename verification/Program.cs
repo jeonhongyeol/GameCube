@@ -29,6 +29,10 @@ var bent = giyeok.Cells[0][0];
 Check(StrokeJudge.Evaluate(bent,bent.Reverse().ToArray())!=StrokeResult.Accepted,"Reject reverse");
 Check(StrokeJudge.Evaluate(bent,new[]{bent[0],bent[2]})!=StrokeResult.Accepted,"Require a corner");
 Check(StrokeJudge.Evaluate(bent,new[]{bent[0],bent[1]})==StrokeResult.End,"Reject early release");
+Check(StrokeJudge.Evaluate(bent,new[]{new InkPoint(double.NaN, 0), bent[0], bent[1], bent[2]}) == StrokeResult.Start,
+    "Reject an invalid start without accepting the remainder");
+Check(StrokeJudge.Evaluate(bent,new[]{bent[0], new InkPoint(double.PositiveInfinity, 0), bent[1], bent[2]}) == StrokeResult.Path,
+    "Reject invalid samples within a stroke");
 var zero=GlyphCatalog.For(3)[0].Cells[0][0];
 Check(StrokeJudge.Evaluate(zero,new[]{zero[0],zero[0]})==StrokeResult.End,"Reject stationary closed loop");
 Check(StrokeJudge.Evaluate(zero,zero.Reverse().ToArray())!=StrokeResult.Accepted,"Reject reversed closed loop");
@@ -84,6 +88,14 @@ foreach (var exercise in small.Concat(big))
 var hangul = LessonPlan.Build(LessonMode.Hangul);
 Check(hangul.Select(item => item.Activity).Distinct().SequenceEqual(
     new[] { Activity.Listen, Activity.Word, Activity.Trace }), "Hangul lesson follows sounds, words, writing");
+Check(LessonPlan.HangulWorlds.SelectMany(mode => LessonPlan.Build(mode)).SequenceEqual(hangul),
+    "Each map stage preserves the relevant part of the legacy Hangul route");
+int offset = 0;
+foreach (var world in LessonPlan.HangulWorlds)
+{
+    Check(LessonPlan.LegacyHangulOffset(world) == offset, "Legacy world checkpoint boundary");
+    offset += LessonPlan.Build(world).Count;
+}
 var expectedWords = new[] { "나비", "사과", "기차" };
 Check(hangul.Where(item => item.Activity == Activity.Word).Select(item => item.Prefix + item.Options[item.Answer])
     .SequenceEqual(expectedWords), "Build the three picture words");
@@ -101,6 +113,8 @@ foreach (var exercise in operations)
     for (int i = 0; i < exercise.Right; i++)
         Check(transfer.TryMove(i) && !transfer.TryMove(i), "Each source object moves once");
     int expected = exercise.Left + (exercise.Activity == Activity.Add ? exercise.Right : -exercise.Right);
+    Check(exercise.Left <= 5 && exercise.Right <= 5 && expected <= 5 &&
+        exercise.Options.All(option => int.Parse(option) <= 5), "Use the range already taught before unlocking operations");
     Check(transfer.Ready && transfer.Remaining == expected && int.Parse(exercise.Options[exercise.Answer]) == expected,
         "A completed transfer and its number card agree");
     Check(!transfer.TryMove(transfer.Sources - 1), "No extra object after finishing the transfer");
@@ -112,6 +126,7 @@ Check(compare.Take(4).All(item => item.Activity is Activity.More or Activity.Few
 Check(compare.Skip(4).All(item => item.Activity is Activity.Larger or Activity.Smaller), "Compare numerals later");
 foreach (var exercise in compare)
 {
+    Check(exercise.Left <= 5 && exercise.Right <= 5, "Compare within the previously taught range");
     bool greater = exercise.Activity is Activity.More or Activity.Larger;
     int marked = exercise.Answer == 0 ? exercise.Left : exercise.Right;
     int other = exercise.Answer == 0 ? exercise.Right : exercise.Left;
@@ -149,3 +164,22 @@ while (!afterRestart.Finished)
 Check(new LessonProgress(items, afterRestart.Index).Finished && !afterRestart.TryCommit(afterRestart.Index),
     "Completion restores cleanly and commits only once");
 Console.WriteLine("Verified nine daily plans, Hangul words, counting 0–20, transfers, comparison order and lesson checkpoints.");
+
+const string today = "2026-12-09";
+const string yesterday = "2026-12-08";
+Check(LessonPlan.CanContinueDaily(yesterday, today, 3, 15, 0, true), "Resume an unfinished daily lesson across midnight");
+Check(LessonPlan.CanContinueDaily(yesterday, today, 0, 15, 0, true), "Preserve an active first question across midnight");
+Check(!LessonPlan.CanContinueDaily(yesterday, today, 0, 15, 0, false), "Start today when yesterday had no activity");
+Check(!LessonPlan.CanContinueDaily(yesterday, today, 10, 15, 0, true), "Offer a new session after yesterday's completion");
+Check(LessonPlan.CanContinueDaily(today, today, 10, 15, 0, true), "Keep today's completed results");
+Check(!LessonPlan.CanContinueDaily(today, today, 99, 15, 0, true), "Discard invalid saved indices");
+var studyClock = new StudyClock();
+Check(studyClock.Advance(10) == 0, "Never count before the question starts");
+studyClock.ObserveInput();
+Check(studyClock.Advance(12) == 12 && studyClock.Advance(30) == 13 && studyClock.Advance(3) == 0,
+    "Stop counting after the idle allowance expires");
+studyClock.ObserveInput();
+Check(studyClock.Advance(4) == 4, "Input resumes the active clock");
+studyClock.Pause();
+Check(studyClock.Advance(90) == 0, "Pausing drops remaining active time");
+Console.WriteLine("Verified map checkpoints, daily rollovers, inactivity, pause and invalid writing coordinates.");

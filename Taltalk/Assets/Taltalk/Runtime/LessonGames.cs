@@ -26,7 +26,15 @@ namespace Taltalk
         {
             BeginActivity("Garden", "들은 글자 방울을 찾아 봐!", exercise.Cue);
             CreateStage("Meadow");
-            Text hint = Plaque("귀를 기울여 봐!", 25, .035f, .545f, .26f, .660f);
+            string target = exercise.Options[exercise.Answer];
+            Text hint = Plaque(sound.Muted ? $"‘{target}’ 방울을 찾아 봐!" : "귀를 기울여 봐!",
+                25, .035f, .545f, .26f, .660f);
+            int retries = 0;
+            void RevealSound()
+            {
+                UseHelp();
+                hint.text = $"‘{target}’ 방울을 찾아 봐!";
+            }
             for (int i = 0; i < exercise.Options.Length; i++)
             {
                 int option = i;
@@ -41,10 +49,11 @@ namespace Taltalk
                 button.targetGraphic = hit;
                 button.onClick.AddListener(() =>
                 {
-                    if (!questionActive) return;
+                    if (!AcceptingAnswer) return;
                     if (option != exercise.Answer)
                     {
-                        hint.text = "다시 듣고 골라 봐!";
+                        if (sound.Muted || ++retries >= 2) RevealSound();
+                        else hint.text = "다시 듣고 골라 봐!";
                         sound.Prompt(exercise.Cue);
                         return;
                     }
@@ -54,7 +63,7 @@ namespace Taltalk
             }
 
             WoodButton("글자 힌트", .24f, .11f, .44f, .235f, Cream,
-                () => { if (questionActive) hint.text = $"{exercise.Options[exercise.Answer]} 소리야."; }, 24);
+                () => { if (AcceptingAnswer) RevealSound(); }, 24);
         }
 
         private static IEnumerator PopBubble(Transform bubble)
@@ -76,7 +85,7 @@ namespace Taltalk
             CreateStage("TrainClean");
             Text hint = Plaque("글자 블록을 빈칸에 놓아 봐!", 25, .036f, .535f, .287f, .658f);
             if (stage != null) stage.WordPicture(exercise.Cue, .481f, .493f, 1.42f);
-            else Plaque(exercise.Prefix + exercise.Options[exercise.Answer], 31, .40f, .396f, .558f, .576f);
+            else ShowWordPicture(exercise.Cue);
             Plaque(exercise.Prefix, 52, .576f, .396f, .705f, .576f);
             int selected = -1;
             Text socket = Plaque("빈칸", 35, .726f, .396f, .857f, .576f);
@@ -85,9 +94,10 @@ namespace Taltalk
             sprite.raycastTarget = true;
             var button = sprite.gameObject.AddComponent<Button>();
             button.targetGraphic = sprite;
+            int wrong = 0;
             void Place(int index)
             {
-                if (!questionActive) return;
+                if (!AcceptingAnswer) return;
                 if (index < 0)
                 {
                     hint.text = "먼저 글자 블록을 골라 봐.";
@@ -97,11 +107,16 @@ namespace Taltalk
                 if (index != exercise.Answer)
                 {
                     selected = -1;
-                    hint.text = "다른 글자도 골라 볼까?";
+                    if (++wrong >= 2)
+                    {
+                        UseHelp();
+                        hint.text = $"‘{exercise.Options[exercise.Answer]}’ 블록을 찾아 봐!";
+                    }
+                    else hint.text = "다른 글자도 골라 볼까?";
                     return;
                 }
                 socket.text = exercise.Options[index];
-                CompleteQuestion($"낱말 완성! {exercise.Prefix}{exercise.Options[index]}", hint);
+                CompleteQuestion($"낱말 완성! {exercise.Prefix}{exercise.Options[index]}", hint, exercise.Cue);
             }
 
             button.onClick.AddListener(() => Place(selected));
@@ -117,13 +132,28 @@ namespace Taltalk
                 select.targetGraphic = hit;
                 select.onClick.AddListener(() =>
                 {
-                    if (!questionActive) return;
+                    if (!AcceptingAnswer) return;
                     selected = option;
                     hint.text = $"{exercise.Options[option]} 블록을 골랐어. 빈칸을 눌러 봐!";
                 });
                 var drag = frame.gameObject.AddComponent<WordTileDrag>();
-                drag.Setup((RectTransform)tile.transform, socketRect, () => Place(option), () => questionActive);
+                drag.Setup((RectTransform)tile.transform, socketRect, () => Place(option), () => AcceptingAnswer);
             }
+        }
+
+        private void ShowWordPicture(string cue)
+        {
+            var texture = Resources.Load<Texture2D>("Taltalk/" + cue);
+            if (texture == null) return;
+            var card = Rect(page, "Word picture", .39f, .376f, .561f, .60f);
+            card.gameObject.AddComponent<Image>().color = Cream;
+            var inset = Rect(card, "Picture inset", .07f, .08f, .93f, .92f);
+            var image = Rect(inset, "Picture", 0, 0, 1, 1).gameObject.AddComponent<RawImage>();
+            image.texture = texture;
+            image.raycastTarget = false;
+            var fit = image.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectRatio = (float)texture.width / texture.height;
+            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
         }
 
         private void ShowTransfer(LessonItem exercise)
@@ -160,7 +190,7 @@ namespace Taltalk
                         ToyStage.Toy source = null;
                         source = DrawBlock(tokens, remove ? i - UnavailableBefore(round, i) : i, remove ? .46f : .76f, !remove, () =>
                         {
-                            if (!questionActive || moving || !round.TryMove(index)) return;
+                            if (!AcceptingAnswer || moving || !round.TryMove(index)) return;
                             if (source == null || ReduceMotion) FinishMove();
                             else
                             {
@@ -189,7 +219,7 @@ namespace Taltalk
                 int answer = i;
                 NumberBlock(int.Parse(exercise.Options[i]), .428f + i * .14f, () =>
                 {
-                    if (!questionActive || moving) return;
+                    if (!AcceptingAnswer || moving) return;
                     if (!round.Ready) { hint.text = initial; return; }
                     if (answer != exercise.Answer)
                     {
@@ -254,7 +284,7 @@ namespace Taltalk
 
             void Choose(int side)
             {
-                if (!questionActive) return;
+                if (!AcceptingAnswer) return;
                 if (side != exercise.Answer)
                 {
                     hint.text = numerals ? "두 숫자를 다시 살펴봐." : "양쪽을 하나씩 다시 세어 봐.";
@@ -305,23 +335,28 @@ namespace Taltalk
         public void OnEndDrag(PointerEventData data)
         {
             if (pointer != data.pointerId) return;
-            ResetPointer();
+            CancelDrag();
+            for (int i = 0; i < Input.touchCount; i++)
+            {
+                Touch touch = Input.GetTouch(i);
+                if (touch.fingerId == data.pointerId && touch.phase == TouchPhase.Canceled) return;
+            }
             if (canDrag() && RectTransformUtility.RectangleContainsScreenPoint(zone, data.position, data.pressEventCamera))
                 onDrop();
         }
 
-        private void ResetPointer()
+        internal void CancelDrag()
         {
             if (!pointer.HasValue) return;
             if (label != null) label.anchoredPosition = origin;
             pointer = null;
         }
 
-        private void OnDisable() => ResetPointer();
+        private void OnDisable() => CancelDrag();
 
         private void OnApplicationPause(bool pause)
         {
-            if (pause) ResetPointer();
+            if (pause) CancelDrag();
         }
     }
 }
