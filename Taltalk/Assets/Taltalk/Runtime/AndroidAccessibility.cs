@@ -31,8 +31,13 @@ namespace Taltalk
 #if UNITY_ANDROID && !UNITY_EDITOR
             try
             {
+#if UNITY_6000_0_OR_NEWER
+                accessibilityActivity = UnityEngine.Android.AndroidApplication.currentActivity;
+#else
                 using var unity = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
                 accessibilityActivity = unity.GetStatic<AndroidJavaObject>("currentActivity");
+#endif
+                if (accessibilityActivity == null) return;
                 accessibilityBridge = new AndroidJavaClass("com.gamecube.taltalk.TaltalkAccessibility");
                 accessibilityBridge.CallStatic("attach", accessibilityActivity, gameObject.name);
             }
@@ -59,7 +64,9 @@ namespace Taltalk
             finally
             {
                 accessibilityBridge?.Dispose();
+#if !UNITY_6000_0_OR_NEWER
                 accessibilityActivity?.Dispose();
+#endif
                 accessibilityBridge = null;
                 accessibilityActivity = null;
             }

@@ -25,6 +25,10 @@ namespace Taltalk.Editor
         {
             var architecture = localArchitecture ?? CloudArchitecture();
             AndroidBranding.Apply();
+#if UNITY_6000_0_OR_NEWER
+            // The app uses the Activity window for its native accessibility view.
+            PlayerSettings.Android.applicationEntry = AndroidApplicationEntry.Activity;
+#endif
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
@@ -41,7 +45,7 @@ namespace Taltalk.Editor
 
         private static AndroidArchitecture CloudArchitecture()
         {
-            string value = Environment.GetEnvironmentVariable("TALTALK_ANDROID_ARCH");
+            string value = Environment.GetEnvironmentVariable("TALTALK_ANDROID_ARCH")?.Trim();
             if (string.IsNullOrWhiteSpace(value) || string.Equals(value, "arm64", StringComparison.OrdinalIgnoreCase))
                 return AndroidArchitecture.ARM64;
             if (string.Equals(value, "x86_64", StringComparison.OrdinalIgnoreCase))
@@ -52,7 +56,11 @@ namespace Taltalk.Editor
                 return AndroidArchitecture.X86_64;
 #endif
             }
+#if UNITY_6000_5_OR_NEWER
+            throw new BuildFailedException($"Invalid TALTALK_ANDROID_ARCH: {value}. Use arm64.");
+#else
             throw new BuildFailedException($"Invalid TALTALK_ANDROID_ARCH: {value}. Use arm64 or x86_64.");
+#endif
         }
 
         private static void Build(AndroidArchitecture architecture, string filename)
@@ -106,7 +114,10 @@ namespace Taltalk.Editor
             string path = report.summary.outputPath;
             if (!string.Equals(Path.GetExtension(path), ".apk", StringComparison.OrdinalIgnoreCase)) return;
 
-            long bytes = new FileInfo(path).Length;
+            var apk = new FileInfo(path);
+            if (!apk.Exists || apk.Length == 0)
+                throw new BuildFailedException($"Unity reported an APK output, but no nonempty APK was found at '{path}'. Check the Gradle export log.");
+            long bytes = apk.Length;
             File.WriteAllText(path + ".size.txt", $"APK bytes: {bytes}\nARM64 budget: {AndroidBuild.SizeLimit}\n");
             Debug.Log($"Taltalk Android APK: {path}, {bytes:N0} bytes");
             if (PlayerSettings.Android.targetArchitectures == AndroidArchitecture.ARM64 && bytes > AndroidBuild.SizeLimit)

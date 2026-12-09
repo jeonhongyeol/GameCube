@@ -41,6 +41,8 @@ Taltalk/Builds/Android에 테스트 서명 APK와 바이트 수를 기록한 .si
 
 Unity Build Automation의 Unity 버전은 **Auto detect** 또는 **2022.3.62f1**을 권장한다. Unity 6.5 이상 타겟에서는 ARM64를 사용한다. PC x86-64 에뮬레이터용 APK는 Unity 2022.3.62f1에서 빌드한다.
 
+Unity 6 Android 빌드는 TalkBack 화면을 연결하는 데 사용하는 **Activity** 진입점을 선택한다. Cloud에서 APK 출력을 선택하면 파일 생성 여부와 ARM64 70MB 기준을 빌드 후에 검사한다.
+
 ### 설치 후 확인
 
     adb -e install -r Taltalk/Builds/Android/taltalk-emulator-x64.apk

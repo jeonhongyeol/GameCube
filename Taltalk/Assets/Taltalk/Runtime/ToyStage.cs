@@ -20,6 +20,7 @@ namespace Taltalk
         private Shader shader;
         private Toy mascot, scaleBeam;
         private float lastAspect;
+        private float nextTargetRecovery;
         private float celebration = -1;
         private bool breathe;
         private const float CompanionSize = 1.22f;
@@ -367,6 +368,12 @@ namespace Taltalk
             if (stageCamera == null) return;
             var view = Screen.safeArea;
             if (!Mathf.Approximately(lastAspect, Mathf.Max(1, view.width) / Mathf.Max(1, view.height))) Resize();
+            // Android can release render textures while the app is in the background.
+            if (target != null && !target.IsCreated() && Time.unscaledTime >= nextTargetRecovery)
+            {
+                nextTargetRecovery = Time.unscaledTime + 1f;
+                if (target.Create()) stageCamera.targetTexture = target;
+            }
             float dt = Time.unscaledDeltaTime;
             foreach (Toy toy in toys)
             {

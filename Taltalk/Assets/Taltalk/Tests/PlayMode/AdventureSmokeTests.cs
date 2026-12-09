@@ -240,15 +240,24 @@ namespace Taltalk.Tests
             Assert.That(GameObject.Find("Launch presentation"), Is.Null);
         }
 
+        private static Text[] FindTextLabels()
+        {
+#if UNITY_6000_6_OR_NEWER
+            return Object.FindObjectsByType<Text>();
+#else
+            return Object.FindObjectsByType<Text>(FindObjectsSortMode.None);
+#endif
+        }
+
         private static (string Right, string Wrong) CaregiverOptions()
         {
-            string prompt = Object.FindObjectsOfType<Text>().Single(label => label.text.Contains("해당하는 숫자")).text;
+            string prompt = FindTextLabels().Single(label => label.text.Contains("해당하는 숫자")).text;
             if (prompt.Contains("여든둘")) return ("82", "72");
             if (prompt.Contains("일흔다섯")) return ("75", "65");
             return ("96", "86");
         }
 
-        private static Button FindButton(string caption) => Object.FindObjectsOfType<Text>()
+        private static Button FindButton(string caption) => FindTextLabels()
                 .Where(label => label.text == caption)
                 .Select(label => label.GetComponentInParent<Button>())
                 .FirstOrDefault(candidate => candidate != null);
@@ -261,6 +270,6 @@ namespace Taltalk.Tests
         }
 
         private static void See(string caption) => Assert.That(
-            Object.FindObjectsOfType<Text>().Any(label => label.text == caption), Is.True, caption);
+            FindTextLabels().Any(label => label.text == caption), Is.True, caption);
     }
 }

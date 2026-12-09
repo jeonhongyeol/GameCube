@@ -52,7 +52,7 @@ namespace Taltalk
             backdrop = canvas.AddComponent<RawImage>();
             SetBackdrop("Garden");
             backdrop.raycastTarget = false;
-            if (FindObjectOfType<EventSystem>() == null)
+            if (FindAnyObjectByType<EventSystem>() == null)
             {
                 var events = new GameObject("Touch and mouse", typeof(EventSystem), typeof(StandaloneInputModule));
                 events.transform.SetParent(transform);

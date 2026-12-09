@@ -13,7 +13,7 @@ namespace Taltalk
 
         private void Awake()
         {
-            if (FindObjectOfType<AudioListener>() == null) gameObject.AddComponent<AudioListener>();
+            if (FindAnyObjectByType<AudioListener>() == null) gameObject.AddComponent<AudioListener>();
             voice = gameObject.AddComponent<AudioSource>();
             effects = gameObject.AddComponent<AudioSource>();
             voice.playOnAwake = effects.playOnAwake = false;
