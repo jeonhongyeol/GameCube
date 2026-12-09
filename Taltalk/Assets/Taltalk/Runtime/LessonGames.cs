@@ -22,7 +22,7 @@ namespace Taltalk
 
         private void ShowListening(LessonItem exercise)
         {
-            BeginActivity("Garden", "들은 글자 방울을 찾아 봐!", exercise.Cue);
+            BeginActivity("Garden", "들은 글자 방울을 찾아 봐!", "ListenInstruction", exercise.Cue);
             CreateStage("Meadow");
             string target = exercise.Options[exercise.Answer];
             Text hint = Plaque(sound.Muted ? $"‘{target}’ 방울을 찾아 봐!" : "귀를 기울여 봐!",
@@ -80,7 +80,7 @@ namespace Taltalk
 
         private void ShowWord(LessonItem exercise)
         {
-            BeginActivity("Garden", "낱말을 완성해 봐!", exercise.Cue);
+            BeginActivity("Garden", "낱말을 완성해 봐!", "WordInstruction", exercise.Cue);
             CreateStage("TrainClean");
             Text hint = Plaque("글자 블록을 빈칸에 놓아 봐!", 25, .036f, .535f, .287f, .658f);
             if (stage != null) stage.WordPicture(exercise.Cue, .481f, .493f, 1.42f);

@@ -14,6 +14,7 @@ namespace Taltalk
             LeaveLesson();
             NewPage();
             SetBackdrop("Meadow");
+            ReadMenu("CompanionGuide");
             backAction = firstVisit ? (System.Action)(() => JoinCompanion(false)) : ShowHome;
             Heading("함께 갈 친구를 골라 봐!", .13f, .77f, .87f, .95f);
             CompanionCard(false, .20f, .46f);

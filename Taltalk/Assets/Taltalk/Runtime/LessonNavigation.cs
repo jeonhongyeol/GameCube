@@ -12,6 +12,17 @@ namespace Taltalk
         private LessonMode? practiceReturn;
         private RectTransform pauseOverlay, pauseDim;
         private CanvasGroup suspendedPage;
+        private Button activityReplay;
+        private string activityCue, activityDetail;
+
+        private void SetActivityInstruction(string cue, string detail = null, bool autoplay = true)
+        {
+            activityCue = cue;
+            activityDetail = detail;
+            if (autoplay) ReplayActivityInstruction();
+        }
+
+        private void ReplayActivityInstruction() => sound.Prompt(activityCue, activityDetail);
 
         private void LessonNavigation()
         {
@@ -51,7 +62,11 @@ namespace Taltalk
         private void ResumeLesson()
         {
             ClosePauseOverlay();
-            if (questionActive) studyClock.ObserveInput();
+            if (questionActive)
+            {
+                studyClock.ObserveInput();
+                ReplayActivityInstruction();
+            }
             backAction = PauseLesson;
         }
 
@@ -100,7 +115,7 @@ namespace Taltalk
             title.fontStyle = FontStyle.Bold;
             Label(page, $"완료 {lesson.Index}개 · 전체 {lesson.Items.Count}개", 24,
                 .285f, .53f, .68f, .62f, Color.clear);
-            WoodButton("이어 하기", .30f, .42f, .665f, .531f, Green, resume, 28);
+            HighlightContinue(WoodButton("이어 하기", .30f, .42f, .665f, .531f, Green, resume, 28));
             WoodButton("자유 따라쓰기", .30f, .314f, .531f, .418f, Gold, PracticeFromLesson, 24);
             WoodButton("홈", .545f, .314f, .665f, .418f, Cream, ShowHome, 22);
             sound.Prompt("Rest");

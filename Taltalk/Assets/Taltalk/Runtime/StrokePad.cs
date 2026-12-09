@@ -1,0 +1,295 @@
+using System.Collections.Generic;
+using Taltalk.Core;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace Taltalk
+{
+    public sealed class StrokePad : MaskableGraphic, IPointerDownHandler, IDragHandler, IPointerUpHandler, IInitializePotentialDragHandler
+    {
+        internal PracticeSession Session;
+        internal bool Preview;
+        internal float Demo = -1;
+        internal System.Action<StrokeResult> Feedback;
+        private readonly List<InkPoint> trace = new List<InkPoint>();
+        private int? pointer;
+        internal bool IsDrawing => pointer.HasValue;
+        private static readonly Color32 Paper = new Color32(255, 249, 228, 255);
+        private static readonly Color32 Grid = new Color32(226, 206, 170, 255);
+        private static readonly Color32 Rail = new Color32(143, 191, 174, 255);
+        private static readonly Color32 Track = new Color32(226, 242, 227, 255);
+        private static readonly Color32 Dark = new Color32(22, 121, 105, 255);
+
+        private UnityEngine.Rect CellRect(int n)
+        {
+            int count = Session.Glyph.Cells.Length;
+            float side = Mathf.Max(0, Mathf.Min(rectTransform.rect.height - 12, (rectTransform.rect.width - 16 - (count - 1) * 16) / count));
+            float width = count*side + (count-1)*16;
+            return new UnityEngine.Rect(rectTransform.rect.center.x - width/2 + n*(side+16),
+                rectTransform.rect.center.y - side/2, side, side);
+        }
+
+        private InkPoint Point(PointerEventData e)
+        {
+            var cell = CellRect(Session.Cell);
+            if (cell.width <= 0 || cell.height <= 0 ||
+                !RectTransformUtility.ScreenPointToLocalPointInRectangle(rectTransform, e.position, e.pressEventCamera, out Vector2 local))
+                return new InkPoint(double.NaN, double.NaN);
+            return new InkPoint((local.x-cell.xMin)/cell.width, (cell.yMax-local.y)/cell.height);
+        }
+
+        public void OnInitializePotentialDrag(PointerEventData eventData) => eventData.useDragThreshold = false;
+
+        public void OnPointerDown(PointerEventData e)
+        {
+            if (e.button != PointerEventData.InputButton.Left || Session.IsComplete || Demo >= 0) return;
+            if (Input.touchCount > 1 || (pointer.HasValue && pointer != e.pointerId))
+            {
+                Cancel();
+                return;
+            }
+            if (pointer.HasValue) return;
+            InkPoint start = Point(e);
+            if (!start.IsFinite || start.X < 0 || start.X > 1 || start.Y < 0 || start.Y > 1) return;
+            pointer = e.pointerId;
+            trace.Add(start);
+        }
+
+        public void OnDrag(PointerEventData e)
+        {
+            if (pointer != e.pointerId) return;
+            InkPoint point = Point(e);
+            if (!point.IsFinite) { Cancel(); return; }
+            if (InkPoint.Distance(trace[trace.Count - 1], point) < .0035) return;
+            trace.Add(point);
+            SetVerticesDirty();
+        }
+
+        public void OnPointerUp(PointerEventData e)
+        {
+            if (pointer != e.pointerId) return;
+            if (Input.touchCount > 1) { Cancel(); return; }
+            for (int i = 0; i < Input.touchCount; i++)
+            {
+                Touch touch = Input.GetTouch(i);
+                if (touch.fingerId == e.pointerId && touch.phase == TouchPhase.Canceled) { Cancel(); return; }
+            }
+            InkPoint end = Point(e);
+            if (!end.IsFinite) { Cancel(); return; }
+            trace.Add(end);
+            StrokeResult result = Session.Submit(Session.Cell, trace);
+            Cancel();
+            Feedback?.Invoke(result);
+        }
+
+        internal void Cancel()
+        {
+            trace.Clear();
+            pointer = null;
+            SetVerticesDirty();
+        }
+
+        protected override void OnPopulateMesh(VertexHelper mesh)
+        {
+            mesh.Clear();
+            if (Session == null) return;
+            for (int n = 0; n < Session.Glyph.Cells.Length; n++)
+            {
+                Rect cell = CellRect(n);
+                if (cell.width <= 16) continue;
+                float radius = cell.width * .082f;
+                bool current = n == Session.Cell;
+                Box(mesh, new Rect(cell.x, cell.y - 4, cell.width, cell.height), radius, new Color32(104, 61, 30, 65));
+                Box(mesh, cell, radius, current ? new Color32(219, 179, 112, 255) : Grid);
+                Box(mesh, new Rect(cell.x + 3, cell.y + 3, cell.width - 6, cell.height - 6), radius - 3, Paper);
+                Vector2 across = Vector2.right * (cell.width / 2 - 10);
+                Vector2 along = Vector2.up * (cell.height / 2 - 10);
+                DashedLine(mesh, cell.center - across, cell.center + across, 1.6f, Grid);
+                DashedLine(mesh, cell.center - along, cell.center + along, 1.6f, Grid);
+
+                InkPoint[][] strokes = Session.Glyph.Cells[n];
+                float corridor = cell.width * (strokes.Length >= 4 ? .081f : .12f);
+                bool unfinished = current && Session.Stroke < strokes.Length;
+                if (Preview && !Session.IsComplete)
+                {
+                    int first = n < Session.Cell ? strokes.Length : current ? Session.Stroke : 0;
+                    int future = first + (unfinished ? 1 : 0);
+                    for (int i = future; i < strokes.Length; i++)
+                        Path(mesh, cell, strokes[i], Grid, corridor * .32f, 1, true);
+                }
+
+                if (Preview && unfinished)
+                {
+                    InkPoint[] stroke = strokes[Session.Stroke];
+                    Path(mesh, cell, stroke, Rail, corridor, 1);
+                    Path(mesh, cell, stroke, Track, corridor * .77f, 1);
+                    Path(mesh, cell, stroke, Rail, corridor * .075f, 1, true);
+                }
+
+                for (int i = 0; i < strokes.Length; i++)
+                    if (n < Session.Cell || (current && i < Session.Stroke))
+                        Path(mesh, cell, strokes[i], Dark, corridor * .30f, 1);
+
+                if (unfinished && (Preview || Demo >= 0))
+                {
+                    InkPoint[] stroke = strokes[Session.Stroke];
+                    Marker(mesh, cell, stroke, Session.Stroke + 1);
+                    if (Demo >= 0)
+                    {
+                        var tip = Path(mesh, cell, stroke, Dark, corridor * .25f, Demo);
+                        Disc(mesh, tip, cell.width * .027f, new Color32(248, 183, 66, 255));
+                    }
+                }
+
+                if (current && trace.Count > 1)
+                    Path(mesh, cell, trace, Dark, corridor * .30f, 1, stride: Mathf.Max(1, (trace.Count + 383) / 384));
+            }
+        }
+
+        private static Vector2 ToLocal(Rect cell, InkPoint p) =>
+            new Vector2(cell.xMin + cell.width * Mathf.Clamp01((float)p.X), cell.yMax - cell.height * Mathf.Clamp01((float)p.Y));
+
+        private static Vector2 Path(VertexHelper mesh, Rect cell, IReadOnlyList<InkPoint> points,
+            Color32 color, float width, float progress, bool dashed = false, int stride = 1)
+        {
+            Vector2 tip = ToLocal(cell, points[0]);
+            float left = float.PositiveInfinity;
+            int last = points.Count - 1;
+            if (progress < 1)
+            {
+                float length = 0;
+                for (int i = 1; i <= last; i++)
+                    length += Vector2.Distance(ToLocal(cell, points[i - 1]), ToLocal(cell, points[i]));
+                left = length * progress;
+            }
+            float phase = 0;
+            if (!dashed && left > 0) Disc(mesh, tip, width * .5f, color);
+            for (int i = 0; i < last && left > 0; i += stride)
+            {
+                Vector2 a = ToLocal(cell, points[i]), b = ToLocal(cell, points[Mathf.Min(i + stride, last)]);
+                float span = Vector2.Distance(a, b);
+                if (span < .001f) continue;
+                tip = Vector2.Lerp(a, b, Mathf.Min(1, left / span));
+                if (dashed) phase = DashedLine(mesh, a, tip, width, color, phase);
+                else
+                {
+                    Line(mesh, a, tip, width, color);
+                    Disc(mesh, tip, width * .5f, color);
+                }
+                left -= span;
+            }
+            return tip;
+        }
+
+        private static void Marker(VertexHelper mesh, Rect cell, InkPoint[] path, int number)
+        {
+            Vector2 start = ToLocal(cell, path[0]);
+            Vector2 direction = (ToLocal(cell, path[1]) - start).normalized;
+            float size = cell.width;
+            Vector2 tip = start + direction * (size * .148f);
+            Vector2 side = new Vector2(-direction.y, direction.x) * (size * .023f);
+            Vector2 arrowBase = tip - direction * (size * .044f);
+            Line(mesh, start, arrowBase, size * .018f, Dark);
+            Triangle(mesh, tip, arrowBase + side, arrowBase - side, Dark);
+            Disc(mesh, start, size * .039f, Dark);
+            Disc(mesh, start, size * .031f, Paper);
+            StepNumber(mesh, start, size * .025f, number);
+        }
+
+        private static readonly int[] Digits = { 63, 6, 91, 79, 102, 109, 125, 7, 127, 111 };
+        private static readonly Vector2[] SegmentEnds =
+        {
+            new Vector2(-.45f, .78f), new Vector2(.45f, .78f),
+            new Vector2(.45f, .78f), new Vector2(.45f, 0),
+            new Vector2(.45f, 0), new Vector2(.45f, -.78f),
+            new Vector2(-.45f, -.78f), new Vector2(.45f, -.78f),
+            new Vector2(-.45f, 0), new Vector2(-.45f, -.78f),
+            new Vector2(-.45f, .78f), new Vector2(-.45f, 0),
+            new Vector2(-.45f, 0), new Vector2(.45f, 0)
+        };
+
+        private static void StepNumber(VertexHelper mesh, Vector2 center, float size, int number)
+        {
+            if (number == 1)
+            {
+                Line(mesh, center + Vector2.up * size * .79f, center - Vector2.up * size * .79f, size * .22f, Dark);
+                Line(mesh, center + new Vector2(-.34f, .46f) * size, center + Vector2.up * size * .79f, size * .19f, Dark);
+                return;
+            }
+            int bits = Digits[Mathf.Clamp(number, 0, 9)];
+            for (int segment = 0; segment < 7; segment++)
+                if ((bits & (1 << segment)) != 0)
+                    Line(mesh, center + SegmentEnds[segment * 2] * size, center + SegmentEnds[segment * 2 + 1] * size, size * .18f, Dark);
+        }
+
+        private static float DashedLine(VertexHelper mesh, Vector2 a, Vector2 b, float width, Color32 color, float phase = 0)
+        {
+            float length = Vector2.Distance(a, b);
+            if (length < .001f) return phase;
+            const float dash = 6, repeat = 13;
+            Vector2 unit = (b - a) / length;
+            for (float offset = -phase; offset < length; offset += repeat)
+            {
+                float start = Mathf.Max(0, offset);
+                float end = Mathf.Min(length, offset + dash);
+                if (end > start) Line(mesh, a + unit * start, a + unit * end, width, color);
+            }
+            return (phase + length) % repeat;
+        }
+
+        private static void Box(VertexHelper mesh, Rect box, float radius, Color32 color)
+        {
+            int center = mesh.currentVertCount;
+            mesh.AddVert(box.center, color, Vector2.zero);
+            for (int corner = 0; corner < 4; corner++)
+            {
+                float x = corner is 0 or 3 ? box.xMax - radius : box.xMin + radius;
+                float y = corner is 0 or 1 ? box.yMax - radius : box.yMin + radius;
+                for (int point = 0; point <= 6; point++)
+                {
+                    float angle = (corner * 6 + point) * Mathf.PI / 12;
+                    var position = new Vector2(x + Mathf.Cos(angle) * radius, y + Mathf.Sin(angle) * radius);
+                    mesh.AddVert(position, color, Vector2.zero);
+                }
+            }
+            for (int i = 0; i < 28; i++)
+                mesh.AddTriangle(center, center + 1 + i, center + 1 + (i + 1) % 28);
+        }
+
+        private static void Disc(VertexHelper mesh, Vector2 center, float radius, Color32 color)
+        {
+            const int sides = 12;
+            int start = mesh.currentVertCount;
+            mesh.AddVert(center, color, Vector2.zero);
+            for (int i = 0; i < sides; i++)
+            {
+                float angle = i * 2 * Mathf.PI / sides;
+                mesh.AddVert(center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius, color, Vector2.zero);
+            }
+            for (int i = 0; i < sides; i++) mesh.AddTriangle(start, start + 1 + i, start + 1 + (i + 1) % sides);
+        }
+
+        private static void Line(VertexHelper mesh, Vector2 a, Vector2 b, float width, Color32 color)
+        {
+            Vector2 d = b - a;
+            if (d.sqrMagnitude < .001f) return;
+            Vector2 side = new Vector2(-d.y, d.x).normalized * (width / 2);
+            int i = mesh.currentVertCount;
+            mesh.AddVert(a - side, color, Vector2.zero);
+            mesh.AddVert(a + side, color, Vector2.zero);
+            mesh.AddVert(b + side, color, Vector2.zero);
+            mesh.AddVert(b - side, color, Vector2.zero);
+            mesh.AddTriangle(i, i+1, i+2); mesh.AddTriangle(i,i+2,i+3);
+        }
+
+        private static void Triangle(VertexHelper mesh, Vector2 a, Vector2 b, Vector2 c, Color32 color)
+        {
+            int i = mesh.currentVertCount;
+            mesh.AddVert(a, color, Vector2.zero);
+            mesh.AddVert(b, color, Vector2.zero);
+            mesh.AddVert(c, color, Vector2.zero);
+            mesh.AddTriangle(i, i + 1, i + 2);
+        }
+    }
+}

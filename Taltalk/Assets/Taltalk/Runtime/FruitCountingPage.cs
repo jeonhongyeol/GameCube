@@ -40,10 +40,10 @@ namespace Taltalk
         {
             FruitKind kind = question.Fruit;
             string fruit = kind == FruitKind.Apple ? "사과" : kind == FruitKind.Pear ? "배" : "딸기";
-            BeginActivity("Orchard", $"{fruit}가 몇 개일까?", question.Quantity == 0 ? "CountEmpty" : "Count");
+            string asset = kind == FruitKind.Apple ? "Apple" : kind == FruitKind.Pear ? "Pear" : "Strawberry";
+            BeginActivity("Orchard", $"{fruit}가 몇 개일까?", question.Quantity == 0 ? "CountEmpty" : "Count" + asset);
             CreateStage("OrchardClean");
             counting = new FruitCountingRound(question);
-            string asset = kind == FruitKind.Apple ? "Apple" : kind == FruitKind.Pear ? "Pear" : "Strawberry";
 
             countFeedback = Plaque(question.Quantity == 0 ? "어라, 접시가 비었네. 몇 개일까?" : "우리, 과일을 하나씩 세어 볼까?",
                 23, .055f, .552f, .307f, .666f);
@@ -69,7 +69,8 @@ namespace Taltalk
             int columns = Mathf.Min(quantity > 10 ? 10 : 5, quantity);
             int rows = (quantity + columns - 1) / columns;
             float cell = Mathf.Min(.176f, .70f / columns);
-            float height = rows == 1 ? .26f : .122f;
+            const float topEdge = .746f, bottomEdge = .36f, divider = .5795f;
+            float artHeight = rows == 1 ? .26f : .122f;
             for (int i = 0; i < quantity; i++)
             {
                 int index = i;
@@ -77,7 +78,10 @@ namespace Taltalk
                 int inRow = Mathf.Min(columns, quantity - row * columns);
                 float x = center + (i % columns - (inRow - 1) / 2f) * cell;
                 float y = rows == 1 ? .583f : .648f - row * .137f;
-                var hit = Rect(page, $"{fruit} {i + 1}", x - cell*.46f, y-height/2, x + cell*.46f, y+height/2);
+                float bottom = row == 0 && rows > 1 ? divider : bottomEdge;
+                float top = row == 0 ? topEdge : divider;
+                float halfWidth = cell * .495f;
+                var hit = Rect(page, $"{fruit} {i + 1}", x - halfWidth, bottom, x + halfWidth, top);
                 var target = hit.gameObject.AddComponent<Image>();
                 target.color = Color.clear;
                 target.canvasRenderer.cullTransparentMesh = false;
@@ -90,7 +94,9 @@ namespace Taltalk
                 }
                 else if (texture != null)
                 {
-                    visual = Rect(hit, "Fruit art", 0, 0, 1, 1);
+                    float low = (y - artHeight / 2 - bottom) / (top - bottom);
+                    float high = (y + artHeight / 2 - bottom) / (top - bottom);
+                    visual = Rect(hit, "Fruit art", .035f, low, .965f, high);
                     var art = visual.gameObject.AddComponent<FittedArtwork>();
                     art.texture = texture;
                     art.raycastTarget = false;

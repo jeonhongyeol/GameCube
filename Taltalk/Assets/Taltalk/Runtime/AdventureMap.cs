@@ -100,6 +100,7 @@ namespace Taltalk
             LeaveLesson();
             NewPage();
             SetBackdrop("Meadow");
+            ReadMenu("HangulMapGuide");
             Heading("한글 모험", .21f, .78f, .88f, .96f);
             WoodButton("홈", .024f, .86f, .13f, .975f, Cream, ShowHome, 23);
             WoodButton("도감", .86f, .86f, .976f, .975f, Cream, ShowGallery, 23);
@@ -142,6 +143,7 @@ namespace Taltalk
             LeaveLesson();
             NewPage();
             SetBackdrop("Meadow");
+            ReadMenu("GalleryGuide");
             var title = Plaque(WithPanda ? "판다의 도감" : "모리의 도감", 40, .32f, .841f, .90f, .97f);
             title.fontStyle = FontStyle.Bold;
             ApplyWoodSurface(title.transform.parent.GetComponent<Image>(), Gold);

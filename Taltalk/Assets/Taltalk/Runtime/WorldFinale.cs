@@ -14,6 +14,12 @@ namespace Taltalk
                 case LessonMode.HangulWords: CreateStage("TrainClean"); break;
                 case LessonMode.HangulWriting: CreateStage("Garden"); break;
                 case LessonMode.Operations: CreateStage("SpaceClean"); break;
+                case LessonMode.Counting:
+                case LessonMode.BigCounting:
+                case LessonMode.Comparing:
+                    CreateStage(mode == LessonMode.Comparing ? "CreekClean" : "OrchardClean");
+                    if (firstArrival) CelebrateStage();
+                    return;
                 default: return;
             }
 

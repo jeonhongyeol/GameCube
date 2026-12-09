@@ -10,11 +10,21 @@ namespace Taltalk
         private RawImage launchArtwork;
         private RectTransform launchSafeArea;
         private bool skipLaunch;
+        private bool buildingFirstMenu = true;
+
+        private void ReadMenu(string cue)
+        {
+            if (!buildingFirstMenu && launchArtwork == null) sound.Prompt(cue);
+        }
 
         private void ShowLaunchPresentation(Transform canvas)
         {
             var art = Resources.Load<Texture2D>("Taltalk/Launch");
-            if (art == null) return;
+            if (art == null)
+            {
+                ReadMenu(ChoseCompanion ? "HomeGuide" : "CompanionGuide");
+                return;
+            }
 
             RectTransform cover = Rect(canvas, "Launch presentation", 0, 0, 1, 1);
             var fade = cover.gameObject.AddComponent<CanvasGroup>();
@@ -72,6 +82,7 @@ namespace Taltalk
             launchSafeArea = null;
             fade.gameObject.SetActive(false);
             Destroy(fade.gameObject);
+            ReadMenu(ChoseCompanion ? "HomeGuide" : "CompanionGuide");
         }
     }
 }

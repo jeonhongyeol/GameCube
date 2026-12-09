@@ -53,7 +53,7 @@ namespace Taltalk.Core
             ['0'] = new[] { S(5,2,3.5,2.5,2.8,4,2.8,6,3.5,7.5,5,8,6.5,7.5,7.2,6,7.2,4,6.5,2.5,5,2) },
             ['1'] = new[] { S(5,2,5,8) },
             ['2'] = new[] { S(3,3.4,3.5,2.5,5,2,6.8,2.6,7,3.8,6,5.2,3,8,7.3,8) },
-            ['3'] = new[] { S(3,2.8,5,2,6.8,2.7,6.9,3.8,5,5,6.8,5.9,7,7.1,5,8,3,7.3) },
+            ['3'] = new[] { Three() },
             ['4'] = new[] { S(6,2,2.7,6,7.5,6), S(6,2,6,8) },
             ['5'] = new[] { S(3,2,3,5,5,4.7,6.8,5.4,7,6.8,6,8,4.5,8,3,7.2), S(3,2,7,2) },
             ['6'] = new[] { S(6.9,2,4.6,2.7,3.1,4.8,3,6.2,3.7,7.6,5,8,6.6,7.5,7,6.2,6.3,4.9,5,4.5,3.1,5.1) },
@@ -61,6 +61,27 @@ namespace Taltalk.Core
             ['8'] = new[] { S(5,5,3.3,3.8,3.3,2.8,5,2,6.7,2.8,6.7,3.8,5,5,3.1,6.2,3.2,7.4,5,8,6.8,7.4,6.9,6.2,5,5) },
             ['9'] = new[] { S(6.9,4.8,5.4,5.5,4,5.3,3.1,4.3,3.1,3.2,4.1,2.2,5.7,2,6.8,2.9,7,4.5,6.3,6.5,4.3,8) },
         };
+
+        private static InkPoint[] Three()
+        {
+            var points = new List<InkPoint> { new InkPoint(.30, .29) };
+            Curve(new InkPoint(.42, .13), new InkPoint(.72, .18), new InkPoint(.70, .35));
+            Curve(new InkPoint(.70, .45), new InkPoint(.60, .50), new InkPoint(.48, .50));
+            Curve(new InkPoint(.64, .50), new InkPoint(.73, .56), new InkPoint(.72, .68));
+            Curve(new InkPoint(.71, .84), new InkPoint(.44, .87), new InkPoint(.28, .73));
+            return points.ToArray();
+
+            void Curve(InkPoint a, InkPoint b, InkPoint end)
+            {
+                InkPoint start = points[points.Count - 1];
+                for (int step = 1; step <= 8; step++)
+                {
+                    double t = step / 8.0, u = 1 - t;
+                    points.Add(new InkPoint(u*u*u*start.X + 3*u*u*t*a.X + 3*u*t*t*b.X + t*t*t*end.X,
+                        u*u*u*start.Y + 3*u*u*t*a.Y + 3*u*t*t*b.Y + t*t*t*end.Y));
+                }
+            }
+        }
 
         private static InkPoint[][] Syllable(char initial, char vowel, bool horizontal = false)
         {

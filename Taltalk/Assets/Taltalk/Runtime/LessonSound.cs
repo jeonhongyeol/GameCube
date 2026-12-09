@@ -7,15 +7,13 @@ namespace Taltalk
     internal sealed class LessonSound : MonoBehaviour
     {
         private const string MuteKey = "Taltalk.settings.mute";
-        private readonly Queue<(AudioClip Clip, bool Count)> narration = new Queue<(AudioClip, bool)>();
+        private readonly Queue<AudioClip> narration = new Queue<AudioClip>();
         private AudioSource voice, effects;
         private AudioClip chime;
         private bool readingCount;
-        private bool playingCount;
-        private int queuedCounts;
 
         public bool Muted => PlayerPrefs.GetInt(MuteKey, 0) != 0;
-        public bool HasPendingCount => queuedCounts > 0 || (playingCount && voice.isPlaying);
+        public bool HasNarration => !Muted && (narration.Count > 0 || voice.isPlaying);
 
         private void Awake()
         {
@@ -36,10 +34,18 @@ namespace Taltalk
             if (Muted) Stop();
         }
 
-        public void Prompt(string cue)
+        public void Prompt(string cue, string detail = null)
         {
             if (Muted) return;
             ClearNarration();
+            Enqueue(cue);
+            Enqueue(detail);
+            PlayNext();
+        }
+
+        public void Then(string cue)
+        {
+            if (Muted) return;
             Enqueue(cue);
             PlayNext();
         }
@@ -52,7 +58,7 @@ namespace Taltalk
                 ClearNarration();
                 readingCount = true;
             }
-            Enqueue("Count" + ordinal.ToString("00", CultureInfo.InvariantCulture), count: true);
+            Enqueue("Count" + ordinal.ToString("00", CultureInfo.InvariantCulture));
             PlayNext();
         }
 
@@ -67,7 +73,7 @@ namespace Taltalk
                 effects.Stop();
                 effects.PlayOneShot(chime);
             }
-            if (!string.IsNullOrEmpty(solvedCue)) Enqueue(solvedCue);
+            Enqueue(solvedCue);
             Enqueue(last ? "Excellent" : index % 2 == 0 ? "Good" : "Nice");
             PlayNext();
         }
@@ -80,29 +86,23 @@ namespace Taltalk
 
         private void Update() => PlayNext();
 
-        private void Enqueue(string cue, bool count = false)
+        private void Enqueue(string cue)
         {
+            if (string.IsNullOrEmpty(cue)) return;
             AudioClip clip = Load(cue);
-            if (clip == null) return;
-            narration.Enqueue((clip, count));
-            if (count) queuedCounts++;
+            if (clip != null) narration.Enqueue(clip);
         }
 
         private void PlayNext()
         {
             if (narration.Count == 0 || voice.isPlaying) return;
-            var next = narration.Dequeue();
-            voice.clip = next.Clip;
-            playingCount = next.Count;
-            if (playingCount) queuedCounts--;
+            voice.clip = narration.Dequeue();
             voice.Play();
         }
 
         private void ClearNarration()
         {
             readingCount = false;
-            playingCount = false;
-            queuedCounts = 0;
             narration.Clear();
             voice.Stop();
         }

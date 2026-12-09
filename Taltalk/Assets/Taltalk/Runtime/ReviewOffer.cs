@@ -1,5 +1,6 @@
 using Taltalk.Core;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Taltalk
 {
@@ -23,16 +24,16 @@ namespace Taltalk
             checkpoint.RequestedHelp = false;
         }
 
-        private void AddReviewOffer(float left, float bottom, float right, float top)
+        private Button AddReviewOffer(float left, float bottom, float right, float top)
         {
             var saved = ReadCheckpoint(LessonMode.Review);
             bool continueReview = saved != null &&
                 saved.Index >= 0 && saved.Index < LessonPlan.Build(LessonMode.Review, saved.Minutes, saved.Skill, saved.ReviewFocus).Count;
             ReviewSkill? recommended = continueReview ? saved.ReviewFocus : ReviewProfile().Recommend(MathSkill);
-            if (!recommended.HasValue) return;
+            if (!recommended.HasValue) return null;
 
             string label = continueReview ? "복습 이어 하기" : ReviewName(recommended.Value) + " 복습";
-            WoodButton(label, left, bottom, right, top, Gold,
+            return WoodButton(label, left, bottom, right, top, Gold,
                 () => OpenLesson(LessonMode.Review, !continueReview, recommended.Value), 25);
         }
 

@@ -1,5 +1,6 @@
 using System.Collections;
-using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 using Taltalk.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -22,6 +23,8 @@ namespace Taltalk
         private Rect oldSafeArea;
         private Vector2Int resolution;
         private Text status;
+        private Button writingForward;
+        private bool hasNextGlyph;
         private StrokePad pad;
         private bool showGuide = true;
         private Coroutine demo;
@@ -64,6 +67,7 @@ namespace Taltalk
             sound = gameObject.AddComponent<LessonSound>();
             if (ChoseCompanion) ShowHome();
             else ShowCompanionPicker(true);
+            buildingFirstMenu = false;
             ShowLaunchPresentation(canvas.transform);
             StartAndroidAccessibility();
         }
@@ -122,6 +126,8 @@ namespace Taltalk
             ClearAccessibleNames();
             studyClock.Pause();
             questionActive = false;
+            activityReplay = null;
+            activityCue = activityDetail = null;
             stage = null;
             stageCompanion = null;
             if (page != null)
@@ -139,6 +145,7 @@ namespace Taltalk
             NewPage();
             backAction = ExitPracticeCatalog;
             SetBackdrop("Garden");
+            sound.Prompt("CatalogGuide");
             WoodButton(practiceReturn.HasValue ? "학습으로" : "홈", .017f, .86f, .15f, .97f, Cream, ExitPracticeCatalog, 23);
             Heading("자유 따라쓰기", .17f, .84f, .88f, .98f);
             var panel = Rect(page, "Catalog", .13f, .13f, .93f, .81f);
@@ -185,44 +192,56 @@ namespace Taltalk
             ShowBoard();
         }
 
-        private void ShowBoard()
+        private static string WritingCue(string glyph) => "Write" + string.Concat(glyph.Select(letter =>
+            ((int)letter).ToString("X4", CultureInfo.InvariantCulture)));
+
+        private void ShowBoard(bool readPrompt = true)
         {
             NewPage();
             SetBackdrop("Garden");
-            stage = ToyStage.Attach(page);
-            if (stage != null) stage.Companion(WithPanda, !ReduceMotion, .093f, .355f, 1.29f);
-            else ShowStoryPortrait(.028f, .22f, .17f, .52f);
+            ShowStoryPortrait(.008f, .11f, .355f, .795f);
             questionActive = guideInLesson && !session.IsComplete;
+            writingForward = null;
+            hasNextGlyph = !guideInLesson && item + 1 < GlyphCatalog.For(category).Count;
             if (guideInLesson)
-            {
                 LessonNavigation();
-                Heading(session.Glyph.Name + " 따라 써 봐!", .28f, .86f, .84f, .98f);
-            }
             else
             {
                 backAction = ShowCatalog;
-                WoodButton("목록", .025f, .86f, .15f, .977f, Cream, ShowCatalog, 23);
-                Heading(session.Glyph.Name + " 따라 써 봐!", .20f, .86f, .70f, .98f);
-                if (item > 0) WoodButton("이전", .71f, .86f, .818f, .977f, Cream, () => Open(item - 1), 22);
-                if (item + 1 < GlyphCatalog.For(category).Count)
-                    WoodButton("다음", .842f, .86f, .972f, .977f, Green, () => Open(item + 1), 22);
+                var list = WoodButton("목록", .029f, .855f, .147f, .969f, Cream, ShowCatalog, 27);
+                if (item > 0) WoodButton("이전", .745f, .855f, .844f, .969f, Cream, () => Open(item - 1), 25);
+                writingForward = hasNextGlyph
+                    ? WoodButton("다음", .864f, .855f, .965f, .969f, Green, () => Open(item + 1), 27)
+                    : list;
             }
-            status = Label(page, "", 26, .17f, .70f, .83f, .84f, Cream);
-            var board = Rect(page, "Writing board", .10f, .16f, .90f, .68f);
+            var title = Label(page, session.Glyph.Name + " 따라 써 봐!", 58, .284f, .836f, .732f, .99f, Color.clear);
+            title.fontStyle = FontStyle.Bold;
+            title.color = new Color32(255, 221, 139, 255);
+            var titleEdge = title.gameObject.AddComponent<Outline>();
+            titleEdge.effectColor = Wood;
+            titleEdge.effectDistance = new Vector2(3, -3);
+            var titleShadow = title.gameObject.AddComponent<Shadow>();
+            titleShadow.effectColor = new Color32(65, 39, 26, 150);
+            titleShadow.effectDistance = new Vector2(2, -5);
+
+            status = Plaque("", 27, .355f, .72f, .685f, .83f);
+            status.fontStyle = FontStyle.Bold;
+            bool wideGlyph = session.Glyph.Cells.Length > 1;
+            var board = Rect(page, "Writing board", wideGlyph ? .291f : .35f, .158f, wideGlyph ? .753f : .69f, .718f);
             pad = board.gameObject.AddComponent<StrokePad>();
             pad.Session = session;
             pad.Preview = showGuide;
             pad.Feedback = Result;
-            Button(page, "시범 보기", .12f, .02f, .35f, .13f, Gold, StartDemo);
-            Button(page, showGuide ? "혼자 쓰기" : "도움 켜기", .385f, .02f, .615f, .13f, Cream,
+            WoodButton("시범 보기", .161f, .025f, .376f, .145f, Gold, StartDemo, 27);
+            WoodButton(showGuide ? "혼자 쓰기" : "도움 켜기", .399f, .025f, .614f, .145f, Cream,
                 () =>
                 {
                     if (session.IsComplete) return;
                     showGuide = !showGuide;
                     if (showGuide && guideInLesson) UseHelp();
-                    ShowBoard();
-                });
-            Button(page, "처음부터", .65f, .02f, .88f, .13f, Green, () =>
+                    ShowBoard(false);
+                }, 27);
+            WoodButton("처음부터", .637f, .025f, .852f, .145f, Green, () =>
             {
                 if (guideInLesson)
                 {
@@ -238,8 +257,10 @@ namespace Taltalk
                     PlayerPrefs.Save();
                     Open(item);
                 }
-            });
-            Button(page, "다시 듣기", .85f, .72f, .975f, .84f, Cream, () => sound.Prompt("Write"));
+            }, 27);
+            activityReplay = ReplayButton(.82f, .722f, .965f, .828f,
+                () => { if (!guideInLesson || AcceptingAnswer) ReplayActivityInstruction(); }, 25);
+            SetActivityInstruction(WritingCue(session.Glyph.Name), autoplay: readPrompt);
             if (questionActive) studyClock.ObserveInput();
             RefreshStatus();
         }
@@ -248,7 +269,7 @@ namespace Taltalk
         {
             if (result == StrokeResult.Accepted)
             {
-                if (!session.IsComplete && !ReduceMotion) stage?.ReactToProgress();
+                if (!session.IsComplete && !ReduceMotion) stageCompanion?.Nod();
                 if (guideInLesson)
                 {
                     if (showGuide) UseHelp(false);
@@ -265,6 +286,8 @@ namespace Taltalk
                 {
                     sound.Answer(true, 0);
                     CelebrateStage();
+                    HighlightContinue(writingForward);
+                    sound.Then(hasNextGlyph ? "WritingNext" : "WritingDone");
                 }
                 if (session.IsComplete) PlayerPrefs.DeleteKey(SaveKey);
                 else PlayerPrefs.SetInt(SaveKey, session.Cell * 100 + session.Stroke);
@@ -278,6 +301,7 @@ namespace Taltalk
                 : result == StrokeResult.Direction ? "화살표 방향으로 그어 봐!"
                 : result == StrokeResult.Path ? "이번 획만 다시 따라가 봐!"
                 : "끝까지 그은 뒤에 손을 떼어 봐!";
+            sound.Prompt(result == StrokeResult.Start ? "WritingStart" : result == StrokeResult.Direction ? "WritingDirection" : "WritingRetry");
         }
 
         private void RefreshStatus()
@@ -291,17 +315,16 @@ namespace Taltalk
             string cell = !guideInLesson && category == 3 && item >= 10
                 ? (session.Cell == 0 ? "십의 자리" : "일의 자리")
                 : $"{session.Cell + 1}/{session.Glyph.Cells.Length} 칸";
-            status.text = $"{cell}     {session.Stroke + 1}/{session.CurrentCell.Length} 획";
+            status.text = $"{cell}  ·  {session.Stroke + 1}/{session.CurrentCell.Length} 획";
         }
 
         private void ShowPlaceValue()
         {
             var art = Resources.Load<Texture2D>("Taltalk/Apple");
             if (art == null) return;
-            pad.rectTransform.anchorMax = new Vector2(.752f, .68f);
-            var panel = Rect(page, "Place value", .752f, .16f, .973f, .68f);
+            var panel = Rect(page, "Place value", .763f, .18f, .967f, .69f);
             var card = panel.gameObject.AddComponent<Image>();
-            card.color = Cream;
+            ApplyWoodSurface(card, Cream);
             card.raycastTarget = false;
             DrawBasket("열 묶음", 10, .54f);
             DrawBasket(item == 20 ? "열 묶음" : "낱개", item == 20 ? 10 : item % 10, .05f);
@@ -329,6 +352,7 @@ namespace Taltalk
             if (demo != null || session.IsComplete) return;
             if (guideInLesson) UseHelp();
             pad.Cancel();
+            sound.Prompt("WritingDemo");
             demo = StartCoroutine(ShowDemo());
         }
 
@@ -337,10 +361,11 @@ namespace Taltalk
             pad.Demo = 0;
             status.text = "어디에서 시작하는지 살펴봐!";
             float elapsed = 0;
-            while (elapsed < 1f)
+            const float duration = 1.55f;
+            while (elapsed < duration)
             {
                 elapsed += Time.unscaledDeltaTime;
-                pad.Demo = Mathf.Clamp01(elapsed);
+                pad.Demo = Mathf.Clamp01(elapsed / duration);
                 pad.SetVerticesDirty();
                 yield return null;
             }
@@ -426,156 +451,6 @@ namespace Taltalk
             colors.pressedColor = new Color(.86f, .86f, .86f);
             btn.colors = colors;
             btn.onClick.AddListener(click);
-        }
-    }
-
-    public sealed class StrokePad : MaskableGraphic, IPointerDownHandler, IDragHandler, IPointerUpHandler, IInitializePotentialDragHandler
-    {
-        internal PracticeSession Session;
-        internal bool Preview;
-        internal float Demo = -1;
-        internal System.Action<StrokeResult> Feedback;
-        private readonly List<InkPoint> trace = new List<InkPoint>();
-        private int? pointer;
-        internal bool IsDrawing => pointer.HasValue;
-        private static readonly Color32 Light = new Color32(182, 213, 195, 255);
-        private static readonly Color32 Dark = new Color32(22, 121, 105, 255);
-
-        private UnityEngine.Rect CellRect(int n)
-        {
-            int count = Session.Glyph.Cells.Length;
-            float side = Mathf.Min(rectTransform.rect.height - 8, (rectTransform.rect.width - 16 - (count-1)*16)/count);
-            float width = count*side + (count-1)*16;
-            return new UnityEngine.Rect(rectTransform.rect.center.x - width/2 + n*(side+16),
-                rectTransform.rect.center.y - side/2, side, side);
-        }
-
-        private InkPoint Point(PointerEventData e)
-        {
-            var cell = CellRect(Session.Cell);
-            if (cell.width <= 0 || cell.height <= 0 ||
-                !RectTransformUtility.ScreenPointToLocalPointInRectangle(rectTransform, e.position, e.pressEventCamera, out Vector2 local))
-                return new InkPoint(double.NaN, double.NaN);
-            return new InkPoint((local.x-cell.xMin)/cell.width, (cell.yMax-local.y)/cell.height);
-        }
-
-        public void OnInitializePotentialDrag(PointerEventData eventData) => eventData.useDragThreshold = false;
-
-        public void OnPointerDown(PointerEventData e)
-        {
-            if (e.button != PointerEventData.InputButton.Left || Session.IsComplete || Demo >= 0) return;
-            if (Input.touchCount > 1 || (pointer.HasValue && pointer != e.pointerId))
-            {
-                Cancel();
-                return;
-            }
-            if (pointer.HasValue) return;
-            InkPoint start = Point(e);
-            if (!start.IsFinite) return;
-            pointer = e.pointerId;
-            trace.Add(start);
-        }
-
-        public void OnDrag(PointerEventData e)
-        {
-            if (pointer != e.pointerId) return;
-            InkPoint point = Point(e);
-            if (!point.IsFinite) { Cancel(); return; }
-            trace.Add(point);
-            SetVerticesDirty();
-        }
-
-        public void OnPointerUp(PointerEventData e)
-        {
-            if (pointer != e.pointerId) return;
-            if (Input.touchCount > 1) { Cancel(); return; }
-            for (int i = 0; i < Input.touchCount; i++)
-            {
-                Touch touch = Input.GetTouch(i);
-                if (touch.fingerId == e.pointerId && touch.phase == TouchPhase.Canceled) { Cancel(); return; }
-            }
-            InkPoint end = Point(e);
-            if (!end.IsFinite) { Cancel(); return; }
-            trace.Add(end);
-            StrokeResult result = Session.Submit(Session.Cell, trace);
-            Cancel();
-            Feedback?.Invoke(result);
-        }
-
-        internal void Cancel()
-        {
-            trace.Clear();
-            pointer = null;
-            SetVerticesDirty();
-        }
-
-        protected override void OnPopulateMesh(VertexHelper mesh)
-        {
-            mesh.Clear();
-            if (Session == null) return;
-            for (int n = 0; n < Session.Glyph.Cells.Length; n++)
-            {
-                var cell = CellRect(n);
-                Quad(mesh, new Vector2(cell.xMin, cell.yMin), new Vector2(cell.xMin, cell.yMax),
-                    new Vector2(cell.xMax, cell.yMax), new Vector2(cell.xMax, cell.yMin),
-                    new Color32(255, 248, 226, 255));
-                Line(mesh, cell.center - Vector2.right*cell.width/2, cell.center + Vector2.right*cell.width/2, 1, Light);
-                Line(mesh, cell.center - Vector2.up*cell.height/2, cell.center + Vector2.up*cell.height/2, 1, Light);
-                InkPoint[][] strokes = Session.Glyph.Cells[n];
-                for (int i = 0; i < strokes.Length; i++)
-                {
-                    bool accepted = n < Session.Cell || (n == Session.Cell && i < Session.Stroke);
-                    bool active = n == Session.Cell && i == Session.Stroke;
-                    if (accepted || (Preview && active)) Path(mesh, cell, strokes[i], accepted ? Dark : Light, 1);
-                    if (active && Preview)
-                    {
-                        Vector2 start = ToLocal(cell, strokes[i][0]);
-                        Vector2 end = ToLocal(cell, strokes[i][1]);
-                        Vector2 tip = Vector2.Lerp(start, end, .76f);
-                        Vector2 dir = (end - start).normalized;
-                        Vector2 side = new Vector2(-dir.y, dir.x) * 6;
-                        Line(mesh, start, tip, 4, Dark);
-                        Line(mesh, tip, tip-dir*13+side, 4, Dark);
-                        Line(mesh, tip, tip-dir*13-side, 4, Dark);
-                    }
-                    if (active && Demo>=0) Path(mesh,cell,strokes[i],Dark,Demo);
-                }
-                if (n == Session.Cell && trace.Count > 1) Path(mesh, cell, trace, Dark, 1);
-            }
-        }
-
-        private static Vector2 ToLocal(UnityEngine.Rect cell, InkPoint p) =>
-            new Vector2(cell.xMin + cell.width*Mathf.Clamp01((float)p.X), cell.yMax - cell.height*Mathf.Clamp01((float)p.Y));
-
-        private static void Path(VertexHelper mesh, UnityEngine.Rect cell, IReadOnlyList<InkPoint> pts, Color32 color, float progress)
-        {
-            float length = 0;
-            for (int i = 1; i < pts.Count; i++) length += (float)InkPoint.Distance(pts[i - 1], pts[i]);
-            float left = length*progress;
-            for (int i = 1; i < pts.Count && left>0; i++)
-            {
-                float span = (float)InkPoint.Distance(pts[i - 1], pts[i]);
-                if (span <= 0) continue;
-                Vector2 a = ToLocal(cell, pts[i-1]), b = ToLocal(cell, pts[i]);
-                Line(mesh, a, Vector2.Lerp(a,b,left/span), 8, color);
-                left -= span;
-            }
-        }
-
-        private static void Line(VertexHelper mesh, Vector2 a, Vector2 b, float width, Color32 color)
-        {
-            var d = b-a;
-            if (d.sqrMagnitude < .001f) return;
-            Vector2 side = new Vector2(-d.y,d.x).normalized * width/2;
-            Quad(mesh, a-side, a+side, b+side, b-side, color);
-        }
-
-        private static void Quad(VertexHelper mesh, Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color32 color)
-        {
-            int i = mesh.currentVertCount;
-            mesh.AddVert(a,color,Vector2.zero); mesh.AddVert(b,color,Vector2.zero);
-            mesh.AddVert(c,color,Vector2.zero); mesh.AddVert(d,color,Vector2.zero);
-            mesh.AddTriangle(i,i+1,i+2); mesh.AddTriangle(i,i+2,i+3);
         }
     }
 }

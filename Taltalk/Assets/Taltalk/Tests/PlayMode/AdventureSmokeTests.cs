@@ -1,8 +1,10 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -29,7 +31,7 @@ namespace Taltalk.Tests
         };
         private readonly string[] integerKeys =
         {
-            Skill, Minutes, Mute, PracticeZero, "Taltalk.practice.1.3.12", "Taltalk.adventure.awards", Companion
+            Skill, Minutes, Mute, PracticeZero, "Taltalk.practice.1.3.1", "Taltalk.practice.1.3.12", "Taltalk.adventure.awards", Companion
         };
         private string[] oldStrings;
         private int[] oldIntegers;
@@ -86,10 +88,10 @@ namespace Taltalk.Tests
             Tap("과일 세기");
             See("사과가 몇 개일까?");
             var first = GameObject.Find("사과 1").GetComponent<Button>();
-            first.onClick.Invoke();
+            TapFruitEdge(first, .96f);
             first.onClick.Invoke();
             See("1개 세었어!");
-            GameObject.Find("사과 2").GetComponent<Button>().onClick.Invoke();
+            TapFruitEdge(GameObject.Find("사과 2").GetComponent<Button>(), .04f);
             See("2개 세었어!");
             GameObject.Find("사과 3").GetComponent<Button>().onClick.Invoke();
             See("모두 몇 개일까? 숫자를 골라 봐!");
@@ -97,9 +99,8 @@ namespace Taltalk.Tests
             See("괜찮아. 우리 함께 다시 세어 볼까?");
             Tap("3");
             See("사과가 세 개야!");
-            Tap("다음");
-            yield return null;
-            See("2번째 · 전체 6");
+            Assert.That(FindButton("다음"), Is.Null);
+            yield return WaitForLabel("2번째 · 전체 6");
         }
 
         [UnityTest]
@@ -110,8 +111,11 @@ namespace Taltalk.Tests
             Tap("시작하기");
             See("들은 글자 방울을 찾아 봐!");
             Tap("가");
-            Tap("다음");
-            See("2번째 · 전체 10");
+            Tap("잠깐 쉬기");
+            yield return new WaitForSecondsRealtime(1.3f);
+            See("완료 1개 · 전체 10개");
+            Tap("이어 하기");
+            yield return WaitForLabel("2번째 · 전체 10");
             Tap("잠깐 쉬기");
             var shade = (RectTransform)GameObject.Find("Full screen pause shade").transform;
             Assert.That(shade.anchorMin, Is.EqualTo(Vector2.zero));
@@ -142,11 +146,39 @@ namespace Taltalk.Tests
             Tap("숫자");
             Tap("10부터 20까지");
             Tap("12");
-            See("십의 자리     1/1 획");
+            See("십의 자리  ·  1/1 획");
             Tap("다음");
             See("13 따라 써 봐!");
             Tap("이전");
             See("12 따라 써 봐!");
+        }
+
+        [UnityTest]
+        public IEnumerator FreeWritingWaitsForTheHighlightedNextButton()
+        {
+            yield return WaitForHome();
+            Tap("자유 따라쓰기");
+            Tap("숫자");
+            Tap("1");
+            See("1 따라 써 봐!");
+            Canvas.ForceUpdateCanvases();
+            var board = (RectTransform)GameObject.Find("Writing board").transform;
+            float side = Mathf.Min(board.rect.height - 12, board.rect.width - 16);
+            var pointer = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left, pointerId = -1 };
+            pointer.position = board.TransformPoint(board.rect.center + Vector2.up * (side * .3f));
+            ExecuteEvents.Execute(board.gameObject, pointer, ExecuteEvents.pointerDownHandler);
+            for (int step = 1; step <= 8; step++)
+            {
+                float y = Mathf.Lerp(.3f, -.3f, step / 8f) * side;
+                pointer.position = board.TransformPoint(board.rect.center + Vector2.up * y);
+                ExecuteEvents.Execute(board.gameObject, pointer, ExecuteEvents.dragHandler);
+            }
+            ExecuteEvents.Execute(board.gameObject, pointer, ExecuteEvents.pointerUpHandler);
+            Assert.That(FindButton("다음").transform.Find("Continue glow"), Is.Not.Null);
+            yield return new WaitForSecondsRealtime(1.3f);
+            See("1 따라 써 봐!");
+            Tap("다음");
+            See("2 따라 써 봐!");
         }
 
         [UnityTest]
@@ -205,7 +237,7 @@ namespace Taltalk.Tests
             Tap("소리 방울 복습");
             See("1번째 · 전체 3");
             Tap("가");
-            Tap("다음");
+            yield return WaitForLabel("2번째 · 전체 3");
             Tap("홈");
             Tap("오늘의 학습");
             See("복습 이어 하기");
@@ -225,24 +257,50 @@ namespace Taltalk.Tests
             Tap("한글 모험");
             Tap("장난감 기차 마을");
             See("낱말을 완성해 봐!");
-            foreach (string syllable in new[] { "비", "과", "차" })
+            string[] syllables = { "비", "과", "차" };
+            for (int i = 0; i < syllables.Length; i++)
             {
-                Tap(syllable);
+                Tap(syllables[i]);
                 Tap("빈칸");
-                Tap("다음");
+                if (i < 2) yield return WaitForLabel($"{i + 2}번째 · 전체 3");
             }
-            See("장난감 기차 마을 완료!");
+            yield return WaitForLabel("장난감 기차 마을 완료!");
             See("기차가 화물을 배달했어!");
-            Tap("다음 탐험");
+            Assert.That(GameObject.Find("Chapter end popup"), Is.Not.Null);
+            Assert.That(FindButton("다음").transform.Find("Continue glow"), Is.Not.Null);
+            yield return new WaitForSecondsRealtime(1.3f);
+            See("장난감 기차 마을 완료!");
+            Tap("다음");
             yield return null;
             See("ㄱ 따라 써 봐!");
+        }
+
+        [UnityTest]
+        public IEnumerator ChapterStopReturnsHomeAndKeepsTheCompletedCheckpoint()
+        {
+            yield return WaitForHome();
+            PlayerPrefs.SetString(Counting, "{\"Version\":1,\"Index\":5,\"Minutes\":15}");
+            Tap("수학 탐험");
+            Tap("과일 세기");
+            See("6번째 · 전체 6");
+            Tap("0");
+            yield return WaitForLabel("과일 숲 완료!");
+            Tap("그만");
+            See("오늘의 학습");
+            Assert.That(PlayerPrefs.GetString(Counting), Does.Contain("\"Index\":6"));
         }
 
         [UnityTest]
         public IEnumerator RewardsAndBackdropsImportFromResources()
         {
             var countingCues = Enumerable.Range(1, 20).Select(value => "Count" + value.ToString("00", CultureInfo.InvariantCulture));
-            foreach (string cue in new[] { "Good", "Nice", "Excellent", "Chime", "Ga", "Count", "CountAgain", "CountEmpty", "Rest" }.Concat(countingCues))
+            var writingCues = "ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ가나다고비".Select(c => c.ToString())
+                .Append("나비").Concat(Enumerable.Range(0, 21).Select(n => n.ToString(CultureInfo.InvariantCulture)))
+                .Select(glyph => "Write" + string.Concat(glyph.Select(c => ((int)c).ToString("X4", CultureInfo.InvariantCulture))));
+            string[] sharedCues = { "Good", "Nice", "Excellent", "Chime", "Ga", "CountAgain", "CountEmpty", "Rest",
+                "ListenInstruction", "WordInstruction", "CountApple", "CountPear", "CountStrawberry", "ChapterContinue",
+                "ChapterDone", "ChapterStop", "DailyDone", "ReviewDone", "WritingNext", "WritingDone" };
+            foreach (string cue in sharedCues.Concat(countingCues).Concat(writingCues))
             {
                 var clip = Resources.Load<AudioClip>("Taltalk/Audio/" + cue);
                 Assert.That(clip, Is.Not.Null, cue);
@@ -261,6 +319,27 @@ namespace Taltalk.Tests
             while (GameObject.Find("Launch presentation") != null && Time.realtimeSinceStartup < timeout)
                 yield return null;
             Assert.That(GameObject.Find("Launch presentation"), Is.Null);
+        }
+
+        private static IEnumerator WaitForLabel(string caption)
+        {
+            float timeout = Time.realtimeSinceStartup + 4;
+            while (!FindTextLabels().Any(label => label.text == caption) && Time.realtimeSinceStartup < timeout)
+                yield return null;
+            See(caption);
+        }
+
+        private static void TapFruitEdge(Button button, float vertical)
+        {
+            Canvas.ForceUpdateCanvases();
+            var corners = new Vector3[4];
+            ((RectTransform)button.transform).GetWorldCorners(corners);
+            var point = new Vector2((corners[0].x + corners[2].x) / 2, Mathf.Lerp(corners[0].y, corners[2].y, vertical));
+            var pointer = new PointerEventData(EventSystem.current) { position = point };
+            var hits = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(pointer, hits);
+            Assert.That(hits[0].gameObject, Is.SameAs(button.gameObject));
+            ExecuteEvents.Execute(hits[0].gameObject, pointer, ExecuteEvents.pointerClickHandler);
         }
 
         private static Text[] FindTextLabels()
