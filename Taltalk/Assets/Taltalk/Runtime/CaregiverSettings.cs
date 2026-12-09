@@ -95,10 +95,10 @@ namespace Taltalk
             Plaque($"선택한 권장 시간은 {DailyMinutes}분입니다. 새 학습부터 적용합니다.", 24, .27f, .38f, .945f, .48f);
 
             Checkpoint latest = ReadCheckpoint(LessonMode.Today, true);
-            if (latest != null && latest.Attempts > 0)
+            if (latest != null && (latest.Attempts > 0 || latest.Skipped > 0))
             {
                 string duration = latest.Seconds >= 60f ? $" · 활동 {(int)(latest.Seconds / 60f)}분" : "";
-                Plaque($"최근 학습 {latest.Index}개 완료 · 도움 사용 {latest.Helped}개{duration}",
+                Plaque($"완료 {latest.Attempts}개 · 건너뛰기 {latest.Skipped}개 · 도움 {latest.Helped}개{duration}",
                     23, .26f, .23f, .94f, .34f);
             }
             ReviewSkill? review = ReviewProfile().Recommend(MathSkill);

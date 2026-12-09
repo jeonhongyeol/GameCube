@@ -223,14 +223,17 @@ namespace Taltalk
             item = index;
             if (category == 3) numberRange = index < 10 ? 0 : Mathf.Max(1, (index - 1) / 10);
             Glyph glyph = GlyphCatalog.For(category)[item];
-            string previousKey = PracticeKey(1);
-            if (PlayerPrefs.HasKey(previousKey))
+            bool migrated = false;
+            for (int version = GlyphCatalog.Version - 1; version >= 1; version--)
             {
+                string previousKey = PracticeKey(version);
+                if (!PlayerPrefs.HasKey(previousKey)) continue;
                 if (!PlayerPrefs.HasKey(SaveKey))
-                    PlayerPrefs.SetInt(SaveKey, GlyphCatalog.UpgradePracticeProgress(glyph, PlayerPrefs.GetInt(previousKey), 1));
+                    PlayerPrefs.SetInt(SaveKey, GlyphCatalog.UpgradePracticeProgress(glyph, PlayerPrefs.GetInt(previousKey), version));
                 PlayerPrefs.DeleteKey(previousKey);
-                PlayerPrefs.Save();
+                migrated = true;
             }
+            if (migrated) PlayerPrefs.Save();
             int saved = PlayerPrefs.GetInt(SaveKey, 0);
             session = new PracticeSession(glyph, saved / 100, saved % 100);
             showGuide = true;
@@ -255,6 +258,9 @@ namespace Taltalk
                 backAction = PauseLesson;
                 WritingButton(page, "홈", .029f, .847f, .125f, .979f, WritingTone.Ivory, ShowHome, 27);
                 WritingButton(page, "잠깐 쉬기", .135f, .847f, .276f, .979f, WritingTone.Ivory, PauseLesson, 24);
+                DailySkipButton(writing: true);
+                if (lessonMode == LessonMode.Today)
+                    Plaque(DailyStepLabel(), 23, .029f, .723f, .276f, .815f);
             }
             else
             {

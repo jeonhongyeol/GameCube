@@ -3,13 +3,14 @@ using System.Collections;
 using System.Globalization;
 using Taltalk.Core;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 namespace Taltalk
 {
     public sealed partial class PracticeApp
     {
-        private const int SaveVersion = 1;
+        private const int SaveVersion = 2;
         private const string MinutesKey = "Taltalk.daily.minutes";
         private const string SkillKey = "Taltalk.math.skill";
         private const string MotionKey = "Taltalk.settings.reduceMotion";
@@ -18,10 +19,11 @@ namespace Taltalk
         private sealed class Checkpoint
         {
             public int Version, Index, Cell, Stroke, Minutes, Skill, Helped, Attempts, Retries;
+            public int DailyRound, Skipped;
             public ReviewSkill ReviewFocus;
             public float Seconds;
             public string Day;
-            public bool RestOffered, CurrentHelp, RequestedHelp;
+            public bool CurrentHelp, RequestedHelp;
         }
 
         private LessonMode lessonMode;
@@ -119,17 +121,17 @@ namespace Taltalk
             AdventureOverview("오늘의 학습");
             WritingButton(page, "홈", .029f, .867f, .148f, .973f, WritingTone.Ivory, ShowHome, 24);
             var saved = ReadCheckpoint(LessonMode.Today);
-            int total = LessonPlan.Build(LessonMode.Today, saved?.Minutes ?? DailyMinutes, saved?.Skill ?? MathSkill).Count;
-            bool complete = saved?.Index == total;
-            string progress = saved == null ? $"추천 {DailyMinutes}분 · 내 속도로 해 봐!" : $"완료 {saved.Index}개 · 전체 {total}개";
+            string progress = saved == null ? $"추천 {DailyMinutes}분 · 내 속도로 해 봐!" :
+                DailyGoalReached(saved) ? "더 하고 싶으면 계속 해 봐!" :
+                $"완료 {saved.Attempts}개 · 추천 {saved.Minutes}분";
             Plaque(progress, 24, .334f, .181f, .666f, .289f);
-            var play = WritingButton(page, saved == null ? "시작하기" : complete ? "결과 보기" : "이어 하기",
+            var play = WritingButton(page, saved == null ? "시작하기" : "이어 하기",
                 .346f, .031f, .654f, .169f, WritingTone.Leaf, () => OpenLesson(LessonMode.Today), 35,
                 WritingIcon.Kind.Next, true);
             HighlightContinue(play);
             GuideToward((RectTransform)play.transform);
             ChangeChildGuide("GuideDailyRepeat");
-            if (saved != null && !complete)
+            if (saved != null)
                 WritingButton(page, "새로 시작", .699f, .057f, .933f, .162f, WritingTone.Ivory, ConfirmDailyRestart, 25);
             AddReviewOffer(.058f, .057f, .301f, .162f);
         }
@@ -197,7 +199,7 @@ namespace Taltalk
             if (restart && HasAward(mode)) RecordAward(mode);
             lessonMode = mode;
             checkpoint = LoadCheckpoint(mode, restart, focus);
-            var items = LessonPlan.Build(mode, checkpoint.Minutes, checkpoint.Skill, checkpoint.ReviewFocus);
+            var items = LessonPlan.Build(mode, checkpoint.Minutes, checkpoint.Skill, checkpoint.ReviewFocus, checkpoint.DailyRound);
             lesson = new LessonProgress(items, checkpoint.Index, checkpoint.Cell, checkpoint.Stroke);
             PersistLesson();
             ShowCurrentLesson();
@@ -221,9 +223,12 @@ namespace Taltalk
                 saved = JsonUtility.FromJson<Checkpoint>(PlayerPrefs.GetString(SaveLessonKey(mode)));
             }
             catch (ArgumentException) { return null; }
-            if (saved == null || saved.Version != SaveVersion) return null;
-            return mode != LessonMode.Today || includePast || LessonPlan.CanContinueDaily(saved.Day, Day, saved.Index,
-                saved.Minutes, saved.Skill, saved.Seconds > 0) ? saved : null;
+            if (saved == null || saved.Version < 1 || saved.Version > SaveVersion) return null;
+            if (mode != LessonMode.Today) return saved;
+            if (!LessonPlan.CanContinueDaily(saved.Day, includePast ? saved.Day : Day, saved.Index,
+                saved.Minutes, saved.Seconds > 0, saved.DailyRound, previousPlan: saved.Version == 1)) return null;
+            if (saved.Version == 1) saved.Attempts = Math.Max(saved.Attempts, saved.Index);
+            return saved;
         }
 
         private void LeaveLesson()
@@ -239,6 +244,8 @@ namespace Taltalk
         private void PersistLesson()
         {
             if (lesson == null) return;
+            checkpoint.Version = SaveVersion;
+            if (lessonMode == LessonMode.Today) checkpoint.Day = Day;
             checkpoint.Index = lesson.Index;
             checkpoint.Cell = lesson.Cell;
             checkpoint.Stroke = lesson.Stroke;
@@ -250,8 +257,15 @@ namespace Taltalk
         {
             if (lesson.Finished)
             {
-                ShowLessonSummary();
-                return;
+                if (lessonMode != LessonMode.Today)
+                {
+                    ShowLessonSummary();
+                    return;
+                }
+                checkpoint.DailyRound = checkpoint.DailyRound == int.MaxValue ? 1 : checkpoint.DailyRound + 1;
+                lesson = new LessonProgress(LessonPlan.Build(LessonMode.Today, checkpoint.Minutes, checkpoint.Skill,
+                    dailyRound: checkpoint.DailyRound));
+                PersistLesson();
             }
 
             displayedIndex = lesson.Index;
@@ -281,22 +295,62 @@ namespace Taltalk
             NewPage();
             SetBackdrop(background);
             LessonNavigation();
-            var progress = Plaque($"{displayedIndex + 1}번째 · 전체 {lesson.Items.Count}", 24, .328f, .894f, .699f, .978f);
-            progress.rectTransform.anchorMax = new Vector2(.58f, .94f);
-            var progressFrame = progress.transform.parent;
-            for (int i = 0; i < lesson.Items.Count; i++)
+            bool daily = lessonMode == LessonMode.Today;
+            var progress = Plaque(daily ? DailyStepLabel() : $"{displayedIndex + 1}번째 · 전체 {lesson.Items.Count}",
+                24, .328f, .894f, .699f, .978f);
+            if (daily) DailySkipButton(writing: false);
+            else
             {
-                float span = .35f / lesson.Items.Count;
-                float left = .59f + i * span;
-                var bead = Rect(progressFrame, "Lesson progress bead", left, .38f, left + span * .73f, .64f);
-                bead.gameObject.AddComponent<LessonProgressBead>().color = i < displayedIndex
-                    ? new Color32(235, 166, 58, 255) : i == displayedIndex ? new Color32(119, 190, 115, 255)
-                    : new Color32(217, 182, 129, 255);
+                progress.rectTransform.anchorMax = new Vector2(.58f, .94f);
+                for (int i = 0; i < lesson.Items.Count; i++)
+                {
+                    float span = .35f / lesson.Items.Count;
+                    float left = .59f + i * span;
+                    var bead = Rect(progress.transform.parent, "Lesson progress bead", left, .38f, left + span * .73f, .64f);
+                    bead.gameObject.AddComponent<LessonProgressBead>().color = i < displayedIndex
+                        ? new Color32(235, 166, 58, 255) : i == displayedIndex ? new Color32(119, 190, 115, 255)
+                        : new Color32(217, 182, 129, 255);
+                }
             }
             StoryHeading(title, .204f, .73f, .944f, .877f, accentLength);
             activityReplay = ReplayButton(.82f, .875f, .975f, .977f,
                 () => { if (AcceptingAnswer) ReplayActivityInstruction(); }, 23);
             SetActivityInstruction(cue, detail);
+        }
+
+        private static bool DailyGoalReached(Checkpoint saved) => saved.DailyRound > 0 ||
+            saved.Index >= LessonPlan.RecommendedDailyCount(saved.Minutes) || saved.Seconds >= saved.Minutes * 60;
+
+        private string DailyStepLabel()
+        {
+            long step = displayedIndex + 1;
+            if (checkpoint.DailyRound > 0)
+                step += LessonPlan.RecommendedDailyCount(checkpoint.Minutes) +
+                    ((long)checkpoint.DailyRound - 1) * LessonPlan.DailyContinuationCount;
+            return DailyGoalReached(checkpoint) ? $"{step}번째 · 계속 학습" : $"{step}번째 · 추천 {checkpoint.Minutes}분";
+        }
+
+        private void DailySkipButton(bool writing)
+        {
+            if (lessonMode != LessonMode.Today) return;
+            var activity = page;
+            UnityAction skip = () =>
+            {
+                if (page == activity) SkipDailyQuestion();
+            };
+            WritingButton(page, "건너뛰기", writing ? .844f : .703f, writing ? .842f : .888f,
+                writing ? .976f : .815f, .978f, WritingTone.Ivory, skip, writing ? 25 : 22, WritingIcon.Kind.Next, true);
+        }
+
+        private void SkipDailyQuestion()
+        {
+            if (lessonMode != LessonMode.Today || lesson == null || !AcceptingAnswer || !lesson.TryCommit(displayedIndex)) return;
+            questionActive = false;
+            checkpoint.Skipped++;
+            checkpoint.Retries = 0;
+            checkpoint.CurrentHelp = checkpoint.RequestedHelp = false;
+            PersistLesson();
+            ShowCurrentLesson();
         }
 
         private void Heading(string title, float l, float b, float r, float t)
@@ -331,7 +385,7 @@ namespace Taltalk
             if (checkpoint.CurrentHelp) checkpoint.Helped++;
             checkpoint.CurrentHelp = false;
             RecordReview(lesson.Items[displayedIndex].Activity);
-            if (lesson.Finished)
+            if (lesson.Finished && lessonMode != LessonMode.Today)
             {
                 reachedFinish = true;
                 int unlock = lessonMode == LessonMode.Counting ? 1 : lessonMode == LessonMode.Operations ? 2 : 0;
@@ -340,7 +394,7 @@ namespace Taltalk
             }
             PersistLesson();
             feedback.text = message;
-            sound.Answer(lesson.Finished, displayedIndex, solvedCue);
+            sound.Answer(lesson.Finished && (lessonMode != LessonMode.Today || checkpoint.DailyRound == 0), displayedIndex, solvedCue);
             if (lessonMode == LessonMode.HangulWriting) stage?.PlaceBridgeStep(displayedIndex, !ReduceMotion);
             CelebrateStage();
 
@@ -358,16 +412,6 @@ namespace Taltalk
         private void NextLesson()
         {
             if (lesson == null || questionActive || pauseOverlay != null) return;
-            if (lessonMode == LessonMode.Today && !lesson.Finished && !checkpoint.RestOffered &&
-                checkpoint.Seconds >= checkpoint.Minutes * 60)
-            {
-                checkpoint.RestOffered = true;
-                PersistLesson();
-                NewPage();
-                SetBackdrop("Meadow");
-                PresentRestCard(ShowCurrentLesson);
-                return;
-            }
             ShowCurrentLesson();
         }
 
@@ -398,19 +442,19 @@ namespace Taltalk
             var panel = Rect(page, "Chapter end popup", .218f, .709f, .813f, .976f);
             ApplyWritingFrame(panel.gameObject.AddComponent<Image>(), WritingTone.Honey);
             if (firstArrival && !ReduceMotion) StartCoroutine(LowerChapterSign(panel));
-            string title = lessonMode == LessonMode.Today ? "오늘의 학습 완료!" : WorldTitle(lessonMode) + " 완료!";
+            string title = WorldTitle(lessonMode) + " 완료!";
             var headline = Label(panel, title, 47, .06f, .57f, .94f, .939f, Color.clear);
             headline.fontStyle = FontStyle.Bold;
             headline.gameObject.AddComponent<WritingTitleColor>();
             var outline = headline.gameObject.AddComponent<Outline>();
             outline.effectColor = Wood;
             outline.effectDistance = new Vector2(2, -2);
-            string result = lessonMode == LessonMode.Today ? DailyReview() : $"{lesson.Items.Count}개 문제를 끝냈어. 참 잘했어요!";
+            string result = $"{lesson.Items.Count}개 문제를 끝냈어. 참 잘했어요!";
             Label(panel, result, 25, .10f, .375f, .90f, .621f, Color.clear);
 
             string voiceCue;
             var nextMode = NextChapter();
-            Button primary, stop;
+            Button primary;
             if (nextMode.HasValue)
             {
                 Label(panel, "다음 모험을 떠날까?", 23, .075f, .112f, .925f, .391f, Color.clear);
@@ -419,11 +463,6 @@ namespace Taltalk
                 WritingButton(page, "다시 하기", .793f, .018f, .967f, .142f, WritingTone.Honey,
                     () => OpenLesson(lessonMode, true), 27, WritingIcon.Kind.Reset, true);
                 voiceCue = "ChapterContinue";
-            }
-            else if (lessonMode == LessonMode.Today)
-            {
-                primary = AddReviewOffer(.551f, .018f, .762f, .129f);
-                voiceCue = primary != null ? "DailyDone" : "ChapterStop";
             }
             else if (lessonMode == LessonMode.Review)
             {
@@ -438,21 +477,20 @@ namespace Taltalk
             }
             if (nextMode.HasValue)
             {
-                stop = WritingButton(page, "그만", .035f, .018f, .151f, .142f, WritingTone.Ivory, ShowHome, 27);
+                WritingButton(page, "그만", .035f, .018f, .151f, .142f, WritingTone.Ivory, ShowHome, 27);
                 WritingButton(page, "자유 따라쓰기", .161f, .018f, .333f, .142f, WritingTone.Ivory, ShowCatalog, 24);
             }
             else
             {
-                stop = WoodButton("그만", primary == null ? .548f : .781f, .018f,
-                    primary == null ? .849f : .963f, .129f, Cream, ShowHome, 27);
+                WoodButton("그만", .781f, .018f, .963f, .129f, Cream, ShowHome, 27);
                 WoodButton("자유 따라쓰기", .04f, .018f, .259f, .129f, Gold, ShowCatalog, 24);
             }
-            HighlightContinue(primary ?? stop);
+            HighlightContinue(primary);
             ReplayButton(.844f, .833f, .978f, .947f, ReplayActivityInstruction, 20);
             StartChildGuide(voiceCue, menu: true);
             if (nextMode.HasValue) ChangeChildGuide("GuideNextWorld");
-            else if (lessonMode != LessonMode.Today && lessonMode != LessonMode.Review) ChangeChildGuide("GuideEndWorld");
-            GuideToward((RectTransform)(primary ?? stop).transform);
+            else if (lessonMode != LessonMode.Review) ChangeChildGuide("GuideEndWorld");
+            GuideToward((RectTransform)primary.transform);
         }
 
         private LessonMode? NextChapter()
@@ -473,19 +511,6 @@ namespace Taltalk
                 !Application.isFocused) return;
             if (Input.GetMouseButtonDown(0) || Input.touchCount > 0) studyClock.ObserveInput();
             checkpoint.Seconds += studyClock.Advance(Mathf.Min(.10f, Time.unscaledDeltaTime));
-        }
-
-        private string DailyReview()
-        {
-            string glyph = null;
-            int? quantity = null;
-            foreach (LessonItem item in lesson.Items)
-            {
-                if (glyph == null && item.Activity == Activity.Trace) glyph = item.Glyph.Name;
-                if (quantity == null && item.Activity == Activity.Count) quantity = item.Fruit.Quantity;
-            }
-            return quantity.HasValue ? $"과일 {quantity}개를 세고 {glyph}의 방향을 따라 썼어!" :
-                $"수학 놀이를 하고 {glyph}의 방향을 따라 썼어!";
         }
     }
 }

@@ -43,6 +43,11 @@ namespace Taltalk
                 lights++;
                 if (i < displayedIndex) lit++;
             }
+            if (lessonMode == LessonMode.Today)
+            {
+                lights = 5;
+                lit %= lights;
+            }
             stage?.MeadowProgress(lights, lit);
             RectTransform answerBubble = null;
             GuideToward((RectTransform)activityReplay.transform);

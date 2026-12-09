@@ -24,7 +24,9 @@ namespace Taltalk.Tests
         private const string Comparing = "Taltalk.lesson.Comparing";
         private const string PracticeZero = "Taltalk.practice.1.3.0";
         private const string LegacyFifteen = "Taltalk.practice.1.3.15";
-        private const string PracticeFifteen = "Taltalk.practice.2.3.15";
+        private const string PracticeFifteen = "Taltalk.practice.3.3.15";
+        private const string LegacyChieut = "Taltalk.practice.2.0.9";
+        private const string PracticeChieut = "Taltalk.practice.3.0.9";
         private const string Companion = "Taltalk.companion";
         private readonly string[] stringKeys =
         {
@@ -37,7 +39,10 @@ namespace Taltalk.Tests
             Skill, Minutes, Mute, ReduceMotion, PracticeZero, LegacyFifteen, PracticeFifteen, "Taltalk.practice.2.3.0",
             "Taltalk.practice.1.3.1", "Taltalk.practice.2.3.1", "Taltalk.practice.1.3.12", "Taltalk.practice.2.3.12",
             "Taltalk.practice.1.3.4", "Taltalk.practice.2.3.4", "Taltalk.practice.1.3.5", "Taltalk.practice.2.3.5",
-            "Taltalk.practice.2.3.31",
+            "Taltalk.practice.2.3.31", "Taltalk.practice.2.3.15",
+            "Taltalk.practice.3.3.0", "Taltalk.practice.3.3.1", "Taltalk.practice.3.3.12",
+            "Taltalk.practice.3.3.4", "Taltalk.practice.3.3.5", "Taltalk.practice.3.3.31",
+            LegacyChieut, PracticeChieut, "Taltalk.practice.2.0.13", "Taltalk.practice.3.0.13",
             "Taltalk.adventure.awards", Companion
         };
         private string[] oldStrings;
@@ -173,16 +178,16 @@ namespace Taltalk.Tests
             Tap("가");
             Tap("잠깐 쉬기");
             yield return new WaitForSecondsRealtime(1.3f);
-            See("완료 1개 · 전체 10개");
+            See("완료 1개 · 건너뛰기 0개");
             Tap("이어 하기");
-            yield return WaitForLabel("2번째 · 전체 10");
+            yield return WaitForLabel("2번째 · 추천 15분");
             Tap("잠깐 쉬기");
             var shade = (RectTransform)GameObject.Find("Full screen pause shade").transform;
             Assert.That(shade.anchorMin, Is.EqualTo(Vector2.zero));
             Assert.That(shade.anchorMax, Is.EqualTo(Vector2.one));
             Assert.That(GameObject.Find("Rest glade").GetComponent<RawImage>().texture, Is.Not.Null);
             Assert.That(GameObject.Find("Practice").GetComponent<CanvasGroup>().alpha, Is.Zero);
-            See("완료 1개 · 전체 10개");
+            See("완료 1개 · 건너뛰기 0개");
             Tap("나");
             Tap("자유 따라쓰기");
             Tap("숫자");
@@ -190,16 +195,16 @@ namespace Taltalk.Tests
             See("0 따라 써 봐!");
             Tap("목록");
             Tap("학습으로");
-            See("2번째 · 전체 10");
+            See("2번째 · 추천 15분");
             Tap("홈");
             Tap("오늘의 학습");
             Tap("이어 하기");
             yield return null;
-            See("2번째 · 전체 10");
+            See("2번째 · 추천 15분");
         }
 
         [UnityTest]
-        public IEnumerator DailyRestOfferContinuesToTheNextQuestion()
+        public IEnumerator DailyTargetTimeDoesNotInterruptTheNextQuestion()
         {
             yield return WaitForHome();
             string today = System.DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -207,13 +212,64 @@ namespace Taltalk.Tests
             Tap("오늘의 학습");
             Tap("이어 하기");
             Tap("가");
-            yield return WaitForLabel("잠깐 쉬어 갈까?");
-            See("완료 1개 · 전체 10개");
+            yield return WaitForLabel("2번째 · 계속 학습");
             Assert.That(GameObject.Find("Full screen pause shade"), Is.Null);
+            Assert.That(GameObject.Find("Rest glade"), Is.Null);
 
+            Tap("건너뛰기");
+            See("3번째 · 계속 학습");
+            Tap("잠깐 쉬기");
+            See("완료 1개 · 건너뛰기 1개");
+        }
+
+        [UnityTest]
+        public IEnumerator DailyContinuationResumesAfterLastRecommendedQuestionAndExtraBatch()
+        {
+            yield return WaitForHome();
+            var now = System.DateTime.Now;
+            string today = now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            string yesterday = now.AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            PlayerPrefs.SetString(Daily, $"{{\"Version\":2,\"Index\":55,\"Minutes\":15,\"Attempts\":55,\"Day\":\"{yesterday}\"}}");
+            Tap("오늘의 학습");
             Tap("이어 하기");
-            yield return WaitForLabel("2번째 · 전체 10");
-            Assert.That(PlayerPrefs.GetString(Daily), Does.Contain("\"RestOffered\":true"));
+            See("56번째 · 추천 15분");
+            Assert.That(GameObject.Find("Writing board"), Is.Not.Null);
+            Tap("건너뛰기");
+            See("57번째 · 계속 학습");
+            Assert.That(PlayerPrefs.GetString(Daily), Does.Contain("\"DailyRound\":1").And.Contain("\"Skipped\":1")
+                .And.Contain($"\"Day\":\"{today}\""));
+            Tap("홈");
+            Tap("오늘의 학습");
+            See("더 하고 싶으면 계속 해 봐!");
+            Tap("이어 하기");
+            See("57번째 · 계속 학습");
+            for (int i = 0; i < 12; i++) Tap("건너뛰기");
+            See("69번째 · 계속 학습");
+            Assert.That(PlayerPrefs.GetString(Daily), Does.Contain("\"DailyRound\":2").And.Contain("\"Skipped\":13"));
+            Tap("잠깐 쉬기");
+            See("완료 55개 · 건너뛰기 13개");
+        }
+
+        [UnityTest]
+        public IEnumerator ChieutAndHieutStartWithTheShortVerticalStroke()
+        {
+            yield return WaitForHome();
+            PlayerPrefs.SetInt(LegacyChieut, 2);
+            Tap("자유 따라쓰기");
+            Tap("자음");
+            Tap("ㅊ");
+            See("1/1 칸  ·  1/4 획");
+            Assert.That(PlayerPrefs.HasKey(LegacyChieut), Is.False);
+            Assert.That(PlayerPrefs.GetInt(PracticeChieut), Is.Zero);
+            TraceInSquare(0, 1, new Vector2(.5f, .325f), new Vector2(.5f, .15f));
+            See("1/1 칸  ·  1/4 획");
+            TraceInSquare(0, 1, new Vector2(.5f, .15f), new Vector2(.5f, .24f), new Vector2(.5f, .325f));
+            See("1/1 칸  ·  2/4 획");
+            Tap("목록");
+            Tap("ㅎ");
+            See("1/1 칸  ·  1/3 획");
+            TraceInSquare(0, 1, new Vector2(.5f, .15f), new Vector2(.5f, .225f), new Vector2(.5f, .305f));
+            See("1/1 칸  ·  2/3 획");
         }
 
         [UnityTest]
@@ -299,18 +355,18 @@ namespace Taltalk.Tests
             Tap("31");
             See("31 따라 써 봐!");
             See("1/2 칸  ·  십의 자리  ·  1/1 획");
-            TraceInSquare(1, new Vector2(.5f, .2f), new Vector2(.5f, .8f));
+            TraceInSquare(1, 2, new Vector2(.5f, .2f), new Vector2(.5f, .8f));
             See("1/2 칸  ·  십의 자리  ·  1/1 획");
 
-            TraceInSquare(0,
+            TraceInSquare(0, 2,
                 new Vector2(.30f,.29f), new Vector2(.42f,.202f), new Vector2(.56f,.192f), new Vector2(.665f,.249f),
                 new Vector2(.70f,.35f), new Vector2(.63f,.458f), new Vector2(.48f,.50f), new Vector2(.628f,.533f),
                 new Vector2(.698f,.607f), new Vector2(.72f,.68f), new Vector2(.647f,.773f), new Vector2(.51f,.813f),
                 new Vector2(.38f,.795f), new Vector2(.28f,.73f));
             See("2/2 칸  ·  일의 자리  ·  1/1 획");
-            Assert.That(PlayerPrefs.GetInt("Taltalk.practice.2.3.31"), Is.EqualTo(100));
+            Assert.That(PlayerPrefs.GetInt("Taltalk.practice.3.3.31"), Is.EqualTo(100));
 
-            TraceInSquare(1, new Vector2(.5f, .2f), new Vector2(.5f, .49f), new Vector2(.5f, .8f));
+            TraceInSquare(1, 2, new Vector2(.5f, .2f), new Vector2(.5f, .49f), new Vector2(.5f, .8f));
             See("열 묶음 3개 · 낱개 1개");
             Assert.That(FindButton("다음").transform.Find("Continue glow"), Is.Not.Null);
         }
@@ -384,7 +440,7 @@ namespace Taltalk.Tests
             Tap("오늘의 학습");
             See("복습 이어 하기");
             Tap("이어 하기");
-            See("2번째 · 전체 10");
+            See("2번째 · 추천 15분");
         }
 
         [UnityTest]
@@ -490,12 +546,12 @@ namespace Taltalk.Tests
                 .Any(vertex => Vector2.Distance(vertex, point) < side * .072f), Is.True);
         }
 
-        private static void TraceInSquare(int cell, params Vector2[] points)
+        private static void TraceInSquare(int cell, int cells, params Vector2[] points)
         {
             Canvas.ForceUpdateCanvases();
             var board = (RectTransform)GameObject.Find("Writing board").transform;
-            float side = Mathf.Min(board.rect.height - 12, (board.rect.width - 32) / 2);
-            float x = board.rect.center.x + (cell == 0 ? -.5f : .5f) * (side + 16) - side / 2;
+            float side = Mathf.Min(board.rect.height - 12, (board.rect.width - cells * 16) / cells);
+            float x = board.rect.center.x - (cells * side + (cells - 1) * 16) / 2 + cell * (side + 16);
             float y = board.rect.center.y + side / 2;
             var pointer = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left, pointerId = -1 };
             for (int i = 0; i < points.Length; i++)

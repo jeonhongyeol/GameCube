@@ -28,7 +28,7 @@ int offsetCases = 0;
 int[] sizes = {14,10,6,100};
 int[][] orderedStrokeCounts =
 {
-    new[] { 1, 1, 2, 3, 3, 4, 2, 1, 2, 3, 2, 3, 4, 3 },
+    new[] { 1, 1, 2, 3, 3, 4, 2, 1, 3, 4, 2, 3, 4, 3 },
     new[] { 2, 3, 2, 3, 2, 3, 2, 3, 1, 1 },
     new[] { 3, 3, 4, 3, 5, 8 },
     new[] { 1, 1, 1, 1, 2, 2, 1, 1, 1, 1 }
@@ -82,6 +82,32 @@ Check(StrokeJudge.Evaluate(bent,new[]{bent[0], new InkPoint(double.PositiveInfin
 var zero=GlyphCatalog.For(3)[0].Cells[0][0];
 Check(StrokeJudge.Evaluate(zero,new[]{zero[0],zero[0]})==StrokeResult.End,"Reject stationary closed loop");
 Check(StrokeJudge.Evaluate(zero,zero.Reverse().ToArray())!=StrokeResult.Accepted,"Reject reversed closed loop");
+var jieut = GlyphCatalog.For(0)[8].Cells[0];
+var chieut = GlyphCatalog.For(0)[9].Cells[0];
+var hieut = GlyphCatalog.For(0)[13].Cells[0];
+foreach (var letter in new[] { chieut, hieut })
+{
+    Check(letter[0][0].X == .5 && letter[0][^1].X == .5 &&
+        letter[0][0].Y < letter[0][^1].Y && letter[0][^1].Y <= letter[1][0].Y,
+        "Start ㅊ and ㅎ with a short descending line centered above the cap");
+}
+foreach (var letter in new[] { jieut, chieut, hieut })
+{
+    var cap = letter[letter == jieut ? 0 : 1];
+    Check(cap[0].X < cap[^1].X && cap[0].Y == cap[^1].Y && cap[0].Y < letter[^1][0].Y,
+        "Draw the horizontal cap before starting below it");
+}
+foreach (var letter in new[] { jieut, chieut })
+{
+    var left = letter[^2];
+    var right = letter[^1];
+    Check(left[0].X == .5 && left[^1].X < .5 && left[0].Y < right[0].Y &&
+        right[0].X < right[^1].X && right[0].Y < right[^1].Y,
+        "Write the left branch before starting the right branch of ㅈ and ㅊ");
+}
+var ring = hieut[2];
+Check(ring[0].X == .5 && ring[1].X < ring[0].X && ring[0].Y == ring.Min(p => p.Y) &&
+    InkPoint.Distance(ring[0], ring[^1]) == 0, "Close the ㅎ ring counterclockwise from the top");
 var four = GlyphCatalog.For(3)[4].Cells[0];
 Check(four[0][0].X < four[1][0].X && four[0][0].Y < four[1][0].Y &&
     four[0][1].X < four[1][0].X && four[0][2].X > four[1][0].X &&
@@ -114,6 +140,10 @@ Check(GlyphCatalog.UpgradePracticeProgress(GlyphCatalog.For(3)[15], 101, 1) == 1
     GlyphCatalog.UpgradePracticeProgress(GlyphCatalog.For(3)[5], 1, 1) == 0 &&
     GlyphCatalog.UpgradePracticeProgress(GlyphCatalog.For(3)[4], 1, 1) == 0 &&
     GlyphCatalog.UpgradePracticeProgress(GlyphCatalog.For(0)[8], 1, 1) == 0 &&
+    GlyphCatalog.UpgradePracticeProgress(GlyphCatalog.For(0)[8], 1, 2) == 0 &&
+    GlyphCatalog.UpgradePracticeProgress(GlyphCatalog.For(0)[9], 2, 2) == 0 &&
+    GlyphCatalog.UpgradePracticeProgress(GlyphCatalog.For(0)[13], 1, 2) == 0 &&
+    GlyphCatalog.UpgradePracticeProgress(GlyphCatalog.For(3)[15], 101, 2) == 101 &&
     GlyphCatalog.UpgradePracticeProgress(GlyphCatalog.For(1)[0], 1, 1) == 1,
     "Restart only changed incomplete cells and retain earlier approved cells or unaffected strokes");
 var vowel = new PracticeSession(GlyphCatalog.For(1)[0]);
@@ -238,16 +268,36 @@ foreach (var exercise in compare)
     Check(greater ? marked > other : marked < other, "Correct comparison side");
 }
 
-var dailySizes = new Dictionary<int, int> { [10] = 6, [15] = 10, [20] = 18 };
+var dailySizes = new Dictionary<int, int> { [10] = 36, [15] = 56, [20] = 72 };
 var dailyMath = new[] { Activity.Count, Activity.Add, Activity.More };
+var soundAndWordAnswers = hangul.Where(item => item.Activity is Activity.Listen or Activity.Word)
+    .ToDictionary(item => item.Cue);
 foreach (var preset in dailySizes)
 {
+    int previousCount = preset.Key == 10 ? 6 : preset.Key == 20 ? 18 : 10;
     for (int skill = 0; skill < dailyMath.Length; skill++)
     {
         var daily = LessonPlan.Build(LessonMode.Today, preset.Key, skill);
-        Check(daily.Count == preset.Value && daily[0].Activity == Activity.Listen && daily[^1].Activity == Activity.Trace,
-            "Daily preset keeps the study order");
+        var extra = LessonPlan.Build(LessonMode.Today, preset.Key, skill, dailyRound: 1);
+        var nextExtra = LessonPlan.Build(LessonMode.Today, preset.Key, skill, dailyRound: 2);
+        Check(daily.Count == preset.Value && daily.Count == LessonPlan.RecommendedDailyCount(preset.Key) &&
+            daily[0].Activity == Activity.Listen && daily[previousCount - 1].Activity == Activity.Trace &&
+            daily[previousCount].Activity == Activity.Listen, "Preserve old checkpoint positions and extend the recommendation");
         Check(daily.Any(item => item.Activity == dailyMath[skill]), "Daily math follows unlocked skills");
+        Check(daily.Any(item => item.Glyph?.Name == "ㅊ") && daily.Any(item => item.Glyph?.Name == "ㅎ"),
+            "The recommendation practices both updated consonants");
+        Check(extra.Count == LessonPlan.DailyContinuationCount && nextExtra.Count == extra.Count &&
+            extra.Select(item => item.Activity).Distinct().Count() >= 4 && !extra.SequenceEqual(nextExtra),
+            "Keep offering mixed questions beyond the recommended length");
+        foreach (var exercise in daily.Concat(extra).Concat(nextExtra).Where(item => item.Activity is Activity.Listen or Activity.Word))
+        {
+            var original = soundAndWordAnswers[exercise.Cue];
+            Check(exercise.Options[exercise.Answer] == original.Options[original.Answer] &&
+                exercise.Options.Distinct().Count() == original.Options.Length, "Rotated choices keep the same answer and distractors");
+        }
+        Check(skill != 0 || daily.Concat(extra).Concat(nextExtra)
+            .All(item => item.Activity is Activity.Count or Activity.Listen or Activity.Word or Activity.Trace),
+            "Extra questions also honor the math prerequisites");
     }
 }
 var items = LessonPlan.Build(LessonMode.Today);
@@ -272,12 +322,20 @@ Console.WriteLine("Verified nine daily plans, Hangul words, counting 0–20, tra
 
 const string today = "2026-12-09";
 const string yesterday = "2026-12-08";
-Check(LessonPlan.CanContinueDaily(yesterday, today, 3, 15, 0, true), "Resume an unfinished daily lesson across midnight");
-Check(LessonPlan.CanContinueDaily(yesterday, today, 0, 15, 0, true), "Preserve an active first question across midnight");
-Check(!LessonPlan.CanContinueDaily(yesterday, today, 0, 15, 0, false), "Start today when yesterday had no activity");
-Check(!LessonPlan.CanContinueDaily(yesterday, today, 10, 15, 0, true), "Offer a new session after yesterday's completion");
-Check(LessonPlan.CanContinueDaily(today, today, 10, 15, 0, true), "Keep today's completed results");
-Check(!LessonPlan.CanContinueDaily(today, today, 99, 15, 0, true), "Discard invalid saved indices");
+Check(LessonPlan.CanContinueDaily(yesterday, today, 3, 15, true), "Resume an unfinished daily lesson across midnight");
+Check(LessonPlan.CanContinueDaily(yesterday, today, 0, 15, true), "Preserve an active first question across midnight");
+Check(!LessonPlan.CanContinueDaily(yesterday, today, 0, 15, false), "Start today when yesterday had no activity");
+Check(!LessonPlan.CanContinueDaily(yesterday, today, 10, 15, true, previousPlan: true) &&
+    !LessonPlan.CanContinueDaily(yesterday, today, 56, 15, true) &&
+    !LessonPlan.CanContinueDaily(yesterday, today, 6, 15, true, round: 2),
+    "Offer a new day's lesson after the previous recommendation");
+Check(LessonPlan.CanContinueDaily(today, today, 10, 15, true, previousPlan: true) &&
+    LessonPlan.CanContinueDaily(today, today, 56, 15, true) &&
+    LessonPlan.CanContinueDaily(today, today, 12, 15, true, round: 2),
+    "Resume today's lesson at legacy, recommendation and continuation boundaries");
+Check(!LessonPlan.CanContinueDaily(today, today, 99, 15, true) &&
+    !LessonPlan.CanContinueDaily(today, today, 13, 15, true, round: 2),
+    "Discard invalid saved indices");
 var studyClock = new StudyClock();
 Check(studyClock.Advance(10) == 0, "Never count before the question starts");
 studyClock.ObserveInput();

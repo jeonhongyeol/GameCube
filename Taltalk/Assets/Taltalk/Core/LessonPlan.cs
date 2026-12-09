@@ -54,10 +54,22 @@ namespace Taltalk.Core
             return new LessonItem(type, answer: (greater ? left > right : left < right) ? 0 : 1,
                 left: left, right: right);
         }
+
+        internal LessonItem RotateChoices(long repetitions)
+        {
+            if (Options.Length < 2) return this;
+            int shift = (int)(repetitions % Options.Length);
+            if (shift == 0) return this;
+            var rotated = Enumerable.Range(0, Options.Length).Select(i => Options[(i + shift) % Options.Length]).ToArray();
+            return new LessonItem(Activity, Cue, Prefix, rotated, (Answer + Options.Length - shift) % Options.Length,
+                Left, Right, Fruit, Glyph);
+        }
     }
 
     public static class LessonPlan
     {
+        public const int DailyContinuationCount = 12;
+
         public static IReadOnlyList<LessonMode> HangulWorlds { get; } =
             Array.AsReadOnly(new[] { LessonMode.HangulSounds, LessonMode.HangulWords, LessonMode.HangulWriting });
 
@@ -117,8 +129,17 @@ namespace Taltalk.Core
             LessonItem.Compare(Activity.Smaller, 4, 2)
         };
 
+        private static readonly LessonItem[][] DailyMath =
+        {
+            Counting.Concat(LargeCounting).ToArray(),
+            Operations.Concat(Counting).Concat(LargeCounting).ToArray(),
+            Comparing.Concat(Operations).Concat(Counting).Concat(LargeCounting).ToArray()
+        };
+
+        private static readonly int[] DailyConsonants = { 9, 13, 8, 1, 2, 4, 6, 7, 3, 5, 10, 11, 12, 0 };
+
         public static IReadOnlyList<LessonItem> Build(LessonMode mode, int minutes = 15, int skill = 0,
-            ReviewSkill focus = ReviewSkill.Sounds)
+            ReviewSkill focus = ReviewSkill.Sounds, int dailyRound = 0)
         {
             switch (mode)
             {
@@ -131,14 +152,55 @@ namespace Taltalk.Core
                 case LessonMode.Operations: return Operations;
                 case LessonMode.Comparing: return Comparing;
                 case LessonMode.Review: return BuildReview(focus, skill);
-                case LessonMode.Today:
-                    int length = minutes == 10 ? 2 : minutes == 20 ? 5 : 3;
-                    LessonItem[] math = skill >= 2 ? Comparing : skill == 1 ? Operations : Counting;
-                    return Listening.Take(length)
-                        .Concat(length > 2 ? Words.Take(length - 2) : Enumerable.Empty<LessonItem>())
-                        .Concat(math.Take(length)).Concat(Writing.Take(length)).ToArray();
+                case LessonMode.Today: return BuildDaily(minutes, skill, dailyRound);
                 default: throw new ArgumentOutOfRangeException(nameof(mode));
             }
+        }
+
+        public static int RecommendedDailyCount(int minutes) => minutes == 10 ? 36 : minutes == 20 ? 72 : 56;
+
+        private static int OpeningLength(int minutes) => minutes == 10 ? 2 : minutes == 20 ? 5 : 3;
+
+        private static int OpeningCount(int length) => length * 3 + Math.Max(0, length - 2);
+
+        private static IReadOnlyList<LessonItem> BuildDaily(int minutes, int skill, int round)
+        {
+            int openingLength = OpeningLength(minutes);
+            int openingCount = OpeningCount(openingLength);
+            int recommended = RecommendedDailyCount(minutes);
+            var math = DailyMath[Math.Max(0, Math.Min(skill, DailyMath.Length - 1))];
+            // Keep the original opening in place so a saved item and its stroke still match.
+            int count = round <= 0 ? recommended : DailyContinuationCount;
+            var route = new List<LessonItem>(count);
+            if (round <= 0)
+            {
+                route.AddRange(Listening.Take(openingLength));
+                route.AddRange(Words.Take(Math.Max(0, openingLength - 2)));
+                route.AddRange(math.Take(openingLength));
+                route.AddRange(Writing.Take(openingLength));
+            }
+            long position = round <= 0 ? 0 : recommended - openingCount + ((long)round - 1) * DailyContinuationCount;
+            while (route.Count < count)
+                route.Add(DailyExercise(position++, math, openingLength));
+            return route;
+        }
+
+        private static LessonItem DailyExercise(long position, LessonItem[] math, int openingLength)
+        {
+            long set = position / 8;
+            int mathStart = (int)((openingLength + set * 3) % math.Length);
+            return (position % 8) switch
+            {
+                0 => Listening[(int)((openingLength + set) % Listening.Length)].RotateChoices(set / Listening.Length),
+                1 => math[mathStart],
+                2 => LessonItem.Trace(0, DailyConsonants[(int)(set % DailyConsonants.Length)]),
+                3 => math[(mathStart + 1) % math.Length],
+                4 => Words[(int)((Math.Max(0, openingLength - 2) + set) % Words.Length)].RotateChoices(set / Words.Length),
+                5 => LessonItem.Trace(3, (int)(set % 21)),
+                6 => math[(mathStart + 2) % math.Length],
+                _ => set % 2 == 0 ? LessonItem.Trace(1, (int)((set / 2 + 1) % GlyphCatalog.For(1).Count))
+                    : LessonItem.Trace(2, (int)((set / 2 + 2) % GlyphCatalog.For(2).Count))
+            };
         }
 
         private static IReadOnlyList<LessonItem> BuildReview(ReviewSkill focus, int mathSkill)
@@ -166,12 +228,14 @@ namespace Taltalk.Core
             }
         }
 
-        public static bool CanContinueDaily(string savedDay, string today, int index, int minutes, int skill, bool hasActivity)
+        public static bool CanContinueDaily(string savedDay, string today, int index, int minutes, bool hasActivity,
+            int round = 0, bool previousPlan = false)
         {
-            if (string.IsNullOrEmpty(savedDay)) return false;
-            int count = Build(LessonMode.Today, minutes, skill).Count;
+            if (string.IsNullOrEmpty(savedDay) || round < 0) return false;
+            int count = previousPlan ? OpeningCount(OpeningLength(minutes)) :
+                round == 0 ? RecommendedDailyCount(minutes) : DailyContinuationCount;
             if (index < 0 || index > count) return false;
-            return savedDay == today || (index < count && (index > 0 || hasActivity));
+            return savedDay == today || (round == 0 && index < count && (index > 0 || hasActivity));
         }
     }
 
