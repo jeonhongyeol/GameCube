@@ -103,6 +103,7 @@ namespace Taltalk
             var guide = childGuide;
             if (guide?.Target == null || !guide.Target.gameObject.activeInHierarchy) return;
             RemoveGuidePointer();
+            if (!ReduceMotion) stage?.ReactToProgress();
             var marker = Rect(guide.Target, "Child guide pointer", .89f, .13f, .89f, .13f);
             marker.sizeDelta = new Vector2(58, 58);
             guide.Pointer = marker.gameObject.AddComponent<GuidePointer>();

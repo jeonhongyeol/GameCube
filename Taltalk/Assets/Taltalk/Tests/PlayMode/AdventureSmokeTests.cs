@@ -164,6 +164,10 @@ namespace Taltalk.Tests
         {
             yield return WaitForHome();
             Tap("오늘의 학습");
+            Assert.That(GameObject.Find("반딧불 초원").transform.Find("World").GetComponent<RawImage>().texture, Is.Not.Null);
+            Assert.That(GameObject.Find("과일 숲").transform.Find("World").GetComponent<RawImage>().texture, Is.Not.Null);
+            Assert.That(GameObject.Find("Taltalk canvas").GetComponent<RawImage>().color, Is.EqualTo(Color.white));
+            Assert.That(GameObject.Find("Artwork stage"), Is.Null);
             Tap("시작하기");
             See("들은 글자 방울을 찾아 봐!");
             Tap("가");
@@ -317,14 +321,22 @@ namespace Taltalk.Tests
             yield return WaitForHome();
             See("함께 갈 친구를 골라 봐!");
             Canvas.ForceUpdateCanvases();
-            foreach (string card in new[] { "모리 그림", "판다 그림" })
+            var liveStage = GameObject.Find("Live toys");
+            if (liveStage != null)
             {
-                var portrait = GameObject.Find(card).GetComponentInChildren<RawImage>();
-                Assert.That(portrait, Is.Not.Null, card);
-                Assert.That(portrait.texture, Is.Not.Null, card);
-                Assert.That(portrait.rectTransform.rect.width, Is.GreaterThan(0), card);
-                Assert.That(portrait.rectTransform.rect.height, Is.GreaterThan(0), card);
+                Assert.That(liveStage.GetComponent<RawImage>().texture, Is.TypeOf<RenderTexture>());
+                var fox = GameObject.Find("Mori").transform;
+                var panda = GameObject.Find("Panda").transform;
+                Assert.That(fox.GetComponentsInChildren<MeshRenderer>().Length, Is.GreaterThan(20));
+                Assert.That(panda.GetComponentsInChildren<MeshRenderer>().Length, Is.GreaterThan(20));
+                var arm = fox.Find("Shoulder pivot");
+                var pose = arm.localRotation;
+                yield return new WaitForSecondsRealtime(.26f);
+                Assert.That(Quaternion.Angle(pose, arm.localRotation), Is.GreaterThan(.1f));
             }
+            else
+                foreach (string card in new[] { "모리 그림", "판다 그림" })
+                    Assert.That(GameObject.Find(card).GetComponentInChildren<RawImage>().texture, Is.Not.Null, card);
             Tap("판다와 탐험");
             Assert.That(PlayerPrefs.GetInt(Companion), Is.EqualTo(1));
             Tap("도감");
@@ -383,23 +395,33 @@ namespace Taltalk.Tests
             PlayerPrefs.SetString(Hangul, "{\"Version\":1,\"Index\":5,\"Minutes\":15}");
             Tap("한글 모험");
             Tap("장난감 기차 마을");
-            See("낱말을 완성해 봐!");
+            See("나비를 완성해 봐!");
             var train = GameObject.Find("Wooden locomotive");
             if (train != null) Assert.That(train.transform.Find("Rolling wheel"), Is.Not.Null);
+            Tap("다");
+            Assert.That(GameObject.Find("Word socket"), Is.Not.Null);
             string[] syllables = { "비", "과", "차" };
+            string[] words = { "나비", "사과", "기차" };
             for (int i = 0; i < syllables.Length; i++)
             {
+                var tile = FindButton(syllables[i]).transform;
+                var slot = GameObject.Find("Word socket").transform;
+                float origin = tile.position.y;
                 Tap(syllables[i]);
-                Tap("빈칸");
+                Assert.That(tile.GetComponent<Button>().interactable, Is.False);
+                yield return WaitForLabel("낱말 완성! " + words[i]);
+                Assert.That(tile.position.y, Is.GreaterThan(origin));
+                Assert.That(tile.position.y, Is.EqualTo(slot.position.y).Within(1));
+                Assert.That(slot.gameObject.activeSelf, Is.False);
                 if (i < 2) yield return WaitForLabel($"{i + 2}번째 · 전체 3");
             }
             yield return WaitForLabel("장난감 기차 마을 완료!");
             See("기차가 화물을 배달했어!");
             Assert.That(GameObject.Find("Chapter end popup"), Is.Not.Null);
-            Assert.That(FindButton("다음").transform.Find("Continue glow"), Is.Not.Null);
+            Assert.That(FindButton("다음 탐험").transform.Find("Continue glow"), Is.Not.Null);
             yield return new WaitForSecondsRealtime(1.3f);
             See("장난감 기차 마을 완료!");
-            Tap("다음");
+            Tap("다음 탐험");
             yield return null;
             See("ㄱ 따라 써 봐!");
         }
@@ -435,7 +457,7 @@ namespace Taltalk.Tests
                 Assert.That(clip, Is.Not.Null, cue);
                 Assert.That(clip.channels, Is.EqualTo(1), cue);
             }
-            foreach (string art in new[] { "Launch", "Meadow", "OrchardClean", "TrainClean", "TrainStation", "SpaceClean", "CreekClean",
+            foreach (string art in new[] { "Launch", "Meadow", "OrchardClean", "FruitForest", "RailwayMeadow", "TrainClean", "SpaceClean", "CreekClean",
                 "Butterfly", "Train", "MoriPortrait", "PandaPortrait", "Rest", "StickerLantern", "StickerTrain",
                 "StickerBridge", "StickerFruit", "StickerRocket", "StickerSeesaw" })
                 Assert.That(Resources.Load<Texture2D>("Taltalk/" + art), Is.Not.Null, art);

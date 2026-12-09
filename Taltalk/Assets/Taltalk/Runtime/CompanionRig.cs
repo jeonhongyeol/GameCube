@@ -1,16 +1,28 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Taltalk
 {
     internal sealed partial class ToyStage
     {
-        private readonly Transform[] companionEyes = new Transform[2];
-        private readonly Transform[] companionArms = new Transform[2];
-        private Transform headJoint;
-        private bool companionMotion;
-        private float companionScale, companionEntrance;
-        private float progressReaction = float.NegativeInfinity;
-        private float victoryReaction = float.NegativeInfinity;
+        private sealed class CompanionActor
+        {
+            internal Toy Body;
+            internal Transform Head, Tail;
+            internal readonly Transform[] Eyes = new Transform[2];
+            internal readonly Transform[] Arms = new Transform[2];
+            internal float Age, Phase, Size;
+            internal float Nod = -1, Cheer = -1;
+            internal bool Motion;
+        }
+
+        private static readonly Color32 FoxCoat = new Color32(249, 139, 59, 255);
+        private static readonly Color32 PlushCream = new Color32(255, 234, 199, 255);
+        private static readonly Color32 FurBlue = new Color32(72, 125, 186, 255);
+        private static readonly Color32 Cocoa = new Color32(69, 40, 28, 255);
+        private static readonly Color32 Satchel = new Color32(174, 108, 58, 255);
+        private readonly List<CompanionActor> companions = new List<CompanionActor>(2);
+        private Mesh foxEar, foxTail, littleLeaf, headRibbon, brow;
 
         private static Transform Joint(string name, Transform parent, Vector3 position)
         {
@@ -20,52 +32,243 @@ namespace Taltalk
             return pivot;
         }
 
-        private void RigEye(int side, Vector3 center, Transform white, Transform pupil, Transform light)
+        internal void Companion(bool panda, bool animate, float x = .164f, float y = .365f, float size = 1.85f)
         {
-            var joint = Joint("Eyelid pivot", mascot.Root, center);
-            white.SetParent(joint, true);
-            pupil.SetParent(joint, true);
-            light.SetParent(joint, true);
-            companionEyes[side < 0 ? 0 : 1] = joint;
+            var body = Root(panda ? "Panda" : "Mori", x, y, size);
+            body.KeepOnRefresh = true;
+            var actor = new CompanionActor { Body = body, Size = size, Motion = animate, Phase = companions.Count * 1.7f };
+            companions.Add(actor);
+            var footing = Root("Companion footing", x, y, size);
+            footing.KeepOnRefresh = true;
+            GroundShadow(footing, -.77f);
+
+            Color32 coat = panda ? FurBlue : FoxCoat;
+            Piece(body, PrimitiveType.Sphere, 0, -.262f, .045f, .68f, .89f, .54f, coat);
+            Piece(body, PrimitiveType.Sphere, .01f, -.251f, -.172f, .496f, .64f, .21f, PlushCream);
+            if (!panda) AddFoxTail(actor);
+            foreach (int side in new[] { -1, 1 })
+            {
+                Piece(body, PrimitiveType.Sphere, side * .176f, -.638f, -.018f, .248f, .30f, .27f, coat, -side * 9f);
+                Piece(body, PrimitiveType.Sphere, side * .196f, -.704f, -.124f, .278f, .161f, .337f, panda ? FurBlue : Cocoa);
+                AddArm(actor, side, coat, panda ? FurBlue : Cocoa);
+            }
+            AddSatchel(body);
+
+            actor.Head = Joint("Head pivot", body.Root, new Vector3(0, .202f, -.025f));
+            var head = new Toy { Root = actor.Head };
+            Piece(head, PrimitiveType.Sphere, 0, .192f, .015f, 1.10f, .83f, .74f, panda ? PlushCream : FoxCoat);
+            foreach (int side in new[] { -1, 1 })
+            {
+                if (panda)
+                {
+                    Piece(head, PrimitiveType.Sphere, side * .40f, .529f, .063f, .319f, .328f, .284f, FurBlue);
+                    Piece(head, PrimitiveType.Sphere, side * .405f, .532f, -.054f, .186f, .199f, .092f,
+                        new Color32(53, 91, 148, 255));
+                    Piece(head, PrimitiveType.Sphere, side * .236f, .175f, -.313f, .334f, .332f, .185f, FurBlue, side * 13);
+                }
+                else AddFoxEar(head, side);
+
+                Piece(head, PrimitiveType.Sphere, side * .247f, .022f, -.271f, .535f, .312f, .361f, PlushCream, side * 10);
+                Piece(head, PrimitiveType.Sphere, side * .353f, .034f, -.413f, .110f, .052f, .013f,
+                    new Color32(250, 167, 143, 255), side * 12);
+                AddEye(actor, head, side);
+                var arch = Model(head, "Soft eyebrow", Brow(), panda ? FurBlue : Cocoa);
+                arch.localPosition = new Vector3(side * .206f, .334f, -.321f);
+                arch.localRotation = Quaternion.Euler(0, side * -19f, side * -4f);
+            }
+            Piece(head, PrimitiveType.Sphere, 0, -.081f, -.389f, .254f, .181f, .114f, Cocoa);
+            Piece(head, PrimitiveType.Sphere, 0, -.114f, -.443f, .142f, .065f, .035f, new Color32(234, 117, 113, 255));
+            Piece(head, PrimitiveType.Sphere, -.076f, .030f, -.407f, .218f, .137f, .162f, PlushCream, -10);
+            Piece(head, PrimitiveType.Sphere, .076f, .030f, -.407f, .218f, .137f, .162f, PlushCream, 10);
+            Piece(head, PrimitiveType.Sphere, 0, .071f, -.489f, .163f, .096f, .097f, Cocoa);
+            Piece(head, PrimitiveType.Sphere, -.025f, .089f, -.532f, .056f, .018f, .01f,
+                new Color32(158, 101, 76, 255), 13);
+
+            if (!panda) AddHeadband(head);
+            var leaf = Model(head, "Explorer leaf", Leaf(), new Color32(111, 168, 57, 255));
+            leaf.localPosition = panda ? new Vector3(-.29f, .464f, -.204f) : new Vector3(.268f, .438f, -.302f);
+            leaf.localRotation = Quaternion.Euler(12, -9, panda ? 46 : -31);
         }
 
-        private void RigArm(int side, Color32 arm, Color32 tip)
+        private void AddArm(CompanionActor actor, int side, Color32 coat, Color32 paws)
         {
-            var joint = Joint("Shoulder pivot", mascot.Root, new Vector3(side * .258f, -.19f, -.074f));
-            var limb = new Toy { Root = joint };
-            Piece(limb, PrimitiveType.Sphere, .141f * side, -.11f, -.035f, .39f, .20f, .24f, arm, -side * 27);
-            Piece(limb, PrimitiveType.Sphere, .269f * side, -.166f, -.135f, .193f, .178f, .15f, arm);
-            Piece(limb, PrimitiveType.Sphere, .285f * side, -.166f, -.205f, .11f, .09f, .047f, tip);
-            companionArms[side < 0 ? 0 : 1] = joint;
+            var pivot = Joint("Shoulder pivot", actor.Body.Root, new Vector3(side * .266f, -.105f, -.048f));
+            actor.Arms[side < 0 ? 0 : 1] = pivot;
+            var arm = new Toy { Root = pivot };
+            Piece(arm, PrimitiveType.Sphere, side * .119f, -.102f, -.015f, .405f, .212f, .238f, coat, side * -29);
+            Piece(arm, PrimitiveType.Sphere, side * .264f, -.175f, -.106f, .211f, .187f, .159f, paws);
+            var pad = new Color32(239, 163, 128, 255);
+            Piece(arm, PrimitiveType.Sphere, side * .264f, -.185f, -.183f, .105f, .059f, .015f, pad);
+            for (int toe = -1; toe <= 1; toe++)
+                Piece(arm, PrimitiveType.Sphere, side * .264f + toe * .044f, -.142f, -.178f, .030f, .027f, .013f, pad);
         }
 
-        internal void ReactToProgress() => progressReaction = Time.unscaledTime;
-        internal void Celebrate() => victoryReaction = Time.unscaledTime;
-
-        private void AnimateCompanion()
+        private void AddEye(CompanionActor actor, Toy head, int side)
         {
-            if (mascot == null || !companionMotion) return;
-            float now = Time.unscaledTime;
-            float sceneTime = now - companionEntrance;
-            float breath = Mathf.Sin(sceneTime * 2.6f);
-            float greeting = Gesture(sceneTime - .18f, 1.56f);
-            float nod = Gesture(now - progressReaction, .52f);
-            float jump = Gesture(now - victoryReaction, .85f);
-            float blink = Mathf.Repeat(sceneTime + .8f, 4.9f);
-            float eyes = blink < .17f ? 1 - .91f * Mathf.Sin(blink * Mathf.PI / .17f) : 1;
+            var pivot = Joint("Blink pivot", head.Root, new Vector3(side * .214f, .181f, -.38f));
+            actor.Eyes[side < 0 ? 0 : 1] = pivot;
+            var eye = new Toy { Root = pivot };
+            Piece(eye, PrimitiveType.Sphere, 0, 0, 0, .266f, .309f, .128f, Cocoa, side * 5);
+            Piece(eye, PrimitiveType.Sphere, 0, -.005f, -.037f, .234f, .276f, .117f, new Color32(255, 250, 233, 255));
+            Piece(eye, PrimitiveType.Sphere, .012f, -.018f, -.091f, .177f, .207f, .082f,
+                new Color32(122, 72, 40, 255));
+            Piece(eye, PrimitiveType.Sphere, .012f, -.007f, -.125f, .132f, .167f, .045f, new Color32(43, 27, 23, 255));
+            Piece(eye, PrimitiveType.Sphere, -.026f, .047f, -.148f, .064f, .063f, .013f, Color.white);
+            Piece(eye, PrimitiveType.Sphere, .050f, -.052f, -.145f, .028f, .03f, .014f, Color.white);
+        }
 
-            Position(mascot);
-            mascot.Root.localPosition += Vector3.up * (.025f * breath + .40f * jump);
-            mascot.Root.localScale = new Vector3(1 + .018f * breath, 1 - .013f * breath + .064f * jump, 1) * companionScale;
-            mascot.Root.localRotation = Quaternion.Euler(0, -8 + 8 * Mathf.Sin(sceneTime * 1.2f) - 11 * nod, -4 * jump);
-            headJoint.localRotation = Quaternion.Euler(4 * breath + 21 * nod - 9 * jump, -8 * nod, 5 * breath - 7 * jump);
-            companionEyes[0].localScale = companionEyes[1].localScale = new Vector3(1, eyes, 1);
-            companionArms[0].localRotation = Quaternion.Euler(0, 0, -5 * breath - 45 * jump);
-            companionArms[1].localRotation = Quaternion.Euler(0, -15 * nod,
-                5 * breath + 69 * greeting + 14 * greeting * Mathf.Sin(sceneTime * 18) + 49 * nod + 73 * jump);
+        private void AddSatchel(Toy body)
+        {
+            Piece(body, PrimitiveType.Cube, .058f, -.229f, -.268f, .072f, .624f, .034f, Satchel, -43f);
+            var bag = Piece(body, PrimitiveType.Cube, -.207f, -.456f, -.279f, .316f, .278f, .169f, Satchel, -12f);
+            bag.localRotation = Quaternion.Euler(0, 10f, -12f);
+            Piece(body, PrimitiveType.Cube, -.205f, -.399f, -.363f, .292f, .139f, .057f,
+                new Color32(208, 147, 87, 255), -12f);
+            Piece(body, PrimitiveType.Sphere, -.19f, -.441f, -.395f, .065f, .068f, .034f, TrainGold);
+        }
+
+        private void AddFoxEar(Toy head, int side)
+        {
+            foxEar ??= SoftLoft("Sculpted fox ear", .59f, -1,
+                new Vector4(0, .00f, 0, .140f), new Vector4(.015f, .108f, .008f, .181f),
+                new Vector4(.044f, .250f, .015f, .135f), new Vector4(.075f, .400f, .028f, .074f),
+                new Vector4(.077f, .505f, .036f, .002f));
+            var pivot = Joint("Fox ear", head.Root, new Vector3(side * .369f, .378f, .044f));
+            pivot.localRotation = Quaternion.Euler(0, side * 8f, side * -17f);
+            var ear = new Toy { Root = pivot };
+            Model(ear, "Ear coat", foxEar, new Color32(224, 112, 48, 255));
+            var inner = Model(ear, "Ear lining", foxEar, new Color32(249, 168, 137, 255));
+            inner.localPosition = new Vector3(.016f, .064f, -.069f);
+            inner.localScale = new Vector3(.64f, .78f, .36f);
+        }
+
+        private void AddFoxTail(CompanionActor actor)
+        {
+            foxTail ??= SoftLoft("Flowing fanned tail", .66f, .65f,
+                new Vector4(0, 0, 0, .108f), new Vector4(-.23f, -.11f, .028f, .169f),
+                new Vector4(-.48f, -.056f, .027f, .255f), new Vector4(-.654f, .123f, .006f, .247f),
+                new Vector4(-.78f, .291f, -.036f, .165f), new Vector4(-.926f, .378f, -.075f, .002f));
+            actor.Tail = Joint("Tail pivot", actor.Body.Root, new Vector3(-.197f, -.448f, .229f));
+            var tail = Model(new Toy { Root = actor.Tail }, "Fox tail mesh", foxTail, FoxCoat);
+            tail.GetComponent<Renderer>().sharedMaterials = new[] { Paint(FoxCoat), Paint(PlushCream) };
+        }
+
+        private void AddHeadband(Toy head)
+        {
+            headRibbon ??= SoftLoft("Curved explorer strap", .84f, -1,
+                new Vector4(-.488f, .343f, -.140f, .028f), new Vector4(-.286f, .427f, -.246f, .029f),
+                new Vector4(-.043f, .464f, -.286f, .028f), new Vector4(.216f, .448f, -.265f, .029f),
+                new Vector4(.449f, .353f, -.165f, .027f));
+            Model(head, "Leather headband", headRibbon, Satchel);
+            for (int i = 0; i < 14; i++)
+            {
+                float x = -.447f + i * .065f;
+                float arched = 1f - Mathf.Pow((x + .045f) / .515f, 2);
+                Piece(head, PrimitiveType.Sphere, x, .35f + .109f * arched, -.153f - .126f * arched,
+                    .10f, .046f, .040f, i % 2 == 0 ? new Color32(192, 127, 69, 255) : Satchel, -23);
+            }
+        }
+
+        private Mesh Leaf() => littleLeaf ??= SoftLoft("Shaped green leaf", .19f, -1,
+            new Vector4(0, 0, 0, .008f), new Vector4(.022f, .115f, -.011f, .075f),
+            new Vector4(.043f, .208f, .018f, .068f), new Vector4(.085f, .301f, .062f, .001f));
+
+        private Mesh Brow() => brow ??= SoftLoft("Soft curved eyebrow", .66f, -1,
+            new Vector4(-.080f, 0, .013f, .011f), new Vector4(-.012f, .024f, 0, .021f),
+            new Vector4(.055f, .019f, .012f, .016f), new Vector4(.083f, .003f, .026f, .002f));
+
+        private static Mesh SoftLoft(string title, float thickness, float secondColor, params Vector4[] profile)
+        {
+            const int around = 16;
+            int steps = (profile.Length - 1) * 6;
+            var vertices = new Vector3[(steps + 1) * around];
+            var near = new List<int>(steps * around * 6);
+            var tip = new List<int>();
+            Vector4 Value(float t)
+            {
+                int band = Mathf.Min(profile.Length - 2, (int)t);
+                float u = Mathf.Clamp01(t - band);
+                Vector4 a = profile[Mathf.Max(0, band - 1)], b = profile[band], c = profile[band + 1], d = profile[Mathf.Min(band + 2, profile.Length - 1)];
+                return .5f * ((2 * b) + (-a + c) * u + (2 * a - 5 * b + 4 * c - d) * (u * u)
+                    + (-a + 3 * b - 3 * c + d) * (u * u * u));
+            }
+            for (int row = 0; row <= steps; row++)
+            {
+                float t = row / 6f;
+                Vector4 point = Value(t);
+                Vector4 delta = Value(t + .04f) - Value(t - .04f);
+                var side = new Vector3(delta.y, -delta.x, 0).normalized * Mathf.Max(.001f, point.w);
+                Vector3 across = Vector3.forward * (side.magnitude * thickness);
+                for (int col = 0; col < around; col++)
+                {
+                    float angle = col * 2 * Mathf.PI / around;
+                    int i = row * around + col;
+                    vertices[i] = new Vector3(point.x, point.y, point.z) + side * Mathf.Cos(angle) + across * Mathf.Sin(angle);
+                    if (row == steps) continue;
+                    int next = row * around + (col + 1) % around;
+                    var triangles = secondColor > 0 && (float)row / steps >= secondColor ? tip : near;
+                    triangles.Add(i); triangles.Add(i + around); triangles.Add(next);
+                    triangles.Add(next); triangles.Add(i + around); triangles.Add(next + around);
+                }
+            }
+            var mesh = new Mesh { name = title, vertices = vertices, subMeshCount = tip.Count == 0 ? 1 : 2 };
+            mesh.SetTriangles(near, 0);
+            if (tip.Count != 0) mesh.SetTriangles(tip, 1);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            mesh.UploadMeshData(true);
+            return mesh;
+        }
+
+        internal void ReactToProgress()
+        {
+            foreach (var actor in companions) actor.Nod = 0;
+        }
+
+        internal void Celebrate()
+        {
+            foreach (var actor in companions) actor.Cheer = 0;
+        }
+
+        private void AnimateCompanion(float delta)
+        {
+            foreach (var actor in companions)
+            {
+                if (!actor.Motion) continue;
+                actor.Age += delta;
+                float age = actor.Age + actor.Phase;
+                float breath = Mathf.Sin(age * 2.65f);
+                float waveAge = Mathf.Repeat(age, 5.8f) - .17f;
+                float wave = Gesture(waveAge, 1.40f);
+                float nod = Gesture(actor.Nod, .49f);
+                float cheer = Gesture(actor.Cheer, .88f);
+                if (actor.Nod >= 0) actor.Nod += delta;
+                if (actor.Cheer >= 0) actor.Cheer += delta;
+                float blink = Mathf.Repeat(age + .54f, 4.1f);
+                float eyes = blink < .18f ? 1 - .94f * Mathf.Sin(blink * Mathf.PI / .18f) : 1;
+
+                Position(actor.Body);
+                var root = actor.Body.Root;
+                root.localPosition += new Vector3(.078f * breath, .036f * breath + .58f * cheer, 0);
+                root.localScale = new Vector3(1 + .018f * breath, 1 - .015f * breath + .061f * cheer, 1) * actor.Size;
+                root.localRotation = Quaternion.Euler(-2, -8 + 11 * Mathf.Sin(age * 1.36f) - 9 * nod, 3 * breath - 9 * cheer);
+                actor.Head.localRotation = Quaternion.Euler(3 * breath + 18 * nod - 7 * cheer, -8 * nod, 5 * breath - 7 * cheer);
+                actor.Eyes[0].localScale = actor.Eyes[1].localScale = new Vector3(1, eyes, 1);
+                actor.Arms[0].localRotation = Quaternion.Euler(0, -16 * cheer, -12 * breath - 67 * cheer);
+                actor.Arms[1].localRotation = Quaternion.Euler(0, -19 * nod,
+                    11 * breath + 65 * wave + 23 * wave * Mathf.Sin(waveAge * 22f) + 54 * nod + 74 * cheer);
+                if (actor.Tail != null)
+                    actor.Tail.localRotation = Quaternion.Euler(0, 13 * Mathf.Sin(age * 3.3f), 6 * breath - 14 * cheer);
+            }
         }
 
         private static float Gesture(float seconds, float duration) =>
             seconds >= 0 && seconds < duration ? Mathf.Sin(seconds * Mathf.PI / duration) : 0;
+
+        private void ReleaseCompanionMeshes()
+        {
+            foreach (Mesh mesh in new[] { foxEar, foxTail, littleLeaf, headRibbon, brow })
+                if (mesh != null) Destroy(mesh);
+        }
     }
 }

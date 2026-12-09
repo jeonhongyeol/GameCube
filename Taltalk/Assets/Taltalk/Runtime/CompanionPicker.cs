@@ -15,30 +15,46 @@ namespace Taltalk
             NewPage();
             SetBackdrop("Meadow");
             ReadMenu("GuideCompanion");
-            AnimateScenery("Meadow");
             backAction = firstVisit ? (System.Action)(() => JoinCompanion(false)) : ShowHome;
-            Heading("함께 갈 친구를 골라 봐!", .13f, .77f, .87f, .95f);
-            var firstFriend = CompanionCard(false, .20f, .46f);
-            GuideToward((RectTransform)firstFriend.transform);
-            CompanionCard(true, .54f, .80f);
-            if (firstVisit)
-                WoodButton("모리와 바로 시작", .32f, .07f, .68f, .19f, Cream, () => JoinCompanion(false), 25);
+            StoryHeading("함께 갈 친구를 골라 봐!", .15f, .808f, .85f, .978f);
+            var foxCard = CompanionCard(false, .155f, .452f);
+            var pandaCard = CompanionCard(true, .548f, .845f);
+            stage = ToyStage.Attach(page, behindArtwork: false);
+            if (stage != null)
+            {
+                stage.Companion(false, !ReduceMotion, .3035f, .475f, 1.95f);
+                stage.Companion(true, !ReduceMotion, .6965f, .475f, 1.95f);
+                stage.Decorate("Meadow", !ReduceMotion);
+            }
             else
-                WoodButton("뒤로", .025f, .85f, .14f, .975f, Cream, ShowHome, 23);
+            {
+                CompanionPortrait(foxCard, false, .12f, .12f, .88f, .91f);
+                CompanionPortrait(pandaCard, true, .12f, .12f, .88f, .91f);
+            }
+            var firstFriend = WritingButton(page, "모리와 탐험", .174f, .174f, .433f, .301f,
+                WritingTone.Honey, () => JoinCompanion(false), 34);
+            WritingButton(page, "판다와 탐험", .567f, .174f, .826f, .301f,
+                WritingTone.Aqua, () => JoinCompanion(true), 34);
+            GuideToward((RectTransform)firstFriend.transform);
+            if (firstVisit)
+                WritingButton(page, "모리와 바로 시작", .352f, .036f, .648f, .135f, WritingTone.Ivory, () => JoinCompanion(false), 24);
+            else
+            {
+                WritingButton(page, "뒤로", .025f, .855f, .144f, .973f, WritingTone.Ivory, ShowHome, 25, WritingIcon.Kind.Back);
+                Plaque(WithPanda ? "지금 함께하는 친구 · 판다" : "지금 함께하는 친구 · 모리", 25, .341f, .035f, .659f, .135f);
+            }
         }
 
-        private Button CompanionCard(bool panda, float left, float right)
+        private RectTransform CompanionCard(bool panda, float left, float right)
         {
-            var card = Rect(page, panda ? "판다 그림" : "모리 그림", left, .34f, right, .75f);
+            var card = Rect(page, panda ? "판다 그림" : "모리 그림", left, .252f, right, .799f);
             var frame = card.gameObject.AddComponent<Image>();
-            ApplyWoodSurface(frame, panda ? Sky : Gold);
+            ApplyWritingFrame(frame, panda ? WritingTone.Aqua : WritingTone.Honey);
             var cardTarget = card.gameObject.AddComponent<Button>();
             cardTarget.targetGraphic = frame;
             cardTarget.onClick.AddListener(() => JoinCompanion(panda));
-            var portrait = CompanionPortrait(card, panda, .09f, .10f, .91f, .91f);
-            if (portrait != null && !ReduceMotion) portrait.gameObject.AddComponent<CompanionReaction>();
-            return WoodButton(panda ? "판다와 탐험" : "모리와 탐험", left, .21f, right, .37f,
-                panda ? Sky : Gold, () => JoinCompanion(panda), 28);
+            AccessibilityName(cardTarget, panda ? "판다 선택" : "모리 선택");
+            return card;
         }
 
         private void JoinCompanion(bool panda)

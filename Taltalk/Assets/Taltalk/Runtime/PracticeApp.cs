@@ -15,6 +15,7 @@ namespace Taltalk
         private static readonly Color Gold = new Color32(244, 202, 132, 255);
         private static readonly Color Green = new Color32(164, 215, 162, 255);
         private RectTransform safe, page;
+        private Image daylight;
         private Font font;
         private Sprite woodFrame;
         private PracticeSession session;
@@ -34,7 +35,11 @@ namespace Taltalk
         {
             Screen.autorotateToPortrait = Screen.autorotateToPortraitUpsideDown = false;
             Screen.autorotateToLandscapeLeft = Screen.autorotateToLandscapeRight = true;
-            if (Application.isMobilePlatform) Screen.orientation = ScreenOrientation.AutoRotation;
+            if (Application.isMobilePlatform)
+            {
+                Screen.orientation = ScreenOrientation.AutoRotation;
+                Application.targetFrameRate = 60;
+            }
             font = Resources.Load<Font>("Taltalk/NotoSansKR");
             var frame = Resources.Load<Texture2D>("Taltalk/ButtonFrame");
             if (frame != null)
@@ -56,14 +61,16 @@ namespace Taltalk
             scaler.matchWidthOrHeight = .55f;
             backdrop = canvas.AddComponent<RawImage>();
             backdrop.raycastTarget = false;
+            daylight = Rect(canvas.transform, "Daylight behind the adventure cards", .5f, 0, 1, 1).gameObject.AddComponent<Image>();
+            daylight.color = new Color32(255, 242, 213, 255);
+            daylight.raycastTarget = false;
+            daylight.enabled = false;
             if (FindAnyObjectByType<EventSystem>() == null)
             {
                 var events = new GameObject("Touch and mouse", typeof(EventSystem), typeof(StandaloneInputModule));
                 events.transform.SetParent(transform);
             }
             safe = Rect(canvas.transform, "Safe area", 0, 0, 1, 1);
-            scenery = Rect(safe, "Artwork stage", 0, 0, 1, 1).gameObject.AddComponent<RawImage>();
-            scenery.raycastTarget = false;
             UpdateSafeArea();
             SetBackdrop("Garden");
             sound = gameObject.AddComponent<LessonSound>();
@@ -101,15 +108,15 @@ namespace Taltalk
             oldSafeArea = Screen.safeArea;
             resolution = new Vector2Int(Screen.width, Screen.height);
             var size = new Vector2(Mathf.Max(1, Screen.width), Mathf.Max(1, Screen.height));
-            const float sceneAspect = 16f / 9f;
             var available = oldSafeArea.width > 0 && oldSafeArea.height > 0 ?
                 oldSafeArea : new UnityEngine.Rect(Vector2.zero, size);
-            float width = Mathf.Min(available.width, available.height * (writingScene ? 2.2f : sceneAspect));
-            float height = writingScene ? Mathf.Min(available.height, width * .75f) : width / sceneAspect;
+            float width = writingScene ? Mathf.Min(available.width, available.height * 2.2f) : available.width;
+            float height = writingScene ? Mathf.Min(available.height, width * .75f) : available.height;
             Vector2 half = new Vector2(width, height) * .5f;
             Vector2 min = available.center - half, max = available.center + half;
             safe.anchorMin = new Vector2(min.x / size.x, min.y / size.y);
             safe.anchorMax = new Vector2(max.x / size.x, max.y / size.y);
+            daylight.rectTransform.anchorMin = new Vector2(available.center.x / size.x, 0);
             AlignPauseToSafeArea();
             FrameBackdrop();
             FrameLaunchPresentation();
@@ -131,7 +138,7 @@ namespace Taltalk
             ClearAccessibleNames();
             studyClock.Pause();
             questionActive = false;
-            sceneryBottomCrop = 0;
+            daylight.enabled = false;
             activityReplay = null;
             stage = null;
             stageCompanion = null;

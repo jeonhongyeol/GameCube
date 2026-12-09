@@ -20,6 +20,8 @@ namespace Taltalk
             new Vector2(.939f,.25f), new Vector2(.104f,.249f)
         };
         private readonly List<DriftingToy> drifting = new List<DriftingToy>();
+        private readonly List<(Toy Insect, Transform Left, Transform Right)> butterflies = new List<(Toy, Transform, Transform)>();
+        private float flightAge;
         private Mesh starMesh;
 
         internal void Decorate(string theme, bool animate)
@@ -72,6 +74,11 @@ namespace Taltalk
                 Model(toy, name + " mesh", StoryStar(), color);
                 drifting.Add(new DriftingToy { Toy = toy, Drift = drift, Size = size, Phase = i * 1.7f, Speed = .58f + i * .095f });
             }
+            if (theme is "OrchardClean" or "RailwayMeadow" or "Hub")
+            {
+                Butterfly(theme == "Hub" ? .714f : .064f, theme == "Hub" ? .59f : .385f, .40f, new Color32(255, 188, 92, 255));
+                Butterfly(theme == "RailwayMeadow" ? .948f : .925f, .629f, .32f, new Color32(219, 145, 209, 255));
+            }
         }
 
         internal void SparkleAt(Vector2 point, bool animate)
@@ -89,6 +96,18 @@ namespace Taltalk
 
         private void AnimateStoryMotion(float dt)
         {
+            flightAge += dt;
+            for (int i = 0; i < butterflies.Count; i++)
+            {
+                var (insect, left, right) = butterflies[i];
+                float age = flightAge + i * 1.8f;
+                Position(insect);
+                insect.Root.localPosition += new Vector3(.28f * Mathf.Sin(age * 1.25f), .32f * Mathf.Cos(age * 1.6f), -.28f);
+                insect.Root.localRotation = Quaternion.Euler(0, 32 * Mathf.Sin(age), 25 * Mathf.Cos(age * 1.25f));
+                float flap = 48 * Mathf.Sin(age * 15f);
+                left.localRotation = Quaternion.Euler(0, -flap, 0);
+                right.localRotation = Quaternion.Euler(0, flap, 0);
+            }
             for (int i = drifting.Count - 1; i >= 0; i--)
             {
                 var speck = drifting[i];
@@ -125,6 +144,27 @@ namespace Taltalk
                 speck.Toy.Root.localRotation = Quaternion.Euler(0, speck.Age * 90 + speck.Phase, speck.Age * 24);
                 speck.Toy.Root.localScale = Vector3.one * scale;
             }
+        }
+
+        private void Butterfly(float x, float y, float size, Color32 color)
+        {
+            var insect = Root("Flying butterfly", x, y, size);
+            insect.KeepOnRefresh = true;
+            var left = ButterflyWing(insect.Root, -1, color);
+            var right = ButterflyWing(insect.Root, 1, color);
+            Piece(insect, PrimitiveType.Sphere, 0, 0, -.03f, .12f, .51f, .15f, new Color32(121, 77, 47, 255));
+            butterflies.Add((insect, left, right));
+        }
+
+        private Transform ButterflyWing(Transform parent, int side, Color32 color)
+        {
+            var pivot = Joint("Butterfly wing pivot", parent, Vector3.zero);
+            var wing = new Toy { Root = pivot };
+            Piece(wing, PrimitiveType.Sphere, .253f * side, .154f, 0, .52f, .624f, .13f, color, -side * 37f);
+            Piece(wing, PrimitiveType.Sphere, .229f * side, -.173f, .015f, .414f, .376f, .12f, color, side * 26f);
+            Piece(wing, PrimitiveType.Sphere, .287f * side, .173f, -.062f, .25f, .321f, .08f,
+                new Color32(255, 238, 171, 255), -side * 35f);
+            return pivot;
         }
 
         private Mesh StoryStar()

@@ -115,46 +115,42 @@ namespace Taltalk
 
         private void ShowWord(LessonItem exercise)
         {
-            BeginActivity("Garden", "낱말을 완성해 봐!", "WordInstruction", exercise.Cue);
-            CreateStage("TrainStation");
+            string word = exercise.Prefix + exercise.Options[exercise.Answer];
+            BeginActivity("RailwayMeadow", $"{word}를 완성해 봐!", "WordInstruction", exercise.Cue, word.Length);
+            CreateStage("RailwayMeadow");
             if (stage == null) SetBackdrop("TrainClean");
-            var delivery = stage?.WordTrain();
-            Text hint = Plaque("글자 블록을 빈칸에 놓아 봐!", 25, .036f, .535f, .287f, .658f);
-            var picture = stage?.WordPicture(exercise.Cue, .482f, .550f, 1.06f);
-            if (picture == null) ShowWordPicture(exercise.Cue);
-            var prefix = Plaque(exercise.Prefix, 52, .573f, .454f, .698f, .636f);
-            int selected = -1;
+            var train = stage?.WordTrain(!ReduceMotion);
+            stage?.LetterTray();
+            Text hint = Plaque("알맞은 글자 블록을 톡 눌러 봐!", 25, .045f, .566f, .288f, .697f);
+            var picture = ShowWordPicture(exercise.Cue);
+            var prefix = WordLetter(exercise.Prefix, new Vector2(.585f, .544f), -1, out var prefixBlock);
+            var socket = Rect(page, "Word socket", .675f, .442f, .781f, .646f);
+            socket.gameObject.AddComponent<WordSocket>().raycastTarget = false;
+            var blank = Label(socket, "?", 43, 0, 0, 1, 1, Color.clear);
+            blank.color = Cream;
+            blank.fontStyle = FontStyle.Bold;
+
             RectTransform answerTile = null;
-            var tilesCue = Rect(page, "Word tiles cue", .552f, .11f, .552f, .11f);
+            var tilesCue = Rect(page, "Word tiles cue", .568f, .238f, .568f, .238f);
             GuideToward(tilesCue);
             ChangeChildGuide("GuideWordPick", exercise.Cue);
-            Text socket = Plaque("빈칸", 35, .712f, .454f, .825f, .636f);
-            var socketRect = (RectTransform)socket.transform.parent;
-            var sprite = socketRect.GetComponent<Image>();
-            sprite.raycastTarget = true;
-            var button = sprite.gameObject.AddComponent<Button>();
-            button.targetGraphic = sprite;
-            int wrong = 0;
-            void Place(int index)
-            {
-                if (!AcceptingAnswer) return;
-                if (index < 0)
-                {
-                    hint.text = "먼저 글자 블록을 골라 봐.";
-                    GuideToward(tilesCue);
-                    ChildCueNow("GuideWordPick");
-                    PointChildGuide();
-                    return;
-                }
+            int retries = 0;
+            bool placing = false;
+            var tiles = new RectTransform[exercise.Options.Length];
+            var blocks = new ToyStage.Toy[tiles.Length];
+            bool Ready() => AcceptingAnswer && !placing;
 
+            void Pick(int index)
+            {
+                if (!Ready()) return;
                 if (index != exercise.Answer)
                 {
                     CountRetry();
-                    selected = -1;
-                    if (++wrong >= 2)
+                    if (!ReduceMotion) stage?.Tap(blocks[index]);
+                    if (++retries >= 2)
                     {
                         UseHelp();
-                        hint.text = $"‘{exercise.Options[exercise.Answer]}’ 블록을 찾아 봐!";
+                        hint.text = $"‘{exercise.Options[exercise.Answer]}’ 블록을 눌러 봐!";
                         GuideToward(answerTile);
                         ChildCueNow("GuideWordHint", exercise.Cue);
                         PointChildGuide();
@@ -168,54 +164,96 @@ namespace Taltalk
                     }
                     return;
                 }
-                socket.text = exercise.Options[index];
-                sprite.color = Green;
-                if (!ReduceMotion)
+
+                placing = true;
+                RemoveGuidePointer();
+                var moving = tiles[index];
+                foreach (var tile in tiles)
                 {
-                    stage?.SparkleAt(new Vector2(.77f, .549f), animate: true);
-                    stage?.DeliverWord(delivery, picture, (RectTransform)prefix.transform.parent, socketRect);
+                    tile.GetComponent<WordTileDrag>().CancelDrag();
+                    tile.GetComponent<Button>().interactable = false;
                 }
-                CompleteQuestion($"낱말 완성! {exercise.Prefix}{exercise.Options[index]}", hint, exercise.Cue);
+                moving.SetAsLastSibling();
+                StartCoroutine(SeatWordTile(page, moving, socket, blocks[index], () =>
+                {
+                    socket.gameObject.SetActive(false);
+                    CompleteQuestion($"낱말 완성! {word}", hint, exercise.Cue,
+                        feedbackTime: ReduceMotion ? 1.15f : 1.43f);
+                    if (ReduceMotion || stage == null) return;
+                    stage.SparkleAt(new Vector2(.728f, .544f), true);
+                    stage.DeliverWord(train, prefixBlock, blocks[index], (RectTransform)prefix.transform.parent, picture, moving);
+                }));
             }
 
-            button.onClick.AddListener(() => Place(selected));
-            for (int i = 0; i < exercise.Options.Length; i++)
+            for (int i = 0; i < tiles.Length; i++)
             {
                 int option = i;
-                float x = .411f + i * .145f;
-                var tile = Label(page, exercise.Options[i], 48, x, .111f, x + .115f, .257f, Gold);
-                var frame = (RectTransform)tile.transform.parent;
+                var letter = WordLetter(exercise.Options[i], new Vector2(.420f + i * .148f, .134f), i, out blocks[i]);
+                var frame = tiles[i] = (RectTransform)letter.transform.parent;
                 if (option == exercise.Answer) answerTile = frame;
                 var hit = frame.GetComponent<Image>();
-                ApplyWoodSurface(hit, i == 1 ? Green : i == 2 ? Sky : Gold);
-                tile.fontStyle = FontStyle.Bold;
                 hit.raycastTarget = true;
-                var select = hit.gameObject.AddComponent<Button>();
-                select.targetGraphic = hit;
-                select.onClick.AddListener(() =>
-                {
-                    if (!AcceptingAnswer) return;
-                    selected = option;
-                    hint.text = $"{exercise.Options[option]} 블록을 골랐어. 빈칸을 눌러 봐!";
-                    GuideToward(socketRect);
-                    ChildCueNow("GuideWordPlace");
-                    PointChildGuide();
-                });
-                var drag = frame.gameObject.AddComponent<WordTileDrag>();
-                drag.Setup(socketRect, () => Place(option), () => AcceptingAnswer);
+                hit.canvasRenderer.cullTransparentMesh = false;
+                var button = frame.gameObject.AddComponent<Button>();
+                button.targetGraphic = hit;
+                if (blocks[i] != null) button.transition = Selectable.Transition.None;
+                button.onClick.AddListener(() => Pick(option));
+                frame.gameObject.AddComponent<WordTileDrag>().Setup(socket, () => Pick(option), Ready,
+                    () => stage?.FollowTile(blocks[option], frame));
             }
         }
 
-        private void ShowWordPicture(string cue)
+        private Text WordLetter(string glyph, Vector2 center, int palette, out ToyStage.Toy block)
         {
-            var texture = Resources.Load<Texture2D>("Taltalk/" + cue);
-            if (texture == null) return;
-            var card = Rect(page, "Word picture", .39f, .376f, .561f, .60f);
-            card.gameObject.AddComponent<Image>().color = Cream;
-            var inset = Rect(card, "Picture inset", .07f, .08f, .93f, .92f);
-            var image = Rect(inset, "Picture", 0, 0, 1, 1).gameObject.AddComponent<FittedArtwork>();
-            image.texture = texture;
+            block = stage?.LetterBlock(center, palette);
+            var text = Label(page, glyph, 66, center.x - .053f, center.y - .091f,
+                center.x + .053f, center.y + .091f, Color.clear);
+            if (block == null)
+                ApplyWoodSurface(text.transform.parent.GetComponent<Image>(), palette == 1 ? Green : palette == 2 ? Sky : Gold);
+            text.fontStyle = FontStyle.Bold;
+            return text;
+        }
+
+        private IEnumerator SeatWordTile(RectTransform board, RectTransform tile, RectTransform socket, ToyStage.Toy block,
+            System.Action landed)
+        {
+            Vector2 start = tile.anchoredPosition;
+            if (!ReduceMotion)
+            {
+                const float duration = .45f;
+                for (float elapsed = 0; elapsed < duration;)
+                {
+                    if (page != board || !board.gameObject.activeInHierarchy) yield break;
+                    if (pauseOverlay == null && !guideAppPaused && (!Application.isMobilePlatform || Application.isFocused))
+                    {
+                        elapsed += Mathf.Min(.10f, Time.unscaledDeltaTime);
+                        float t = Mathf.Clamp01(elapsed / duration);
+                        Vector2 offset = (Vector2)(socket.localPosition - tile.localPosition) + tile.anchoredPosition;
+                        tile.anchoredPosition = Vector2.LerpUnclamped(start, offset, Mathf.SmoothStep(0, 1, t))
+                            + Vector2.up * (board.rect.height * .086f * Mathf.Sin(t * Mathf.PI));
+                        float tip = Mathf.Sin(t * Mathf.PI) * -16f;
+                        tile.localRotation = Quaternion.Euler(0, 0, tip);
+                        stage?.FollowTile(block, tile, tip);
+                    }
+                    yield return null;
+                }
+            }
+            if (page != board || !board.gameObject.activeInHierarchy) yield break;
+            tile.anchoredPosition += (Vector2)(socket.localPosition - tile.localPosition);
+            tile.localRotation = Quaternion.identity;
+            stage?.FollowTile(block, tile);
+            landed();
+        }
+
+        private RectTransform ShowWordPicture(string cue)
+        {
+            var card = Rect(page, "Word picture", .365f, .479f, .525f, .73f);
+            ApplyWritingFrame(card.gameObject.AddComponent<Image>(), WritingTone.Ivory);
+            card.GetComponent<Image>().raycastTarget = false;
+            var image = Rect(card, "Picture", .10f, .13f, .90f, .91f).gameObject.AddComponent<FittedArtwork>();
+            image.texture = Resources.Load<Texture2D>("Taltalk/" + cue);
             image.raycastTarget = false;
+            return card;
         }
 
         private void ShowTransfer(LessonItem exercise)
@@ -416,19 +454,20 @@ namespace Taltalk
     internal sealed class WordTileDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
         private RectTransform zone, frame, board;
-        private System.Action onDrop;
+        private System.Action onDrop, onMoved;
         private System.Func<bool> canDrag;
         private Vector2 origin, pointerOrigin;
         private int sibling;
         private int? pointer;
 
-        public void Setup(RectTransform target, System.Action accepted, System.Func<bool> enabled)
+        public void Setup(RectTransform target, System.Action accepted, System.Func<bool> enabled, System.Action moved)
         {
             frame = (RectTransform)transform;
             board = (RectTransform)frame.parent;
             zone = target;
             onDrop = accepted;
             canDrag = enabled;
+            onMoved = moved;
         }
 
         public void OnBeginDrag(PointerEventData data)
@@ -446,7 +485,10 @@ namespace Taltalk
         {
             if (pointer != data.pointerId) return;
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(board, data.position, data.pressEventCamera, out Vector2 local))
+            {
                 frame.anchoredPosition = origin + local - pointerOrigin;
+                onMoved();
+            }
         }
 
         public void OnEndDrag(PointerEventData data)
@@ -468,6 +510,7 @@ namespace Taltalk
             frame.anchoredPosition = origin;
             frame.SetSiblingIndex(sibling);
             pointer = null;
+            onMoved();
         }
 
         private void OnDisable() => CancelDrag();
@@ -475,6 +518,26 @@ namespace Taltalk
         private void OnApplicationPause(bool pause)
         {
             if (pause) CancelDrag();
+        }
+    }
+
+    internal sealed class WordSocket : MaskableGraphic
+    {
+        protected override void OnPopulateMesh(VertexHelper mesh)
+        {
+            mesh.Clear();
+            Rect box = rectTransform.rect;
+            StrokePad.Box(mesh, box, box.height * .14f, new Color32(92, 61, 29, 165));
+            var cream = new Color32(255, 230, 145, 255);
+            for (int i = 0; i < 5; i++)
+            {
+                float x = Mathf.Lerp(box.xMin + box.width * .15f, box.xMax - box.width * .15f, i / 4f);
+                float y = Mathf.Lerp(box.yMin + box.height * .15f, box.yMax - box.height * .15f, i / 4f);
+                StrokePad.Box(mesh, new Rect(x - 5, box.yMin + 3, 10, 3), 1.5f, cream);
+                StrokePad.Box(mesh, new Rect(x - 5, box.yMax - 6, 10, 3), 1.5f, cream);
+                StrokePad.Box(mesh, new Rect(box.xMin + 3, y - 5, 3, 10), 1.5f, cream);
+                StrokePad.Box(mesh, new Rect(box.xMax - 6, y - 5, 3, 10), 1.5f, cream);
+            }
         }
     }
 }

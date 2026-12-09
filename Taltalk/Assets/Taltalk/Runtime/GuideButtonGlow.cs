@@ -67,6 +67,18 @@ namespace Taltalk
         }
     }
 
+    internal sealed class LessonProgressBead : MaskableGraphic
+    {
+        protected override void OnPopulateMesh(VertexHelper mesh)
+        {
+            mesh.Clear();
+            Rect box = rectTransform.rect;
+            float size = Mathf.Min(box.width, box.height);
+            var bounds = new Rect(box.center - Vector2.one * (size / 2), Vector2.one * size);
+            StrokePad.Box(mesh, bounds, size / 2, color * .86f, color);
+        }
+    }
+
     internal sealed class SpeakerIcon : MaskableGraphic
     {
         private static readonly Vector2[] Silhouette =

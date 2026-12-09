@@ -56,52 +56,56 @@ namespace Taltalk
             practiceReturn = null;
             NewPage();
             backAction = null;
-            SetBackdrop("Meadow");
             ReadMenu("GuideHome");
+            AdventureOverview("어디로 모험을 떠날까?");
+            WritingButton(page, "한글 모험", .068f, .132f, .39f, .274f, WritingTone.Honey, ShowHangulMap, 35);
+            WritingButton(page, "수학 탐험", .61f, .132f, .932f, .274f, WritingTone.Aqua, ShowMath, 35);
+            var daily = WritingButton(page, "오늘의 학습", .248f, .015f, .494f, .117f, WritingTone.Leaf, ShowToday, 27);
+            GuideToward((RectTransform)daily.transform);
+            WritingButton(page, "자유 따라쓰기", .506f, .015f, .752f, .117f, WritingTone.Ivory, ShowCatalog, 26);
+            WritingButton(page, "친구 변경", .413f, .132f, .587f, .232f, WritingTone.Ivory, () => ShowCompanionPicker(), 24);
+            WritingButton(page, "도감", .029f, .867f, .148f, .973f, WritingTone.Ivory, ShowGallery, 24);
+        }
 
-            var day = Rect(page, "Fruit forest daylight", .5f, 0, 1, 1).gameObject.AddComponent<Image>();
-            day.color = new Color32(255, 241, 207, 255);
-            day.raycastTarget = false;
-            AdventureCard("반딧불 초원", "Meadow", .047f, .476f, WritingTone.Ivory, ShowHangulMap);
-            AdventureCard("과일 숲", "Orchard", .524f, .953f, WritingTone.Honey, ShowMath);
-
+        private void AdventureOverview(string title)
+        {
+            SetBackdrop("Meadow");
+            daylight.enabled = true;
+            AdventureCard("반딧불 초원", "Meadow", .036f, .462f, WritingTone.Leaf, ShowHangulMap);
+            AdventureCard("과일 숲", "FruitForest", .538f, .964f, WritingTone.Ivory, ShowMath);
             stage = ToyStage.Attach(page, behindArtwork: false);
-            if (stage == null) ShowStoryPortrait(.398f, .211f, .602f, .622f);
+            if (stage == null) ShowStoryPortrait(.397f, .231f, .603f, .608f);
             else
             {
-                stage.Companion(WithPanda, !ReduceMotion, .5f, .352f, 1.72f);
+                stage.Companion(WithPanda, !ReduceMotion, .5f, .391f, 1.71f);
                 stage.Decorate("Hub", !ReduceMotion);
             }
-
-            Heading("어디로 모험을 떠날까?", .179f, .831f, .821f, .98f);
-            var dock = Rect(page, "Home activity tray", .037f, .059f, .963f, .233f).gameObject.AddComponent<Image>();
-            ApplyWritingFrame(dock, WritingTone.Honey);
-            dock.raycastTarget = false;
-            WritingButton(page, "한글 모험", .053f, .084f, .262f, .205f, WritingTone.Honey, ShowHangulMap, 27);
-            var daily = WritingButton(page, "오늘의 학습", .28f, .084f, .489f, .205f, WritingTone.Leaf, ShowToday, 26);
-            GuideToward((RectTransform)daily.transform);
-            WritingButton(page, "자유 따라쓰기", .509f, .084f, .721f, .205f, WritingTone.Ivory, ShowCatalog, 25);
-            WritingButton(page, "수학 탐험", .739f, .084f, .947f, .205f, WritingTone.Honey, ShowMath, 27);
-            WritingButton(page, "친구 변경", .432f, .211f, .568f, .285f, WritingTone.Ivory, () => ShowCompanionPicker(), 21);
-            WritingButton(page, "설정", .848f, .867f, .955f, .973f, WritingTone.Ivory, ShowSettings, 23);
-            WritingButton(page, "도감", .045f, .867f, .153f, .973f, WritingTone.Ivory, ShowGallery, 23);
+            StoryHeading("ㄱ", .127f, .528f, .203f, .683f);
+            StoryHeading("ㄴ", .240f, .425f, .313f, .58f);
+            StoryHeading("ㅏ", .316f, .555f, .391f, .70f);
+            StoryHeading("1", .623f, .444f, .694f, .589f, 1);
+            StoryHeading("2", .704f, .556f, .775f, .701f);
+            StoryHeading("3", .796f, .485f, .868f, .633f, 1);
+            StoryHeading(title, .165f, .836f, .835f, .989f);
+            WritingButton(page, "설정", .852f, .867f, .971f, .973f, WritingTone.Ivory, ShowSettings, 24);
         }
 
         private void AdventureCard(string title, string background, float left, float right, WritingTone tone,
             UnityEngine.Events.UnityAction open)
         {
-            var frame = Rect(page, title, left, .266f, right, .802f);
+            var frame = Rect(page, title, left, .289f, right, .805f);
             var surface = frame.gameObject.AddComponent<Image>();
             ApplyWritingFrame(surface, tone);
             surface.raycastTarget = false;
-            var art = Rect(frame, "World", .027f, .039f, .973f, .975f).gameObject.AddComponent<RawImage>();
+            var art = Rect(frame, "World", .026f, .053f, .974f, .969f).gameObject.AddComponent<FittedArtwork>();
             art.texture = Resources.Load<Texture2D>("Taltalk/" + background);
-            FitArtwork(art, .5f, .53f, (right - left) * .946f * 16 / 9 / (.536f * .936f));
+            art.Fill = true;
+            art.Rounded = true;
             var hit = art.gameObject.AddComponent<Button>();
             hit.targetGraphic = art;
             hit.onClick.AddListener(open);
             var sign = Rect(frame, "World name", .22f, .895f, .78f, 1.083f).gameObject.AddComponent<Image>();
-            ApplyWritingFrame(sign, tone);
+            ApplyWritingFrame(sign, WritingTone.Honey);
             sign.raycastTarget = false;
             var label = Label(sign.transform, title, 29, .028f, .11f, .972f, .97f, Color.clear);
             label.fontStyle = FontStyle.Bold;
@@ -111,25 +115,23 @@ namespace Taltalk
         {
             LeaveLesson();
             NewPage();
-            SetBackdrop("Orchard");
             ReadMenu("DailyGuide");
-            AnimateScenery("Orchard");
-            WoodButton("홈", .025f, .864f, .133f, .972f, Cream, ShowHome, 23);
-            Heading("오늘의 학습", .27f, .75f, .91f, .92f);
-            Plaque("한글을 듣고, 수를 배우고, 글자를 써요", 29, .30f, .57f, .96f, .70f);
+            AdventureOverview("오늘의 학습");
+            WritingButton(page, "홈", .029f, .867f, .148f, .973f, WritingTone.Ivory, ShowHome, 24);
             var saved = ReadCheckpoint(LessonMode.Today);
             int total = LessonPlan.Build(LessonMode.Today, saved?.Minutes ?? DailyMinutes, saved?.Skill ?? MathSkill).Count;
             bool complete = saved?.Index == total;
             string progress = saved == null ? $"추천 {DailyMinutes}분 · 내 속도로 해 봐!" : $"완료 {saved.Index}개 · 전체 {total}개";
-            Plaque(progress, 28, .36f, .42f, .90f, .53f);
-            var play = WoodButton(saved == null ? "시작하기" : complete ? "결과 보기" : "이어 하기",
-                .42f, .24f, .83f, .39f, Green, () => OpenLesson(LessonMode.Today));
+            Plaque(progress, 24, .334f, .181f, .666f, .289f);
+            var play = WritingButton(page, saved == null ? "시작하기" : complete ? "결과 보기" : "이어 하기",
+                .346f, .031f, .654f, .169f, WritingTone.Leaf, () => OpenLesson(LessonMode.Today), 35,
+                WritingIcon.Kind.Next, true);
             HighlightContinue(play);
             GuideToward((RectTransform)play.transform);
             ChangeChildGuide("GuideDailyRepeat");
             if (saved != null && !complete)
-                WoodButton("새로 시작", .45f, .07f, .80f, .19f, Cream, ConfirmDailyRestart, 25);
-            AddReviewOffer(.04f, .22f, .365f, .41f);
+                WritingButton(page, "새로 시작", .699f, .057f, .933f, .162f, WritingTone.Ivory, ConfirmDailyRestart, 25);
+            AddReviewOffer(.058f, .057f, .301f, .162f);
         }
 
         private void ConfirmDailyRestart()
@@ -274,13 +276,24 @@ namespace Taltalk
             studyClock.ObserveInput();
         }
 
-        private void BeginActivity(string background, string title, string cue, string detail = null)
+        private void BeginActivity(string background, string title, string cue, string detail = null, int accentLength = 0)
         {
             NewPage();
             SetBackdrop(background);
             LessonNavigation();
-            Plaque($"{displayedIndex + 1}번째 · 전체 {lesson.Items.Count}", 22, .365f, .889f, .682f, .977f);
-            Heading(title, .19f, .72f, .95f, .87f);
+            var progress = Plaque($"{displayedIndex + 1}번째 · 전체 {lesson.Items.Count}", 24, .328f, .894f, .699f, .978f);
+            progress.rectTransform.anchorMax = new Vector2(.58f, .94f);
+            var progressFrame = progress.transform.parent;
+            for (int i = 0; i < lesson.Items.Count; i++)
+            {
+                float span = .35f / lesson.Items.Count;
+                float left = .59f + i * span;
+                var bead = Rect(progressFrame, "Lesson progress bead", left, .38f, left + span * .73f, .64f);
+                bead.gameObject.AddComponent<LessonProgressBead>().color = i < displayedIndex
+                    ? new Color32(235, 166, 58, 255) : i == displayedIndex ? new Color32(119, 190, 115, 255)
+                    : new Color32(217, 182, 129, 255);
+            }
+            StoryHeading(title, .204f, .73f, .944f, .877f, accentLength);
             activityReplay = ReplayButton(.82f, .875f, .975f, .977f,
                 () => { if (AcceptingAnswer) ReplayActivityInstruction(); }, 23);
             SetActivityInstruction(cue, detail);
@@ -295,7 +308,20 @@ namespace Taltalk
             outline.effectDistance = new Vector2(2, -2);
         }
 
-        private void CompleteQuestion(string message, Text feedback, string solvedCue = null)
+        private void StoryHeading(string title, float l, float b, float r, float t, int accentLength = 0)
+        {
+            var label = Label(page, title, 58, l, b, r, t, Color.clear);
+            label.fontStyle = FontStyle.Bold;
+            label.gameObject.AddComponent<WritingTitleColor>().GlyphLength = accentLength;
+            var outline = label.gameObject.AddComponent<Outline>();
+            outline.effectColor = Wood;
+            outline.effectDistance = new Vector2(3, -3);
+            var shadow = label.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color32(70, 48, 31, 165);
+            shadow.effectDistance = new Vector2(0, -3);
+        }
+
+        private void CompleteQuestion(string message, Text feedback, string solvedCue = null, float feedbackTime = 1.15f)
         {
             if (lesson == null || !AcceptingAnswer || !lesson.TryCommit(displayedIndex)) return;
             questionActive = false;
@@ -318,7 +344,7 @@ namespace Taltalk
             if (lessonMode == LessonMode.HangulWriting) stage?.PlaceBridgeStep(displayedIndex, !ReduceMotion);
             CelebrateStage();
 
-            pendingAdvance = StartCoroutine(AdvanceAfterFeedback(page, 1.15f, NextLesson));
+            pendingAdvance = StartCoroutine(AdvanceAfterFeedback(page, feedbackTime, NextLesson));
         }
 
         private void UseHelp(bool requested = true)
@@ -369,22 +395,29 @@ namespace Taltalk
             reachedFinish = false;
             backAction = ShowHome;
 
-            var panel = Rect(page, "Chapter end popup", .205f, .625f, .832f, .943f);
-            ApplyWoodSurface(panel.gameObject.AddComponent<Image>(), Gold);
+            var panel = Rect(page, "Chapter end popup", .218f, .709f, .813f, .976f);
+            ApplyWritingFrame(panel.gameObject.AddComponent<Image>(), WritingTone.Honey);
             if (firstArrival && !ReduceMotion) StartCoroutine(LowerChapterSign(panel));
             string title = lessonMode == LessonMode.Today ? "오늘의 학습 완료!" : WorldTitle(lessonMode) + " 완료!";
-            var headline = Label(panel, title, 38, .06f, .618f, .94f, .947f, Color.clear);
+            var headline = Label(panel, title, 47, .06f, .57f, .94f, .939f, Color.clear);
             headline.fontStyle = FontStyle.Bold;
+            headline.gameObject.AddComponent<WritingTitleColor>();
+            var outline = headline.gameObject.AddComponent<Outline>();
+            outline.effectColor = Wood;
+            outline.effectDistance = new Vector2(2, -2);
             string result = lessonMode == LessonMode.Today ? DailyReview() : $"{lesson.Items.Count}개 문제를 끝냈어. 참 잘했어요!";
             Label(panel, result, 25, .10f, .375f, .90f, .621f, Color.clear);
 
             string voiceCue;
             var nextMode = NextChapter();
-            Button primary;
+            Button primary, stop;
             if (nextMode.HasValue)
             {
                 Label(panel, "다음 모험을 떠날까?", 23, .075f, .112f, .925f, .391f, Color.clear);
-                primary = WoodButton("다음", .551f, .018f, .762f, .129f, Green, () => OpenLesson(nextMode.Value), 30);
+                primary = WritingButton(page, "다음 탐험", .556f, .018f, .777f, .142f, WritingTone.Leaf,
+                    () => OpenLesson(nextMode.Value), 33, WritingIcon.Kind.Next, true);
+                WritingButton(page, "다시 하기", .793f, .018f, .967f, .142f, WritingTone.Honey,
+                    () => OpenLesson(lessonMode, true), 27, WritingIcon.Kind.Reset, true);
                 voiceCue = "ChapterContinue";
             }
             else if (lessonMode == LessonMode.Today)
@@ -403,9 +436,17 @@ namespace Taltalk
                 primary = WoodButton("도감", .551f, .018f, .762f, .129f, Green, ShowGallery, 28);
                 voiceCue = "ChapterDone";
             }
-            var stop = WoodButton("그만", primary == null ? .548f : .781f, .018f,
-                primary == null ? .849f : .963f, .129f, Cream, ShowHome, 27);
-            WoodButton("자유 따라쓰기", .04f, .018f, .259f, .129f, Gold, ShowCatalog, 24);
+            if (nextMode.HasValue)
+            {
+                stop = WritingButton(page, "그만", .035f, .018f, .151f, .142f, WritingTone.Ivory, ShowHome, 27);
+                WritingButton(page, "자유 따라쓰기", .161f, .018f, .333f, .142f, WritingTone.Ivory, ShowCatalog, 24);
+            }
+            else
+            {
+                stop = WoodButton("그만", primary == null ? .548f : .781f, .018f,
+                    primary == null ? .849f : .963f, .129f, Cream, ShowHome, 27);
+                WoodButton("자유 따라쓰기", .04f, .018f, .259f, .129f, Gold, ShowCatalog, 24);
+            }
             HighlightContinue(primary ?? stop);
             ReplayButton(.844f, .833f, .978f, .947f, ReplayActivityInstruction, 20);
             StartChildGuide(voiceCue, menu: true);

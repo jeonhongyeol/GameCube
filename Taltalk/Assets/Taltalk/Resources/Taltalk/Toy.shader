@@ -31,11 +31,11 @@ Shader "Taltalk/Toy"
                 half3 key = normalize(half3(-.50,.72,-.48));
                 half3 fill = normalize(half3(.76,.25,-.52));
                 half3 view = half3(0,0,-1);
-                half diffuse = .46 + .45 * saturate(dot(n,key)) + .16 * saturate(dot(n,fill));
+                half diffuse = .57 + .40 * saturate(dot(n,key)) + .18 * saturate(dot(n,fill));
                 half rim = pow(saturate(1 - dot(n,view)), 3) * saturate(n.y + .35);
-                half spec = pow(saturate(dot(n,normalize(key + view))), 28) * .28;
+                half spec = pow(saturate(dot(n,normalize(key + view))), 23) * .22;
                 half grain = sin(input.model.y * 96 + sin(input.model.x * 15 + input.model.z * 9) * 3);
-                half variation = .98 + grain * .018 + input.model.y * .072;
+                half variation = .98 + grain * .009 + input.model.y * .055;
                 half3 surface = _Color.rgb * diffuse * variation;
                 surface += half3(1,.87,.62) * (.075 * rim + spec);
                 return fixed4(surface, 1);

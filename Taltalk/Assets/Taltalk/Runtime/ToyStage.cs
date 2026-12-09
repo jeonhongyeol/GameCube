@@ -11,6 +11,7 @@ namespace Taltalk
     {
         private const int Layer = 30;
         private const float StageHeight = 7.2f;
+        private static int stageSlot;
         private readonly Dictionary<Color32, Material> materials = new Dictionary<Color32, Material>();
         private readonly List<Toy> toys = new List<Toy>();
         private GameObject world;
@@ -19,12 +20,11 @@ namespace Taltalk
         private RenderTexture target;
         private Shader shader;
         private Material stageComposite;
-        private Toy mascot, scaleBeam;
+        private Toy scaleBeam;
         private float lastAspect;
         private Vector2Int requestedSize;
         private float nextTargetRecovery;
         private bool sceneryOnly;
-        private const float CompanionSize = 1.57f;
 
         internal sealed class Toy
         {
@@ -35,6 +35,7 @@ namespace Taltalk
             public bool KeepOnRefresh;
             public List<Transform> Wheels;
             public float Roll;
+            public float FitWidth;
         }
 
         public static ToyStage Attach(RectTransform parent, bool behindArtwork = true, bool sceneryOnly = false)
@@ -69,6 +70,9 @@ namespace Taltalk
                 image.material = stageComposite;
             }
             world = new GameObject("Toy render stage");
+            // Keep another page's render meshes outside this camera during scene changes.
+            stageSlot = (stageSlot + 1) % 64;
+            world.transform.position = Vector3.right * (64 * (stageSlot + 1));
             var cameraObject = new GameObject("Toy camera");
             cameraObject.transform.SetParent(world.transform, false);
             cameraObject.transform.localPosition = new Vector3(0, 0, -16);
@@ -107,7 +111,7 @@ namespace Taltalk
                     autoGenerateMips = false
                 };
                 var descriptor = next.descriptor;
-                descriptor.msaaSamples = sceneryOnly || width > 1200 ? 2 : 4;
+                descriptor.msaaSamples = Application.isMobilePlatform ? 1 : sceneryOnly || width > 1200 ? 2 : 4;
                 next.antiAliasing = Mathf.Max(1, SystemInfo.GetRenderTextureSupportedMSAASampleCount(descriptor));
                 bool created = next.Create();
                 if (!created && next.antiAliasing > 1)
@@ -138,6 +142,12 @@ namespace Taltalk
         {
             toy.Root.localPosition = new Vector3((toy.Position.x - .5f) * StageHeight * lastAspect,
                 (toy.Position.y - .5f) * StageHeight, 0);
+            if (toy.FitWidth > 0)
+            {
+                Vector3 size = toy.Root.localScale;
+                size.x = toy.FitWidth * lastAspect / (16f / 9f);
+                toy.Root.localScale = size;
+            }
         }
 
         private Toy Root(string title, float x, float y, float size)
@@ -248,29 +258,6 @@ namespace Taltalk
             complete?.Invoke();
         }
 
-        internal Toy WordPicture(string type, float x, float y, float size)
-        {
-            if (type == "Apple")
-            {
-                return Fruit(FruitKind.Apple, x, y, size);
-            }
-            if (type == "Butterfly")
-            {
-                var toy = Root(type, x, y, size);
-                var purple = new Color32(172, 122, 220, 255);
-                var gold = new Color32(255, 204, 104, 255);
-                foreach (int side in new[] { -1, 1 })
-                {
-                    Piece(toy, PrimitiveType.Sphere, side * .28f, .20f, .03f, .51f, .65f, .19f, purple, -side * 34);
-                    Piece(toy, PrimitiveType.Sphere, side * .23f, -.18f, .02f, .41f, .42f, .17f, purple, side * 25);
-                    Piece(toy, PrimitiveType.Sphere, side * .30f, .19f, -.08f, .27f, .32f, .10f, gold, -side * 34);
-                }
-                Piece(toy, PrimitiveType.Sphere, 0, 0, -.10f, .20f, .67f, .22f, gold);
-                return toy;
-            }
-            return BuildTrain(x, y, size);
-        }
-
         internal void Seesaw(float x, float y, float size)
         {
             var support = Root("Seesaw support", x, y - .026f, size);
@@ -296,93 +283,11 @@ namespace Taltalk
             }
         }
 
-        internal void Companion(bool panda, bool idleMotion, float x = .15f, float y = .340f, float size = CompanionSize)
-        {
-            if (panda) Panda(x, y);
-            else Mori(x, y);
-            companionScale = size;
-            mascot.Root.localScale = Vector3.one * size;
-            companionMotion = idleMotion;
-            companionEntrance = Time.unscaledTime;
-            var footing = Root("Companion footing", x, y, size);
-            footing.KeepOnRefresh = true;
-            GroundShadow(footing, -.81f);
-            headJoint = Joint("Head pivot", mascot.Root, new Vector3(0, .23f, 0));
-            for (int i = mascot.Root.childCount - 1; i >= 0; i--)
-            {
-                var part = mascot.Root.GetChild(i);
-                if (part != headJoint && part.localPosition.y > .145f)
-                    part.SetParent(headJoint, true);
-            }
-        }
-
-        private void Mori(float x, float y)
-        {
-            mascot = Root("Mori", x, y, CompanionSize);
-            var fox = new Color32(246, 133, 52, 255);
-            var cream = new Color32(255, 232, 186, 255);
-            var brown = new Color32(66, 41, 31, 255);
-            var leaf = new Color32(98, 161, 67, 255);
-            Piece(mascot, PrimitiveType.Sphere, 0, -.28f, 0, .70f, .91f, .54f, fox);
-            Piece(mascot, PrimitiveType.Sphere, .02f, -.26f, -.24f, .50f, .68f, .18f, cream);
-            Piece(mascot, PrimitiveType.Sphere, -.53f, -.37f, .15f, .80f, .36f, .37f, fox, -31);
-            Piece(mascot, PrimitiveType.Sphere, -.79f, -.19f, .11f, .27f, .32f, .28f, cream, 29);
-            Piece(mascot, PrimitiveType.Sphere, 0, .40f, -.05f, 1.10f, .86f, .74f, fox);
-            foreach (int side in new[] { -1, 1 })
-            {
-                Piece(mascot, PrimitiveType.Sphere, side * .39f, .79f, 0, .29f, .59f, .30f, fox, -side * 22);
-                Piece(mascot, PrimitiveType.Sphere, side * .39f, .82f, -.12f, .17f, .36f, .12f, cream, -side * 22);
-                Piece(mascot, PrimitiveType.Sphere, side * .24f, .22f, -.32f, .57f, .37f, .29f, cream, side * 17);
-                var eye = Piece(mascot, PrimitiveType.Sphere, side * .22f, .44f, -.37f, .22f, .26f, .12f, cream);
-                var pupil = Piece(mascot, PrimitiveType.Sphere, side * .22f, .44f, -.44f, .14f, .18f, .09f, brown);
-                var light = Piece(mascot, PrimitiveType.Sphere, side * .22f - .027f, .48f, -.48f, .045f, .046f, .036f, Color.white);
-                RigEye(side, new Vector3(side * .22f, .44f, -.37f), eye, pupil, light);
-                Piece(mascot, PrimitiveType.Sphere, side * .19f, -.72f, -.11f, .29f, .26f, .34f, brown);
-                RigArm(side, fox, cream);
-            }
-            Piece(mascot, PrimitiveType.Sphere, 0, .169f, -.482f, .165f, .104f, .045f, brown);
-            Piece(mascot, PrimitiveType.Sphere, 0, .153f, -.502f, .085f, .035f, .023f, new Color32(243, 122, 115, 255));
-            Piece(mascot, PrimitiveType.Sphere, 0, .27f, -.49f, .16f, .12f, .12f, brown);
-            Piece(mascot, PrimitiveType.Sphere, .30f, .75f, -.31f, .30f, .12f, .13f, leaf, 41);
-            Piece(mascot, PrimitiveType.Sphere, -.18f, -.47f, -.32f, .33f, .29f, .14f, new Color32(169, 103, 58, 255));
-            Piece(mascot, PrimitiveType.Cube, .05f, -.25f, -.32f, .081f, .57f, .047f, new Color32(155, 96, 59, 255), -44);
-        }
-
-        private void Panda(float x, float y)
-        {
-            mascot = Root("Panda", x, y, CompanionSize);
-            var blue = new Color32(67, 117, 178, 255);
-            var cream = new Color32(250, 233, 207, 255);
-            var brown = new Color32(66, 41, 31, 255);
-            var saddle = new Color32(185, 121, 64, 255);
-            Piece(mascot, PrimitiveType.Sphere, 0, -.28f, 0, .79f, .90f, .60f, blue);
-            Piece(mascot, PrimitiveType.Sphere, 0, -.33f, -.235f, .58f, .63f, .21f, cream);
-            Piece(mascot, PrimitiveType.Sphere, 0, .39f, -.06f, 1.10f, .87f, .74f, cream);
-            foreach (int side in new[] { -1, 1 })
-            {
-                Piece(mascot, PrimitiveType.Sphere, side * .41f, .75f, .06f, .33f, .34f, .27f, blue);
-                Piece(mascot, PrimitiveType.Sphere, side * .25f, .37f, -.35f, .31f, .35f, .18f, blue, side * 16);
-                var eye = Piece(mascot, PrimitiveType.Sphere, side * .23f, .43f, -.43f, .19f, .22f, .10f, cream);
-                var pupil = Piece(mascot, PrimitiveType.Sphere, side * .23f, .43f, -.47f, .13f, .16f, .07f, brown);
-                var light = Piece(mascot, PrimitiveType.Sphere, side * .23f - .021f, .465f, -.504f, .04f, .04f, .026f, Color.white);
-                RigEye(side, new Vector3(side * .23f, .43f, -.43f), eye, pupil, light);
-                Piece(mascot, PrimitiveType.Sphere, side * .20f, -.69f, -.13f, .33f, .29f, .33f, blue);
-                RigArm(side, blue, cream);
-            }
-            Piece(mascot, PrimitiveType.Sphere, 0, .183f, -.452f, .175f, .104f, .074f, brown);
-            Piece(mascot, PrimitiveType.Sphere, 0, .169f, -.489f, .095f, .034f, .03f, new Color32(235, 130, 133, 255));
-            Piece(mascot, PrimitiveType.Sphere, 0, .26f, -.444f, .24f, .17f, .14f, cream);
-            Piece(mascot, PrimitiveType.Sphere, 0, .30f, -.516f, .14f, .08f, .07f, brown);
-            Piece(mascot, PrimitiveType.Sphere, .29f, .73f, -.32f, .27f, .10f, .11f, new Color32(104, 156, 70, 255), 36);
-            Piece(mascot, PrimitiveType.Cube, .03f, -.24f, -.35f, .079f, .62f, .044f, saddle, 46);
-            Piece(mascot, PrimitiveType.Sphere, .20f, -.47f, -.36f, .33f, .29f, .15f, saddle);
-        }
-
         internal void ClearPieces()
         {
             for (int i = toys.Count - 1; i >= 0; i--)
             {
-                if (toys[i] == mascot || toys[i].KeepOnRefresh) continue;
+                if (toys[i].KeepOnRefresh) continue;
                 toys[i].Root.gameObject.SetActive(false);
                 Destroy(toys[i].Root.gameObject);
                 toys.RemoveAt(i);
@@ -429,9 +334,10 @@ namespace Taltalk
                 toy.Root.localRotation = Quaternion.Euler(0, toy.Angle, tilt);
             }
             AnimateStoryMotion(dt);
+            AnimateSteam(dt);
             BreatheBubbles();
             PlaceSeesawWeights();
-            AnimateCompanion();
+            AnimateCompanion(dt);
         }
 
         private void ReleaseTarget()
@@ -457,6 +363,7 @@ namespace Taltalk
             if (contactShadow != null) Destroy(contactShadow);
             if (stageComposite != null) Destroy(stageComposite);
             if (starMesh != null) Destroy(starMesh);
+            ReleaseCompanionMeshes();
             ReleaseSurfaces();
         }
     }

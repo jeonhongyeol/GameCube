@@ -6,9 +6,9 @@ namespace Taltalk
 {
     public sealed partial class PracticeApp
     {
-        private enum WritingTone { Ivory, Honey, Leaf }
+        private enum WritingTone { Ivory, Honey, Leaf, Aqua }
         private Sprite writingFrame;
-        private Material honeyFrame, leafFrame;
+        private Material honeyFrame, leafFrame, aquaFrame;
 
         private void LoadWritingSkin()
         {
@@ -25,6 +25,8 @@ namespace Taltalk
             honeyFrame.SetColor("_FaceTint", new Color(1, .878f, .68f));
             leafFrame = new Material(shader);
             leafFrame.SetColor("_FaceTint", new Color(.81f, 1, .78f));
+            aquaFrame = new Material(shader);
+            aquaFrame.SetColor("_FaceTint", new Color(.64f, .91f, 1));
         }
 
         private void ReleaseWritingSkin()
@@ -32,10 +34,18 @@ namespace Taltalk
             if (writingFrame != null) Destroy(writingFrame);
             if (honeyFrame != null) Destroy(honeyFrame);
             if (leafFrame != null) Destroy(leafFrame);
+            if (aquaFrame != null) Destroy(aquaFrame);
         }
 
         private void ShowWritingPortrait()
         {
+            stage = ToyStage.Attach(page);
+            if (stage != null)
+            {
+                stage.Companion(WithPanda, !ReduceMotion, .174f, .402f, 2.06f);
+                stage.Decorate("WritingGarden", !ReduceMotion);
+                return;
+            }
             var portrait = Resources.Load<Texture2D>("Taltalk/" + (WithPanda ? "PandaWritingPortrait" : "MoriWritingPortrait"));
             if (portrait == null)
             {
@@ -55,7 +65,7 @@ namespace Taltalk
         {
             if (writingFrame == null)
             {
-                ApplyWoodSurface(image, tone == WritingTone.Leaf ? Green : tone == WritingTone.Honey ? Gold : Cream);
+                ApplyWoodSurface(image, tone == WritingTone.Leaf ? Green : tone == WritingTone.Honey ? Gold : tone == WritingTone.Aqua ? Sky : Cream);
                 return;
             }
 
@@ -72,6 +82,11 @@ namespace Taltalk
                 if (honeyFrame != null) image.material = honeyFrame;
                 else image.color = Gold;
             }
+            if (tone == WritingTone.Aqua)
+            {
+                if (aquaFrame != null) image.material = aquaFrame;
+                else image.color = Sky;
+            }
         }
 
         private Button WritingButton(Transform parent, string caption, float left, float bottom, float right, float top,
@@ -80,7 +95,8 @@ namespace Taltalk
             var shell = Rect(parent, caption, left, bottom, right, top);
             var image = shell.gameObject.AddComponent<Image>();
             ApplyWritingFrame(image, tone);
-            Color textColor = tone == WritingTone.Leaf ? new Color32(48, 89, 50, 255) : new Color32(129, 75, 37, 255);
+            Color textColor = tone == WritingTone.Leaf ? new Color32(48, 89, 50, 255) : tone == WritingTone.Aqua
+                ? new Color32(35, 83, 103, 255) : new Color32(129, 75, 37, 255);
             var label = Label(shell, caption, size, icon.HasValue && !iconOnRight ? .235f : .095f,
                 .15f, icon.HasValue && iconOnRight ? .76f : .92f, .92f, Color.clear);
             label.color = textColor;

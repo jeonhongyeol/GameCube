@@ -10,8 +10,8 @@ namespace Taltalk
         private static readonly Color Wood = new Color32(109, 67, 40, 255);
         private static readonly Color Sky = new Color32(166, 214, 234, 255);
         private static readonly string[] NativeNumber = { "", "한", "두", "세", "네", "다섯" };
-        private RawImage backdrop, scenery;
-        private float sceneryBottomCrop;
+        private RawImage backdrop;
+        private bool backdropHasPlaySurface;
         private FruitCountingRound counting;
         private Text countFeedback;
         private Text[] fruitTags;
@@ -21,31 +21,27 @@ namespace Taltalk
         private void SetBackdrop(string image)
         {
             var texture = Resources.Load<Texture2D>("Taltalk/" + image);
-            backdrop.texture = scenery.texture = texture;
-            backdrop.color = texture == null ? Wood : writingScene ? Color.white : new Color(.42f, .42f, .42f);
-            scenery.color = texture != null ? Color.white : Sky;
+            backdrop.texture = texture;
+            backdrop.color = texture == null ? Sky : Color.white;
+            backdropHasPlaySurface = image is "OrchardClean" or "TrainClean" or "TrainStation" or "RailwayMeadow" or "SpaceClean" or "CreekClean";
             FrameBackdrop();
         }
 
         private void FrameBackdrop()
         {
-            FitArtwork(backdrop, writingScene ? .5f : .23f, writingScene ? .32f : .43f);
-            if (writingScene)
-            {
-                Vector2 size = safe.anchorMax - safe.anchorMin;
-                float aspect = size.x * Screen.width / Mathf.Max(1, size.y * Screen.height);
-                FitArtwork(scenery, .5f, .32f, aspect);
-            }
-            else scenery.uvRect = new UnityEngine.Rect(0, sceneryBottomCrop, 1, 1 - sceneryBottomCrop);
+            // Keep the table, tracks and trays under their 3D pieces as the aspect changes.
+            FitArtwork(backdrop, .5f, writingScene ? .32f : .39f,
+                minimumVisible: backdropHasPlaySurface ? .92f : 0);
         }
 
-        private static void FitArtwork(RawImage image, float horizontalFocus, float verticalFocus, float? viewportAspect = null)
+        private static void FitArtwork(RawImage image, float horizontalFocus, float verticalFocus,
+            float? viewportAspect = null, float minimumVisible = 0)
         {
             if (image == null || image.texture == null) return;
             float view = viewportAspect ?? (float)Screen.width / Mathf.Max(1, Screen.height);
             float art = (float)image.texture.width / image.texture.height;
-            float w = Mathf.Min(1, view / art);
-            float h = Mathf.Min(1, art / view);
+            float w = Mathf.Clamp(view / art, minimumVisible, 1);
+            float h = Mathf.Clamp(art / view, minimumVisible, 1);
             image.uvRect = new UnityEngine.Rect((1 - w) * horizontalFocus, (1 - h) * verticalFocus, w, h);
         }
 
@@ -158,7 +154,11 @@ namespace Taltalk
             NextFruitGuide(speakWhenQuiet: true);
             countFeedback.text = ordinal == counting.Question.Quantity ? "모두 몇 개일까? 숫자를 골라 봐!" : $"{ordinal}개 세었어!";
             if (ReduceMotion) return;
-            if (stage != null) stage.Tap(toy);
+            if (stage != null)
+            {
+                stage.Tap(toy);
+                if (toy != null) stage.SparkleAt(toy.Position + Vector2.up * .095f, true);
+            }
             else if (fruit != null) StartCoroutine(FruitTap(fruit));
         }
 
@@ -218,6 +218,19 @@ namespace Taltalk
             float bottom = .106f, float top = .256f, int palette = 0)
         {
             Color tint = palette == 1 ? Green : palette == 2 ? Sky : Gold;
+            if (stage != null)
+            {
+                var glyph = WordLetter(number.ToString(), new Vector2(x + .0585f, (bottom + top) / 2), palette, out var block);
+                block.KeepOnRefresh = true;
+                var target = glyph.transform.parent.GetComponent<Image>();
+                target.raycastTarget = true;
+                target.canvasRenderer.cullTransparentMesh = false;
+                var selectNumber = target.gameObject.AddComponent<Button>();
+                selectNumber.targetGraphic = target;
+                selectNumber.transition = Selectable.Transition.None;
+                selectNumber.onClick.AddListener(select);
+                return;
+            }
             if (woodFrame == null)
             {
                 WoodButton(number.ToString(), x, bottom, x + .117f, top, tint, select, 51);

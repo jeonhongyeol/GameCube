@@ -22,13 +22,12 @@ namespace Taltalk
             string backdrop = mode switch
             {
                 LessonMode.HangulSounds => "Meadow",
-                LessonMode.HangulWords => "TrainStation",
+                LessonMode.HangulWords => "RailwayMeadow",
                 LessonMode.HangulWriting => "WritingGarden",
                 LessonMode.Operations => "SpaceClean",
                 LessonMode.Comparing => "CreekClean",
                 _ => "OrchardClean"
             };
-            if (mode == LessonMode.HangulWords) sceneryBottomCrop = .112f;
             CreateStage(backdrop);
             if (mode == LessonMode.HangulWords && stage == null) SetBackdrop("TrainClean");
 
@@ -47,7 +46,7 @@ namespace Taltalk
                 LessonMode.Comparing => "시소 계곡의 양쪽을 살펴봤어!",
                 _ => null
             };
-            if (story != null) Plaque(story, 24, .29f, .087f, .75f, .18f);
+            if (story != null) Plaque(story, 24, .32f, .145f, .74f, .232f);
         }
     }
 
@@ -73,6 +72,12 @@ namespace Taltalk
                     break;
             }
             RewardStars(animate);
+            if (animate)
+            {
+                SparkleAt(new Vector2(.465f, .52f), true);
+                SparkleAt(new Vector2(.725f, .57f), true);
+                SparkleAt(new Vector2(.39f, .74f), true);
+            }
         }
 
         private void LightMeadow(bool animate)
@@ -86,12 +91,17 @@ namespace Taltalk
 
         private void DeliverCargo(bool animate)
         {
-            const float stop = .823f;
-            var train = BuildTrain(animate ? .61f : stop, .328f, 1.13f);
-            AddWagon(train, 1.7f);
-            Piece(train, PrimitiveType.Cube, -1.54f, .26f, -.04f, .45f, .52f, .5f, TrainGold);
-            Piece(train, PrimitiveType.Cube, -2.11f, .24f, -.02f, .43f, .47f, .49f, TrainTeal, 8);
-            if (animate) StartCoroutine(Travel(train, new Vector2(stop, .328f), 1.02f, 0));
+            const float stop = .857f, track = .464f;
+            var train = BuildTrain(animate ? .67f : stop, track, 1.60f);
+            train.FitWidth = 1.60f;
+            Position(train);
+            train.Root.localRotation = Quaternion.Euler(7, -4, 0);
+            AddWagon(train, 2.55f);
+            Piece(train, PrimitiveType.Cube, -1.53f, .345f, -.04f, .57f, .51f, .55f, TrainGold, -7f);
+            Piece(train, PrimitiveType.Cube, -2.20f, .350f, -.02f, .58f, .55f, .49f, TrainTeal, 6f);
+            Piece(train, PrimitiveType.Cube, -2.86f, .361f, .01f, .57f, .562f, .49f, TrainRed, -9f);
+            StartSteam(train, animate);
+            if (animate) StartCoroutine(Travel(train, new Vector2(stop, track), 1.20f, 0));
         }
 
         private void CelebrateHarvest(bool animate)
@@ -110,8 +120,13 @@ namespace Taltalk
         {
             for (int i = 0; i < 3; i++)
             {
-                var star = Root("Chapter reward star", .48f + i * .114f, .499f + (i == 1 ? .022f : 0), .77f);
+                var star = Root("Chapter reward star", .399f + i * .148f, .626f + (i == 1 ? .021f : 0), i == 1 ? .91f : .78f);
                 Model(star, "Gold reward mesh", StoryStar(), Glow);
+                for (int side = -1; side <= 1; side += 2)
+                    Piece(star, PrimitiveType.Sphere, side * .095f, .057f, -.145f, .049f, .074f, .035f, Walnut);
+                Piece(star, PrimitiveType.Sphere, 0, -.063f, -.146f, .108f, .069f, .037f, Walnut);
+                Piece(star, PrimitiveType.Sphere, .007f, -.075f, -.164f, .058f, .029f, .018f,
+                    new Color32(245, 154, 125, 255));
                 if (animate) StartCoroutine(RevealReward(star, .18f + i * .16f));
             }
         }
