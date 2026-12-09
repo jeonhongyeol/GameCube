@@ -23,8 +23,10 @@ namespace Taltalk.Editor
             PlayerSettings.SplashScreen.animationMode = PlayerSettings.SplashScreen.AnimationMode.Static;
 
 #if UNITY_ANDROID
+#if !UNITY_6000_0_OR_NEWER
             SetIcons(AndroidPlatformIconKind.Legacy, Require<Texture2D>(Icons + "Legacy.png"));
             SetIcons(AndroidPlatformIconKind.Round, Require<Texture2D>(Icons + "Round.png"));
+#endif
             SetIcons(AndroidPlatformIconKind.Adaptive,
                 Require<Texture2D>(Icons + "AdaptiveForeground.png"),
                 Require<Texture2D>(Icons + "AdaptiveBackground.png"));

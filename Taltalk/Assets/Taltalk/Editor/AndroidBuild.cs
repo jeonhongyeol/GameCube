@@ -16,8 +16,10 @@ namespace Taltalk.Editor
         [MenuItem("Taltalk/Build Android/ARM64 APK")]
         public static void Arm64() => Build(AndroidArchitecture.ARM64, "taltalk-arm64.apk");
 
+#if !UNITY_6000_5_OR_NEWER
         [MenuItem("Taltalk/Build Android/x86-64 Emulator APK")]
         public static void EmulatorX64() => Build(AndroidArchitecture.X86_64, "taltalk-emulator-x64.apk");
+#endif
 
         internal static void Configure()
         {
@@ -43,7 +45,13 @@ namespace Taltalk.Editor
             if (string.IsNullOrWhiteSpace(value) || string.Equals(value, "arm64", StringComparison.OrdinalIgnoreCase))
                 return AndroidArchitecture.ARM64;
             if (string.Equals(value, "x86_64", StringComparison.OrdinalIgnoreCase))
+            {
+#if UNITY_6000_5_OR_NEWER
+                throw new BuildFailedException("This Unity version does not support x86-64 Android builds. Use ARM64 or build with Unity 2022.3.62f1.");
+#else
                 return AndroidArchitecture.X86_64;
+#endif
+            }
             throw new BuildFailedException($"Invalid TALTALK_ANDROID_ARCH: {value}. Use arm64 or x86_64.");
         }
 
