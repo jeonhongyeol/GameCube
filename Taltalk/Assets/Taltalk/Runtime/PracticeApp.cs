@@ -15,6 +15,7 @@ namespace Taltalk
         private static readonly Color Green = new Color32(164, 215, 162, 255);
         private RectTransform safe, page;
         private Font font;
+        private Sprite woodFrame;
         private PracticeSession session;
         private int category, item;
         private Rect oldSafeArea;
@@ -30,6 +31,16 @@ namespace Taltalk
             Screen.autorotateToLandscapeLeft = Screen.autorotateToLandscapeRight = true;
             if (Application.isMobilePlatform) Screen.orientation = ScreenOrientation.AutoRotation;
             font = Resources.Load<Font>("Taltalk/NotoSansKR");
+            var frame = Resources.Load<Texture2D>("Taltalk/ButtonFrame");
+            if (frame != null)
+                woodFrame = Sprite.Create(frame, new UnityEngine.Rect(0, 0, frame.width, frame.height),
+                    new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect, new Vector4(18, 19, 18, 18));
+            var camera = new GameObject("Display camera", typeof(Camera)).GetComponent<Camera>();
+            camera.transform.SetParent(transform, false);
+            camera.cullingMask = 0;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Cream;
+            camera.depth = -1;
             var canvas = new GameObject("Taltalk", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvas.transform.SetParent(transform);
             canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
@@ -47,16 +58,23 @@ namespace Taltalk
             }
             safe = Rect(canvas.transform, "Safe area", 0, 0, 1, 1);
             UpdateSafeArea();
+            sound = gameObject.AddComponent<LessonSound>();
             ShowHome();
         }
 
         private void Update()
         {
+            TickLesson();
             if (Screen.safeArea != oldSafeArea || resolution.x != Screen.width || resolution.y != Screen.height)
             {
                 if (pad != null) pad.Cancel();
                 UpdateSafeArea();
             }
+        }
+
+        private void OnDestroy()
+        {
+            if (woodFrame != null) Destroy(woodFrame);
         }
 
         private void UpdateSafeArea()
@@ -72,6 +90,9 @@ namespace Taltalk
         private void NewPage()
         {
             StopDemo();
+            sound.Stop();
+            questionActive = false;
+            stage = null;
             if (page != null)
             {
                 page.gameObject.SetActive(false);
@@ -83,6 +104,7 @@ namespace Taltalk
 
         private void ShowCatalog()
         {
+            LeaveLesson();
             NewPage();
             SetBackdrop("Garden");
             Button(page, "홈", .015f, .86f, .113f, .97f, Cream, ShowHome);
@@ -121,8 +143,11 @@ namespace Taltalk
         private void ShowBoard()
         {
             NewPage();
+            SetBackdrop("Garden");
+            questionActive = guideInLesson && !session.IsComplete;
             Label(page, session.Glyph.Name + " 따라 써 봐!", 39, .20f, .86f, .84f, .987f, Gold);
-            Button(page, "목록", .025f, .86f, .16f, .977f, Cream, ShowCatalog);
+            Button(page, guideInLesson ? "홈" : "목록", .025f, .86f, .16f, .977f, Cream,
+                () => { if (guideInLesson) ShowHome(); else ShowCatalog(); });
             status = Label(page, "", 26, .17f, .70f, .89f, .84f, Cream);
             var board = Rect(page, "Writing board", .10f, .16f, .90f, .68f);
             pad = board.gameObject.AddComponent<StrokePad>();
@@ -131,13 +156,30 @@ namespace Taltalk
             pad.Feedback = Result;
             Button(page, "시범 보기", .12f, .02f, .35f, .13f, Gold, StartDemo);
             Button(page, showGuide ? "혼자 쓰기" : "도움 켜기", .385f, .02f, .615f, .13f, Cream,
-                () => { showGuide = !showGuide; ShowBoard(); });
+                () =>
+                {
+                    if (session.IsComplete) return;
+                    showGuide = !showGuide;
+                    ShowBoard();
+                });
             Button(page, "처음부터", .65f, .02f, .88f, .13f, Green, () =>
             {
-                PlayerPrefs.DeleteKey(SaveKey);
-                PlayerPrefs.Save();
-                Open(item);
+                if (guideInLesson)
+                {
+                    if (session.IsComplete) return;
+                    lesson.ResetCurrentStroke();
+                    PersistLesson();
+                    session = new PracticeSession(session.Glyph);
+                    ShowBoard();
+                }
+                else
+                {
+                    PlayerPrefs.DeleteKey(SaveKey);
+                    PlayerPrefs.Save();
+                    Open(item);
+                }
             });
+            Button(page, "다시 듣기", .85f, .72f, .975f, .84f, Cream, () => sound.Prompt("Write"));
             RefreshStatus();
         }
 
@@ -145,6 +187,18 @@ namespace Taltalk
         {
             if (result == StrokeResult.Accepted)
             {
+                if (guideInLesson)
+                {
+                    if (session.IsComplete) CompleteQuestion("다 썼어요! 참 잘했어요!", status);
+                    else
+                    {
+                        lesson.SaveStroke(session.Cell, session.Stroke);
+                        PersistLesson();
+                        RefreshStatus();
+                    }
+                    return;
+                }
+                if (session.IsComplete) sound.Answer(true, 0);
                 if (session.IsComplete) PlayerPrefs.DeleteKey(SaveKey);
                 else PlayerPrefs.SetInt(SaveKey, session.Cell * 100 + session.Stroke);
                 PlayerPrefs.Save();
@@ -199,8 +253,13 @@ namespace Taltalk
 
         private void OnApplicationPause(bool paused)
         {
-            if (paused) StopDemo();
-            else if (status != null && pad != null) RefreshStatus();
+            if (paused)
+            {
+                StopDemo();
+                if (sound != null) sound.Stop();
+                PersistLesson();
+            }
+            else if (status != null && pad != null && !session.IsComplete) RefreshStatus();
         }
 
         private static RectTransform Rect(Transform parent, string name, float l, float b, float r, float t)

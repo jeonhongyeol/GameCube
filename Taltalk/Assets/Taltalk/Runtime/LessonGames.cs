@@ -1,0 +1,327 @@
+using System.Collections;
+using Taltalk.Core;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace Taltalk
+{
+    public sealed partial class PracticeApp
+    {
+        private static readonly Color[] BubbleColors =
+        {
+            new Color32(160, 215, 241, 255), new Color32(209, 174, 235, 255), new Color32(249, 205, 134, 255)
+        };
+
+        private void CreateStage(string cleanBackground)
+        {
+            stage = ToyStage.Attach(page);
+            if (stage == null) return;
+            if (Resources.Load<Texture2D>("Taltalk/" + cleanBackground) == null) return;
+            SetBackdrop(cleanBackground);
+            stage.Mori();
+        }
+
+        private void ShowListening(LessonItem exercise)
+        {
+            BeginActivity("Garden", "들은 글자 방울을 찾아 봐!", exercise.Cue);
+            CreateStage("Meadow");
+            Text hint = Plaque("귀를 기울여 봐!", 25, .035f, .545f, .26f, .660f);
+            for (int i = 0; i < exercise.Options.Length; i++)
+            {
+                int option = i;
+                float x = .37f + i * .205f;
+                ToyStage.Toy bubble = stage == null ? null : stage.Bubble(x + .08f, .48f, 1.46f, BubbleColors[i]);
+                var choice = Label(page, exercise.Options[i], 62, x, .37f, x+.16f, .59f,
+                    bubble == null ? BubbleColors[i] : Color.clear);
+                var hit = choice.transform.parent.GetComponent<Image>();
+                hit.raycastTarget = true;
+                hit.canvasRenderer.cullTransparentMesh = false;
+                var button = hit.gameObject.AddComponent<Button>();
+                button.targetGraphic = hit;
+                button.onClick.AddListener(() =>
+                {
+                    if (!questionActive) return;
+                    if (option != exercise.Answer)
+                    {
+                        hint.text = "다시 듣고 골라 봐!";
+                        sound.Prompt(exercise.Cue);
+                        return;
+                    }
+                    if (bubble != null && !ReduceMotion) StartCoroutine(PopBubble(bubble.Root));
+                    CompleteQuestion($"{exercise.Options[option]}! 맞았어!", hint);
+                });
+            }
+
+            WoodButton("글자 힌트", .24f, .11f, .44f, .235f, Cream,
+                () => { if (questionActive) hint.text = $"{exercise.Options[exercise.Answer]} 소리야."; }, 24);
+        }
+
+        private static IEnumerator PopBubble(Transform bubble)
+        {
+            Vector3 original = bubble.localScale;
+            for (float t = 0; bubble != null && bubble.gameObject.activeInHierarchy && t < .28f; t += Time.unscaledDeltaTime)
+            {
+                float scale = t < .105f ? 1 + 2 * t : Mathf.Lerp(1.21f, 0, (t - .105f) / .175f);
+                bubble.localScale = original * scale;
+                yield return null;
+            }
+
+            if (bubble != null) bubble.gameObject.SetActive(false);
+        }
+
+        private void ShowWord(LessonItem exercise)
+        {
+            BeginActivity("Garden", "낱말을 완성해 봐!", exercise.Cue);
+            CreateStage("TrainClean");
+            Text hint = Plaque("글자 블록을 빈칸에 놓아 봐!", 25, .036f, .535f, .287f, .658f);
+            if (stage != null) stage.WordPicture(exercise.Cue, .481f, .493f, 1.42f);
+            else Plaque(exercise.Prefix + exercise.Options[exercise.Answer], 31, .40f, .396f, .558f, .576f);
+            Plaque(exercise.Prefix, 52, .576f, .396f, .705f, .576f);
+            int selected = -1;
+            Text socket = Plaque("빈칸", 35, .726f, .396f, .857f, .576f);
+            var socketRect = (RectTransform)socket.transform.parent;
+            var sprite = socketRect.GetComponent<Image>();
+            sprite.raycastTarget = true;
+            var button = sprite.gameObject.AddComponent<Button>();
+            button.targetGraphic = sprite;
+            void Place(int index)
+            {
+                if (!questionActive) return;
+                if (index < 0)
+                {
+                    hint.text = "먼저 글자 블록을 골라 봐.";
+                    return;
+                }
+
+                if (index != exercise.Answer)
+                {
+                    selected = -1;
+                    hint.text = "다른 글자도 골라 볼까?";
+                    return;
+                }
+                socket.text = exercise.Options[index];
+                CompleteQuestion($"낱말 완성! {exercise.Prefix}{exercise.Options[index]}", hint);
+            }
+
+            button.onClick.AddListener(() => Place(selected));
+            for (int i = 0; i < exercise.Options.Length; i++)
+            {
+                int option = i;
+                float x = .411f + i * .145f;
+                var tile = Label(page, exercise.Options[i], 48, x, .111f, x + .115f, .257f, Gold);
+                var frame = (RectTransform)tile.transform.parent;
+                var hit = frame.GetComponent<Image>();
+                hit.raycastTarget = true;
+                var select = hit.gameObject.AddComponent<Button>();
+                select.targetGraphic = hit;
+                select.onClick.AddListener(() =>
+                {
+                    if (!questionActive) return;
+                    selected = option;
+                    hint.text = $"{exercise.Options[option]} 블록을 골랐어. 빈칸을 눌러 봐!";
+                });
+                var drag = frame.gameObject.AddComponent<WordTileDrag>();
+                drag.Setup((RectTransform)tile.transform, socketRect, () => Place(option), () => questionActive);
+            }
+        }
+
+        private void ShowTransfer(LessonItem exercise)
+        {
+            bool remove = exercise.Activity == Activity.Remove;
+            BeginActivity("Orchard", remove ? "몇 개가 남을까?" : "모두 몇 개가 될까?", remove ? "Remove" : "Add");
+            CreateStage("SpaceClean");
+            var round = new TransferRound(exercise);
+            string initial = remove ? $"블록 {exercise.Right}개를 덜어 봐!" : $"블록 {exercise.Right}개를 더 담아 봐!";
+            Text hint = Plaque(initial, 24, .04f, .523f, .268f, .664f);
+            Plaque(remove ? "남은 자리" : "모으는 자리", 25, .367f, .592f, .563f, .674f);
+            Plaque(remove ? "덜어 낸 자리" : "옮길 블록", 25, .660f, .592f, .859f, .674f);
+            RectTransform tokens = null;
+            bool moving = false;
+
+            void Draw()
+            {
+                if (tokens != null)
+                {
+                    tokens.gameObject.SetActive(false);
+                    Destroy(tokens.gameObject);
+                }
+                tokens = Rect(page, "Blocks", 0, 0, 1, 1);
+                stage?.ClearPieces();
+                if (!remove)
+                {
+                    for (int i = 0; i < round.Remaining; i++) DrawBlock(tokens, i, .46f, false);
+                }
+                for (int i = 0; i < round.Sources; i++)
+                {
+                    int index = i;
+                    if (round.HasSource(i))
+                    {
+                        ToyStage.Toy source = null;
+                        source = DrawBlock(tokens, remove ? i - UnavailableBefore(round, i) : i, remove ? .46f : .76f, !remove, () =>
+                        {
+                            if (!questionActive || moving || !round.TryMove(index)) return;
+                            if (source == null || ReduceMotion) FinishMove();
+                            else
+                            {
+                                moving = true;
+                                Vector2 destination = remove ? BlockPosition(round.Moved - 1, .76f) :
+                                    BlockPosition(round.Remaining - 1, .46f);
+                                stage.MoveBlock(source, destination, FinishMove);
+                            }
+                        });
+                    }
+                }
+                if (remove)
+                    for (int i = 0; i < round.Moved; i++) DrawBlock(tokens, i, .76f, true);
+            }
+
+            void FinishMove()
+            {
+                moving = false;
+                hint.text = round.Ready ? (remove ? "남은 블록만 세어 봐." : "모두 몇 개일까?") : "한 개씩 더 옮겨 봐.";
+                Draw();
+            }
+
+            Draw();
+            for (int i = 0; i < exercise.Options.Length; i++)
+            {
+                int answer = i;
+                NumberBlock(int.Parse(exercise.Options[i]), .428f + i * .14f, () =>
+                {
+                    if (!questionActive || moving) return;
+                    if (!round.Ready) { hint.text = initial; return; }
+                    if (answer != exercise.Answer)
+                    {
+                        hint.text = remove ? "남은 블록만 다시 세어 봐." : "블록을 하나씩 다시 세어 봐.";
+                        return;
+                    }
+                    CompleteQuestion(remove ? $"{round.Remaining}개가 남았어!" : $"모두 {round.Remaining}개야!", hint);
+                });
+            }
+        }
+
+        private static int UnavailableBefore(TransferRound round, int index)
+        {
+            int count = 0;
+            for (int i = 0; i < index; i++)
+                if (!round.HasSource(i)) count++;
+            return count;
+        }
+
+        private static Vector2 BlockPosition(int i, float center) =>
+            new Vector2(center + (i % 3 - 1) * .066f, .511f - i / 3 * .126f);
+
+        private ToyStage.Toy DrawBlock(Transform panel, int i, float center, bool blue, UnityEngine.Events.UnityAction touch = null)
+        {
+            Vector2 position = BlockPosition(i, center);
+            float x = position.x, y = position.y;
+            ToyStage.Toy block = stage?.Block(x, y, .60f, blue);
+            var area = Rect(panel, "Block", x - .032f, y - .052f, x + .032f, y + .052f);
+            var image = area.gameObject.AddComponent<Image>();
+            image.color = stage == null ? (blue ? Sky : Gold) : Color.clear;
+            image.raycastTarget = touch != null;
+            image.canvasRenderer.cullTransparentMesh = false;
+            if (touch == null) return block;
+            var button = area.gameObject.AddComponent<Button>();
+            button.transition = Selectable.Transition.None;
+            button.targetGraphic = image;
+            button.onClick.AddListener(touch);
+            return block;
+        }
+
+        private void ShowCompare(LessonItem exercise)
+        {
+            string title = exercise.Activity == Activity.More ? "어느 쪽에 더 많을까?" :
+                exercise.Activity == Activity.Fewer ? "어느 쪽에 더 적을까?" :
+                exercise.Activity == Activity.Larger ? "어느 숫자가 더 클까?" : "어느 숫자가 더 작을까?";
+            BeginActivity("Orchard", title, exercise.Activity.ToString());
+            CreateStage("CreekClean");
+            bool numerals = exercise.Activity == Activity.Larger || exercise.Activity == Activity.Smaller;
+            Text hint = Plaque(numerals ? "숫자 카드를 골라 봐!" : "왼쪽이나 오른쪽을 골라 봐!",
+                24, .03f, .528f, .266f, .65f);
+            if (numerals)
+            {
+                WoodButton(exercise.Left.ToString(), .382f, .385f, .555f, .60f, Gold, () => Choose(0), 67);
+                WoodButton(exercise.Right.ToString(), .677f, .385f, .850f, .60f, Sky, () => Choose(1), 67);
+                return;
+            }
+            stage?.Seesaw(.62f, .303f, 1.8f);
+            for (int i = 0; i < exercise.Left; i++) DrawBlock(page, i, .465f, false);
+            for (int i = 0; i < exercise.Right; i++) DrawBlock(page, i, .761f, true);
+            WoodButton("왼쪽", .368f, .105f, .555f, .246f, Gold, () => Choose(0));
+            WoodButton("오른쪽", .626f, .105f, .813f, .246f, Sky, () => Choose(1));
+
+            void Choose(int side)
+            {
+                if (!questionActive) return;
+                if (side != exercise.Answer)
+                {
+                    hint.text = numerals ? "두 숫자를 다시 살펴봐." : "양쪽을 하나씩 다시 세어 봐.";
+                    return;
+                }
+
+                if (!numerals) stage?.TipSeesaw(exercise.Left > exercise.Right, !ReduceMotion);
+                bool greater = exercise.Activity == Activity.More || exercise.Activity == Activity.Larger;
+                string relation = numerals ? (greater ? "더 커!" : "더 작아!") : (greater ? "더 많아!" : "더 적어!");
+                CompleteQuestion($"{(side == 0 ? "왼쪽이" : "오른쪽이")} {relation}", hint);
+            }
+        }
+    }
+
+    internal sealed class WordTileDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
+    {
+        private RectTransform label, zone, frame;
+        private System.Action onDrop;
+        private System.Func<bool> canDrag;
+        private Vector2 origin;
+        private int? pointer;
+
+        public void Setup(RectTransform tileLabel, RectTransform target, System.Action accepted, System.Func<bool> enabled)
+        {
+            frame = (RectTransform)transform;
+            label = tileLabel;
+            zone = target;
+            onDrop = accepted;
+            canDrag = enabled;
+        }
+
+        public void OnBeginDrag(PointerEventData data)
+        {
+            if (pointer.HasValue || !canDrag()) return;
+            pointer = data.pointerId;
+            origin = label.anchoredPosition;
+            frame.SetAsLastSibling();
+            OnDrag(data);
+        }
+
+        public void OnDrag(PointerEventData data)
+        {
+            if (pointer != data.pointerId) return;
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(frame, data.position, data.pressEventCamera, out Vector2 local))
+                label.anchoredPosition = origin + local - frame.rect.center;
+        }
+
+        public void OnEndDrag(PointerEventData data)
+        {
+            if (pointer != data.pointerId) return;
+            ResetPointer();
+            if (canDrag() && RectTransformUtility.RectangleContainsScreenPoint(zone, data.position, data.pressEventCamera))
+                onDrop();
+        }
+
+        private void ResetPointer()
+        {
+            if (!pointer.HasValue) return;
+            if (label != null) label.anchoredPosition = origin;
+            pointer = null;
+        }
+
+        private void OnDisable() => ResetPointer();
+
+        private void OnApplicationPause(bool pause)
+        {
+            if (pause) ResetPointer();
+        }
+    }
+}
