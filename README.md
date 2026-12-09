@@ -38,7 +38,7 @@ Taltalk/Builds/Android에 테스트 서명 APK와 바이트 수를 기록한 .si
 - APK 출력을 선택한다. APK를 직접 생성하는 빌드에서는 빌드 후 파일 크기를 검사하고 로그에 바이트 수를 기록한다.
 - **Advanced Settings → Pre-export method name**에 `Taltalk.Editor.TaltalkCloudBuild.PrepareAndroid`를 입력하면 Android 빌드 설정이 내보내기 전에 적용된다. 기본은 ARM64이며 x86-64 에뮬레이터 타겟을 만들 때 해당 타겟의 환경 변수에 `TALTALK_ANDROID_ARCH=x86_64`를 설정한다.
 
-로컬과 Cloud Android 빌드에서 앱 이름은 **톡톡! 숫자한글 탐험대**로 표시된다. Unity 2022.3은 모리 런처 아이콘을 기본·원형·적응형으로 등록하고, Unity 6에서는 적응형으로 등록한다. Unity 스플래시와 앱의 시작 화면은 같은 배경을 사용한다. 앱의 시작 화면은 자동으로 사라지거나 화면을 탭해서 넘길 수 있다.
+로컬과 Cloud Android 빌드에서 앱 이름은 **톡톡! 숫자한글 탐험대**로 표시된다. Android 홈 화면에서는 민트색 바탕의 모리 아이콘을 표시한다. 앱을 처음 열면 Android가 크림색 바탕과 모리 얼굴을 보여 준 뒤 탐험대 일러스트가 열린다. 앱의 시작 화면은 자동으로 사라지거나 화면을 탭해서 넘길 수 있다.
 
 Unity Build Automation의 Unity 버전은 **Auto detect** 또는 **2022.3.62f1**을 권장한다. Unity 6.5 이상 타겟에서는 ARM64를 사용한다. PC x86-64 에뮬레이터용 APK는 Unity 2022.3.62f1에서 빌드한다.
 

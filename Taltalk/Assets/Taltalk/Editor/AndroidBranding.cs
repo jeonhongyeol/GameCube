@@ -12,6 +12,7 @@ namespace Taltalk.Editor
     {
         internal const string Icons = "Assets/Taltalk/Branding/";
         internal const string Opening = "Assets/Taltalk/Resources/Taltalk/Launch.jpg";
+        internal static readonly Color32 StartingBackground = new Color32(255, 242, 213, 255);
 
         internal static void Apply()
         {
@@ -19,7 +20,7 @@ namespace Taltalk.Editor
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, AppIdentity.AndroidPackage);
             PlayerSettings.SplashScreen.background = Require<Sprite>(Opening);
             PlayerSettings.SplashScreen.blurBackgroundImage = false;
-            PlayerSettings.SplashScreen.backgroundColor = new Color32(39, 106, 94, 255);
+            PlayerSettings.SplashScreen.backgroundColor = StartingBackground;
             PlayerSettings.SplashScreen.animationMode = PlayerSettings.SplashScreen.AnimationMode.Static;
             Require<Texture2D>("Assets/Taltalk/Resources/Taltalk/MoriPortrait.png");
             Require<Texture2D>("Assets/Taltalk/Resources/Taltalk/PandaPortrait.png");
@@ -30,8 +31,8 @@ namespace Taltalk.Editor
             SetIcons(AndroidPlatformIconKind.Round, Require<Texture2D>(Icons + "Round.png"));
 #endif
             SetIcons(AndroidPlatformIconKind.Adaptive,
-                Require<Texture2D>(Icons + "AdaptiveForeground.png"),
-                Require<Texture2D>(Icons + "AdaptiveBackground.png"));
+                Require<Texture2D>(Icons + "AdaptiveBackground.png"),
+                Require<Texture2D>(Icons + "AdaptiveForeground.png"));
 #else
             throw new BuildFailedException("Switch the active build target to Android before applying Android branding.");
 #endif
