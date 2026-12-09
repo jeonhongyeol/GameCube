@@ -110,7 +110,11 @@ namespace Taltalk
                 ApplyWoodSurface(panel, Cream);
             }
             var restStage = ToyStage.Attach(page, false);
-            if (restStage != null) restStage.Companion(WithPanda, !ReduceMotion, .77f, .36f, 1.64f);
+            if (restStage != null)
+            {
+                restStage.Companion(WithPanda, !ReduceMotion, .77f, .36f, 1.64f);
+                restStage.Decorate("Rest", !ReduceMotion);
+            }
             else CompanionPortrait(page, WithPanda, .69f, .17f, .87f, .55f);
 
             var title = Label(page, "잠깐 쉬어 갈까?", 44, .277f, .617f, .688f, .742f, Color.clear);

@@ -18,6 +18,14 @@ namespace Taltalk
             if (Resources.Load<Texture2D>("Taltalk/" + cleanBackground) != null) SetBackdrop(cleanBackground);
             stage = ToyStage.Attach(page);
             ShowStageCompanion();
+            stage?.Decorate(cleanBackground, !ReduceMotion);
+        }
+
+        private void AnimateScenery(string theme)
+        {
+            if (ReduceMotion) return;
+            stage = ToyStage.Attach(page, sceneryOnly: true);
+            stage?.Decorate(theme, animate: true);
         }
 
         private void ShowListening(LessonItem exercise)
@@ -28,6 +36,14 @@ namespace Taltalk
             Text hint = Plaque(sound.Muted ? $"‘{target}’ 방울을 찾아 봐!" : "귀를 기울여 봐!",
                 25, .035f, .545f, .26f, .660f);
             int retries = 0;
+            int lit = 0, lights = 0;
+            for (int i = 0; i < lesson.Items.Count; i++)
+            {
+                if (lesson.Items[i].Activity != Activity.Listen) continue;
+                lights++;
+                if (i < displayedIndex) lit++;
+            }
+            stage?.MeadowProgress(lights, lit);
             RectTransform answerBubble = null;
             GuideToward((RectTransform)activityReplay.transform);
             ChangeChildGuide("GuideListenTap", exercise.Cue);
@@ -44,6 +60,7 @@ namespace Taltalk
                 int option = i;
                 float x = .37f + i * .205f;
                 ToyStage.Toy bubble = stage == null ? null : stage.Bubble(x + .08f, .48f, 1.46f, BubbleColors[i]);
+                stage?.AnimateBubble(bubble, !ReduceMotion);
                 var choice = Label(page, exercise.Options[i], 62, x, .37f, x+.16f, .59f,
                     bubble == null ? BubbleColors[i] : Color.clear);
                 var hit = choice.transform.parent.GetComponent<Image>();
@@ -67,7 +84,14 @@ namespace Taltalk
                         }
                         return;
                     }
-                    if (bubble != null && !ReduceMotion) StartCoroutine(PopBubble(bubble.Root));
+                    if (bubble != null)
+                    {
+                        stage.ReleaseBubble(bubble);
+                        if (!ReduceMotion) StartCoroutine(PopBubble(bubble.Root));
+                        else bubble.Root.gameObject.SetActive(false);
+                        stage.SparkleAt(bubble.Position, !ReduceMotion);
+                    }
+                    stage?.LightNextLantern(lit, !ReduceMotion);
                     CompleteQuestion($"{exercise.Options[option]}! 맞았어!", hint);
                 });
             }
@@ -92,17 +116,19 @@ namespace Taltalk
         private void ShowWord(LessonItem exercise)
         {
             BeginActivity("Garden", "낱말을 완성해 봐!", "WordInstruction", exercise.Cue);
-            CreateStage("TrainClean");
+            CreateStage("TrainStation");
+            if (stage == null) SetBackdrop("TrainClean");
+            var delivery = stage?.WordTrain();
             Text hint = Plaque("글자 블록을 빈칸에 놓아 봐!", 25, .036f, .535f, .287f, .658f);
-            if (stage != null) stage.WordPicture(exercise.Cue, .481f, .493f, 1.42f);
-            else ShowWordPicture(exercise.Cue);
-            Plaque(exercise.Prefix, 52, .576f, .396f, .705f, .576f);
+            var picture = stage?.WordPicture(exercise.Cue, .482f, .550f, 1.06f);
+            if (picture == null) ShowWordPicture(exercise.Cue);
+            var prefix = Plaque(exercise.Prefix, 52, .573f, .454f, .698f, .636f);
             int selected = -1;
             RectTransform answerTile = null;
             var tilesCue = Rect(page, "Word tiles cue", .552f, .11f, .552f, .11f);
             GuideToward(tilesCue);
             ChangeChildGuide("GuideWordPick", exercise.Cue);
-            Text socket = Plaque("빈칸", 35, .726f, .396f, .857f, .576f);
+            Text socket = Plaque("빈칸", 35, .712f, .454f, .825f, .636f);
             var socketRect = (RectTransform)socket.transform.parent;
             var sprite = socketRect.GetComponent<Image>();
             sprite.raycastTarget = true;
@@ -143,6 +169,12 @@ namespace Taltalk
                     return;
                 }
                 socket.text = exercise.Options[index];
+                sprite.color = Green;
+                if (!ReduceMotion)
+                {
+                    stage?.SparkleAt(new Vector2(.77f, .549f), animate: true);
+                    stage?.DeliverWord(delivery, picture, (RectTransform)prefix.transform.parent, socketRect);
+                }
                 CompleteQuestion($"낱말 완성! {exercise.Prefix}{exercise.Options[index]}", hint, exercise.Cue);
             }
 
@@ -193,6 +225,7 @@ namespace Taltalk
             string answerCue = remove ? "GuideRemoved" : "GuideAdded";
             BeginActivity("Orchard", remove ? "몇 개가 남을까?" : "모두 몇 개가 될까?", goalCue);
             CreateStage("SpaceClean");
+            stage?.SetOutBlockTrays();
             var round = new TransferRound(exercise);
             string initial = remove ? $"블록 {exercise.Right}개를 덜어 봐!" : $"블록 {exercise.Right}개를 더 담아 봐!";
             Text hint = Plaque(initial, 24, .04f, .523f, .268f, .664f);
@@ -331,8 +364,16 @@ namespace Taltalk
                 return;
             }
             stage?.Seesaw(.62f, .303f, 1.8f);
-            for (int i = 0; i < exercise.Left; i++) DrawBlock(page, i, .465f, false);
-            for (int i = 0; i < exercise.Right; i++) DrawBlock(page, i, .761f, true);
+            for (int i = 0; i < exercise.Left; i++)
+            {
+                var block = DrawBlock(page, i, .465f, false);
+                stage?.PutOnSeesaw(block);
+            }
+            for (int i = 0; i < exercise.Right; i++)
+            {
+                var block = DrawBlock(page, i, .761f, true);
+                stage?.PutOnSeesaw(block);
+            }
             var left = WoodButton("왼쪽", .368f, .105f, .555f, .246f, Gold, () => Choose(0));
             var right = WoodButton("오른쪽", .626f, .105f, .813f, .246f, Sky, () => Choose(1));
             var leftBlocks = Rect(left.transform, "Tap left pile", -.10f, 1.08f, 1.13f, 3.78f).gameObject.AddComponent<Image>();
@@ -356,7 +397,15 @@ namespace Taltalk
                     return;
                 }
 
-                if (!numerals) stage?.TipSeesaw(exercise.Left > exercise.Right, !ReduceMotion);
+                if (!numerals && stage != null)
+                {
+                    bool leftHasMore = exercise.Left > exercise.Right;
+                    stage.TipSeesaw(leftHasMore, !ReduceMotion);
+                    int paired = Mathf.Min(exercise.Left, exercise.Right);
+                    int maximum = Mathf.Max(exercise.Left, exercise.Right);
+                    for (int index = paired; index < maximum; index++)
+                        stage.SparkleAt(BlockPosition(index, leftHasMore ? .465f : .761f), !ReduceMotion);
+                }
                 bool greater = exercise.Activity == Activity.More || exercise.Activity == Activity.Larger;
                 string relation = numerals ? (greater ? "더 커!" : "더 작아!") : (greater ? "더 많아!" : "더 적어!");
                 CompleteQuestion($"{(side == 0 ? "왼쪽이" : "오른쪽이")} {relation}", hint);

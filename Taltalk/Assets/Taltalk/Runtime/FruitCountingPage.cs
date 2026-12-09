@@ -11,6 +11,7 @@ namespace Taltalk
         private static readonly Color Sky = new Color32(166, 214, 234, 255);
         private static readonly string[] NativeNumber = { "", "한", "두", "세", "네", "다섯" };
         private RawImage backdrop, scenery;
+        private float sceneryBottomCrop;
         private FruitCountingRound counting;
         private Text countFeedback;
         private Text[] fruitTags;
@@ -35,7 +36,7 @@ namespace Taltalk
                 float aspect = size.x * Screen.width / Mathf.Max(1, size.y * Screen.height);
                 FitArtwork(scenery, .5f, .32f, aspect);
             }
-            else scenery.uvRect = new UnityEngine.Rect(0, 0, 1, 1);
+            else scenery.uvRect = new UnityEngine.Rect(0, sceneryBottomCrop, 1, 1 - sceneryBottomCrop);
         }
 
         private static void FitArtwork(RawImage image, float horizontalFocus, float verticalFocus, float? viewportAspect = null)
@@ -202,6 +203,7 @@ namespace Taltalk
             }
             int n = counting.Question.Quantity;
             string total = n > 0 && n < NativeNumber.Length ? NativeNumber[n] + " 개" : n + "개";
+            stage?.SparkleAt(new Vector2(.605f, n == 0 ? .48f : .58f), !ReduceMotion);
             CompleteQuestion($"{fruit}가 {total}야!", countFeedback);
         }
 

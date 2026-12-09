@@ -6,31 +6,48 @@ namespace Taltalk
 {
     public sealed partial class PracticeApp
     {
+        private static IEnumerator LowerChapterSign(RectTransform panel)
+        {
+            for (float t = 0; t < .47f && panel != null && panel.gameObject.activeInHierarchy; t += Time.unscaledDeltaTime)
+            {
+                float left = 1 - t / .47f;
+                panel.anchoredPosition = Vector2.up * (left * left * 94);
+                yield return null;
+            }
+            if (panel != null) panel.anchoredPosition = Vector2.zero;
+        }
+
         private void ShowWorldFinale(LessonMode mode, bool firstArrival)
         {
-            switch (mode)
+            string backdrop = mode switch
             {
-                case LessonMode.HangulSounds: CreateStage("Meadow"); break;
-                case LessonMode.HangulWords: CreateStage("TrainClean"); break;
-                case LessonMode.HangulWriting: CreateStage("Garden"); break;
-                case LessonMode.Operations: CreateStage("SpaceClean"); break;
-                case LessonMode.Counting:
-                case LessonMode.BigCounting:
-                case LessonMode.Comparing:
-                    CreateStage(mode == LessonMode.Comparing ? "CreekClean" : "OrchardClean");
-                    if (firstArrival) CelebrateStage();
-                    return;
-                default: return;
-            }
+                LessonMode.HangulSounds => "Meadow",
+                LessonMode.HangulWords => "TrainStation",
+                LessonMode.HangulWriting => "WritingGarden",
+                LessonMode.Operations => "SpaceClean",
+                LessonMode.Comparing => "CreekClean",
+                _ => "OrchardClean"
+            };
+            if (mode == LessonMode.HangulWords) sceneryBottomCrop = .112f;
+            CreateStage(backdrop);
+            if (mode == LessonMode.HangulWords && stage == null) SetBackdrop("TrainClean");
 
             bool animate = firstArrival && !ReduceMotion;
             stage?.PresentFinale(mode, animate);
             if (animate) CelebrateStage();
 
-            string story = mode == LessonMode.HangulSounds ? "초원의 등불이 모두 켜졌어!" :
-                mode == LessonMode.HangulWords ? "기차가 화물을 배달했어!" :
-                mode == LessonMode.HangulWriting ? "무지개 다리가 완성됐어!" : "블록 로켓이 출발했어!";
-            Plaque(story, 24, .29f, .11f, .65f, .218f);
+            string story = mode switch
+            {
+                LessonMode.HangulSounds => "초원의 등불이 모두 켜졌어!",
+                LessonMode.HangulWords => "기차가 화물을 배달했어!",
+                LessonMode.HangulWriting => "무지개 다리가 완성됐어!",
+                LessonMode.Operations => "블록 로켓이 출발했어!",
+                LessonMode.Counting => "과일을 바구니에 가득 담았어!",
+                LessonMode.BigCounting => "과일을 많이 세는 모험을 마쳤어!",
+                LessonMode.Comparing => "시소 계곡의 양쪽을 살펴봤어!",
+                _ => null
+            };
+            if (story != null) Plaque(story, 24, .29f, .087f, .75f, .18f);
         }
     }
 
@@ -47,29 +64,72 @@ namespace Taltalk
                 case LessonMode.HangulWords: DeliverCargo(animate); break;
                 case LessonMode.HangulWriting: BuildBridge(animate); break;
                 case LessonMode.Operations: LaunchRocket(animate); break;
+                case LessonMode.Counting:
+                case LessonMode.BigCounting:
+                    CelebrateHarvest(animate);
+                    break;
+                case LessonMode.Comparing:
+                    Seesaw(.62f, .237f, 1.48f);
+                    break;
             }
+            RewardStars(animate);
         }
 
         private void LightMeadow(bool animate)
         {
             for (int i = 0; i < 3; i++)
             {
-                var lamp = Root("Meadow lantern", .381f + .104f * i, .27f, .59f);
-                Piece(lamp, PrimitiveType.Cube, 0, .29f, 0, .74f, .15f, .69f, Walnut);
-                Piece(lamp, PrimitiveType.Cube, 0, -.29f, 0, .73f, .15f, .69f, Walnut);
-                Piece(lamp, PrimitiveType.Cube, 0, 0, 0, .55f, .50f, .48f, new Color32(84, 65, 63, 255));
-                Transform light = Piece(lamp, PrimitiveType.Sphere, 0, 0, -.19f, .49f, .47f, .29f, Glow);
+                var light = MakeLantern(.421f + .13f * i, .248f, .69f, lit: true);
                 RevealAfter(light, animate ? .19f + i * .18f : 0);
             }
         }
 
         private void DeliverCargo(bool animate)
         {
-            const float stop = .67f;
-            var train = BuildTrain(animate ? .35f : stop, .278f, 1.13f);
-            Piece(train, PrimitiveType.Cube, -.94f, -.07f, .01f, .57f, .30f, .55f, Walnut);
-            Piece(train, PrimitiveType.Cube, -.91f, .19f, -.01f, .41f, .42f, .40f, Glow, 7);
-            if (animate) StartCoroutine(Travel(train, new Vector2(stop, .278f), .88f, 0));
+            const float stop = .823f;
+            var train = BuildTrain(animate ? .61f : stop, .328f, 1.13f);
+            AddWagon(train, 1.7f);
+            Piece(train, PrimitiveType.Cube, -1.54f, .26f, -.04f, .45f, .52f, .5f, TrainGold);
+            Piece(train, PrimitiveType.Cube, -2.11f, .24f, -.02f, .43f, .47f, .49f, TrainTeal, 8);
+            if (animate) StartCoroutine(Travel(train, new Vector2(stop, .328f), 1.02f, 0));
+        }
+
+        private void CelebrateHarvest(bool animate)
+        {
+            var basket = Root("Harvest basket", .63f, .249f, 1.06f);
+            Piece(basket, PrimitiveType.Cube, 0, 0, .075f, 2.6f, .49f, .78f, TrainWood);
+            Piece(basket, PrimitiveType.Cube, 0, .17f, -.37f, 2.64f, .11f, .16f, Walnut);
+            for (int i = 0; i < 3; i++)
+            {
+                var fruit = Fruit(FruitKind.Apple, .54f + i * .083f, .292f, .63f);
+                if (animate) StartCoroutine(Travel(fruit, fruit.Position, .55f + i * .13f, .028f));
+            }
+        }
+
+        private void RewardStars(bool animate)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                var star = Root("Chapter reward star", .48f + i * .114f, .499f + (i == 1 ? .022f : 0), .77f);
+                Model(star, "Gold reward mesh", StoryStar(), Glow);
+                if (animate) StartCoroutine(RevealReward(star, .18f + i * .16f));
+            }
+        }
+
+        private static IEnumerator RevealReward(Toy star, float delay)
+        {
+            Vector3 full = star.Root.localScale;
+            star.Root.localScale = Vector3.zero;
+            yield return new WaitForSecondsRealtime(delay);
+            for (float elapsed = 0; elapsed < .40f; elapsed += Time.unscaledDeltaTime)
+            {
+                float t = Mathf.Clamp01(elapsed / .40f);
+                star.Root.localScale = full * (Mathf.SmoothStep(0, 1, t) + .22f * Mathf.Sin(t * Mathf.PI));
+                star.Root.localRotation = Quaternion.Euler(0, (1 - t) * 70, (1 - t) * -15);
+                yield return null;
+            }
+            star.Root.localScale = full;
+            star.Root.localRotation = Quaternion.identity;
         }
 
         private void BuildBridge(bool animate)

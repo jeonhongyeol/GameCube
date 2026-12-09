@@ -23,6 +23,7 @@ namespace Taltalk
         private float lastAspect;
         private Vector2Int requestedSize;
         private float nextTargetRecovery;
+        private bool sceneryOnly;
         private const float CompanionSize = 1.57f;
 
         internal sealed class Toy
@@ -31,9 +32,12 @@ namespace Taltalk
             public Vector2 Position;
             public float Angle, Tilt;
             public float TapAge = -1;
+            public bool KeepOnRefresh;
+            public List<Transform> Wheels;
+            public float Roll;
         }
 
-        public static ToyStage Attach(RectTransform parent, bool behindArtwork = true)
+        public static ToyStage Attach(RectTransform parent, bool behindArtwork = true, bool sceneryOnly = false)
         {
             var shader = Resources.Load<Shader>("Taltalk/Toy");
             if (shader == null || !shader.isSupported || !SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGB32))
@@ -46,6 +50,7 @@ namespace Taltalk
             rect.offsetMin = rect.offsetMax = Vector2.zero;
             if (behindArtwork) rect.SetAsFirstSibling();
             var stage = canvas.AddComponent<ToyStage>();
+            stage.sceneryOnly = sceneryOnly;
             if (stage.Setup(shader)) return stage;
             canvas.SetActive(false);
             Destroy(canvas);
@@ -87,7 +92,7 @@ namespace Taltalk
             Rect view = rect.rect;
             float canvasScale = image.canvas != null ? image.canvas.scaleFactor : 1;
             float aspect = Mathf.Max(1f, view.width) / Mathf.Max(1f, view.height);
-            int width = Mathf.Min(1600, Mathf.Max(320, Mathf.RoundToInt(view.width * canvasScale)));
+            int width = Mathf.Min(sceneryOnly ? 960 : 1600, Mathf.Max(320, Mathf.RoundToInt(view.width * canvasScale)));
             int height = Mathf.Max(170, Mathf.RoundToInt(width / aspect));
             var size = new Vector2Int(width, height);
             if (target != null && size == requestedSize && Mathf.Approximately(lastAspect, aspect)) return true;
@@ -102,7 +107,7 @@ namespace Taltalk
                     autoGenerateMips = false
                 };
                 var descriptor = next.descriptor;
-                descriptor.msaaSamples = width > 1200 ? 2 : 4;
+                descriptor.msaaSamples = sceneryOnly || width > 1200 ? 2 : 4;
                 next.antiAliasing = Mathf.Max(1, SystemInfo.GetRenderTextureSupportedMSAASampleCount(descriptor));
                 bool created = next.Create();
                 if (!created && next.antiAliasing > 1)
@@ -234,22 +239,20 @@ namespace Taltalk
             for (float time = 0; time < duration; time += Time.unscaledDeltaTime)
             {
                 float phase = time / duration;
-                toy.Position = Vector2.Lerp(origin, destination, Mathf.SmoothStep(0, 1, phase));
-                toy.Position += Vector2.up * (Mathf.Sin(Mathf.PI * phase) * arc);
-                Position(toy);
+                Vector2 next = Vector2.Lerp(origin, destination, Mathf.SmoothStep(0, 1, phase));
+                next += Vector2.up * (Mathf.Sin(Mathf.PI * phase) * arc);
+                ShiftToy(toy, next);
                 yield return null;
             }
-            toy.Position = destination;
-            Position(toy);
+            ShiftToy(toy, destination);
             complete?.Invoke();
         }
 
-        internal void WordPicture(string type, float x, float y, float size)
+        internal Toy WordPicture(string type, float x, float y, float size)
         {
             if (type == "Apple")
             {
-                Fruit(FruitKind.Apple, x, y, size);
-                return;
+                return Fruit(FruitKind.Apple, x, y, size);
             }
             if (type == "Butterfly")
             {
@@ -263,26 +266,9 @@ namespace Taltalk
                     Piece(toy, PrimitiveType.Sphere, side * .30f, .19f, -.08f, .27f, .32f, .10f, gold, -side * 34);
                 }
                 Piece(toy, PrimitiveType.Sphere, 0, 0, -.10f, .20f, .67f, .22f, gold);
-                return;
+                return toy;
             }
-            BuildTrain(x, y, size);
-        }
-
-        private Toy BuildTrain(float x, float y, float size)
-        {
-            var toy = Root("Train", x, y, size);
-            var red = new Color32(206, 79, 56, 255);
-            var blue = new Color32(84, 163, 201, 255);
-            Piece(toy, PrimitiveType.Cube, 0, -.12f, 0, 1.17f, .34f, .65f, blue);
-            Piece(toy, PrimitiveType.Cube, -.27f, .17f, 0, .44f, .44f, .55f, red);
-            Piece(toy, PrimitiveType.Cube, -.27f, .42f, 0, .56f, .11f, .65f, blue);
-            Piece(toy, PrimitiveType.Cylinder, .27f, .08f, 0, .46f, .36f, .47f, red, 90);
-            for (int i = 0; i < 3; i++)
-            {
-                var wheel = Piece(toy, PrimitiveType.Cylinder, -.39f + i * .39f, -.36f, -.36f, .33f, .08f, .33f, red);
-                wheel.localRotation = Quaternion.Euler(90, 0, 0);
-            }
-            return toy;
+            return BuildTrain(x, y, size);
         }
 
         internal void Seesaw(float x, float y, float size)
@@ -292,13 +278,22 @@ namespace Taltalk
                 new Color32(168, 98, 54, 255), 45);
             scaleBeam = Root("Seesaw beam", x, y, size);
             Piece(scaleBeam, PrimitiveType.Cube, 0, 0, 0, 2.55f, .18f, .43f, new Color32(224, 163, 98, 255));
+            foreach (int side in new[] { -1, 1 })
+            {
+                Piece(scaleBeam, PrimitiveType.Cube, side * 1.02f, .12f, .035f, .80f, .13f, .70f, new Color32(229, 167, 89, 255));
+                Piece(scaleBeam, PrimitiveType.Cube, side * 1.02f, .191f, -.19f, .80f, .10f, .10f, new Color32(173, 109, 59, 255));
+            }
         }
 
         internal void TipSeesaw(bool leftIsHeavier, bool animate)
         {
             if (scaleBeam == null) return;
             scaleBeam.Tilt = leftIsHeavier ? 10 : -10;
-            if (!animate) scaleBeam.Root.localRotation = Quaternion.Euler(0, 0, scaleBeam.Tilt);
+            if (!animate)
+            {
+                scaleBeam.Root.localRotation = Quaternion.Euler(0, 0, scaleBeam.Tilt);
+                PlaceSeesawWeights();
+            }
         }
 
         internal void Companion(bool panda, bool idleMotion, float x = .15f, float y = .340f, float size = CompanionSize)
@@ -309,7 +304,9 @@ namespace Taltalk
             mascot.Root.localScale = Vector3.one * size;
             companionMotion = idleMotion;
             companionEntrance = Time.unscaledTime;
-            GroundShadow(Root("Companion footing", x, y, size), -.81f);
+            var footing = Root("Companion footing", x, y, size);
+            footing.KeepOnRefresh = true;
+            GroundShadow(footing, -.81f);
             headJoint = Joint("Head pivot", mascot.Root, new Vector3(0, .23f, 0));
             for (int i = mascot.Root.childCount - 1; i >= 0; i--)
             {
@@ -385,7 +382,7 @@ namespace Taltalk
         {
             for (int i = toys.Count - 1; i >= 0; i--)
             {
-                if (toys[i] == mascot) continue;
+                if (toys[i] == mascot || toys[i].KeepOnRefresh) continue;
                 toys[i].Root.gameObject.SetActive(false);
                 Destroy(toys[i].Root.gameObject);
                 toys.RemoveAt(i);
@@ -431,6 +428,9 @@ namespace Taltalk
                 float tilt = Mathf.LerpAngle(toy.Root.localEulerAngles.z, toy.Tilt, Mathf.Min(1, dt * 8));
                 toy.Root.localRotation = Quaternion.Euler(0, toy.Angle, tilt);
             }
+            AnimateStoryMotion(dt);
+            BreatheBubbles();
+            PlaceSeesawWeights();
             AnimateCompanion();
         }
 
@@ -456,6 +456,7 @@ namespace Taltalk
             foreach (Mesh mesh in fruitMeshes.Values) Destroy(mesh);
             if (contactShadow != null) Destroy(contactShadow);
             if (stageComposite != null) Destroy(stageComposite);
+            if (starMesh != null) Destroy(starMesh);
             ReleaseSurfaces();
         }
     }

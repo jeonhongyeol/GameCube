@@ -64,8 +64,17 @@ namespace Taltalk
 
         private IEnumerator RevealHome(CanvasGroup fade)
         {
-            float until = Time.unscaledTime + .90f;
-            while (!skipLaunch && Time.unscaledTime < until) yield return null;
+            float started = Time.unscaledTime;
+            while (!skipLaunch && Time.unscaledTime - started < .90f)
+            {
+                if (!ReduceMotion)
+                {
+                    float t = Mathf.Clamp01((Time.unscaledTime - started) / .57f);
+                    float scale = Mathf.Lerp(.92f, 1f, t) + Mathf.Sin(t * Mathf.PI) * .085f;
+                    launchSafeArea.localScale = Vector3.one * scale;
+                }
+                yield return null;
+            }
 
             if (!ReduceMotion)
             {

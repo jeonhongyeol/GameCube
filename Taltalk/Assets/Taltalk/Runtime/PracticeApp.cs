@@ -131,6 +131,7 @@ namespace Taltalk
             ClearAccessibleNames();
             studyClock.Pause();
             questionActive = false;
+            sceneryBottomCrop = 0;
             activityReplay = null;
             stage = null;
             stageCompanion = null;
@@ -236,6 +237,13 @@ namespace Taltalk
         {
             NewPage(forWriting: true);
             SetBackdrop("WritingGarden");
+            bool storyWriting = guideInLesson && lessonMode == LessonMode.HangulWriting;
+            if (storyWriting || !ReduceMotion)
+            {
+                stage = ToyStage.Attach(page, sceneryOnly: true);
+                stage?.Decorate("WritingGarden", !ReduceMotion);
+                if (storyWriting) stage?.WritingProgress(lesson.Items.Count, lesson.Index);
+            }
             ShowWritingPortrait();
             questionActive = guideInLesson && !session.IsComplete;
             writingForward = null;

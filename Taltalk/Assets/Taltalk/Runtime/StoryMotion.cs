@@ -1,0 +1,158 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Taltalk
+{
+    internal sealed partial class ToyStage
+    {
+        private sealed class DriftingToy
+        {
+            public Toy Toy;
+            public Vector2 Drift;
+            public float Size, Phase, Speed;
+            public float Life, Age;
+        }
+
+        private static readonly Vector2[] EdgePositions =
+        {
+            new Vector2(.045f,.52f), new Vector2(.095f,.68f), new Vector2(.265f,.37f),
+            new Vector2(.319f,.70f), new Vector2(.91f,.62f), new Vector2(.952f,.45f),
+            new Vector2(.939f,.25f), new Vector2(.104f,.249f)
+        };
+        private readonly List<DriftingToy> drifting = new List<DriftingToy>();
+        private Mesh starMesh;
+
+        internal void Decorate(string theme, bool animate)
+        {
+            if (!animate) return;
+
+            for (int i = 0; i < EdgePositions.Length; i++)
+            {
+                Vector2 at = EdgePositions[i];
+                Color32 color;
+                string name;
+                Vector2 drift;
+                switch (theme)
+                {
+                    case "Meadow":
+                    case "Rest":
+                    case "Hub":
+                        color = i % 2 == 0 ? new Color32(255, 219, 105, 255) : new Color32(255, 245, 164, 255);
+                        name = "Firefly";
+                        drift = new Vector2(.022f, .024f);
+                        break;
+                    case "SpaceClean":
+                        color = i % 2 == 0 ? new Color32(189, 215, 255, 255) : new Color32(255, 221, 121, 255);
+                        name = "Starlight";
+                        drift = new Vector2(.012f, .02f);
+                        break;
+                    case "CreekClean":
+                        color = i % 2 == 0 ? new Color32(161, 226, 247, 255) : new Color32(220, 251, 247, 255);
+                        name = "Stream glint";
+                        at = new Vector2(.082f + i * .025f, .386f + i * .016f);
+                        drift = new Vector2(.022f, .007f);
+                        break;
+                    case "Garden":
+                    case "WritingGarden":
+                        if (i is 2 or 3 or 6) continue;
+                        color = new Color32(255, 247, 201, 255);
+                        name = "Cloud sparkle";
+                        drift = new Vector2(.018f, .026f);
+                        break;
+                    default:
+                        color = i % 2 == 0 ? new Color32(255, 194, 101, 255) : new Color32(202, 237, 143, 255);
+                        name = "Sunlit fleck";
+                        drift = new Vector2(.018f, .039f);
+                        break;
+                }
+
+                float size = .08f + (i % 3) * .023f;
+                var toy = Root(name, at.x, at.y, size);
+                toy.KeepOnRefresh = true;
+                Model(toy, name + " mesh", StoryStar(), color);
+                drifting.Add(new DriftingToy { Toy = toy, Drift = drift, Size = size, Phase = i * 1.7f, Speed = .58f + i * .095f });
+            }
+        }
+
+        internal void SparkleAt(Vector2 point, bool animate)
+        {
+            if (!animate || drifting.Count >= 24) return;
+            for (int i = 0; i < 5; i++)
+            {
+                float angle = i * 2 * Mathf.PI / 5 + .24f;
+                var direction = new Vector2(Mathf.Cos(angle) * .053f, Mathf.Sin(angle) * .085f);
+                var toy = Root("Success spark", point.x, point.y, .18f);
+                Model(toy, "Spark mesh", StoryStar(), i % 2 == 0 ? new Color32(255, 206, 75, 255) : new Color32(255, 248, 196, 255));
+                drifting.Add(new DriftingToy { Toy = toy, Drift = direction, Phase = i, Size = .18f, Life = .55f });
+            }
+        }
+
+        private void AnimateStoryMotion(float dt)
+        {
+            for (int i = drifting.Count - 1; i >= 0; i--)
+            {
+                var speck = drifting[i];
+                if (speck.Toy.Root == null)
+                {
+                    drifting.RemoveAt(i);
+                    continue;
+                }
+                speck.Age += dt;
+                if (speck.Life > 0 && speck.Age >= speck.Life)
+                {
+                    toys.Remove(speck.Toy);
+                    Destroy(speck.Toy.Root.gameObject);
+                    drifting.RemoveAt(i);
+                    continue;
+                }
+
+                Position(speck.Toy);
+                Vector2 displacement;
+                float scale;
+                if (speck.Life > 0)
+                {
+                    float t = speck.Age / speck.Life;
+                    displacement = speck.Drift * (1 - (1 - t) * (1 - t));
+                    scale = speck.Size * (1 - t);
+                }
+                else
+                {
+                    float wave = speck.Age * speck.Speed + speck.Phase;
+                    displacement = new Vector2(speck.Drift.x * Mathf.Sin(wave), speck.Drift.y * Mathf.Cos(wave * .8f));
+                    scale = speck.Size * (.65f + .35f * Mathf.Sin(wave * 1.4f));
+                }
+                speck.Toy.Root.localPosition += new Vector3(displacement.x * StageHeight * lastAspect, displacement.y * StageHeight, .95f);
+                speck.Toy.Root.localRotation = Quaternion.Euler(0, speck.Age * 90 + speck.Phase, speck.Age * 24);
+                speck.Toy.Root.localScale = Vector3.one * scale;
+            }
+        }
+
+        private Mesh StoryStar()
+        {
+            if (starMesh != null) return starMesh;
+            const int tips = 10;
+            var positions = new Vector3[tips + 2];
+            var triangles = new int[tips * 6];
+            positions[tips] = new Vector3(0, 0, -.17f);
+            positions[tips + 1] = new Vector3(0, 0, .17f);
+            for (int i = 0; i < tips; i++)
+            {
+                float angle = Mathf.PI / 2 + i * Mathf.PI / 5;
+                float radius = i % 2 == 0 ? .5f : .245f;
+                positions[i] = new Vector3(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius, 0);
+                int next = (i + 1) % tips;
+                int at = i * 6;
+                triangles[at] = tips;
+                triangles[at + 1] = next;
+                triangles[at + 2] = i;
+                triangles[at + 3] = tips + 1;
+                triangles[at + 4] = i;
+                triangles[at + 5] = next;
+            }
+            starMesh = new Mesh { name = "Beveled story star", vertices = positions, triangles = triangles };
+            starMesh.RecalculateNormals();
+            starMesh.RecalculateBounds();
+            return starMesh;
+        }
+    }
+}

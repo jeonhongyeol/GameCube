@@ -18,6 +18,7 @@ namespace Taltalk.Tests
         private const string Skill = "Taltalk.math.skill";
         private const string Minutes = "Taltalk.daily.minutes";
         private const string Mute = "Taltalk.settings.mute";
+        private const string ReduceMotion = "Taltalk.settings.reduceMotion";
         private const string Hangul = "Taltalk.lesson.Hangul";
         private const string Operations = "Taltalk.lesson.Operations";
         private const string Comparing = "Taltalk.lesson.Comparing";
@@ -33,7 +34,7 @@ namespace Taltalk.Tests
         };
         private readonly string[] integerKeys =
         {
-            Skill, Minutes, Mute, PracticeZero, LegacyFifteen, PracticeFifteen, "Taltalk.practice.2.3.0",
+            Skill, Minutes, Mute, ReduceMotion, PracticeZero, LegacyFifteen, PracticeFifteen, "Taltalk.practice.2.3.0",
             "Taltalk.practice.1.3.1", "Taltalk.practice.2.3.1", "Taltalk.practice.1.3.12", "Taltalk.practice.2.3.12",
             "Taltalk.practice.1.3.4", "Taltalk.practice.2.3.4", "Taltalk.practice.1.3.5", "Taltalk.practice.2.3.5",
             "Taltalk.practice.2.3.31",
@@ -82,6 +83,38 @@ namespace Taltalk.Tests
             artwork.GetComponent<Button>().onClick.Invoke();
             yield return WaitForHome();
             See("오늘의 학습");
+        }
+
+        [UnityTest]
+        public IEnumerator HubKeepsBothWorldsAndBothLearningRoutesVisible()
+        {
+            yield return WaitForHome();
+            See("어디로 모험을 떠날까?");
+            See("반딧불 초원");
+            See("과일 숲");
+            Assert.That(GameObject.Find("Fruit forest daylight"), Is.Not.Null);
+            Assert.That(FindButton("오늘의 학습"), Is.Not.Null);
+            Assert.That(FindButton("자유 따라쓰기"), Is.Not.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator ACorrectBubbleLightsOneLanternWithMotionReduced()
+        {
+            yield return WaitForHome();
+            PlayerPrefs.SetInt(ReduceMotion, 1);
+            Tap("한글 모험");
+            Tap("반딧불 초원");
+            var world = GameObject.Find("Toy render stage");
+            if (world == null) Assert.Ignore("Realtime toy render targets need a graphics device.");
+            var lanterns = world.GetComponentsInChildren<Renderer>().Where(item => item.name == "Lantern flame").ToArray();
+            Assert.That(lanterns.Length, Is.EqualTo(5));
+            Assert.That(lanterns.Count(item => item.sharedMaterial.color.r > .95f), Is.Zero);
+            Assert.That(GameObject.Find("Firefly"), Is.Null);
+            Tap("나");
+            Assert.That(lanterns.Count(item => item.sharedMaterial.color.r > .95f), Is.Zero);
+            Tap("가");
+            Assert.That(lanterns.Count(item => item.sharedMaterial.color.r > .95f), Is.EqualTo(1));
+            Assert.That(GameObject.Find("Success spark"), Is.Null);
         }
 
         [UnityTest]
@@ -333,6 +366,8 @@ namespace Taltalk.Tests
             Tap("한글 모험");
             Tap("장난감 기차 마을");
             See("낱말을 완성해 봐!");
+            var train = GameObject.Find("Wooden locomotive");
+            if (train != null) Assert.That(train.transform.Find("Rolling wheel"), Is.Not.Null);
             string[] syllables = { "비", "과", "차" };
             for (int i = 0; i < syllables.Length; i++)
             {
@@ -382,7 +417,7 @@ namespace Taltalk.Tests
                 Assert.That(clip, Is.Not.Null, cue);
                 Assert.That(clip.channels, Is.EqualTo(1), cue);
             }
-            foreach (string art in new[] { "Launch", "Meadow", "OrchardClean", "TrainClean", "SpaceClean", "CreekClean",
+            foreach (string art in new[] { "Launch", "Meadow", "OrchardClean", "TrainClean", "TrainStation", "SpaceClean", "CreekClean",
                 "Butterfly", "Train", "MoriPortrait", "PandaPortrait", "Rest", "StickerLantern", "StickerTrain",
                 "StickerBridge", "StickerFruit", "StickerRocket", "StickerSeesaw" })
                 Assert.That(Resources.Load<Texture2D>("Taltalk/" + art), Is.Not.Null, art);

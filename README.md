@@ -73,6 +73,7 @@ Unity의 Test Runner에서 PlayMode 테스트를 실행하면 과일 세기, 일
 - [따라쓰기 두 칸 배치 시안](docs/images/writing-31-preview.jpg)
 - [한글과 숫자 0~20 검수표](docs/taltalk-writing-audit.pdf)
 - [개발 검토와 출시 전 검증](docs/development-review.md)
+- [초기 기획과 현재 화면·3D 연출 대조](docs/plan-screen-review.md)
 - [220쪽 통합 기획서](docs/taltalk-220p.pdf)
 - [게임 설계 및 UX/UI 인계 명세 211~220쪽](docs/taltalk-game-plan-211-220.pdf)
 - [사과 세 개 화면 시안](docs/images/fruit-counting.jpg)
