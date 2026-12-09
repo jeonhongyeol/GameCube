@@ -2,6 +2,7 @@ using System;
 using Taltalk.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 namespace Taltalk
@@ -53,7 +54,7 @@ namespace Taltalk
             pauseOverlay = Rect(safe.parent, "Paused lesson", 0, 0, 1, 1);
             AlignPauseToSafeArea();
             page = pauseOverlay;
-            PresentRestCard();
+            PresentRestCard(ResumeLesson);
             page = activity;
             backAction = ResumeLesson;
         }
@@ -96,7 +97,7 @@ namespace Taltalk
             pauseOverlay.anchorMax = safe.anchorMax;
         }
 
-        private void PresentRestCard()
+        private void PresentRestCard(UnityAction resume)
         {
             var outer = Rect(page, "Rest story frame", .08f, .075f, .92f, .925f).gameObject.AddComponent<Image>();
             ApplyWoodSurface(outer, Gold);
@@ -121,7 +122,7 @@ namespace Taltalk
             title.fontStyle = FontStyle.Bold;
             Label(page, $"완료 {lesson.Index}개 · 전체 {lesson.Items.Count}개", 24,
                 .285f, .53f, .68f, .62f, Color.clear);
-            var keepGoing = WoodButton("이어 하기", .30f, .42f, .665f, .531f, Green, ResumeLesson, 28);
+            var keepGoing = WoodButton("이어 하기", .30f, .42f, .665f, .531f, Green, resume, 28);
             HighlightContinue(keepGoing);
             WoodButton("자유 따라쓰기", .30f, .314f, .531f, .418f, Gold, PracticeFromLesson, 24);
             WoodButton("홈", .545f, .314f, .665f, .418f, Cream, ShowHome, 22);

@@ -195,6 +195,24 @@ namespace Taltalk.Tests
         }
 
         [UnityTest]
+        public IEnumerator DailyRestOfferContinuesToTheNextQuestion()
+        {
+            yield return WaitForHome();
+            string today = System.DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            PlayerPrefs.SetString(Daily, $"{{\"Version\":1,\"Index\":0,\"Minutes\":15,\"Seconds\":900,\"Day\":\"{today}\"}}");
+            Tap("오늘의 학습");
+            Tap("이어 하기");
+            Tap("가");
+            yield return WaitForLabel("잠깐 쉬어 갈까?");
+            See("완료 1개 · 전체 10개");
+            Assert.That(GameObject.Find("Full screen pause shade"), Is.Null);
+
+            Tap("이어 하기");
+            yield return WaitForLabel("2번째 · 전체 10");
+            Assert.That(PlayerPrefs.GetString(Daily), Does.Contain("\"RestOffered\":true"));
+        }
+
+        [UnityTest]
         public IEnumerator DoubleDigitCatalogShowsPlaceBeforeWriting()
         {
             yield return WaitForHome();
