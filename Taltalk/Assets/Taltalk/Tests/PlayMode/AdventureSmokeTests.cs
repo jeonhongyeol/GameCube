@@ -51,8 +51,24 @@ namespace Taltalk.Tests
         }
 
         [UnityTest]
+        public IEnumerator LaunchArtworkAndTitleLeadToTheHomeScreen()
+        {
+            var artwork = GameObject.Find("Launch artwork");
+            Assert.That(artwork, Is.Not.Null);
+            var image = artwork.GetComponent<RawImage>();
+            Assert.That(image.texture, Is.Not.Null);
+            Assert.That(image.texture.width / (float)image.texture.height, Is.EqualTo(16f / 9).Within(.01f));
+            See("톡톡!");
+            See("숫자한글 탐험대");
+            artwork.GetComponent<Button>().onClick.Invoke();
+            yield return WaitForHome();
+            See("오늘의 학습");
+        }
+
+        [UnityTest]
         public IEnumerator ApplesCountOnceAndContinueToNextQuestion()
         {
+            yield return WaitForHome();
             Tap("수학 탐험");
             Tap("더하고 빼기");
             See("먼저 과일 세기를 끝내 봐!");
@@ -74,6 +90,7 @@ namespace Taltalk.Tests
         [UnityTest]
         public IEnumerator DailyRouteResumesAndFreeWritingIsAlwaysAvailable()
         {
+            yield return WaitForHome();
             Tap("오늘의 학습");
             Tap("시작 · 이어 하기");
             See("들은 글자 방울을 찾아 봐!");
@@ -102,9 +119,17 @@ namespace Taltalk.Tests
                 Assert.That(clip, Is.Not.Null, cue);
                 Assert.That(clip.channels, Is.EqualTo(1), cue);
             }
-            foreach (string art in new[] { "Meadow", "OrchardClean", "TrainClean", "SpaceClean", "CreekClean" })
+            foreach (string art in new[] { "Launch", "Meadow", "OrchardClean", "TrainClean", "SpaceClean", "CreekClean" })
                 Assert.That(Resources.Load<Texture2D>("Taltalk/" + art), Is.Not.Null, art);
             yield return null;
+        }
+
+        private static IEnumerator WaitForHome()
+        {
+            float timeout = Time.realtimeSinceStartup + 4f;
+            while (GameObject.Find("Launch presentation") != null && Time.realtimeSinceStartup < timeout)
+                yield return null;
+            Assert.That(GameObject.Find("Launch presentation"), Is.Null);
         }
 
         private static void Tap(string caption)

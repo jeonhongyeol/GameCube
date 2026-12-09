@@ -1,0 +1,53 @@
+using Taltalk.Core;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEngine;
+#if UNITY_ANDROID
+using UnityEditor.Android;
+#endif
+
+namespace Taltalk.Editor
+{
+    internal static class AndroidBranding
+    {
+        internal const string Icons = "Assets/Taltalk/Branding/";
+        internal const string Opening = "Assets/Taltalk/Resources/Taltalk/Launch.jpg";
+
+        internal static void Apply()
+        {
+            PlayerSettings.productName = AppIdentity.DisplayName;
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, AppIdentity.AndroidPackage);
+            PlayerSettings.SplashScreen.background = Require<Sprite>(Opening);
+            PlayerSettings.SplashScreen.blurBackgroundImage = false;
+            PlayerSettings.SplashScreen.backgroundColor = new Color32(39, 106, 94, 255);
+            PlayerSettings.SplashScreen.animationMode = PlayerSettings.SplashScreen.AnimationMode.Static;
+
+#if UNITY_ANDROID
+            SetIcons(AndroidPlatformIconKind.Legacy, Require<Texture2D>(Icons + "Legacy.png"));
+            SetIcons(AndroidPlatformIconKind.Round, Require<Texture2D>(Icons + "Round.png"));
+            SetIcons(AndroidPlatformIconKind.Adaptive,
+                Require<Texture2D>(Icons + "AdaptiveForeground.png"),
+                Require<Texture2D>(Icons + "AdaptiveBackground.png"));
+#else
+            throw new BuildFailedException("Switch the active build target to Android before applying Android branding.");
+#endif
+        }
+
+        private static T Require<T>(string path) where T : Object
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset == null) throw new BuildFailedException($"Missing Android branding asset: {path}");
+            return asset;
+        }
+
+#if UNITY_ANDROID
+        private static void SetIcons(PlatformIconKind kind, params Texture2D[] layers)
+        {
+            PlatformIcon[] slots = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, kind);
+            if (slots.Length == 0) throw new BuildFailedException($"No Android icon sizes are available for {kind}.");
+            foreach (PlatformIcon slot in slots) slot.SetTextures(layers);
+            PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, kind, slots);
+        }
+#endif
+    }
+}

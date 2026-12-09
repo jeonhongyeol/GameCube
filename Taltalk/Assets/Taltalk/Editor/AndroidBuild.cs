@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using UnityEditor;
 using UnityEditor.Build;
@@ -10,22 +11,18 @@ namespace Taltalk.Editor
     public static class AndroidBuild
     {
         public const long SizeLimit = 70_000_000;
+        private static AndroidArchitecture? localArchitecture;
 
         [MenuItem("Taltalk/Build Android/ARM64 APK")]
-        public static void Arm64() => Build(AndroidArchitecture.ARM64, "taltalk-arm64.apk", true);
+        public static void Arm64() => Build(AndroidArchitecture.ARM64, "taltalk-arm64.apk");
 
         [MenuItem("Taltalk/Build Android/x86-64 Emulator APK")]
-        public static void EmulatorX64() => Build(AndroidArchitecture.X86_64, "taltalk-emulator-x64.apk", false);
+        public static void EmulatorX64() => Build(AndroidArchitecture.X86_64, "taltalk-emulator-x64.apk");
 
-        private static void Build(AndroidArchitecture architecture, string filename, bool enforceLimit)
+        internal static void Configure()
         {
-            if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Android, BuildTarget.Android))
-                throw new BuildFailedException("Install Android Build Support, SDK, NDK and OpenJDK for this Unity editor.");
-            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
-                throw new BuildFailedException("Switch the project to Android or pass -buildTarget Android in batch mode.");
-
-            PlayerSettings.productName = "톡톡! 숫자한글 탐험대";
-            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.gamecube.taltalk");
+            var architecture = localArchitecture ?? CloudArchitecture();
+            AndroidBranding.Apply();
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
@@ -36,30 +33,76 @@ namespace Taltalk.Editor
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Android, ManagedStrippingLevel.Medium);
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
-            PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
             PlayerSettings.Android.targetArchitectures = architecture;
-            PlayerSettings.Android.useCustomKeystore = false;
-            EditorUserBuildSettings.buildAppBundle = false;
-            EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
+            PlayerSettings.Android.buildApkPerCpuArchitecture = false;
+        }
 
-            string directory = Path.Combine("Builds", "Android");
-            Directory.CreateDirectory(directory);
-            string path = Path.Combine(directory, filename);
-            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+        private static AndroidArchitecture CloudArchitecture()
+        {
+            string value = Environment.GetEnvironmentVariable("TALTALK_ANDROID_ARCH");
+            if (string.IsNullOrWhiteSpace(value) || string.Equals(value, "arm64", StringComparison.OrdinalIgnoreCase))
+                return AndroidArchitecture.ARM64;
+            if (string.Equals(value, "x86_64", StringComparison.OrdinalIgnoreCase))
+                return AndroidArchitecture.X86_64;
+            throw new BuildFailedException($"Invalid TALTALK_ANDROID_ARCH: {value}. Use arm64 or x86_64.");
+        }
+
+        private static void Build(AndroidArchitecture architecture, string filename)
+        {
+            if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Android, BuildTarget.Android))
+                throw new BuildFailedException("Install Android Build Support, SDK, NDK and OpenJDK for this Unity editor.");
+            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
+                throw new BuildFailedException("Switch the project to Android or pass -buildTarget Android in batch mode.");
+
+            localArchitecture = architecture;
+            try
             {
-                scenes = new[] { CreatePracticeScene.Path },
-                locationPathName = path,
-                target = BuildTarget.Android,
-                options = BuildOptions.CompressWithLz4HC | BuildOptions.StrictMode
-            });
-            if (report.summary.result != BuildResult.Succeeded)
-                throw new BuildFailedException($"Android build ended with {report.summary.result}.");
+                Configure();
+                PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
+                PlayerSettings.Android.useCustomKeystore = false;
+                EditorUserBuildSettings.buildAppBundle = false;
+                EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
+
+                string directory = Path.Combine("Builds", "Android");
+                Directory.CreateDirectory(directory);
+                var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = new[] { CreatePracticeScene.Path },
+                    locationPathName = Path.Combine(directory, filename),
+                    target = BuildTarget.Android,
+                    options = BuildOptions.CompressWithLz4HC | BuildOptions.StrictMode
+                });
+                if (report.summary.result != BuildResult.Succeeded)
+                    throw new BuildFailedException($"Android build ended with {report.summary.result}.");
+            }
+            finally
+            {
+                localArchitecture = null;
+            }
+        }
+    }
+
+    public sealed class AndroidBuildChecks : IPreprocessBuildWithReport, IPostprocessBuildWithReport
+    {
+        public int callbackOrder => 0;
+
+        public void OnPreprocessBuild(BuildReport report)
+        {
+            if (report.summary.platform == BuildTarget.Android)
+                AndroidBuild.Configure();
+        }
+
+        public void OnPostprocessBuild(BuildReport report)
+        {
+            if (report.summary.platform != BuildTarget.Android) return;
+            string path = report.summary.outputPath;
+            if (!string.Equals(Path.GetExtension(path), ".apk", StringComparison.OrdinalIgnoreCase)) return;
 
             long bytes = new FileInfo(path).Length;
-            File.WriteAllText(path + ".size.txt", $"APK bytes: {bytes}\nARM64 budget: {SizeLimit}\n");
-            Debug.Log($"Android APK: {path}, {bytes:N0} bytes");
-            if (enforceLimit && bytes > SizeLimit)
-                throw new BuildFailedException($"ARM64 APK is {bytes:N0} bytes; the maximum is {SizeLimit:N0} bytes.");
+            File.WriteAllText(path + ".size.txt", $"APK bytes: {bytes}\nARM64 budget: {AndroidBuild.SizeLimit}\n");
+            Debug.Log($"Taltalk Android APK: {path}, {bytes:N0} bytes");
+            if (PlayerSettings.Android.targetArchitectures == AndroidArchitecture.ARM64 && bytes > AndroidBuild.SizeLimit)
+                throw new BuildFailedException($"ARM64 APK is {bytes:N0} bytes; the maximum is {AndroidBuild.SizeLimit:N0} bytes.");
         }
     }
 
@@ -68,12 +111,26 @@ namespace Taltalk.Editor
         private void OnPreprocessTexture()
         {
             const string folder = "Assets/Taltalk/Resources/Taltalk/";
-            if (!assetPath.StartsWith(folder, System.StringComparison.Ordinal)) return;
-            bool jpeg = assetPath.EndsWith(".jpg", System.StringComparison.OrdinalIgnoreCase);
+            bool launcher = assetPath.StartsWith(AndroidBranding.Icons, StringComparison.Ordinal);
+            if (!launcher && !assetPath.StartsWith(folder, StringComparison.Ordinal)) return;
             var importer = (TextureImporter)assetImporter;
             importer.mipmapEnabled = false;
             importer.isReadable = false;
             importer.npotScale = TextureImporterNPOTScale.None;
+            if (launcher)
+            {
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.alphaIsTransparency = true;
+                return;
+            }
+
+            if (assetPath == AndroidBranding.Opening)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+            }
+
+            bool jpeg = assetPath.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase);
             var platform = importer.GetPlatformTextureSettings("Android");
             platform.overridden = true;
             platform.maxTextureSize = jpeg ? 2048 : 512;

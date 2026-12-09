@@ -60,6 +60,7 @@ namespace Taltalk
             UpdateSafeArea();
             sound = gameObject.AddComponent<LessonSound>();
             ShowHome();
+            ShowLaunchPresentation(canvas.transform);
         }
 
         private void Update()
@@ -85,6 +86,7 @@ namespace Taltalk
             safe.anchorMin = new Vector2(oldSafeArea.xMin / size.x, oldSafeArea.yMin / size.y);
             safe.anchorMax = new Vector2(oldSafeArea.xMax / size.x, oldSafeArea.yMax / size.y);
             FrameBackdrop();
+            FrameLaunchPresentation();
         }
 
         private void NewPage()

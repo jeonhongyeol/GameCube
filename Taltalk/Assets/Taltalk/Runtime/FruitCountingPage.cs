@@ -22,14 +22,16 @@ namespace Taltalk
             FrameBackdrop();
         }
 
-        private void FrameBackdrop()
+        private void FrameBackdrop() => FitArtwork(backdrop, .23f, .43f);
+
+        private static void FitArtwork(RawImage image, float horizontalFocus, float verticalFocus)
         {
-            if (backdrop == null || backdrop.texture == null) return;
+            if (image == null || image.texture == null) return;
             float view = (float)Screen.width / Mathf.Max(1, Screen.height);
-            float art = (float)backdrop.texture.width / backdrop.texture.height;
+            float art = (float)image.texture.width / image.texture.height;
             float w = Mathf.Min(1, view / art);
             float h = Mathf.Min(1, art / view);
-            backdrop.uvRect = new UnityEngine.Rect((1 - w) * .23f, (1 - h) * .43f, w, h);
+            image.uvRect = new UnityEngine.Rect((1 - w) * horizontalFocus, (1 - h) * verticalFocus, w, h);
         }
 
         private void ShowCounting(FruitQuestion question)

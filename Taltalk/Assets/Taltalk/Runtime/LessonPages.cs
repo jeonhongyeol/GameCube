@@ -49,7 +49,7 @@ namespace Taltalk
             LeaveLesson();
             NewPage();
             SetBackdrop("Meadow");
-            Heading("톡톡! 숫자한글 탐험대", .15f, .79f, .85f, .96f);
+            Heading(AppIdentity.DisplayName, .15f, .79f, .85f, .96f);
             AdventureCard("한글 모험", "Meadow", .07f, .46f, Gold, () => OpenLesson(LessonMode.Hangul));
             AdventureCard("수학 탐험", "Orchard", .54f, .93f, Sky, ShowMath);
             WoodButton("오늘의 학습", .18f, .08f, .49f, .235f, Green, ShowToday);
