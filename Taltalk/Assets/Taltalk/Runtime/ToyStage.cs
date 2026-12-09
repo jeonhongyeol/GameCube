@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace Taltalk
 {
     // One camera composites only the active page's toys over the painted backdrop.
-    internal sealed class ToyStage : MonoBehaviour
+    internal sealed partial class ToyStage : MonoBehaviour
     {
         private const int Layer = 30;
         private const float StageHeight = 7.2f;
@@ -21,6 +21,8 @@ namespace Taltalk
         private Toy mascot, scaleBeam;
         private float lastAspect;
         private float celebration = -1;
+        private bool breathe;
+        private const float CompanionSize = 1.22f;
 
         internal sealed class Toy
         {
@@ -203,23 +205,22 @@ namespace Taltalk
         }
 
         internal void MoveBlock(Toy toy, Vector2 destination, System.Action complete) =>
-            StartCoroutine(FlyBlock(toy, destination, complete));
+            StartCoroutine(Travel(toy, destination, .23f, .09f, complete));
 
-        private IEnumerator FlyBlock(Toy toy, Vector2 destination, System.Action complete)
+        private IEnumerator Travel(Toy toy, Vector2 destination, float duration, float arc, System.Action complete = null)
         {
-            const float duration = .23f;
             Vector2 origin = toy.Position;
             for (float time = 0; time < duration; time += Time.unscaledDeltaTime)
             {
                 float phase = time / duration;
                 toy.Position = Vector2.Lerp(origin, destination, Mathf.SmoothStep(0, 1, phase));
-                toy.Position += Vector2.up * (Mathf.Sin(Mathf.PI * phase) * .09f);
+                toy.Position += Vector2.up * (Mathf.Sin(Mathf.PI * phase) * arc);
                 Position(toy);
                 yield return null;
             }
             toy.Position = destination;
             Position(toy);
-            complete();
+            complete?.Invoke();
         }
 
         internal void WordPicture(string type, float x, float y, float size)
@@ -229,9 +230,9 @@ namespace Taltalk
                 Fruit(FruitKind.Apple, x, y, size);
                 return;
             }
-            var toy = Root(type, x, y, size);
             if (type == "Butterfly")
             {
+                var toy = Root(type, x, y, size);
                 var purple = new Color32(172, 122, 220, 255);
                 var gold = new Color32(255, 204, 104, 255);
                 foreach (int side in new[] { -1, 1 })
@@ -243,6 +244,12 @@ namespace Taltalk
                 Piece(toy, PrimitiveType.Sphere, 0, 0, -.10f, .20f, .67f, .22f, gold);
                 return;
             }
+            BuildTrain(x, y, size);
+        }
+
+        private Toy BuildTrain(float x, float y, float size)
+        {
+            var toy = Root("Train", x, y, size);
             var red = new Color32(206, 79, 56, 255);
             var blue = new Color32(84, 163, 201, 255);
             Piece(toy, PrimitiveType.Cube, 0, -.12f, 0, 1.17f, .34f, .65f, blue);
@@ -254,6 +261,7 @@ namespace Taltalk
                 var wheel = Piece(toy, PrimitiveType.Cylinder, -.39f + i * .39f, -.36f, -.36f, .33f, .08f, .33f, red);
                 wheel.localRotation = Quaternion.Euler(90, 0, 0);
             }
+            return toy;
         }
 
         internal void Seesaw(float x, float y, float size)
@@ -272,9 +280,16 @@ namespace Taltalk
             if (!animate) scaleBeam.Root.localRotation = Quaternion.Euler(0, 0, scaleBeam.Tilt);
         }
 
-        internal void Mori(float x = .155f, float y = .32f)
+        internal void Companion(bool panda, bool idleMotion)
         {
-            mascot = Root("Mori", x, y, 1.22f);
+            breathe = idleMotion;
+            if (panda) Panda(.155f, .32f);
+            else Mori(.155f, .32f);
+        }
+
+        private void Mori(float x, float y)
+        {
+            mascot = Root("Mori", x, y, CompanionSize);
             var fox = new Color32(246, 133, 52, 255);
             var cream = new Color32(255, 232, 186, 255);
             var brown = new Color32(66, 41, 31, 255);
@@ -299,6 +314,33 @@ namespace Taltalk
             Piece(mascot, PrimitiveType.Sphere, .30f, .75f, -.31f, .30f, .12f, .13f, leaf, 41);
             Piece(mascot, PrimitiveType.Sphere, -.18f, -.47f, -.32f, .33f, .29f, .14f, new Color32(169, 103, 58, 255));
             Piece(mascot, PrimitiveType.Cube, .05f, -.25f, -.32f, .081f, .57f, .047f, new Color32(155, 96, 59, 255), -44);
+        }
+
+        private void Panda(float x, float y)
+        {
+            mascot = Root("Panda", x, y, CompanionSize);
+            var blue = new Color32(67, 117, 178, 255);
+            var cream = new Color32(250, 233, 207, 255);
+            var brown = new Color32(66, 41, 31, 255);
+            var saddle = new Color32(185, 121, 64, 255);
+            Piece(mascot, PrimitiveType.Sphere, 0, -.28f, 0, .79f, .90f, .60f, blue);
+            Piece(mascot, PrimitiveType.Sphere, 0, -.33f, -.235f, .58f, .63f, .21f, cream);
+            Piece(mascot, PrimitiveType.Sphere, 0, .39f, -.06f, 1.10f, .87f, .74f, cream);
+            foreach (int side in new[] { -1, 1 })
+            {
+                Piece(mascot, PrimitiveType.Sphere, side * .41f, .75f, .06f, .33f, .34f, .27f, blue);
+                Piece(mascot, PrimitiveType.Sphere, side * .25f, .37f, -.35f, .31f, .35f, .18f, blue, side * 16);
+                Piece(mascot, PrimitiveType.Sphere, side * .23f, .43f, -.43f, .17f, .20f, .10f, cream);
+                Piece(mascot, PrimitiveType.Sphere, side * .23f, .43f, -.47f, .105f, .13f, .07f, brown);
+                Piece(mascot, PrimitiveType.Sphere, side * .23f - .021f, .45f, -.504f, .04f, .04f, .026f, Color.white);
+                Piece(mascot, PrimitiveType.Sphere, side * .20f, -.69f, -.13f, .33f, .29f, .33f, blue);
+                Piece(mascot, PrimitiveType.Sphere, side * .39f, -.19f, -.12f, .39f, .24f, .30f, blue, side * 24);
+            }
+            Piece(mascot, PrimitiveType.Sphere, 0, .26f, -.444f, .24f, .17f, .14f, cream);
+            Piece(mascot, PrimitiveType.Sphere, 0, .30f, -.516f, .14f, .08f, .07f, brown);
+            Piece(mascot, PrimitiveType.Sphere, .29f, .73f, -.32f, .27f, .10f, .11f, new Color32(104, 156, 70, 255), 36);
+            Piece(mascot, PrimitiveType.Cube, .03f, -.24f, -.35f, .079f, .62f, .044f, saddle, 46);
+            Piece(mascot, PrimitiveType.Sphere, .20f, -.47f, -.36f, .33f, .29f, .15f, saddle);
         }
 
         internal void ClearPieces()
@@ -340,6 +382,11 @@ namespace Taltalk
                 if (celebration < .60f)
                     mascot.Root.localPosition += Vector3.up * Mathf.Sin(Mathf.PI * celebration / .60f) * .42f;
                 else celebration = -1;
+            }
+            if (mascot != null && breathe)
+            {
+                float stretch = Mathf.Sin(Time.unscaledTime * (2 * Mathf.PI / 2.4f)) * .017f;
+                mascot.Root.localScale = new Vector3(1 - stretch * .30f, 1 + stretch, 1) * CompanionSize;
             }
         }
 

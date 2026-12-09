@@ -15,11 +15,10 @@ namespace Taltalk
 
         private void CreateStage(string cleanBackground)
         {
+            if (Resources.Load<Texture2D>("Taltalk/" + cleanBackground) != null) SetBackdrop(cleanBackground);
             stage = ToyStage.Attach(page);
-            if (stage == null) return;
-            if (Resources.Load<Texture2D>("Taltalk/" + cleanBackground) == null) return;
-            SetBackdrop(cleanBackground);
-            stage.Mori();
+            if (stage == null) CompanionPortrait(page, WithPanda, .043f, .24f, .256f, .50f);
+            else stage.Companion(WithPanda, !ReduceMotion);
         }
 
         private void ShowListening(LessonItem exercise)
@@ -52,6 +51,7 @@ namespace Taltalk
                     if (!AcceptingAnswer) return;
                     if (option != exercise.Answer)
                     {
+                        CountRetry();
                         if (sound.Muted || ++retries >= 2) RevealSound();
                         else hint.text = "다시 듣고 골라 봐!";
                         sound.Prompt(exercise.Cue);
@@ -106,6 +106,7 @@ namespace Taltalk
 
                 if (index != exercise.Answer)
                 {
+                    CountRetry();
                     selected = -1;
                     if (++wrong >= 2)
                     {
@@ -223,6 +224,7 @@ namespace Taltalk
                     if (!round.Ready) { hint.text = initial; return; }
                     if (answer != exercise.Answer)
                     {
+                        CountRetry();
                         hint.text = remove ? "남은 블록만 다시 세어 봐." : "블록을 하나씩 다시 세어 봐.";
                         return;
                     }
@@ -257,6 +259,7 @@ namespace Taltalk
             button.transition = Selectable.Transition.None;
             button.targetGraphic = image;
             button.onClick.AddListener(touch);
+            AccessibilityName(button, $"옮길 블록 {i + 1}");
             return block;
         }
 
@@ -279,14 +282,17 @@ namespace Taltalk
             stage?.Seesaw(.62f, .303f, 1.8f);
             for (int i = 0; i < exercise.Left; i++) DrawBlock(page, i, .465f, false);
             for (int i = 0; i < exercise.Right; i++) DrawBlock(page, i, .761f, true);
-            WoodButton("왼쪽", .368f, .105f, .555f, .246f, Gold, () => Choose(0));
-            WoodButton("오른쪽", .626f, .105f, .813f, .246f, Sky, () => Choose(1));
+            var left = WoodButton("왼쪽", .368f, .105f, .555f, .246f, Gold, () => Choose(0));
+            var right = WoodButton("오른쪽", .626f, .105f, .813f, .246f, Sky, () => Choose(1));
+            AccessibilityName(left, $"왼쪽, 블록 {exercise.Left}개");
+            AccessibilityName(right, $"오른쪽, 블록 {exercise.Right}개");
 
             void Choose(int side)
             {
                 if (!AcceptingAnswer) return;
                 if (side != exercise.Answer)
                 {
+                    CountRetry();
                     hint.text = numerals ? "두 숫자를 다시 살펴봐." : "양쪽을 하나씩 다시 세어 봐.";
                     return;
                 }

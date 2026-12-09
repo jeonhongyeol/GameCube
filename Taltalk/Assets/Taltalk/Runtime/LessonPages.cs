@@ -16,10 +16,11 @@ namespace Taltalk
         [Serializable]
         private sealed class Checkpoint
         {
-            public int Version, Index, Cell, Stroke, Minutes, Skill, Helped, Attempts;
+            public int Version, Index, Cell, Stroke, Minutes, Skill, Helped, Attempts, Retries;
+            public ReviewSkill ReviewFocus;
             public float Seconds;
             public string Day;
-            public bool RestOffered, CurrentHelp;
+            public bool RestOffered, CurrentHelp, RequestedHelp;
         }
 
         private LessonMode lessonMode;
@@ -29,6 +30,7 @@ namespace Taltalk
         private bool questionActive;
         private bool AcceptingAnswer => questionActive && pauseOverlay == null;
         private bool guideInLesson;
+        private bool reachedFinish;
         private LessonSound sound;
         private ToyStage stage;
         private readonly StudyClock studyClock = new StudyClock();
@@ -53,11 +55,12 @@ namespace Taltalk
             NewPage();
             backAction = null;
             SetBackdrop("Meadow");
-            Heading(AppIdentity.DisplayName, .15f, .79f, .85f, .96f);
+            Heading(AppIdentity.DisplayName, .15f, .79f, .78f, .96f);
+            WoodButton("오늘의 학습", .18f, .08f, .49f, .235f, Green, ShowToday);
             AdventureCard("한글 모험", "Meadow", .07f, .46f, Gold, ShowHangulMap);
             AdventureCard("수학 탐험", "Orchard", .54f, .93f, Sky, ShowMath);
-            WoodButton("오늘의 학습", .18f, .08f, .49f, .235f, Green, ShowToday);
             WoodButton("자유 따라쓰기", .53f, .08f, .84f, .235f, Gold, ShowCatalog);
+            WoodButton("친구 변경", .815f, .815f, .967f, .949f, Cream, () => ShowCompanionPicker(), 24);
             WoodButton("설정", .865f, .08f, .972f, .184f, Cream, ShowSettings, 24);
             WoodButton("도감", .025f, .08f, .137f, .184f, Cream, ShowGallery, 24);
         }
@@ -92,6 +95,7 @@ namespace Taltalk
                 .42f, .24f, .83f, .39f, Green, () => OpenLesson(LessonMode.Today));
             if (saved != null && !complete)
                 WoodButton("새로 시작", .45f, .07f, .80f, .19f, Cream, ConfirmDailyRestart, 25);
+            AddReviewOffer(.04f, .22f, .365f, .41f);
         }
 
         private void ConfirmDailyRestart()
@@ -103,44 +107,6 @@ namespace Taltalk
             Plaque("지금 이어 할 문제부터 다시 시작할 수 있어.", 28, .25f, .52f, .92f, .64f);
             WoodButton("이어 하기", .32f, .28f, .57f, .44f, Green, () => OpenLesson(LessonMode.Today));
             WoodButton("처음부터 하기", .61f, .28f, .91f, .44f, Gold, () => OpenLesson(LessonMode.Today, true));
-        }
-
-        private void ShowSettings()
-        {
-            NewPage();
-            SetBackdrop("Garden");
-            WoodButton("홈", .025f, .86f, .13f, .97f, Cream, ShowHome, 23);
-            Heading("학습 설정", .26f, .75f, .91f, .92f);
-            int[] durations = {10, 15, 20};
-            for (int i = 0; i < durations.Length; i++)
-            {
-                int minutes = durations[i];
-                float x = .30f + i * .218f;
-                WoodButton($"추천 {minutes}분", x, .51f, x + .193f, .65f, minutes == DailyMinutes ? Green : Gold, () =>
-                {
-                    PlayerPrefs.SetInt(MinutesKey, minutes);
-                    PlayerPrefs.Save();
-                    ShowSettings();
-                }, 26);
-            }
-            WoodButton(sound.Muted ? "소리 켜기" : "소리 끄기", .30f, .30f, .60f, .44f, Cream, () =>
-            {
-                sound.ToggleMute();
-                ShowSettings();
-            });
-            WoodButton(ReduceMotion ? "움직임 켜기" : "움직임 줄이기", .64f, .30f, .93f, .44f, Cream, () =>
-            {
-                PlayerPrefs.SetInt(MotionKey, ReduceMotion ? 0 : 1);
-                PlayerPrefs.Save();
-                ShowSettings();
-            }, 26);
-            Checkpoint latest = ReadCheckpoint(LessonMode.Today);
-            if (latest != null && latest.Attempts > 0)
-            {
-                string duration = latest.Seconds >= 60f ? $" · 활동 {(int)(latest.Seconds / 60f)}분" : "";
-                Plaque($"최근 학습 {latest.Index}개 완료 · 도움 사용 {latest.Helped}개{duration}",
-                    23, .26f, .11f, .94f, .23f);
-            }
         }
 
         private void ShowMath()
@@ -169,23 +135,28 @@ namespace Taltalk
             }, 27);
         }
 
-        private void OpenLesson(LessonMode mode, bool restart = false)
+        private void OpenLesson(LessonMode mode, bool restart = false, ReviewSkill? focus = null)
         {
             LeaveLesson();
             if (restart && HasAward(mode)) RecordAward(mode);
             lessonMode = mode;
-            checkpoint = LoadCheckpoint(mode, restart);
-            var items = LessonPlan.Build(mode, checkpoint.Minutes, checkpoint.Skill);
+            checkpoint = LoadCheckpoint(mode, restart, focus);
+            var items = LessonPlan.Build(mode, checkpoint.Minutes, checkpoint.Skill, checkpoint.ReviewFocus);
             lesson = new LessonProgress(items, checkpoint.Index, checkpoint.Cell, checkpoint.Stroke);
             PersistLesson();
             ShowCurrentLesson();
         }
 
-        private Checkpoint LoadCheckpoint(LessonMode mode, bool restart)
+        private Checkpoint LoadCheckpoint(LessonMode mode, bool restart, ReviewSkill? focus)
             => (!restart ? ReadCheckpoint(mode) : null)
-                ?? new Checkpoint { Version = SaveVersion, Minutes = DailyMinutes, Skill = MathSkill, Day = Day };
+                ?? new Checkpoint
+                {
+                    Version = SaveVersion, Minutes = DailyMinutes, Skill = MathSkill, Day = Day,
+                    ReviewFocus = mode == LessonMode.Review ?
+                        (focus ?? ReviewProfile().Recommend(MathSkill) ?? ReviewSkill.Sounds) : ReviewSkill.Sounds
+                };
 
-        private Checkpoint ReadCheckpoint(LessonMode mode)
+        private Checkpoint ReadCheckpoint(LessonMode mode, bool includePast = false)
         {
             if (!PlayerPrefs.HasKey(SaveLessonKey(mode))) return ReadLegacyHangulWorld(mode);
             Checkpoint saved;
@@ -195,7 +166,7 @@ namespace Taltalk
             }
             catch (ArgumentException) { return null; }
             if (saved == null || saved.Version != SaveVersion) return null;
-            return mode != LessonMode.Today || LessonPlan.CanContinueDaily(saved.Day, Day, saved.Index,
+            return mode != LessonMode.Today || includePast || LessonPlan.CanContinueDaily(saved.Day, Day, saved.Index,
                 saved.Minutes, saved.Skill, saved.Seconds > 0) ? saved : null;
         }
 
@@ -206,6 +177,7 @@ namespace Taltalk
             checkpoint = null;
             guideInLesson = false;
             questionActive = false;
+            reachedFinish = false;
         }
 
         private void PersistLesson()
@@ -245,7 +217,7 @@ namespace Taltalk
                 default: ShowCompare(exercise); break;
             }
             questionActive = true;
-            if (exercise.Activity == Activity.Listen && sound.Muted) UseHelp();
+            if (exercise.Activity == Activity.Listen && sound.Muted) UseHelp(false);
             studyClock.ObserveInput();
         }
 
@@ -276,8 +248,10 @@ namespace Taltalk
             checkpoint.Attempts++;
             if (checkpoint.CurrentHelp) checkpoint.Helped++;
             checkpoint.CurrentHelp = false;
+            RecordReview(lesson.Items[displayedIndex].Activity);
             if (lesson.Finished)
             {
+                reachedFinish = true;
                 int unlock = lessonMode == LessonMode.Counting ? 1 : lessonMode == LessonMode.Operations ? 2 : 0;
                 if (unlock > MathSkill) PlayerPrefs.SetInt(SkillKey, unlock);
                 RecordAward(lessonMode);
@@ -293,10 +267,11 @@ namespace Taltalk
                 WoodButton("다음", .864f, .104f, .975f, .249f, Green, NextLesson, 27);
         }
 
-        private void UseHelp()
+        private void UseHelp(bool requested = true)
         {
-            if (lesson == null || !AcceptingAnswer || checkpoint.CurrentHelp) return;
+            if (lesson == null || !AcceptingAnswer || (checkpoint.CurrentHelp && (!requested || checkpoint.RequestedHelp))) return;
             checkpoint.CurrentHelp = true;
+            checkpoint.RequestedHelp |= requested;
             PersistLesson();
         }
 
@@ -324,12 +299,18 @@ namespace Taltalk
             NewPage();
             string world = WorldTitle(lessonMode);
             SetBackdrop(WorldArt(lessonMode));
+            ShowWorldFinale(lessonMode, reachedFinish);
+            reachedFinish = false;
             if (LessonPlan.LegacyHangulOffset(lessonMode) >= 0) backAction = ShowHangulMap;
+            else if (lessonMode == LessonMode.Review) backAction = ShowToday;
             else if (lessonMode != LessonMode.Today) backAction = ShowMath;
             Heading(lessonMode == LessonMode.Today ? "오늘의 학습 완료!" : world + " 완료!", .16f, .73f, .95f, .94f);
             Plaque($"{lesson.Items.Count}개 문제를 끝냈어. 참 잘했어요!", 32, .31f, .57f, .95f, .70f);
             if (lessonMode == LessonMode.Today)
+            {
                 Plaque(DailyReview(), 25, .27f, .46f, .94f, .55f);
+                AddReviewOffer(.37f, .14f, .72f, .30f);
+            }
             if (lessonMode == LessonMode.HangulSounds)
                 WoodButton("다음 탐험", .38f, .35f, .65f, .48f, Green, () => OpenLesson(LessonMode.HangulWords));
             else if (lessonMode == LessonMode.HangulWords)
@@ -340,11 +321,14 @@ namespace Taltalk
                 WoodButton("더하고 빼기", .38f, .35f, .65f, .48f, Green, () => OpenLesson(LessonMode.Operations));
             else if (lessonMode == LessonMode.Operations)
                 WoodButton("비교 놀이", .38f, .35f, .65f, .48f, Green, () => OpenLesson(LessonMode.Comparing));
+            else if (lessonMode == LessonMode.Review)
+                WoodButton("다시 하기", .38f, .35f, .65f, .48f, Gold, () => OpenLesson(lessonMode, true, checkpoint.ReviewFocus));
             else
                 WoodButton("다시 하기", .38f, .35f, .65f, .48f, Gold, () => OpenLesson(lessonMode, true));
             WoodButton("자유 따라쓰기", .68f, .35f, .94f, .48f, Green, ShowCatalog, 27);
             if (lessonMode != LessonMode.Today)
-                WoodButton("지도", .68f, .17f, .94f, .30f, Cream, () => backAction?.Invoke(), 27);
+                WoodButton(lessonMode == LessonMode.Review ? "오늘의 학습" : "지도",
+                    .68f, .17f, .94f, .30f, Cream, () => backAction?.Invoke(), 27);
             WoodButton("홈", .025f, .86f, .13f, .97f, Cream, ShowHome, 23);
         }
 

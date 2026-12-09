@@ -1,3 +1,4 @@
+using System;
 using Taltalk.Core;
 using UnityEngine;
 using UnityEngine.UI;
@@ -24,6 +25,7 @@ namespace Taltalk
                 case LessonMode.Operations: return "블록 우주";
                 case LessonMode.Comparing: return "시소 계곡";
                 case LessonMode.BigCounting: return "큰 수 세기";
+                case LessonMode.Review: return "복습";
                 default: return "모험";
             }
         }
@@ -64,7 +66,7 @@ namespace Taltalk
 
         private bool HasAward(LessonMode mode)
         {
-            if (mode == LessonMode.Today || mode == LessonMode.Hangul || mode == LessonMode.BigCounting) return false;
+            if (Array.IndexOf(StickerWorlds, mode) < 0) return false;
             if ((PlayerPrefs.GetInt(AwardsKey, 0) & (1 << (int)mode)) != 0) return true;
             if ((mode == LessonMode.Counting && MathSkill >= 1) || (mode == LessonMode.Operations && MathSkill >= 2))
                 return true;
@@ -73,7 +75,7 @@ namespace Taltalk
 
         private static void RecordAward(LessonMode mode)
         {
-            if (mode == LessonMode.Today || mode == LessonMode.Hangul || mode == LessonMode.BigCounting) return;
+            if (Array.IndexOf(StickerWorlds, mode) < 0) return;
             PlayerPrefs.SetInt(AwardsKey, PlayerPrefs.GetInt(AwardsKey, 0) | (1 << (int)mode));
         }
 
@@ -121,7 +123,7 @@ namespace Taltalk
             LeaveLesson();
             NewPage();
             SetBackdrop("Meadow");
-            Heading("모리의 도감", .21f, .79f, .88f, .96f);
+            Heading(WithPanda ? "판다의 도감" : "모리의 도감", .21f, .79f, .88f, .96f);
             WoodButton("홈", .024f, .86f, .13f, .975f, Cream, ShowHome, 23);
             for (int i = 0; i < StickerWorlds.Length; i++)
             {

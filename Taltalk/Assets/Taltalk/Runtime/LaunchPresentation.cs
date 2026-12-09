@@ -24,6 +24,7 @@ namespace Taltalk
             skip.targetGraphic = launchArtwork;
             skip.transition = Selectable.Transition.None;
             skip.onClick.AddListener(() => skipLaunch = true);
+            AccessibilityName(skip, "시작 화면 건너뛰기");
 
             launchSafeArea = Rect(cover, "Launch title safe area", 0, 0, 1, 1);
             LaunchWord(AppIdentity.Callout, new Color32(255, 218, 134, 255), 54, .27f, .735f, .73f, .883f);

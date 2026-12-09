@@ -19,14 +19,16 @@ namespace Taltalk.Tests
         private const string Operations = "Taltalk.lesson.Operations";
         private const string Comparing = "Taltalk.lesson.Comparing";
         private const string PracticeZero = "Taltalk.practice.1.3.0";
+        private const string Companion = "Taltalk.companion";
         private readonly string[] stringKeys =
         {
             Daily, Counting, Hangul, Operations, Comparing, "Taltalk.lesson.HangulSounds",
-            "Taltalk.lesson.HangulWords", "Taltalk.lesson.HangulWriting"
+            "Taltalk.lesson.HangulWords", "Taltalk.lesson.HangulWriting",
+            "Taltalk.lesson.Review", "Taltalk.learning.reviewNeeds"
         };
         private readonly string[] integerKeys =
         {
-            Skill, Minutes, Mute, PracticeZero, "Taltalk.practice.1.3.12", "Taltalk.adventure.awards"
+            Skill, Minutes, Mute, PracticeZero, "Taltalk.practice.1.3.12", "Taltalk.adventure.awards", Companion
         };
         private string[] oldStrings;
         private int[] oldIntegers;
@@ -38,6 +40,7 @@ namespace Taltalk.Tests
             oldIntegers = integerKeys.Select(key => PlayerPrefs.GetInt(key, -1)).ToArray();
             foreach (string key in stringKeys.Concat(integerKeys)) PlayerPrefs.DeleteKey(key);
             PlayerPrefs.SetInt(Mute, 1);
+            PlayerPrefs.SetInt(Companion, 0);
             yield return SceneManager.LoadSceneAsync("Game");
         }
 
@@ -137,6 +140,59 @@ namespace Taltalk.Tests
         }
 
         [UnityTest]
+        public IEnumerator FirstLaunchLetsAChildChoosePanda()
+        {
+            yield return WaitForHome();
+            PlayerPrefs.DeleteKey(Companion);
+            yield return SceneManager.LoadSceneAsync("Game");
+            yield return WaitForHome();
+            See("함께 갈 친구를 골라 봐!");
+            Tap("판다와 탐험");
+            Assert.That(PlayerPrefs.GetInt(Companion), Is.EqualTo(1));
+            Tap("도감");
+            See("판다의 도감");
+        }
+
+        [UnityTest]
+        public IEnumerator CaregiverControlsRequireAFreshConfirmation()
+        {
+            yield return WaitForHome();
+            Tap("설정");
+            Assert.That(FindButton("추천 20분"), Is.Null);
+            Tap("보호자 설정");
+            Tap(CaregiverOptions().Wrong);
+            See("다시 확인해 주세요.");
+            Assert.That(FindButton("추천 20분"), Is.Null);
+            Tap(CaregiverOptions().Right);
+            Tap("추천 20분");
+            Assert.That(PlayerPrefs.GetInt(Minutes), Is.EqualTo(20));
+            Tap("나가기");
+            Tap("보호자 설정");
+            Assert.That(FindButton("추천 20분"), Is.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator SuggestedReviewKeepsTheDailyCheckpoint()
+        {
+            yield return WaitForHome();
+            Tap("오늘의 학습");
+            Tap("시작하기");
+            Tap("나");
+            Tap("가");
+            Tap("홈");
+            Tap("오늘의 학습");
+            Tap("소리 방울 복습");
+            See("1번째 · 전체 3");
+            Tap("가");
+            Tap("다음");
+            Tap("홈");
+            Tap("오늘의 학습");
+            See("복습 이어 하기");
+            Tap("이어 하기");
+            See("2번째 · 전체 10");
+        }
+
+        [UnityTest]
         public IEnumerator HangulMapPreservesLegacyUnlocksAndOpensTheNextWorld()
         {
             yield return WaitForHome();
@@ -155,6 +211,7 @@ namespace Taltalk.Tests
                 Tap("다음");
             }
             See("장난감 기차 마을 완료!");
+            See("기차가 화물을 배달했어!");
             Tap("다음 탐험");
             yield return null;
             See("ㄱ 따라 써 봐!");
@@ -169,7 +226,8 @@ namespace Taltalk.Tests
                 Assert.That(clip, Is.Not.Null, cue);
                 Assert.That(clip.channels, Is.EqualTo(1), cue);
             }
-            foreach (string art in new[] { "Launch", "Meadow", "OrchardClean", "TrainClean", "SpaceClean", "CreekClean", "Butterfly", "Train" })
+            foreach (string art in new[] { "Launch", "Meadow", "OrchardClean", "TrainClean", "SpaceClean", "CreekClean",
+                "Butterfly", "Train", "MoriPortrait", "PandaPortrait" })
                 Assert.That(Resources.Load<Texture2D>("Taltalk/" + art), Is.Not.Null, art);
             yield return null;
         }
@@ -182,12 +240,22 @@ namespace Taltalk.Tests
             Assert.That(GameObject.Find("Launch presentation"), Is.Null);
         }
 
-        private static void Tap(string caption)
+        private static (string Right, string Wrong) CaregiverOptions()
         {
-            var button = Object.FindObjectsOfType<Text>()
+            string prompt = Object.FindObjectsOfType<Text>().Single(label => label.text.Contains("해당하는 숫자")).text;
+            if (prompt.Contains("여든둘")) return ("82", "72");
+            if (prompt.Contains("일흔다섯")) return ("75", "65");
+            return ("96", "86");
+        }
+
+        private static Button FindButton(string caption) => Object.FindObjectsOfType<Text>()
                 .Where(label => label.text == caption)
                 .Select(label => label.GetComponentInParent<Button>())
                 .FirstOrDefault(candidate => candidate != null);
+
+        private static void Tap(string caption)
+        {
+            var button = FindButton(caption);
             Assert.That(button, Is.Not.Null, caption);
             button.onClick.Invoke();
         }

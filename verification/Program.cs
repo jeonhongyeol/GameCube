@@ -183,3 +183,37 @@ Check(studyClock.Advance(4) == 4, "Input resumes the active clock");
 studyClock.Pause();
 Check(studyClock.Advance(90) == 0, "Pausing drops remaining active time");
 Console.WriteLine("Verified map checkpoints, daily rollovers, inactivity, pause and invalid writing coordinates.");
+
+var caregiver = new CaregiverGate();
+Check(!caregiver.IsAuthorized && !caregiver.Verify(82, 1), "Caregiver settings start locked");
+caregiver.Open(82, 10);
+Check(!caregiver.Verify(92, 11) && !caregiver.Verify(82, 12), "A wrong answer invalidates the challenge");
+caregiver.Open(75, 20);
+Check(!caregiver.IsWaiting(65) && !caregiver.Verify(75, 65), "Reject expired confirmation");
+caregiver.Open(96, 80);
+Check(caregiver.Verify(96, 81) && caregiver.IsAuthorized, "Correct current answer opens a session");
+caregiver.Lock();
+Check(!caregiver.IsAuthorized && !caregiver.Verify(96, 82), "Leaving the session closes access");
+
+var history = new ReviewHistory();
+Check(!history.Recommend(0).HasValue, "A new learner has no difficulty attribution");
+history.Record(ReviewSkill.Counting, 2, true);
+history.Record(ReviewSkill.Words, 0, true);
+Check(history.Recommend(0) == ReviewSkill.Counting, "Prefer the skill with stronger evidence");
+var restoredHistory = new ReviewHistory(history.Encode());
+Check(restoredHistory.Recommend(0) == ReviewSkill.Counting, "Restore the same recommendation from local data");
+for (int i = 0; i < 3; i++) restoredHistory.Record(ReviewSkill.Counting, 0, false);
+Check(restoredHistory.Recommend(0) == ReviewSkill.Words, "Independent success reduces repeat recommendations");
+restoredHistory.Record(ReviewSkill.Comparing, 3, true);
+Check(restoredHistory.Recommend(1) == ReviewSkill.Words && restoredHistory.Recommend(2) == ReviewSkill.Comparing,
+    "Recommend comparisons only after learning the prerequisite");
+Check(new ReviewHistory("old or invalid").Recommend(2) == null, "Old data must not create false recommendations");
+Check(ReviewHistory.FromActivity(Activity.Remove) == ReviewSkill.Operations &&
+    ReviewHistory.FromActivity(Activity.Smaller) == ReviewSkill.Comparing, "Keep related skills together");
+Check(LessonPlan.Build(LessonMode.Review, 15, 0, ReviewSkill.Counting)[0].Fruit.Quantity == 3,
+    "Counting review starts with familiar quantities");
+Check(LessonPlan.Build(LessonMode.Review, 15, 0, ReviewSkill.Comparing).All(x => x.Activity == Activity.Count),
+    "A stale review cannot bypass math prerequisites");
+Check(LessonPlan.Build(LessonMode.Review, 15, 2, ReviewSkill.Operations).Any(x => x.Activity == Activity.Remove),
+    "Operation review includes taking away");
+Console.WriteLine("Verified caregiver access, review scoring, persistence and curriculum limits.");

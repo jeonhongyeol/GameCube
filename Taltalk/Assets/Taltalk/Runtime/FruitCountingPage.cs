@@ -39,12 +39,7 @@ namespace Taltalk
             FruitKind kind = question.Fruit;
             string fruit = kind == FruitKind.Apple ? "사과" : kind == FruitKind.Pear ? "배" : "딸기";
             BeginActivity("Orchard", $"{fruit}가 몇 개일까?", "Count");
-            stage = ToyStage.Attach(page);
-            if (stage != null && Resources.Load<Texture2D>("Taltalk/OrchardClean") != null)
-            {
-                SetBackdrop("OrchardClean");
-                stage.Mori();
-            }
+            CreateStage("OrchardClean");
             counting = new FruitCountingRound(question);
             string asset = kind == FruitKind.Apple ? "Apple" : kind == FruitKind.Pear ? "Pear" : "Strawberry";
 
@@ -154,6 +149,7 @@ namespace Taltalk
             if (answer == CountAnswer.Ignored) return;
             if (answer == CountAnswer.Retry)
             {
+                CountRetry();
                 countFeedback.text = "하나씩 다시 세어 볼까?";
                 return;
             }
@@ -193,7 +189,7 @@ namespace Taltalk
             button.onClick.AddListener(select);
         }
 
-        private void WoodButton(string text, float l, float b, float r, float t, Color color, UnityEngine.Events.UnityAction action, int size = 33)
+        private Button WoodButton(string text, float l, float b, float r, float t, Color color, UnityEngine.Events.UnityAction action, int size = 33)
         {
             var frame = Rect(page, text, l, b, r, t);
             var edge = frame.gameObject.AddComponent<Image>();
@@ -207,6 +203,7 @@ namespace Taltalk
             var button = frame.gameObject.AddComponent<Button>();
             button.targetGraphic = edge;
             button.onClick.AddListener(action);
+            return button;
         }
     }
 }

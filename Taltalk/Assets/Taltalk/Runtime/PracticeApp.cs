@@ -42,7 +42,7 @@ namespace Taltalk
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = Cream;
             camera.depth = -1;
-            var canvas = new GameObject("Taltalk", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            var canvas = new GameObject("Taltalk canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvas.transform.SetParent(transform);
             canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
             var scaler = canvas.GetComponent<CanvasScaler>();
@@ -60,15 +60,19 @@ namespace Taltalk
             safe = Rect(canvas.transform, "Safe area", 0, 0, 1, 1);
             UpdateSafeArea();
             sound = gameObject.AddComponent<LessonSound>();
-            ShowHome();
+            if (ChoseCompanion) ShowHome();
+            else ShowCompanionPicker(true);
             ShowLaunchPresentation(canvas.transform);
+            StartAndroidAccessibility();
         }
 
         private void Update()
         {
             if (Input.GetKeyDown(KeyCode.Escape)) backAction?.Invoke();
             if (pad != null && pad.IsDrawing && Input.touchCount > 1) pad.Cancel();
+            TickCaregiver();
             TickLesson();
+            TickAndroidAccessibility();
             if (Screen.safeArea != oldSafeArea || resolution.x != Screen.width || resolution.y != Screen.height)
             {
                 if (pad != null) pad.Cancel();
@@ -78,6 +82,7 @@ namespace Taltalk
 
         private void OnDestroy()
         {
+            StopAndroidAccessibility();
             if (woodFrame != null) Destroy(woodFrame);
         }
 
@@ -98,6 +103,8 @@ namespace Taltalk
             StopDemo();
             sound.Stop();
             backAction = ShowHome;
+            caregiverPanel = false;
+            ClearAccessibleNames();
             studyClock.Pause();
             questionActive = false;
             stage = null;
@@ -224,7 +231,7 @@ namespace Taltalk
             {
                 if (guideInLesson)
                 {
-                    if (showGuide) UseHelp();
+                    if (showGuide) UseHelp(false);
                     if (session.IsComplete) CompleteQuestion("다 썼어요! 참 잘했어요!", status);
                     else
                     {
@@ -242,6 +249,7 @@ namespace Taltalk
                 RefreshStatus();
                 return;
             }
+            if (guideInLesson) CountRetry();
             status.text = result == StrokeResult.Start ? "현재 칸의 시작점을 찾아 봐!"
                 : result == StrokeResult.Direction ? "화살표 방향으로 그어 봐!"
                 : result == StrokeResult.Path ? "이번 획만 다시 따라가 봐!"
@@ -342,6 +350,7 @@ namespace Taltalk
 
         private void SuspendInput()
         {
+            RelockCaregiver();
             studyClock.Pause();
             StopDemo();
             if (page != null)

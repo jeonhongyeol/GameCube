@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Taltalk.Core
 {
-    public enum LessonMode { Today, Hangul, Counting, Operations, Comparing, BigCounting, HangulSounds, HangulWords, HangulWriting }
+    public enum LessonMode { Today, Hangul, Counting, Operations, Comparing, BigCounting, HangulSounds, HangulWords, HangulWriting, Review }
     public enum Activity { Listen, Word, Trace, Count, Add, Remove, More, Fewer, Larger, Smaller }
 
     public sealed class LessonItem
@@ -117,7 +117,8 @@ namespace Taltalk.Core
             LessonItem.Compare(Activity.Smaller, 4, 2)
         };
 
-        public static IReadOnlyList<LessonItem> Build(LessonMode mode, int minutes = 15, int skill = 0)
+        public static IReadOnlyList<LessonItem> Build(LessonMode mode, int minutes = 15, int skill = 0,
+            ReviewSkill focus = ReviewSkill.Sounds)
         {
             switch (mode)
             {
@@ -129,6 +130,7 @@ namespace Taltalk.Core
                 case LessonMode.BigCounting: return LargeCounting;
                 case LessonMode.Operations: return Operations;
                 case LessonMode.Comparing: return Comparing;
+                case LessonMode.Review: return BuildReview(focus, skill);
                 case LessonMode.Today:
                     int length = minutes == 10 ? 2 : minutes == 20 ? 5 : 3;
                     LessonItem[] math = skill >= 2 ? Comparing : skill == 1 ? Operations : Counting;
@@ -136,6 +138,20 @@ namespace Taltalk.Core
                         .Concat(length > 2 ? Words.Take(length - 2) : Enumerable.Empty<LessonItem>())
                         .Concat(math.Take(length)).Concat(Writing.Take(length)).ToArray();
                 default: throw new ArgumentOutOfRangeException(nameof(mode));
+            }
+        }
+
+        private static IReadOnlyList<LessonItem> BuildReview(ReviewSkill focus, int mathSkill)
+        {
+            if (!ReviewHistory.Available(focus, mathSkill)) focus = ReviewSkill.Counting;
+            switch (focus)
+            {
+                case ReviewSkill.Words: return Words;
+                case ReviewSkill.Counting: return Counting.Take(3).ToArray();
+                case ReviewSkill.Operations: return new[] { Operations[0], Operations[3], Operations[4] };
+                case ReviewSkill.Comparing: return new[] { Comparing[0], Comparing[1], Comparing[4] };
+                case ReviewSkill.Writing: return Writing.Take(3).ToArray();
+                default: return Listening.Take(3).ToArray();
             }
         }
 
