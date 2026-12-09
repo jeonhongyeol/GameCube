@@ -127,6 +127,8 @@ namespace Taltalk.Editor
 
     internal sealed class ToyAssetImport : AssetPostprocessor
     {
+        public override uint GetVersion() => 2;
+
         private void OnPreprocessTexture()
         {
             const string folder = "Assets/Taltalk/Resources/Taltalk/";
@@ -150,11 +152,20 @@ namespace Taltalk.Editor
             }
 
             bool jpeg = assetPath.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase);
+            string name = Path.GetFileNameWithoutExtension(assetPath);
+            bool portrait = name.EndsWith("Portrait", StringComparison.Ordinal);
+            bool uiSkin = name == "ButtonFrame" || name == "NumberBlock";
+            if (!jpeg)
+            {
+                importer.alphaSource = TextureImporterAlphaSource.FromInput;
+                importer.alphaIsTransparency = true;
+            }
             var platform = importer.GetPlatformTextureSettings("Android");
             platform.overridden = true;
-            platform.maxTextureSize = jpeg ? 2048 : 512;
-            platform.format = jpeg ? TextureImporterFormat.ETC2_RGB4 : TextureImporterFormat.ETC2_RGBA8;
-            platform.compressionQuality = 90;
+            platform.maxTextureSize = jpeg ? 2048 : portrait ? 1024 : 512;
+            platform.format = portrait || uiSkin ? TextureImporterFormat.RGBA32 :
+                jpeg ? TextureImporterFormat.ETC2_RGB4 : TextureImporterFormat.ETC2_RGBA8;
+            platform.compressionQuality = 100;
             importer.SetPlatformTextureSettings(platform);
         }
     }

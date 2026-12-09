@@ -21,6 +21,8 @@ namespace Taltalk.Editor
             PlayerSettings.SplashScreen.blurBackgroundImage = false;
             PlayerSettings.SplashScreen.backgroundColor = new Color32(39, 106, 94, 255);
             PlayerSettings.SplashScreen.animationMode = PlayerSettings.SplashScreen.AnimationMode.Static;
+            Require<Texture2D>("Assets/Taltalk/Resources/Taltalk/MoriPortrait.png");
+            Require<Texture2D>("Assets/Taltalk/Resources/Taltalk/PandaPortrait.png");
 
 #if UNITY_ANDROID
 #if !UNITY_6000_0_OR_NEWER

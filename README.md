@@ -17,7 +17,7 @@
 2. Taltalk 폴더를 프로젝트로 연다. **Taltalk → Open Game Scene**에서 게임 씬을 열고 Play를 누른다.
 3. Android 플랫폼으로 전환한 뒤 **Taltalk → Build Android**에서 기기에 맞는 APK를 빌드한다.
 
-배경은 압축 이미지로 넣고, 교구와 모리는 현재 화면에서만 그리는 실시간 3D 오브젝트로 구성했다. Android 텍스처는 ETC2로 가져오며, 음성 및 차임은 모노 Vorbis를 사용한다. APK 크기는 내장 Unity 런타임을 포함한 실제 파일에서 측정한다.
+가로 화면은 16:9 장면 안에서 배경과 조작 영역을 맞추고, 휴대폰과 태블릿의 바깥 여백에는 배경을 이어서 표시한다. 과일·나무 블록·방울은 실시간 3D로 그리며, 모리와 판다는 선명한 초상화로 반응한다. Android에서는 배경과 일반 텍스처를 ETC2로 가져오고 초상화와 버튼에는 RGBA를 사용한다. APK 크기는 내장 Unity 런타임을 포함한 실제 파일에서 측정한다.
 
 ## Android 빌드와 검증
 
@@ -70,3 +70,4 @@ Unity의 Test Runner에서 PlayMode 테스트를 실행하면 과일 세기, 일
 - [220쪽 통합 기획서](docs/taltalk-220p.pdf)
 - [게임 설계 및 UX/UI 인계 명세 211~220쪽](docs/taltalk-game-plan-211-220.pdf)
 - [사과 세 개 화면 시안](docs/images/fruit-counting.jpg)
+- [새 리소스로 만든 화면 배치 검토 이미지](docs/images/visual-review.jpg)

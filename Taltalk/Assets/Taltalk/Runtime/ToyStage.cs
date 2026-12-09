@@ -18,8 +18,10 @@ namespace Taltalk
         private RawImage image;
         private RenderTexture target;
         private Shader shader;
+        private Material stageComposite;
         private Toy mascot, scaleBeam;
         private float lastAspect;
+        private Vector2Int requestedSize;
         private float nextTargetRecovery;
         private float celebration = -1;
         private bool breathe;
@@ -56,6 +58,12 @@ namespace Taltalk
             shader = toyShader;
             image = GetComponent<RawImage>();
             image.raycastTarget = false;
+            var composite = Resources.Load<Shader>("Taltalk/ToyStageComposite");
+            if (composite != null && composite.isSupported)
+            {
+                stageComposite = new Material(composite);
+                image.material = stageComposite;
+            }
             world = new GameObject("Toy render stage");
             var cameraObject = new GameObject("Toy camera");
             cameraObject.transform.SetParent(world.transform, false);
@@ -69,17 +77,22 @@ namespace Taltalk
             stageCamera.backgroundColor = Color.clear;
             stageCamera.cullingMask = 1 << Layer;
             stageCamera.allowHDR = false;
-            stageCamera.allowMSAA = false;
+            stageCamera.allowMSAA = true;
             stageCamera.useOcclusionCulling = false;
             return Resize();
         }
 
         private bool Resize()
         {
-            Rect view = Screen.safeArea;
+            var rect = (RectTransform)transform;
+            Rect view = rect.rect;
+            float canvasScale = image.canvas != null ? image.canvas.scaleFactor : 1;
             float aspect = Mathf.Max(1f, view.width) / Mathf.Max(1f, view.height);
-            int width = Mathf.Min(960, Mathf.Max(320, (int)view.width));
+            int width = Mathf.Min(1600, Mathf.Max(320, Mathf.RoundToInt(view.width * canvasScale)));
             int height = Mathf.Max(170, Mathf.RoundToInt(width / aspect));
+            var size = new Vector2Int(width, height);
+            if (target != null && size == requestedSize && Mathf.Approximately(lastAspect, aspect)) return true;
+            requestedSize = size;
             if (target == null || target.width != width || target.height != height)
             {
                 var next = new RenderTexture(width, height, 16, RenderTextureFormat.ARGB32)
@@ -89,7 +102,16 @@ namespace Taltalk
                     useMipMap = false,
                     autoGenerateMips = false
                 };
-                if (!next.Create())
+                var descriptor = next.descriptor;
+                descriptor.msaaSamples = width > 1200 ? 2 : 4;
+                next.antiAliasing = Mathf.Max(1, SystemInfo.GetRenderTextureSupportedMSAASampleCount(descriptor));
+                bool created = next.Create();
+                if (!created && next.antiAliasing > 1)
+                {
+                    next.antiAliasing = 1;
+                    created = next.Create();
+                }
+                if (!created)
                 {
                     Destroy(next);
                     if (target == null) return false;
@@ -129,57 +151,57 @@ namespace Taltalk
         private Transform Piece(Toy toy, PrimitiveType primitive, float x, float y, float z,
             float sx, float sy, float sz, Color32 color, float roll = 0)
         {
-            var part = GameObject.CreatePrimitive(primitive);
-            part.layer = Layer;
-            var collider = part.GetComponent<Collider>();
-            if (collider != null)
+            Transform part;
+            if (primitive == PrimitiveType.Cube)
+                part = Model(toy, "Wood toy part", ToyBox(), color);
+            else
             {
-                collider.enabled = false;
-                Destroy(collider);
+                var shape = GameObject.CreatePrimitive(primitive);
+                shape.layer = Layer;
+                var collider = shape.GetComponent<Collider>();
+                if (collider != null)
+                {
+                    collider.enabled = false;
+                    Destroy(collider);
+                }
+                part = shape.transform;
+                part.SetParent(toy.Root, false);
+                shape.GetComponent<Renderer>().sharedMaterial = Paint(color);
             }
-            part.transform.SetParent(toy.Root, false);
-            part.transform.localPosition = new Vector3(x, y, z);
-            part.transform.localScale = new Vector3(sx, sy, sz);
-            part.transform.localRotation = Quaternion.Euler(0, 0, roll);
-            if (!materials.TryGetValue(color, out Material material))
-            {
-                material = new Material(shader) { color = color };
-                materials.Add(color, material);
-            }
-            part.GetComponent<Renderer>().sharedMaterial = material;
-            return part.transform;
+            part.localPosition = new Vector3(x, y, z);
+            part.localScale = new Vector3(sx, sy, sz);
+            part.localRotation = Quaternion.Euler(0, 0, roll);
+            return part;
         }
 
         internal Toy Fruit(FruitKind kind, float x, float y, float size)
         {
             var fruit = Root(kind.ToString(), x, y, size);
-            Color32 fruitColor = kind == FruitKind.Pear ? new Color32(174, 200, 72, 255) :
-                kind == FruitKind.Strawberry ? new Color32(234, 68, 62, 255) : new Color32(210, 42, 41, 255);
             bool pear = kind == FruitKind.Pear;
             bool strawberry = kind == FruitKind.Strawberry;
-            Piece(fruit, PrimitiveType.Sphere, 0, -.09f, 0, .97f, pear ? .78f : .91f, .83f, fruitColor);
-            if (pear)
-                Piece(fruit, PrimitiveType.Sphere, 0, .26f, .02f, .61f, .74f, .61f, fruitColor);
-            else if (strawberry)
-                Piece(fruit, PrimitiveType.Sphere, 0, -.31f, .01f, .58f, .61f, .57f, fruitColor);
-            else
-            {
-                Piece(fruit, PrimitiveType.Sphere, -.16f, .20f, 0, .66f, .48f, .72f, fruitColor);
-                Piece(fruit, PrimitiveType.Sphere, .16f, .20f, 0, .66f, .48f, .72f, fruitColor);
-            }
-            Piece(fruit, PrimitiveType.Cylinder, .025f, pear ? .62f : .43f, .025f, .074f, .127f, .075f,
-                new Color32(111, 61, 36, 255), -13);
-            var leaf = new Color32(73, 147, 57, 255);
-            Piece(fruit, PrimitiveType.Sphere, .19f, pear ? .66f : .49f, -.04f, .38f, .116f, .192f, leaf, 27);
+            var skin = pear ? new Color32(178, 194, 61, 255) :
+                strawberry ? new Color32(224, 60, 55, 255) : new Color32(210, 45, 38, 255);
+            Model(fruit, "Fruit body", FruitMesh(kind), skin);
+            GroundShadow(fruit, pear ? -.57f : -.46f);
+
+            float crown = pear ? .57f : .405f;
+            var leaf = new Color32(75, 141, 53, 255);
+            Piece(fruit, PrimitiveType.Cylinder, .025f, crown + .077f, .025f, .059f, .112f, .062f,
+                new Color32(121, 75, 43, 255), -14);
+            var blade = Piece(fruit, PrimitiveType.Sphere, .168f, crown + .074f, -.045f,
+                .37f, .094f, .19f, leaf, 28);
+            blade.localRotation = Quaternion.Euler(20f, -15f, 28f);
             if (strawberry)
             {
-                Piece(fruit, PrimitiveType.Sphere, -.16f, .42f, -.06f, .35f, .11f, .20f, leaf, -15);
-                for (int i = 0; i < 8; i++)
+                Piece(fruit, PrimitiveType.Sphere, -.12f, crown + .035f, -.05f, .34f, .084f, .17f, leaf, -18);
+                for (int i = 0; i < 12; i++)
                 {
-                    float px = (i % 3 - 1) * .23f;
-                    float py = .14f - i / 3 * .18f;
-                    float pz = Mathf.Abs(px) > .1f ? -.34f : -.40f;
-                    Piece(fruit, PrimitiveType.Sphere, px, py, pz, .054f, .087f, .043f, new Color32(252, 212, 116, 255), 17);
+                    float latitude = .91f + i / 4 * .39f;
+                    float rotation = -2.35f + (i % 4) * .51f + (i / 4 % 2) * .14f;
+                    Vector3 seed = FruitSurface(kind, latitude, rotation);
+                    seed.z -= .012f;
+                    Piece(fruit, PrimitiveType.Sphere, seed.x, seed.y, seed.z, .045f, .071f, .037f,
+                        new Color32(253, 203, 101, 255), -14);
                 }
             }
             return fruit;
@@ -188,9 +210,8 @@ namespace Taltalk
         internal Toy Bubble(float x, float y, float size, Color32 color)
         {
             var toy = Root("Sound bubble", x, y, size);
-            Piece(toy, PrimitiveType.Sphere, 0, 0, 0, 1, 1, .70f, color);
-            Piece(toy, PrimitiveType.Sphere, -.22f, .23f, -.27f, .23f, .13f, .06f,
-                new Color32(246, 250, 252, 255), 33);
+            var shell = Piece(toy, PrimitiveType.Sphere, 0, 0, 0, 1, 1, .82f, color);
+            shell.GetComponent<Renderer>().sharedMaterial = BubbleGlass(color);
             return toy;
         }
 
@@ -366,8 +387,7 @@ namespace Taltalk
         private void LateUpdate()
         {
             if (stageCamera == null) return;
-            var view = Screen.safeArea;
-            if (!Mathf.Approximately(lastAspect, Mathf.Max(1, view.width) / Mathf.Max(1, view.height))) Resize();
+            Resize();
             // Android can release render textures while the app is in the background.
             if (target != null && !target.IsCreated() && Time.unscaledTime >= nextTargetRecovery)
             {
@@ -416,6 +436,10 @@ namespace Taltalk
         {
             if (world != null) Destroy(world);
             foreach (Material material in materials.Values) Destroy(material);
+            foreach (Mesh mesh in fruitMeshes.Values) Destroy(mesh);
+            if (contactShadow != null) Destroy(contactShadow);
+            if (stageComposite != null) Destroy(stageComposite);
+            ReleaseSurfaces();
         }
     }
 }

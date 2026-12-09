@@ -17,8 +17,7 @@ namespace Taltalk
         {
             if (Resources.Load<Texture2D>("Taltalk/" + cleanBackground) != null) SetBackdrop(cleanBackground);
             stage = ToyStage.Attach(page);
-            if (stage == null) CompanionPortrait(page, WithPanda, .043f, .24f, .256f, .50f);
-            else stage.Companion(WithPanda, !ReduceMotion);
+            ShowStageCompanion();
         }
 
         private void ShowListening(LessonItem exercise)
@@ -128,6 +127,8 @@ namespace Taltalk
                 var tile = Label(page, exercise.Options[i], 48, x, .111f, x + .115f, .257f, Gold);
                 var frame = (RectTransform)tile.transform.parent;
                 var hit = frame.GetComponent<Image>();
+                ApplyWoodSurface(hit, i == 1 ? Green : i == 2 ? Sky : Gold);
+                tile.fontStyle = FontStyle.Bold;
                 hit.raycastTarget = true;
                 var select = hit.gameObject.AddComponent<Button>();
                 select.targetGraphic = hit;
@@ -138,7 +139,7 @@ namespace Taltalk
                     hint.text = $"{exercise.Options[option]} 블록을 골랐어. 빈칸을 눌러 봐!";
                 });
                 var drag = frame.gameObject.AddComponent<WordTileDrag>();
-                drag.Setup((RectTransform)tile.transform, socketRect, () => Place(option), () => AcceptingAnswer);
+                drag.Setup(socketRect, () => Place(option), () => AcceptingAnswer);
             }
         }
 
@@ -149,12 +150,9 @@ namespace Taltalk
             var card = Rect(page, "Word picture", .39f, .376f, .561f, .60f);
             card.gameObject.AddComponent<Image>().color = Cream;
             var inset = Rect(card, "Picture inset", .07f, .08f, .93f, .92f);
-            var image = Rect(inset, "Picture", 0, 0, 1, 1).gameObject.AddComponent<RawImage>();
+            var image = Rect(inset, "Picture", 0, 0, 1, 1).gameObject.AddComponent<FittedArtwork>();
             image.texture = texture;
             image.raycastTarget = false;
-            var fit = image.gameObject.AddComponent<AspectRatioFitter>();
-            fit.aspectRatio = (float)texture.width / texture.height;
-            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
         }
 
         private void ShowTransfer(LessonItem exercise)
@@ -307,16 +305,17 @@ namespace Taltalk
 
     internal sealed class WordTileDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
-        private RectTransform label, zone, frame;
+        private RectTransform zone, frame, board;
         private System.Action onDrop;
         private System.Func<bool> canDrag;
-        private Vector2 origin;
+        private Vector2 origin, pointerOrigin;
+        private int sibling;
         private int? pointer;
 
-        public void Setup(RectTransform tileLabel, RectTransform target, System.Action accepted, System.Func<bool> enabled)
+        public void Setup(RectTransform target, System.Action accepted, System.Func<bool> enabled)
         {
             frame = (RectTransform)transform;
-            label = tileLabel;
+            board = (RectTransform)frame.parent;
             zone = target;
             onDrop = accepted;
             canDrag = enabled;
@@ -325,17 +324,19 @@ namespace Taltalk
         public void OnBeginDrag(PointerEventData data)
         {
             if (pointer.HasValue || !canDrag()) return;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(board, data.position, data.pressEventCamera, out pointerOrigin))
+                return;
             pointer = data.pointerId;
-            origin = label.anchoredPosition;
+            origin = frame.anchoredPosition;
+            sibling = frame.GetSiblingIndex();
             frame.SetAsLastSibling();
-            OnDrag(data);
         }
 
         public void OnDrag(PointerEventData data)
         {
             if (pointer != data.pointerId) return;
-            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(frame, data.position, data.pressEventCamera, out Vector2 local))
-                label.anchoredPosition = origin + local - frame.rect.center;
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(board, data.position, data.pressEventCamera, out Vector2 local))
+                frame.anchoredPosition = origin + local - pointerOrigin;
         }
 
         public void OnEndDrag(PointerEventData data)
@@ -354,7 +355,8 @@ namespace Taltalk
         internal void CancelDrag()
         {
             if (!pointer.HasValue) return;
-            if (label != null) label.anchoredPosition = origin;
+            frame.anchoredPosition = origin;
+            frame.SetSiblingIndex(sibling);
             pointer = null;
         }
 

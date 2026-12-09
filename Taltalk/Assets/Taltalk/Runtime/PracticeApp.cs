@@ -35,7 +35,7 @@ namespace Taltalk
             var frame = Resources.Load<Texture2D>("Taltalk/ButtonFrame");
             if (frame != null)
                 woodFrame = Sprite.Create(frame, new UnityEngine.Rect(0, 0, frame.width, frame.height),
-                    new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect, new Vector4(18, 19, 18, 18));
+                    new Vector2(.5f, .5f), 260, 0, SpriteMeshType.FullRect, new Vector4(96, 96, 96, 96));
             var camera = new GameObject("Display camera", typeof(Camera)).GetComponent<Camera>();
             camera.transform.SetParent(transform, false);
             camera.cullingMask = 0;
@@ -50,7 +50,6 @@ namespace Taltalk
             scaler.referenceResolution = new Vector2(1280, 720);
             scaler.matchWidthOrHeight = .55f;
             backdrop = canvas.AddComponent<RawImage>();
-            SetBackdrop("Garden");
             backdrop.raycastTarget = false;
             if (FindAnyObjectByType<EventSystem>() == null)
             {
@@ -58,7 +57,10 @@ namespace Taltalk
                 events.transform.SetParent(transform);
             }
             safe = Rect(canvas.transform, "Safe area", 0, 0, 1, 1);
+            scenery = Rect(safe, "Artwork stage", 0, 0, 1, 1).gameObject.AddComponent<RawImage>();
+            scenery.raycastTarget = false;
             UpdateSafeArea();
+            SetBackdrop("Garden");
             sound = gameObject.AddComponent<LessonSound>();
             if (ChoseCompanion) ShowHome();
             else ShowCompanionPicker(true);
@@ -91,8 +93,15 @@ namespace Taltalk
             oldSafeArea = Screen.safeArea;
             resolution = new Vector2Int(Screen.width, Screen.height);
             var size = new Vector2(Mathf.Max(1, Screen.width), Mathf.Max(1, Screen.height));
-            safe.anchorMin = new Vector2(oldSafeArea.xMin / size.x, oldSafeArea.yMin / size.y);
-            safe.anchorMax = new Vector2(oldSafeArea.xMax / size.x, oldSafeArea.yMax / size.y);
+            const float sceneAspect = 16f / 9f;
+            var available = oldSafeArea.width > 0 && oldSafeArea.height > 0 ?
+                oldSafeArea : new UnityEngine.Rect(Vector2.zero, size);
+            float width = Mathf.Min(available.width, available.height * sceneAspect);
+            float height = width / sceneAspect;
+            Vector2 half = new Vector2(width, height) * .5f;
+            Vector2 min = available.center - half, max = available.center + half;
+            safe.anchorMin = new Vector2(min.x / size.x, min.y / size.y);
+            safe.anchorMax = new Vector2(max.x / size.x, max.y / size.y);
             FrameBackdrop();
             FrameLaunchPresentation();
         }
@@ -108,6 +117,7 @@ namespace Taltalk
             studyClock.Pause();
             questionActive = false;
             stage = null;
+            stageCompanion = null;
             if (page != null)
             {
                 page.gameObject.SetActive(false);
@@ -173,6 +183,7 @@ namespace Taltalk
         {
             NewPage();
             SetBackdrop("Garden");
+            CompanionPortrait(page, WithPanda, .028f, .22f, .17f, .52f);
             questionActive = guideInLesson && !session.IsComplete;
             if (guideInLesson)
             {
@@ -293,7 +304,7 @@ namespace Taltalk
                 {
                     float x = .065f + .175f * (dot % 5);
                     float y = dot < 5 ? .37f : .04f;
-                    var fruit = Rect(basket, "Apple", x, y, x + .155f, y + .284f).gameObject.AddComponent<RawImage>();
+                    var fruit = Rect(basket, "Apple", x, y, x + .155f, y + .284f).gameObject.AddComponent<FittedArtwork>();
                     fruit.texture = art;
                     fruit.raycastTarget = false;
                 }
@@ -394,6 +405,7 @@ namespace Taltalk
         {
             var label = Label(parent, text, 30, l, b, r, t, bg);
             var image = label.transform.parent.GetComponent<Image>();
+            ApplyWoodSurface(image, bg);
             image.raycastTarget = true;
             var btn = image.gameObject.AddComponent<Button>();
             btn.targetGraphic = image;

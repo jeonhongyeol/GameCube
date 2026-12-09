@@ -12,14 +12,14 @@ namespace Taltalk
             {
                 case LessonMode.HangulSounds: CreateStage("Meadow"); break;
                 case LessonMode.HangulWords: CreateStage("TrainClean"); break;
-                case LessonMode.HangulWriting: CreateStage("Meadow"); break;
+                case LessonMode.HangulWriting: CreateStage("Garden"); break;
                 case LessonMode.Operations: CreateStage("SpaceClean"); break;
                 default: return;
             }
 
             bool animate = firstArrival && !ReduceMotion;
             stage?.PresentFinale(mode, animate);
-            if (animate) stage?.Celebrate();
+            if (animate) CelebrateStage();
 
             string story = mode == LessonMode.HangulSounds ? "초원의 등불이 모두 켜졌어!" :
                 mode == LessonMode.HangulWords ? "기차가 화물을 배달했어!" :

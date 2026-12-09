@@ -238,7 +238,7 @@ namespace Taltalk
             label.color = Cream;
             var outline = label.gameObject.AddComponent<Outline>();
             outline.effectColor = Wood;
-            outline.effectDistance = new Vector2(3, -4);
+            outline.effectDistance = new Vector2(2, -2);
         }
 
         private void CompleteQuestion(string message, Text feedback, string solvedCue = null)
@@ -259,7 +259,7 @@ namespace Taltalk
             PersistLesson();
             feedback.text = message;
             sound.Answer(lesson.Finished, displayedIndex, solvedCue);
-            if (!ReduceMotion && stage != null) stage.Celebrate();
+            CelebrateStage();
 
             if (guideInLesson)
                 WoodButton("다음", .849f, .875f, .972f, .976f, Green, NextLesson, 22);

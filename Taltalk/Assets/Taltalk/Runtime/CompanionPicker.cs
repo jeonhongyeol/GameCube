@@ -28,9 +28,7 @@ namespace Taltalk
         {
             var card = Rect(page, panda ? "판다 그림" : "모리 그림", left, .34f, right, .75f);
             var frame = card.gameObject.AddComponent<Image>();
-            frame.sprite = woodFrame;
-            if (woodFrame != null) frame.type = Image.Type.Sliced;
-            frame.color = panda ? Sky : Gold;
+            ApplyWoodSurface(frame, panda ? Sky : Gold);
             frame.raycastTarget = false;
             CompanionPortrait(card, panda, .09f, .10f, .91f, .91f);
             WoodButton(panda ? "판다와 탐험" : "모리와 탐험", left, .21f, right, .37f,
@@ -44,18 +42,33 @@ namespace Taltalk
             ShowHome();
         }
 
-        private static void CompanionPortrait(Transform parent, bool panda, float left, float bottom, float right, float top)
+        private static RectTransform CompanionPortrait(Transform parent, bool panda, float left, float bottom, float right, float top)
         {
             var texture = Resources.Load<Texture2D>("Taltalk/" + (panda ? "PandaPortrait" : "MoriPortrait"));
-            if (texture == null) return;
+            if (texture == null) return null;
             var slot = Rect(parent, "Companion portrait", left, bottom, right, top);
-            var art = Rect(slot, "Portrait art", 0, 0, 1, 1);
-            var image = art.gameObject.AddComponent<RawImage>();
+            var image = Rect(slot, "Portrait art", 0, 0, 1, 1).gameObject.AddComponent<FittedArtwork>();
             image.texture = texture;
             image.raycastTarget = false;
-            var fit = art.gameObject.AddComponent<AspectRatioFitter>();
-            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-            fit.aspectRatio = (float)texture.width / texture.height;
+            return slot;
+        }
+
+        private CompanionReaction stageCompanion;
+
+        private void ShowStageCompanion()
+        {
+            var portrait = CompanionPortrait(page, WithPanda, .045f, .18f, .281f, .53f);
+            if (portrait != null && !ReduceMotion)
+                stageCompanion = portrait.gameObject.AddComponent<CompanionReaction>();
+            else if (portrait == null)
+                stage?.Companion(WithPanda, !ReduceMotion);
+        }
+
+        private void CelebrateStage()
+        {
+            if (ReduceMotion) return;
+            stage?.Celebrate();
+            stageCompanion?.Celebrate();
         }
     }
 }

@@ -147,6 +147,15 @@ namespace Taltalk.Tests
             yield return SceneManager.LoadSceneAsync("Game");
             yield return WaitForHome();
             See("함께 갈 친구를 골라 봐!");
+            Canvas.ForceUpdateCanvases();
+            foreach (string card in new[] { "모리 그림", "판다 그림" })
+            {
+                var portrait = GameObject.Find(card).GetComponentInChildren<RawImage>();
+                Assert.That(portrait, Is.Not.Null, card);
+                Assert.That(portrait.texture, Is.Not.Null, card);
+                Assert.That(portrait.rectTransform.rect.width, Is.GreaterThan(0), card);
+                Assert.That(portrait.rectTransform.rect.height, Is.GreaterThan(0), card);
+            }
             Tap("판다와 탐험");
             Assert.That(PlayerPrefs.GetInt(Companion), Is.EqualTo(1));
             Tap("도감");

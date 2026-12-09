@@ -10,15 +10,17 @@ namespace Taltalk
         private static readonly Color Wood = new Color32(109, 67, 40, 255);
         private static readonly Color Sky = new Color32(166, 214, 234, 255);
         private static readonly string[] NativeNumber = { "", "한", "두", "세", "네", "다섯" };
-        private RawImage backdrop;
+        private RawImage backdrop, scenery;
         private FruitCountingRound counting;
         private Text countFeedback;
         private Text[] fruitTags;
 
         private void SetBackdrop(string image)
         {
-            backdrop.texture = Resources.Load<Texture2D>("Taltalk/" + image);
-            backdrop.color = backdrop.texture != null ? Color.white : Sky;
+            var texture = Resources.Load<Texture2D>("Taltalk/" + image);
+            backdrop.texture = scenery.texture = texture;
+            backdrop.color = texture != null ? new Color(.42f, .42f, .42f) : Wood;
+            scenery.color = texture != null ? Color.white : Sky;
             FrameBackdrop();
         }
 
@@ -52,8 +54,9 @@ namespace Taltalk
             int choiceIndex = 0;
             foreach (int choice in counting.Question.Choices)
             {
-                float x = .437f + (choiceIndex++ * .147f);
-                NumberBlock(choice, x, () => SelectNumber(choice, fruit));
+                float x = .307f + choiceIndex * .239f;
+                NumberBlock(choice, x, () => SelectNumber(choice, fruit), .06f, .214f, choiceIndex);
+                choiceIndex++;
             }
             WoodButton("다시 세기", .067f, .066f, .266f, .166f, Cream, ResetCounting);
         }
@@ -62,18 +65,18 @@ namespace Taltalk
         {
             int quantity = counting.Question.Quantity;
             if (quantity == 0) return;
-            const float center = .635f;
-            int columns = Mathf.Min(5, quantity);
+            const float center = .605f;
+            int columns = Mathf.Min(quantity > 10 ? 10 : 5, quantity);
             int rows = (quantity + columns - 1) / columns;
-            float cell = Mathf.Min(.176f, .58f / columns);
-            float height = rows == 1 ? .29f : .118f;
+            float cell = Mathf.Min(.176f, .70f / columns);
+            float height = rows == 1 ? .26f : .122f;
             for (int i = 0; i < quantity; i++)
             {
                 int index = i;
                 int row = i / columns;
                 int inRow = Mathf.Min(columns, quantity - row * columns);
                 float x = center + (i % columns - (inRow - 1) / 2f) * cell;
-                float y = rows == 1 ? .525f : .647f - row * (rows == 2 ? .177f : .116f);
+                float y = rows == 1 ? .583f : .648f - row * .137f;
                 var hit = Rect(page, $"{fruit} {i + 1}", x - cell*.46f, y-height/2, x + cell*.46f, y+height/2);
                 var target = hit.gameObject.AddComponent<Image>();
                 target.color = Color.clear;
@@ -82,18 +85,15 @@ namespace Taltalk
                 ToyStage.Toy toy = null;
                 if (stage != null)
                 {
-                    float size = rows > 1 ? .69f : quantity > 3 ? 1.05f : 1.64f;
+                    float size = quantity > 10 ? .66f : rows > 1 ? .76f : quantity > 3 ? 1.05f : 1.49f;
                     toy = stage.Fruit(kind, x, y, size);
                 }
                 else if (texture != null)
                 {
                     visual = Rect(hit, "Fruit art", 0, 0, 1, 1);
-                    var art = visual.gameObject.AddComponent<RawImage>();
+                    var art = visual.gameObject.AddComponent<FittedArtwork>();
                     art.texture = texture;
                     art.raycastTarget = false;
-                    var fit = visual.gameObject.AddComponent<AspectRatioFitter>();
-                    fit.aspectRatio = (float)texture.width / texture.height;
-                    fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
                 }
                 else
                     Label(hit, fruit, 26, 0, .2f, 1, .8f, Gold);
@@ -103,8 +103,10 @@ namespace Taltalk
                 button.transition = Selectable.Transition.None;
                 button.onClick.AddListener(() => CountFruit(index, visual, toy));
 
-                float tagY = y - (rows == 1 ? .145f : .056f);
-                var tag = Label(page, "", 25, x - .026f, tagY-.035f, x + .026f, tagY+.025f, Cream);
+                float tagY = y - (rows == 1 ? .103f : .049f);
+                float tagWidth = quantity > 10 ? .019f : .026f;
+                var tag = Plaque("", quantity > 10 ? 21 : 25,
+                    x - tagWidth, tagY - .032f, x + tagWidth, tagY + .02f);
                 tag.transform.parent.gameObject.SetActive(false);
                 fruitTags[i] = tag;
             }
@@ -161,45 +163,46 @@ namespace Taltalk
         private Text Plaque(string text, int size, float l, float b, float r, float t)
         {
             Text label = Label(page, text, size, l, b, r, t, Cream);
-            var frame = label.transform.parent.gameObject.AddComponent<Outline>();
-            frame.effectColor = Wood;
-            frame.effectDistance = new Vector2(4, -5);
+            ApplyWoodSurface(label.transform.parent.GetComponent<Image>(), Cream);
             return label;
         }
 
-        private void NumberBlock(int number, float x, UnityEngine.Events.UnityAction select)
+        private void NumberBlock(int number, float x, UnityEngine.Events.UnityAction select,
+            float bottom = .106f, float top = .256f, int palette = 0)
         {
-            Texture2D texture = Resources.Load<Texture2D>("Taltalk/NumberBlock");
-            if (texture == null)
+            Color tint = palette == 1 ? Green : palette == 2 ? Sky : Gold;
+            if (woodFrame == null)
             {
-                WoodButton(number.ToString(), x, .106f, x + .117f, .256f, Gold, select, 51);
+                WoodButton(number.ToString(), x, bottom, x + .117f, top, tint, select, 51);
                 return;
             }
 
-            var slot = Rect(page, number.ToString(), x, .106f, x + .117f, .256f);
-            var tile = Rect(slot, "Wooden number", 0, 0, 1, 1);
-            var art = tile.gameObject.AddComponent<RawImage>();
-            art.texture = texture;
-            var fit = tile.gameObject.AddComponent<AspectRatioFitter>();
-            fit.aspectRatio = (float)texture.width / texture.height;
-            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-            Label(tile, number.ToString(), 58, .10f, .10f, .88f, .91f, Color.clear);
+            var tile = Rect(page, number.ToString(), x, bottom, x + .117f, top);
+            var face = tile.gameObject.AddComponent<Image>();
+            face.sprite = woodFrame;
+            face.preserveAspect = true;
+            face.color = tint;
+            var caption = Label(tile, number.ToString(), 60, .09f, .14f, .91f, .93f, Color.clear);
+            caption.fontStyle = FontStyle.Bold;
             var button = tile.gameObject.AddComponent<Button>();
-            button.targetGraphic = art;
+            button.targetGraphic = face;
             button.onClick.AddListener(select);
+        }
+
+        private void ApplyWoodSurface(Image image, Color tint)
+        {
+            image.sprite = woodFrame;
+            if (woodFrame != null) image.type = Image.Type.Sliced;
+            image.color = tint;
         }
 
         private Button WoodButton(string text, float l, float b, float r, float t, Color color, UnityEngine.Events.UnityAction action, int size = 33)
         {
             var frame = Rect(page, text, l, b, r, t);
             var edge = frame.gameObject.AddComponent<Image>();
-            edge.sprite = woodFrame;
-            if (woodFrame != null) edge.type = Image.Type.Sliced;
-            edge.color = woodFrame != null ? color : Wood;
-            var shadow = frame.gameObject.AddComponent<Shadow>();
-            shadow.effectColor = new Color(0, 0, 0, .27f);
-            shadow.effectDistance = new Vector2(2, -7);
-            Label(frame, text, size, .048f, .10f, .952f, .95f, woodFrame != null ? Color.clear : color);
+            ApplyWoodSurface(edge, color);
+            var caption = Label(frame, text, size, .055f, .18f, .945f, .96f, Color.clear);
+            caption.fontStyle = FontStyle.Bold;
             var button = frame.gameObject.AddComponent<Button>();
             button.targetGraphic = edge;
             button.onClick.AddListener(action);
