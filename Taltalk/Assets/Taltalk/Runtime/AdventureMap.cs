@@ -43,6 +43,19 @@ namespace Taltalk
             }
         }
 
+        private static string StickerArt(LessonMode world)
+        {
+            switch (world)
+            {
+                case LessonMode.HangulSounds: return "StickerLantern";
+                case LessonMode.HangulWords: return "StickerTrain";
+                case LessonMode.HangulWriting: return "StickerBridge";
+                case LessonMode.Counting: return "StickerFruit";
+                case LessonMode.Operations: return "StickerRocket";
+                default: return "StickerSeesaw";
+            }
+        }
+
         private Checkpoint ReadLegacyHangulWorld(LessonMode mode)
         {
             int offset = LessonPlan.LegacyHangulOffset(mode);
@@ -91,6 +104,7 @@ namespace Taltalk
             WoodButton("홈", .024f, .86f, .13f, .975f, Cream, ShowHome, 23);
             WoodButton("도감", .86f, .86f, .976f, .975f, Cream, ShowGallery, 23);
             Text hint = Plaque("반딧불을 만나고, 낱말을 싣고, 글자를 써 봐!", 24, .19f, .11f, .82f, .23f);
+            ApplyWoodSurface(hint.transform.parent.GetComponent<Image>(), Cream);
             bool unlocked = true;
             for (int i = 0; i < LessonPlan.HangulWorlds.Count; i++)
             {
@@ -98,11 +112,15 @@ namespace Taltalk
                 float left = .055f + .308f * i;
                 bool canEnter = unlocked;
                 bool cleared = HasAward(world);
-                var panel = Rect(page, WorldTitle(world), left, .38f, left + .275f, .71f);
-                var art = panel.gameObject.AddComponent<RawImage>();
+                var panel = Rect(page, WorldTitle(world), left, .343f, left + .275f, .733f);
+                var surface = panel.gameObject.AddComponent<Image>();
+                ApplyWoodSurface(surface, canEnter ? Gold : Cream);
+                surface.raycastTarget = false;
+                var art = Rect(panel, "World", .046f, .078f, .954f, .927f).gameObject.AddComponent<RawImage>();
                 art.texture = Resources.Load<Texture2D>("Taltalk/" + WorldArt(world));
                 art.color = canEnter ? Color.white : new Color(.55f, .59f, .57f);
                 art.raycastTarget = false;
+                FitArtwork(art, .5f, .5f, .275f * .908f * 16 / 9 / (.39f * .849f));
                 WoodButton(WorldTitle(world), left, .25f, left + .275f, .40f, canEnter ? Gold : Cream, () =>
                 {
                     if (!canEnter)
@@ -112,8 +130,9 @@ namespace Taltalk
                     }
                     StartWorld(world);
                 }, 26);
-                Plaque(cleared ? "완료" : canEnter ? "열림" : "잠김", 21,
+                var status = Plaque(cleared ? "완료" : canEnter ? "열림" : "잠김", 21,
                     left + .071f, .65f, left + .205f, .75f);
+                ApplyWoodSurface(status.transform.parent.GetComponent<Image>(), cleared ? Green : Cream);
                 unlocked &= cleared;
             }
         }
@@ -123,28 +142,39 @@ namespace Taltalk
             LeaveLesson();
             NewPage();
             SetBackdrop("Meadow");
-            Heading(WithPanda ? "판다의 도감" : "모리의 도감", .21f, .79f, .88f, .96f);
+            var title = Plaque(WithPanda ? "판다의 도감" : "모리의 도감", 40, .32f, .841f, .90f, .97f);
+            title.fontStyle = FontStyle.Bold;
+            ApplyWoodSurface(title.transform.parent.GetComponent<Image>(), Gold);
             WoodButton("홈", .024f, .86f, .13f, .975f, Cream, ShowHome, 23);
+            stage = ToyStage.Attach(page);
+            if (stage != null) stage.Companion(WithPanda, !ReduceMotion, .164f, .397f, 1.79f);
+            else ShowStoryPortrait(.033f, .24f, .276f, .65f);
+
+            int collected = 0;
             for (int i = 0; i < StickerWorlds.Length; i++)
             {
                 LessonMode world = StickerWorlds[i];
-                float left = .13f + .25f * (i % 3);
-                float bottom = .50f - .28f * (i / 3);
+                float left = .29f + .226f * (i % 3);
+                float bottom = .475f - .346f * (i / 3);
                 bool earned = HasAward(world);
-                Plaque(WorldTitle(world), 24, left, bottom + .157f, left + .229f, bottom + .237f);
-                if (earned)
-                {
-                    string art = world == LessonMode.HangulSounds ? "Butterfly" :
-                        world == LessonMode.HangulWords ? "Train" : world == LessonMode.Counting ? "Apple" : WorldArt(world);
-                    var image = Rect(page, WorldTitle(world) + " 스티커", left + .052f, bottom + .052f,
-                        left + .177f, bottom + .158f).gameObject.AddComponent<RawImage>();
-                    image.texture = Resources.Load<Texture2D>("Taltalk/" + art);
-                    image.raycastTarget = false;
-                }
-                var status = Plaque(earned ? "스티커 받았어!" : "아직 탐험 중", 21,
-                    left, bottom, left + .229f, bottom + .054f);
-                status.transform.parent.GetComponent<Image>().color = earned ? Gold : Cream;
+                if (earned) collected++;
+
+                string name = WorldTitle(world);
+                var card = Rect(page, name + " 카드", left, bottom, left + .207f, bottom + .324f);
+                var surface = card.gameObject.AddComponent<Image>();
+                ApplyWoodSurface(surface, earned ? Gold : Cream);
+                surface.raycastTarget = false;
+                var picture = Rect(card, name + " 스티커", .105f, .355f, .895f, .943f).gameObject.AddComponent<FittedArtwork>();
+                picture.texture = Resources.Load<Texture2D>("Taltalk/" + StickerArt(world));
+                picture.color = earned ? Color.white : new Color(.78f, .80f, .83f);
+                picture.raycastTarget = false;
+                var destination = Label(card, name, 24, .065f, .188f, .935f, .378f, Color.clear);
+                destination.fontStyle = FontStyle.Bold;
+                var status = Label(card, earned ? "스티커를 모았어!" : "아직 탐험 중", 17, .083f, .038f, .917f, .204f, Color.clear);
+                status.color = earned ? new Color32(80, 68, 36, 255) : new Color32(91, 75, 65, 255);
             }
+            var easyProgress = Plaque($"스티커 {collected} / {StickerWorlds.Length}", 23, .036f, .143f, .276f, .245f);
+            ApplyWoodSurface(easyProgress.transform.parent.GetComponent<Image>(), Cream);
         }
     }
 }

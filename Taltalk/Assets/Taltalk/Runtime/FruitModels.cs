@@ -102,7 +102,7 @@ namespace Taltalk
                 if (effect == null || !effect.isSupported) return;
                 contactShadow = new Material(effect);
             }
-            var shadow = Model(toy, "Fruit shadow", ShadowQuad(), Color.white);
+            var shadow = Model(toy, "Contact shadow", ShadowQuad(), Color.white);
             shadow.localPosition = new Vector3(0, y, .54f);
             shadow.localScale = new Vector3(1.48f, .28f, 1);
             shadow.GetComponent<Renderer>().sharedMaterial = contactShadow;

@@ -1,4 +1,5 @@
-using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
 using UnityEngine;
 
 namespace Taltalk
@@ -6,10 +7,15 @@ namespace Taltalk
     internal sealed class LessonSound : MonoBehaviour
     {
         private const string MuteKey = "Taltalk.settings.mute";
+        private readonly Queue<(AudioClip Clip, bool Count)> narration = new Queue<(AudioClip, bool)>();
         private AudioSource voice, effects;
         private AudioClip chime;
-        private Coroutine queuedPraise;
+        private bool readingCount;
+        private bool playingCount;
+        private int queuedCounts;
+
         public bool Muted => PlayerPrefs.GetInt(MuteKey, 0) != 0;
+        public bool HasPendingCount => queuedCounts > 0 || (playingCount && voice.isPlaying);
 
         private void Awake()
         {
@@ -18,9 +24,9 @@ namespace Taltalk
             effects = gameObject.AddComponent<AudioSource>();
             voice.playOnAwake = effects.playOnAwake = false;
             voice.spatialBlend = effects.spatialBlend = 0;
-            voice.volume = .65f;
-            effects.volume = .24f;
-            chime = Resources.Load<AudioClip>("Taltalk/Audio/Chime");
+            voice.volume = .71f;
+            effects.volume = .18f;
+            chime = Load("Chime");
         }
 
         public void ToggleMute()
@@ -32,57 +38,75 @@ namespace Taltalk
 
         public void Prompt(string cue)
         {
-            CancelPraise();
             if (Muted) return;
-            PlayVoice(Load(cue));
+            ClearNarration();
+            Enqueue(cue);
+            PlayNext();
+        }
+
+        public void SpeakCount(int ordinal)
+        {
+            if (Muted || ordinal < 1 || ordinal > 20) return;
+            if (!readingCount)
+            {
+                ClearNarration();
+                readingCount = true;
+            }
+            Enqueue("Count" + ordinal.ToString("00", CultureInfo.InvariantCulture), count: true);
+            PlayNext();
         }
 
         public void Answer(bool last, int index, string solvedCue = null)
         {
-            CancelPraise();
             if (Muted) return;
+            // Finish the numbers already tapped before the praise, even after a quick answer.
+            if (!readingCount) ClearNarration();
+            readingCount = false;
             if (chime != null)
             {
                 effects.Stop();
                 effects.PlayOneShot(chime);
             }
-            string praise = last ? "Excellent" : index % 2 == 0 ? "Good" : "Nice";
-            var word = solvedCue == null ? null : Load(solvedCue);
-            if (word == null) PlayVoice(Load(praise));
-            else
-            {
-                PlayVoice(word);
-                queuedPraise = StartCoroutine(PraiseAfter(word.length, praise));
-            }
+            if (!string.IsNullOrEmpty(solvedCue)) Enqueue(solvedCue);
+            Enqueue(last ? "Excellent" : index % 2 == 0 ? "Good" : "Nice");
+            PlayNext();
         }
 
         public void Stop()
         {
-            CancelPraise();
-            voice.Stop();
+            ClearNarration();
             effects.Stop();
         }
 
-        private static AudioClip Load(string cue) => Resources.Load<AudioClip>("Taltalk/Audio/" + cue);
+        private void Update() => PlayNext();
 
-        private void PlayVoice(AudioClip clip)
+        private void Enqueue(string cue, bool count = false)
         {
+            AudioClip clip = Load(cue);
+            if (clip == null) return;
+            narration.Enqueue((clip, count));
+            if (count) queuedCounts++;
+        }
+
+        private void PlayNext()
+        {
+            if (narration.Count == 0 || voice.isPlaying) return;
+            var next = narration.Dequeue();
+            voice.clip = next.Clip;
+            playingCount = next.Count;
+            if (playingCount) queuedCounts--;
+            voice.Play();
+        }
+
+        private void ClearNarration()
+        {
+            readingCount = false;
+            playingCount = false;
+            queuedCounts = 0;
+            narration.Clear();
             voice.Stop();
-            voice.clip = clip;
-            if (clip != null) voice.Play();
         }
 
-        private IEnumerator PraiseAfter(float seconds, string cue)
-        {
-            yield return new WaitForSecondsRealtime(seconds + .05f);
-            queuedPraise = null;
-            PlayVoice(Load(cue));
-        }
-
-        private void CancelPraise()
-        {
-            if (queuedPraise != null) StopCoroutine(queuedPraise);
-            queuedPraise = null;
-        }
+        private static AudioClip Load(string cue) => Resources.Load<AudioClip>("Taltalk/Audio/" + cue);
     }
 }

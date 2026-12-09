@@ -102,12 +102,18 @@ namespace Taltalk
             Vector2 min = available.center - half, max = available.center + half;
             safe.anchorMin = new Vector2(min.x / size.x, min.y / size.y);
             safe.anchorMax = new Vector2(max.x / size.x, max.y / size.y);
+            AlignPauseToSafeArea();
             FrameBackdrop();
             FrameLaunchPresentation();
         }
 
         private void NewPage()
         {
+            if (pendingLessonAdvance != null)
+            {
+                StopCoroutine(pendingLessonAdvance);
+                pendingLessonAdvance = null;
+            }
             ClosePauseOverlay();
             StopDemo();
             sound.Stop();
@@ -183,7 +189,9 @@ namespace Taltalk
         {
             NewPage();
             SetBackdrop("Garden");
-            CompanionPortrait(page, WithPanda, .028f, .22f, .17f, .52f);
+            stage = ToyStage.Attach(page);
+            if (stage != null) stage.Companion(WithPanda, !ReduceMotion, .093f, .355f, 1.29f);
+            else ShowStoryPortrait(.028f, .22f, .17f, .52f);
             questionActive = guideInLesson && !session.IsComplete;
             if (guideInLesson)
             {
@@ -240,6 +248,7 @@ namespace Taltalk
         {
             if (result == StrokeResult.Accepted)
             {
+                if (!session.IsComplete && !ReduceMotion) stage?.ReactToProgress();
                 if (guideInLesson)
                 {
                     if (showGuide) UseHelp(false);
@@ -252,7 +261,11 @@ namespace Taltalk
                     }
                     return;
                 }
-                if (session.IsComplete) sound.Answer(true, 0);
+                if (session.IsComplete)
+                {
+                    sound.Answer(true, 0);
+                    CelebrateStage();
+                }
                 if (session.IsComplete) PlayerPrefs.DeleteKey(SaveKey);
                 else PlayerPrefs.SetInt(SaveKey, session.Cell * 100 + session.Stroke);
                 PlayerPrefs.Save();

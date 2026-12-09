@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Globalization;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
@@ -88,8 +89,12 @@ namespace Taltalk.Tests
             first.onClick.Invoke();
             first.onClick.Invoke();
             See("1개 세었어!");
+            GameObject.Find("사과 2").GetComponent<Button>().onClick.Invoke();
+            See("2개 세었어!");
+            GameObject.Find("사과 3").GetComponent<Button>().onClick.Invoke();
+            See("모두 몇 개일까? 숫자를 골라 봐!");
             Tap("2");
-            See("하나씩 다시 세어 볼까?");
+            See("괜찮아. 우리 함께 다시 세어 볼까?");
             Tap("3");
             See("사과가 세 개야!");
             Tap("다음");
@@ -108,6 +113,11 @@ namespace Taltalk.Tests
             Tap("다음");
             See("2번째 · 전체 10");
             Tap("잠깐 쉬기");
+            var shade = (RectTransform)GameObject.Find("Full screen pause shade").transform;
+            Assert.That(shade.anchorMin, Is.EqualTo(Vector2.zero));
+            Assert.That(shade.anchorMax, Is.EqualTo(Vector2.one));
+            Assert.That(GameObject.Find("Rest glade").GetComponent<RawImage>().texture, Is.Not.Null);
+            Assert.That(GameObject.Find("Practice").GetComponent<CanvasGroup>().alpha, Is.Zero);
             See("완료 1개 · 전체 10개");
             Tap("나");
             Tap("자유 따라쓰기");
@@ -160,6 +170,8 @@ namespace Taltalk.Tests
             Assert.That(PlayerPrefs.GetInt(Companion), Is.EqualTo(1));
             Tap("도감");
             See("판다의 도감");
+            foreach (string world in new[] { "반딧불 초원", "장난감 기차 마을", "구름 정원", "과일 숲", "블록 우주", "시소 계곡" })
+                Assert.That(GameObject.Find(world + " 스티커").GetComponent<RawImage>().texture, Is.Not.Null, world);
         }
 
         [UnityTest]
@@ -229,14 +241,16 @@ namespace Taltalk.Tests
         [UnityTest]
         public IEnumerator RewardsAndBackdropsImportFromResources()
         {
-            foreach (string cue in new[] { "Good", "Nice", "Excellent", "Chime", "Ga", "Count" })
+            var countingCues = Enumerable.Range(1, 20).Select(value => "Count" + value.ToString("00", CultureInfo.InvariantCulture));
+            foreach (string cue in new[] { "Good", "Nice", "Excellent", "Chime", "Ga", "Count", "CountAgain", "CountEmpty", "Rest" }.Concat(countingCues))
             {
                 var clip = Resources.Load<AudioClip>("Taltalk/Audio/" + cue);
                 Assert.That(clip, Is.Not.Null, cue);
                 Assert.That(clip.channels, Is.EqualTo(1), cue);
             }
             foreach (string art in new[] { "Launch", "Meadow", "OrchardClean", "TrainClean", "SpaceClean", "CreekClean",
-                "Butterfly", "Train", "MoriPortrait", "PandaPortrait" })
+                "Butterfly", "Train", "MoriPortrait", "PandaPortrait", "Rest", "StickerLantern", "StickerTrain",
+                "StickerBridge", "StickerFruit", "StickerRocket", "StickerSeesaw" })
                 Assert.That(Resources.Load<Texture2D>("Taltalk/" + art), Is.Not.Null, art);
             yield return null;
         }

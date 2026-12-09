@@ -10,7 +10,7 @@ namespace Taltalk
     {
         private Action backAction;
         private LessonMode? practiceReturn;
-        private RectTransform pauseOverlay;
+        private RectTransform pauseOverlay, pauseDim;
         private CanvasGroup suspendedPage;
 
         private void LessonNavigation()
@@ -34,16 +34,16 @@ namespace Taltalk
             if (suspendedPage == null) suspendedPage = page.gameObject.AddComponent<CanvasGroup>();
             suspendedPage.interactable = false;
             suspendedPage.blocksRaycasts = false;
+            suspendedPage.alpha = 0;
+            stage?.PauseRendering(true);
 
             var activity = page;
-            pauseOverlay = Rect(safe, "Paused lesson", 0, 0, 1, 1);
-            pauseOverlay.gameObject.AddComponent<Image>().color = new Color(.12f, .19f, .17f, .84f);
+            pauseDim = Rect(safe.parent, "Full screen pause shade", 0, 0, 1, 1);
+            pauseDim.gameObject.AddComponent<Image>().color = new Color(.12f, .14f, .23f, .59f);
+            pauseOverlay = Rect(safe.parent, "Paused lesson", 0, 0, 1, 1);
+            AlignPauseToSafeArea();
             page = pauseOverlay;
-            Heading("잠깐 쉬어 가자!", .17f, .70f, .83f, .89f);
-            Plaque($"완료 {lesson.Index}개 · 전체 {lesson.Items.Count}개", 26, .29f, .56f, .71f, .67f);
-            WoodButton("이어 하기", .14f, .31f, .40f, .48f, Green, ResumeLesson);
-            WoodButton("자유 따라쓰기", .44f, .31f, .75f, .48f, Gold, PracticeFromLesson, 28);
-            WoodButton("홈", .33f, .12f, .67f, .25f, Cream, ShowHome, 26);
+            PresentRestCard(ResumeLesson);
             page = activity;
             backAction = ResumeLesson;
         }
@@ -61,9 +61,49 @@ namespace Taltalk
             pauseOverlay.gameObject.SetActive(false);
             Destroy(pauseOverlay.gameObject);
             pauseOverlay = null;
-            // Reuse the inactive group until the activity page is removed.
+            pauseDim.gameObject.SetActive(false);
+            Destroy(pauseDim.gameObject);
+            pauseDim = null;
+            sound.Stop();
+            stage?.PauseRendering(false);
+            suspendedPage.alpha = 1;
             suspendedPage.interactable = true;
             suspendedPage.blocksRaycasts = true;
+            suspendedPage = null;
+        }
+
+        private void AlignPauseToSafeArea()
+        {
+            if (pauseOverlay == null) return;
+            pauseOverlay.anchorMin = safe.anchorMin;
+            pauseOverlay.anchorMax = safe.anchorMax;
+        }
+
+        private void PresentRestCard(Action resume)
+        {
+            var outer = Rect(page, "Rest story frame", .08f, .075f, .92f, .925f).gameObject.AddComponent<Image>();
+            ApplyWoodSurface(outer, Gold);
+            var art = Rect(page, "Rest glade", .107f, .12f, .893f, .903f).gameObject.AddComponent<RawImage>();
+            art.texture = Resources.Load<Texture2D>("Taltalk/Rest");
+            art.enabled = art.texture != null;
+            art.raycastTarget = false;
+            if (art.texture == null)
+            {
+                var panel = Rect(page, "Rest story page", .24f, .28f, .76f, .78f).gameObject.AddComponent<Image>();
+                ApplyWoodSurface(panel, Cream);
+            }
+            var restStage = ToyStage.Attach(page, false);
+            if (restStage != null) restStage.Companion(WithPanda, !ReduceMotion, .77f, .36f, 1.64f);
+            else CompanionPortrait(page, WithPanda, .69f, .17f, .87f, .55f);
+
+            var title = Label(page, "잠깐 쉬어 갈까?", 44, .277f, .617f, .688f, .742f, Color.clear);
+            title.fontStyle = FontStyle.Bold;
+            Label(page, $"완료 {lesson.Index}개 · 전체 {lesson.Items.Count}개", 24,
+                .285f, .53f, .68f, .62f, Color.clear);
+            WoodButton("이어 하기", .30f, .42f, .665f, .531f, Green, resume, 28);
+            WoodButton("자유 따라쓰기", .30f, .314f, .531f, .418f, Gold, PracticeFromLesson, 24);
+            WoodButton("홈", .545f, .314f, .665f, .418f, Cream, ShowHome, 22);
+            sound.Prompt("Rest");
         }
 
         private void PracticeFromLesson()

@@ -26,10 +26,10 @@ namespace Taltalk
 
         private void FrameBackdrop() => FitArtwork(backdrop, .23f, .43f);
 
-        private static void FitArtwork(RawImage image, float horizontalFocus, float verticalFocus)
+        private static void FitArtwork(RawImage image, float horizontalFocus, float verticalFocus, float? viewportAspect = null)
         {
             if (image == null || image.texture == null) return;
-            float view = (float)Screen.width / Mathf.Max(1, Screen.height);
+            float view = viewportAspect ?? (float)Screen.width / Mathf.Max(1, Screen.height);
             float art = (float)image.texture.width / image.texture.height;
             float w = Mathf.Min(1, view / art);
             float h = Mathf.Min(1, art / view);
@@ -40,12 +40,12 @@ namespace Taltalk
         {
             FruitKind kind = question.Fruit;
             string fruit = kind == FruitKind.Apple ? "사과" : kind == FruitKind.Pear ? "배" : "딸기";
-            BeginActivity("Orchard", $"{fruit}가 몇 개일까?", "Count");
+            BeginActivity("Orchard", $"{fruit}가 몇 개일까?", question.Quantity == 0 ? "CountEmpty" : "Count");
             CreateStage("OrchardClean");
             counting = new FruitCountingRound(question);
             string asset = kind == FruitKind.Apple ? "Apple" : kind == FruitKind.Pear ? "Pear" : "Strawberry";
 
-            countFeedback = Plaque(question.Quantity == 0 ? "빈 접시야. 숫자를 골라 봐!" : "하나씩 누르고 세어 봐!",
+            countFeedback = Plaque(question.Quantity == 0 ? "어라, 접시가 비었네. 몇 개일까?" : "우리, 과일을 하나씩 세어 볼까?",
                 23, .055f, .552f, .307f, .666f);
             fruitTags = new Text[counting.Question.Quantity];
             var texture = Resources.Load<Texture2D>("Taltalk/" + asset);
@@ -115,6 +115,8 @@ namespace Taltalk
         private void CountFruit(int index, RectTransform fruit, ToyStage.Toy toy)
         {
             if (!AcceptingAnswer || !counting.TryCount(index, out int ordinal)) return;
+            sound.SpeakCount(ordinal);
+            if (!ReduceMotion) stage?.ReactToProgress();
             fruitTags[index].text = ordinal.ToString();
             fruitTags[index].transform.parent.gameObject.SetActive(true);
             countFeedback.text = ordinal == counting.Question.Quantity ? "모두 몇 개일까? 숫자를 골라 봐!" : $"{ordinal}개 세었어!";
@@ -140,8 +142,9 @@ namespace Taltalk
         private void ResetCounting()
         {
             if (!AcceptingAnswer || !counting.ResetCount()) return;
+            sound.Prompt(counting.Question.Quantity == 0 ? "CountEmpty" : "CountAgain");
             foreach (Text tag in fruitTags) tag.transform.parent.gameObject.SetActive(false);
-            countFeedback.text = counting.Question.Quantity == 0 ? "빈 접시야. 숫자를 골라 봐!" : "하나씩 누르고 세어 봐!";
+            countFeedback.text = counting.Question.Quantity == 0 ? "어라, 접시가 비었네. 몇 개일까?" : "우리, 과일을 하나씩 세어 볼까?";
         }
 
         private void SelectNumber(int choice, string fruit)
@@ -152,7 +155,7 @@ namespace Taltalk
             if (answer == CountAnswer.Retry)
             {
                 CountRetry();
-                countFeedback.text = "하나씩 다시 세어 볼까?";
+                countFeedback.text = "괜찮아. 우리 함께 다시 세어 볼까?";
                 return;
             }
             int n = counting.Question.Quantity;

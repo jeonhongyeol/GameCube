@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Globalization;
 using Taltalk.Core;
 using UnityEngine;
@@ -33,6 +34,7 @@ namespace Taltalk
         private bool reachedFinish;
         private LessonSound sound;
         private ToyStage stage;
+        private Coroutine pendingLessonAdvance;
         private readonly StudyClock studyClock = new StudyClock();
 
         private int MathSkill => Mathf.Clamp(PlayerPrefs.GetInt(SkillKey, 0), 0, 2);
@@ -69,9 +71,11 @@ namespace Taltalk
             UnityEngine.Events.UnityAction open)
         {
             var frame = Rect(page, title, left, .285f, right, .765f);
-            frame.gameObject.AddComponent<Image>().color = Wood;
-            var art = Rect(frame, "World", .021f, .052f, .979f, .956f).gameObject.AddComponent<RawImage>();
+            var surface = frame.gameObject.AddComponent<Image>();
+            ApplyWoodSurface(surface, color);
+            var art = Rect(frame, "World", .031f, .052f, .969f, .93f).gameObject.AddComponent<RawImage>();
             art.texture = Resources.Load<Texture2D>("Taltalk/" + background);
+            FitArtwork(art, .5f, .53f, (right - left) * .938f * 16 / 9 / (.48f * .878f));
             var hit = art.gameObject.AddComponent<Button>();
             hit.targetGraphic = art;
             hit.onClick.AddListener(open);
@@ -278,19 +282,29 @@ namespace Taltalk
         private void NextLesson()
         {
             if (lesson == null || questionActive || pauseOverlay != null) return;
+            if (sound.HasPendingCount)
+            {
+                if (pendingLessonAdvance == null) pendingLessonAdvance = StartCoroutine(AdvanceAfterCounting(page));
+                return;
+            }
             if (lessonMode == LessonMode.Today && !lesson.Finished && !checkpoint.RestOffered &&
                 checkpoint.Seconds >= checkpoint.Minutes * 60)
             {
                 checkpoint.RestOffered = true;
                 PersistLesson();
                 NewPage();
-                SetBackdrop("Garden");
-                Heading("잠깐 쉬어도 좋아!", .26f, .68f, .95f, .90f);
-                WoodButton("이어 하기", .38f, .40f, .62f, .56f, Green, ShowCurrentLesson);
-                WoodButton("홈", .67f, .40f, .90f, .56f, Cream, ShowHome);
+                SetBackdrop("Meadow");
+                PresentRestCard(ShowCurrentLesson);
                 return;
             }
             ShowCurrentLesson();
+        }
+
+        private IEnumerator AdvanceAfterCounting(RectTransform activity)
+        {
+            while (sound.HasPendingCount && page == activity) yield return null;
+            pendingLessonAdvance = null;
+            if (page == activity) NextLesson();
         }
 
         private void ShowLessonSummary()

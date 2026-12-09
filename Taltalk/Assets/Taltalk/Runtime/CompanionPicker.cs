@@ -30,7 +30,8 @@ namespace Taltalk
             var frame = card.gameObject.AddComponent<Image>();
             ApplyWoodSurface(frame, panda ? Sky : Gold);
             frame.raycastTarget = false;
-            CompanionPortrait(card, panda, .09f, .10f, .91f, .91f);
+            var portrait = CompanionPortrait(card, panda, .09f, .10f, .91f, .91f);
+            if (portrait != null && !ReduceMotion) portrait.gameObject.AddComponent<CompanionReaction>();
             WoodButton(panda ? "판다와 탐험" : "모리와 탐험", left, .21f, right, .37f,
                 panda ? Sky : Gold, () => JoinCompanion(panda), 28);
         }
@@ -57,11 +58,16 @@ namespace Taltalk
 
         private void ShowStageCompanion()
         {
-            var portrait = CompanionPortrait(page, WithPanda, .045f, .18f, .281f, .53f);
-            if (portrait != null && !ReduceMotion)
-                stageCompanion = portrait.gameObject.AddComponent<CompanionReaction>();
-            else if (portrait == null)
-                stage?.Companion(WithPanda, !ReduceMotion);
+            if (stage != null)
+                stage.Companion(WithPanda, !ReduceMotion);
+            else
+                ShowStoryPortrait(.045f, .18f, .281f, .53f);
+        }
+
+        private void ShowStoryPortrait(float left, float bottom, float right, float top)
+        {
+            var portrait = CompanionPortrait(page, WithPanda, left, bottom, right, top);
+            if (portrait != null && !ReduceMotion) stageCompanion = portrait.gameObject.AddComponent<CompanionReaction>();
         }
 
         private void CelebrateStage()
