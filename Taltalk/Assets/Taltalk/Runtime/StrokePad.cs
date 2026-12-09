@@ -11,13 +11,18 @@ namespace Taltalk
         internal PracticeSession Session;
         internal bool Preview;
         internal float Demo = -1;
-        internal System.Action<StrokeResult> Feedback;
+        internal int DemoStroke;
+        internal System.Action<StrokeResult, bool> Feedback;
         private readonly List<InkPoint> trace = new List<InkPoint>();
         private int? pointer;
+        private float cellChangedAt = float.NegativeInfinity;
+        internal bool AnimateCellChange;
         internal bool IsDrawing => pointer.HasValue;
-        private static readonly Color32 Paper = new Color32(255, 249, 228, 255);
+        private static readonly Color32 Paper = new Color32(255, 251, 233, 255);
+        private static readonly Color32 PaperBase = new Color32(251, 240, 207, 255);
         private static readonly Color32 Grid = new Color32(226, 206, 170, 255);
         private static readonly Color32 GuideEdge = new Color32(116, 155, 142, 255);
+        private static readonly Color32 WaitingEdge = new Color32(163, 183, 160, 255);
         private static readonly Color32 GuideFill = new Color32(229, 237, 219, 255);
         private static readonly Color32 ActiveTrack = new Color32(187, 222, 205, 255);
         private static readonly Color32 Dark = new Color32(22, 121, 105, 255);
@@ -44,7 +49,7 @@ namespace Taltalk
 
         public void OnPointerDown(PointerEventData e)
         {
-            if (e.button != PointerEventData.InputButton.Left || Session.IsComplete || Demo >= 0) return;
+            if (Session == null || e.button != PointerEventData.InputButton.Left || Session.IsComplete || Demo >= 0) return;
             if (Input.touchCount > 1 || (pointer.HasValue && pointer != e.pointerId))
             {
                 Cancel();
@@ -79,15 +84,25 @@ namespace Taltalk
             InkPoint end = Point(e);
             if (!end.IsFinite) { Cancel(); return; }
             trace.Add(end);
-            StrokeResult result = Session.Submit(Session.Cell, trace);
+            int cell = Session.Cell;
+            StrokeResult result = Session.Submit(cell, trace);
+            bool changedCell = cell != Session.Cell;
+            if (changedCell && !Session.IsComplete) cellChangedAt = Time.unscaledTime;
             Cancel();
-            Feedback?.Invoke(result);
+            Feedback?.Invoke(result, changedCell);
         }
 
         internal void Cancel()
         {
             trace.Clear();
             pointer = null;
+            SetVerticesDirty();
+        }
+
+        private void LateUpdate()
+        {
+            if (!AnimateCellChange || float.IsNegativeInfinity(cellChangedAt)) return;
+            if (Time.unscaledTime - cellChangedAt >= .62f) cellChangedAt = float.NegativeInfinity;
             SetVerticesDirty();
         }
 
@@ -101,9 +116,15 @@ namespace Taltalk
                 if (cell.width <= 16) continue;
                 float radius = cell.width * .082f;
                 bool current = n == Session.Cell;
-                Box(mesh, new Rect(cell.x, cell.y - 4, cell.width, cell.height), radius, new Color32(104, 61, 30, 65));
-                Box(mesh, cell, radius, current ? new Color32(219, 179, 112, 255) : Grid);
-                Box(mesh, new Rect(cell.x + 3, cell.y + 3, cell.width - 6, cell.height - 6), radius - 3, Paper);
+                bool complete = n < Session.Cell;
+                float pulse = AnimateCellChange ? Mathf.Clamp01(1 - (Time.unscaledTime - cellChangedAt) / .62f) : 0;
+                Color32 trim = current
+                    ? (Color32)Color.Lerp(new Color32(222, 185, 121, 255), new Color32(119, 186, 141, 255), pulse)
+                    : complete ? new Color32(146, 184, 137, 255) : new Color32(224, 198, 154, 255);
+                Box(mesh, new Rect(cell.x - 4, cell.y - 8, cell.width + 8, cell.height + 6), radius + 3, new Color32(116, 89, 66, 20));
+                Box(mesh, new Rect(cell.x - 1, cell.y - 5, cell.width + 2, cell.height + 3), radius, new Color32(116, 89, 66, 45));
+                Box(mesh, cell, radius, trim, new Color32(218, 187, 139, 255));
+                Box(mesh, new Rect(cell.x + 3, cell.y + 3, cell.width - 6, cell.height - 6), radius - 3, Paper, PaperBase);
                 Vector2 across = Vector2.right * (cell.width / 2 - 10);
                 Vector2 along = Vector2.up * (cell.height / 2 - 10);
                 DashedLine(mesh, cell.center - across, cell.center + across, 1.6f, Grid);
@@ -111,20 +132,21 @@ namespace Taltalk
 
                 InkPoint[][] strokes = Session.Glyph.Cells[n];
                 float corridor = cell.width * (strokes.Length >= 4 ? .081f : strokes.Length == 3 ? .096f : .12f);
-                int accepted = n < Session.Cell ? strokes.Length : current ? Session.Stroke : 0;
+                int accepted = complete ? strokes.Length : current ? Session.Stroke : 0;
                 bool unfinished = current && accepted < strokes.Length;
+                int focusedStroke = current && Demo >= 0 ? DemoStroke : accepted;
 
                 if (Preview)
                 {
                     // Show the whole letter from the first touch, with one consistent silhouette at joins.
                     for (int i = accepted; i < strokes.Length; i++)
-                        Path(mesh, cell, strokes[i], GuideEdge, corridor, 1);
+                        Path(mesh, cell, strokes[i], current ? GuideEdge : WaitingEdge, corridor, 1);
                     for (int i = accepted; i < strokes.Length; i++)
                         Path(mesh, cell, strokes[i], GuideFill, corridor * .78f, 1);
                     if (unfinished)
                     {
-                        Path(mesh, cell, strokes[accepted], ActiveTrack, corridor * .58f, 1);
-                        Path(mesh, cell, strokes[accepted], Dark, corridor * .09f, 1, true);
+                        Path(mesh, cell, strokes[focusedStroke], ActiveTrack, corridor * .58f, 1);
+                        Path(mesh, cell, strokes[focusedStroke], GuideEdge, corridor * .10f, 1, true);
                     }
                 }
 
@@ -133,10 +155,12 @@ namespace Taltalk
 
                 if (unfinished && (Preview || Demo >= 0))
                 {
-                    InkPoint[] stroke = strokes[accepted];
-                    Marker(mesh, cell, stroke, accepted + 1);
+                    InkPoint[] stroke = strokes[focusedStroke];
+                    Marker(mesh, cell, stroke, focusedStroke + 1);
                     if (Demo >= 0)
                     {
+                        for (int i = accepted; i < focusedStroke; i++)
+                            Path(mesh, cell, strokes[i], Dark, corridor * .25f, 1);
                         var tip = Path(mesh, cell, stroke, Dark, corridor * .25f, Demo);
                         Disc(mesh, tip, cell.width * .027f, new Color32(248, 183, 66, 255));
                     }
@@ -144,6 +168,15 @@ namespace Taltalk
 
                 if (current && trace.Count > 1)
                     Path(mesh, cell, trace, Dark, corridor * .30f, 1, stride: Mathf.Max(1, (trace.Count + 383) / 384));
+                if (complete && Session.Glyph.Cells.Length > 1)
+                {
+                    float unit = cell.width * .019f;
+                    var badge = new Vector2(cell.xMax - unit * 3, cell.yMax - unit * 3);
+                    Disc(mesh, badge, unit * 1.65f, new Color32(219, 239, 207, 255));
+                    var joint = badge + new Vector2(-.26f, -.48f) * unit;
+                    Line(mesh, badge + new Vector2(-.8f, .05f) * unit, joint, unit * .28f, Dark);
+                    Line(mesh, joint, badge + new Vector2(.76f, .6f) * unit, unit * .28f, Dark);
+                }
             }
         }
 
@@ -241,10 +274,10 @@ namespace Taltalk
             return (phase + length) % repeat;
         }
 
-        private static void Box(VertexHelper mesh, Rect box, float radius, Color32 color)
+        internal static void Box(VertexHelper mesh, Rect box, float radius, Color32 color, Color32? bottom = null)
         {
             int center = mesh.currentVertCount;
-            mesh.AddVert(box.center, color, Vector2.zero);
+            mesh.AddVert(box.center, bottom.HasValue ? Color32.Lerp(bottom.Value, color, .5f) : color, Vector2.zero);
             for (int corner = 0; corner < 4; corner++)
             {
                 float x = corner is 0 or 3 ? box.xMax - radius : box.xMin + radius;
@@ -253,7 +286,9 @@ namespace Taltalk
                 {
                     float angle = (corner * 6 + point) * Mathf.PI / 12;
                     var position = new Vector2(x + Mathf.Cos(angle) * radius, y + Mathf.Sin(angle) * radius);
-                    mesh.AddVert(position, color, Vector2.zero);
+                    Color32 tint = bottom.HasValue ? Color32.Lerp(bottom.Value, color,
+                        Mathf.InverseLerp(box.yMin, box.yMax, position.y)) : color;
+                    mesh.AddVert(position, tint, Vector2.zero);
                 }
             }
             for (int i = 0; i < 28; i++)

@@ -19,12 +19,22 @@ namespace Taltalk
         {
             var texture = Resources.Load<Texture2D>("Taltalk/" + image);
             backdrop.texture = scenery.texture = texture;
-            backdrop.color = texture != null ? new Color(.42f, .42f, .42f) : Wood;
+            backdrop.color = texture == null ? Wood : writingScene ? Color.white : new Color(.42f, .42f, .42f);
             scenery.color = texture != null ? Color.white : Sky;
             FrameBackdrop();
         }
 
-        private void FrameBackdrop() => FitArtwork(backdrop, .23f, .43f);
+        private void FrameBackdrop()
+        {
+            FitArtwork(backdrop, writingScene ? .5f : .23f, writingScene ? .32f : .43f);
+            if (writingScene)
+            {
+                Vector2 size = safe.anchorMax - safe.anchorMin;
+                float aspect = size.x * Screen.width / Mathf.Max(1, size.y * Screen.height);
+                FitArtwork(scenery, .5f, .32f, aspect);
+            }
+            else scenery.uvRect = new UnityEngine.Rect(0, 0, 1, 1);
+        }
 
         private static void FitArtwork(RawImage image, float horizontalFocus, float verticalFocus, float? viewportAspect = null)
         {

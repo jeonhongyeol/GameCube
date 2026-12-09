@@ -18,9 +18,11 @@ namespace Taltalk.Core
 
     public static class StrokeJudge
     {
-        private const double StartRadius = .11;
-        private const double PathRadius = .075;
-        private const double EndRadius = .095;
+        private const double StartRadius = .125;
+        private const double MatchRadius = .10;
+        private const double DriftRadius = .14;
+        private const double LoopGap = .16;
+        private const double RequiredMatch = .75;
         private const double GuideSpacing = .018;
         private const double TraceSpacing = .023;
 
@@ -39,6 +41,7 @@ namespace Taltalk.Core
             reachable[0] = true;
             int furthest = 0;
             double travelled = 0;
+            double matched = 0;
 
             for (int i = 1; i < trace.Count; i++)
             {
@@ -48,40 +51,54 @@ namespace Taltalk.Core
                 travelled += distance;
                 if (travelled > total * 1.8 + .10) return StrokeResult.Path;
                 int parts = (int)Math.Ceiling(distance / TraceSpacing);
-                int maxAdvance = Math.Max(1, (int)Math.Ceiling((distance / parts * 2 + GuideSpacing) / guideStep));
+                double partLength = distance / parts;
+                int maxAdvance = Math.Max(1, (int)Math.Ceiling((partLength * 2 + GuideSpacing) / guideStep));
 
                 for (int part = 1; part <= parts; part++)
                 {
                     InkPoint point = InkPoint.Lerp(trace[i - 1], trace[i], (double)part / parts);
                     int possible = 0;
                     furthest = -1;
+                    bool close = false;
                     // Retain every nearby, forward continuation. At an intersection,
                     // reaching the same point later in the stroke carries different progress.
                     for (int j = 0; j < samples.Length; j++)
                     {
                         if (reachable[j]) possible++;
                         if (j > maxAdvance && reachable[j - maxAdvance - 1]) possible--;
-                        next[j] = possible > 0 && Near(samples[j], point);
-                        if (next[j]) furthest = j;
+                        double error = possible > 0 ? SquaredDistance(samples[j], point) : double.PositiveInfinity;
+                        next[j] = error <= DriftRadius * DriftRadius;
+                        if (next[j])
+                        {
+                            furthest = j;
+                            close |= error <= MatchRadius * MatchRadius;
+                        }
                     }
                     if (furthest < 0)
-                        return Array.Exists(samples, sample => Near(sample, point)) ? StrokeResult.Direction : StrokeResult.Path;
+                        return Array.Exists(samples, sample => SquaredDistance(sample, point) <= DriftRadius * DriftRadius)
+                            ? StrokeResult.Direction : StrokeResult.Path;
+                    if (close) matched += partLength;
                     (reachable, next) = (next, reachable);
                 }
             }
 
             InkPoint end = trace[trace.Count - 1];
-            // A stationary tap at a closed loop's shared start and end is never a stroke.
-            if (total - furthest * guideStep > Math.Min(total * .26, .045) || travelled < total * .80 ||
-                InkPoint.Distance(end, guide[guide.Count - 1]) > EndRadius)
+            InkPoint target = guide[guide.Count - 1];
+            double endpoints = InkPoint.Distance(guide[0], target);
+            bool loop = endpoints < .035;
+            // Match the travelled part as well as its forward progress. Long detours cannot
+            // substitute for a missing stroke, and a circular stroke must nearly close.
+            if (matched + 1e-7 < travelled * RequiredMatch) return StrokeResult.Path;
+            if ((furthest + 1) * guideStep < total * RequiredMatch || travelled + 1e-7 < total * RequiredMatch ||
+                (loop ? InkPoint.Distance(end, target) > LoopGap : InkPoint.Distance(end, guide[0]) < Math.Min(.055, endpoints * .4)))
                 return StrokeResult.End;
             return StrokeResult.Accepted;
         }
 
-        private static bool Near(InkPoint a, InkPoint b)
+        private static double SquaredDistance(InkPoint a, InkPoint b)
         {
             double x = a.X - b.X, y = a.Y - b.Y;
-            return x * x + y * y <= PathRadius * PathRadius;
+            return x * x + y * y;
         }
 
         private static InkPoint[] SampleGuide(IReadOnlyList<InkPoint> guide, out double total)

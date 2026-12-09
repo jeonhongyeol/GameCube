@@ -154,7 +154,8 @@ namespace Taltalk.Editor
             bool jpeg = assetPath.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase);
             string name = Path.GetFileNameWithoutExtension(assetPath);
             bool portrait = name.EndsWith("Portrait", StringComparison.Ordinal);
-            bool uiSkin = name == "ButtonFrame" || name == "NumberBlock";
+            bool uiSkin = name == "ButtonFrame" || name == "NumberBlock" || name == "WritingFrame";
+            bool writingPortrait = name.EndsWith("WritingPortrait", StringComparison.Ordinal);
             if (!jpeg)
             {
                 importer.alphaSource = TextureImporterAlphaSource.FromInput;
@@ -163,7 +164,7 @@ namespace Taltalk.Editor
             var platform = importer.GetPlatformTextureSettings("Android");
             platform.overridden = true;
             platform.maxTextureSize = jpeg ? 2048 : portrait ? 1024 : 512;
-            platform.format = portrait || uiSkin ? TextureImporterFormat.RGBA32 :
+            platform.format = (portrait && !writingPortrait) || uiSkin ? TextureImporterFormat.RGBA32 :
                 jpeg ? TextureImporterFormat.ETC2_RGB4 : TextureImporterFormat.ETC2_RGBA8;
             platform.compressionQuality = 100;
             importer.SetPlatformTextureSettings(platform);

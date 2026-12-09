@@ -13,6 +13,7 @@ namespace Taltalk.Core
     public static class GlyphCatalog
     {
         public const int Version = 2;
+        public const int LastWritingNumber = 99;
         public static readonly string[] Categories = { "자음", "모음", "글자", "숫자" };
 
         // The coordinates are tenths of a cell, with the start-to-end direction
@@ -125,7 +126,11 @@ namespace Taltalk.Core
                 new Glyph("다", Syllable('ㄷ','ㅏ')), new Glyph("고", Syllable('ㄱ','ㅗ',true)),
                 new Glyph("비", Syllable('ㅂ','ㅣ')), new Glyph("나비", Syllable('ㄴ','ㅏ'), Syllable('ㅂ','ㅣ'))
             },
-            Enumerable.Range(0,21).Select(x => new Glyph(x.ToString(), x.ToString().Select(c => Forms[c]).ToArray())).ToArray()
+            Enumerable.Range(0, LastWritingNumber + 1).Select(x =>
+            {
+                string name = x.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                return new Glyph(name, name.Select(c => Forms[c]).ToArray());
+            }).ToArray()
         };
 
         public static IReadOnlyList<Glyph> For(int category) => Items[category];

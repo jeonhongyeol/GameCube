@@ -5,9 +5,27 @@ static void Check(bool condition, string note)
     if (!condition) throw new InvalidOperationException(note);
 }
 
+static InkPoint[] Prefix(InkPoint[] guide, double fraction)
+{
+    double left = guide.Zip(guide.Skip(1), InkPoint.Distance).Sum() * fraction;
+    var points = new List<InkPoint> { guide[0] };
+    for (int i = 1; i < guide.Length; i++)
+    {
+        double length = InkPoint.Distance(guide[i - 1], guide[i]);
+        if (length > left)
+        {
+            points.Add(InkPoint.Lerp(guide[i - 1], guide[i], left / length));
+            break;
+        }
+        points.Add(guide[i]);
+        left -= length;
+    }
+    return points.ToArray();
+}
+
 int strokes = 0;
 int offsetCases = 0;
-int[] sizes = {14,10,6,21};
+int[] sizes = {14,10,6,100};
 int[][] orderedStrokeCounts =
 {
     new[] { 1, 1, 2, 3, 3, 4, 2, 1, 2, 3, 2, 3, 4, 3 },
@@ -76,6 +94,22 @@ Check(five[0][0].X < five[0][1].X && five[0][0].Y == five[0][1].Y &&
 var eight = GlyphCatalog.For(3)[8].Cells[0][0];
 Check(StrokeJudge.Evaluate(eight, eight.Take(eight.Length / 2).ToArray()) != StrokeResult.Accepted,
     "A figure eight is incomplete at its crossing or after one loop");
+var one = GlyphCatalog.For(3)[1].Cells[0][0];
+var threeGuide = GlyphCatalog.For(3)[3].Cells[0][0];
+Check(StrokeJudge.Evaluate(one, Prefix(one, .76)) == StrokeResult.Accepted &&
+    StrokeJudge.Evaluate(threeGuide, Prefix(threeGuide, .78)) == StrokeResult.Accepted,
+    "Accept a forward trace covering about three quarters of an open numeral stroke");
+Check(StrokeJudge.Evaluate(bent, Prefix(bent, .79)) == StrokeResult.Accepted &&
+    StrokeJudge.Evaluate(bent, Prefix(bent, .64)) != StrokeResult.Accepted,
+    "Accept a mostly complete Hangul stroke and reject a much shorter one");
+Check(StrokeJudge.Evaluate(one, Prefix(one, .65)) != StrokeResult.Accepted &&
+    StrokeJudge.Evaluate(zero, Prefix(zero, .79)) != StrokeResult.Accepted,
+    "Reject an incomplete straight stroke and a loop that never comes back around");
+var inwardDetour = new[] { one[0], new InkPoint(.518, .32), new InkPoint(.62, .47),
+    new InkPoint(.577, .51), new InkPoint(.548, .58), new InkPoint(.5, .76) };
+Check(StrokeJudge.Evaluate(one, inwardDetour) == StrokeResult.Accepted &&
+    StrokeJudge.Evaluate(one, one.Select(p => new InkPoint(p.X + .084, p.Y)).ToArray()) == StrokeResult.Accepted,
+    "Allow a brief drift back to the stroke and a consistently offset finger trace");
 Check(GlyphCatalog.UpgradePracticeProgress(GlyphCatalog.For(3)[15], 101, 1) == 100 &&
     GlyphCatalog.UpgradePracticeProgress(GlyphCatalog.For(3)[5], 1, 1) == 0 &&
     GlyphCatalog.UpgradePracticeProgress(GlyphCatalog.For(3)[4], 1, 1) == 0 &&
@@ -91,6 +125,16 @@ Check(resumed.Submit(0,resumed.CurrentCell[1])==StrokeResult.Accepted && resumed
 var twelve = new PracticeSession(GlyphCatalog.For(3)[12]);
 Check(twelve.Submit(1,twelve.Glyph.Cells[1][0])==StrokeResult.Start,"Require the tens cell first");
 Check(twelve.Submit(0,twelve.CurrentCell[0])==StrokeResult.Accepted && twelve.Cell==1,"Move to ones cell");
+var thirtyOne = new PracticeSession(GlyphCatalog.For(3)[31]);
+Check(thirtyOne.Submit(1, thirtyOne.Glyph.Cells[1][0]) == StrokeResult.Start && thirtyOne.Cell == 0, "Write the 3 in 31 before the 1");
+Check(thirtyOne.Submit(0, thirtyOne.CurrentCell[0]) == StrokeResult.Accepted && thirtyOne.Cell == 1 &&
+    thirtyOne.Submit(0, thirtyOne.Glyph.Cells[0][0]) == StrokeResult.Start &&
+    thirtyOne.Submit(1, thirtyOne.CurrentCell[0]) == StrokeResult.Accepted && thirtyOne.IsComplete,
+    "Move to the right cell of 31 only when the first digit is complete");
+var nabi = new PracticeSession(GlyphCatalog.For(2)[5]);
+Check(nabi.Submit(1, nabi.Glyph.Cells[1][0]) == StrokeResult.Start, "Write 나 before 비");
+foreach (var stroke in nabi.Glyph.Cells[0]) Check(nabi.Submit(0, stroke) == StrokeResult.Accepted, "Complete each stroke of 나");
+Check(nabi.Cell == 1 && nabi.Stroke == 0 && !nabi.IsComplete, "Begin 비 only after 나 is complete");
 Console.WriteLine($"Verified {sizes.Sum()} writing items, {strokes} strokes, and {offsetCases} slight touch offsets plus wrong stroke, reverse, taps, and save migration checks.");
 
 

@@ -34,7 +34,7 @@ namespace Taltalk
         private bool reachedFinish;
         private LessonSound sound;
         private ToyStage stage;
-        private Coroutine pendingLessonAdvance;
+        private Coroutine pendingAdvance;
         private readonly StudyClock studyClock = new StudyClock();
 
         private int MathSkill => Mathf.Clamp(PlayerPrefs.GetInt(SkillKey, 0), 0, 2);
@@ -269,7 +269,7 @@ namespace Taltalk
             sound.Answer(lesson.Finished, displayedIndex, solvedCue);
             CelebrateStage();
 
-            pendingLessonAdvance = StartCoroutine(AdvanceAfterFeedback(page));
+            pendingAdvance = StartCoroutine(AdvanceAfterFeedback(page, 1.15f, NextLesson));
         }
 
         private void UseHelp(bool requested = true)
@@ -296,7 +296,7 @@ namespace Taltalk
             ShowCurrentLesson();
         }
 
-        private IEnumerator AdvanceAfterFeedback(RectTransform activity)
+        private IEnumerator AdvanceAfterFeedback(RectTransform activity, float minimumTime, Action advance)
         {
             float visibleTime = 0;
             while (page == activity)
@@ -304,10 +304,10 @@ namespace Taltalk
                 yield return null;
                 if (pauseOverlay != null || (Application.isMobilePlatform && !Application.isFocused)) continue;
                 visibleTime += Mathf.Min(Time.unscaledDeltaTime, .1f);
-                if (visibleTime >= 1.15f && !sound.HasNarration) break;
+                if (visibleTime >= minimumTime && !sound.HasNarration) break;
             }
-            pendingLessonAdvance = null;
-            if (page == activity) NextLesson();
+            pendingAdvance = null;
+            if (page == activity) advance();
         }
 
         private void ShowLessonSummary()

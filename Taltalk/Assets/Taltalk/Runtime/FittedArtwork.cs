@@ -6,6 +6,8 @@ namespace Taltalk
     // Draws an image inside its slot without driving the parent or child anchors.
     internal sealed class FittedArtwork : RawImage
     {
+        internal float VerticalAlignment = .5f;
+
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();
@@ -15,7 +17,8 @@ namespace Taltalk
 
             float fit = Mathf.Min(box.width / texture.width, box.height / texture.height);
             Vector2 half = new Vector2(texture.width, texture.height) * fit * .5f;
-            Vector2 min = box.center - half, max = box.center + half;
+            var center = new Vector2(box.center.x, Mathf.Lerp(box.yMin + half.y, box.yMax - half.y, VerticalAlignment));
+            Vector2 min = center - half, max = center + half;
             mesh.AddVert(new Vector2(min.x, min.y), color, new Vector2(0, 0));
             mesh.AddVert(new Vector2(min.x, max.y), color, new Vector2(0, 1));
             mesh.AddVert(new Vector2(max.x, max.y), color, new Vector2(1, 1));

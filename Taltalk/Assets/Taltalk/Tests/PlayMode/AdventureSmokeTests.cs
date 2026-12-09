@@ -36,6 +36,7 @@ namespace Taltalk.Tests
             Skill, Minutes, Mute, PracticeZero, LegacyFifteen, PracticeFifteen, "Taltalk.practice.2.3.0",
             "Taltalk.practice.1.3.1", "Taltalk.practice.2.3.1", "Taltalk.practice.1.3.12", "Taltalk.practice.2.3.12",
             "Taltalk.practice.1.3.4", "Taltalk.practice.2.3.4", "Taltalk.practice.1.3.5", "Taltalk.practice.2.3.5",
+            "Taltalk.practice.2.3.31",
             "Taltalk.adventure.awards", Companion
         };
         private string[] oldStrings;
@@ -151,7 +152,7 @@ namespace Taltalk.Tests
             Tap("숫자");
             Tap("10부터 20까지");
             Tap("12");
-            See("십의 자리  ·  1/1 획");
+            See("1/2 칸  ·  십의 자리  ·  1/1 획");
             Tap("다음");
             See("13 따라 써 봐!");
             Tap("이전");
@@ -182,13 +183,13 @@ namespace Taltalk.Tests
             Tap("숫자");
             Tap("10부터 20까지");
             Tap("15");
-            See("일의 자리  ·  1/2 획");
+            See("2/2 칸  ·  일의 자리  ·  1/2 획");
             Assert.That(PlayerPrefs.GetInt(PracticeFifteen), Is.EqualTo(100));
             Assert.That(PlayerPrefs.HasKey(LegacyFifteen), Is.False);
         }
 
         [UnityTest]
-        public IEnumerator FreeWritingWaitsForTheHighlightedNextButton()
+        public IEnumerator FreeWritingAdvancesAfterThePraise()
         {
             yield return WaitForHome();
             Tap("자유 따라쓰기");
@@ -209,10 +210,34 @@ namespace Taltalk.Tests
             }
             ExecuteEvents.Execute(board.gameObject, pointer, ExecuteEvents.pointerUpHandler);
             Assert.That(FindButton("다음").transform.Find("Continue glow"), Is.Not.Null);
-            yield return new WaitForSecondsRealtime(1.3f);
             See("1 따라 써 봐!");
-            Tap("다음");
-            See("2 따라 써 봐!");
+            yield return WaitForLabel("2 따라 써 봐!");
+        }
+
+        [UnityTest]
+        public IEnumerator ThirtyOneAcceptsOneSquareAtATime()
+        {
+            yield return WaitForHome();
+            Tap("자유 따라쓰기");
+            Tap("숫자");
+            Tap("31~40");
+            Tap("31");
+            See("31 따라 써 봐!");
+            See("1/2 칸  ·  십의 자리  ·  1/1 획");
+            TraceInSquare(1, new Vector2(.5f, .2f), new Vector2(.5f, .8f));
+            See("1/2 칸  ·  십의 자리  ·  1/1 획");
+
+            TraceInSquare(0,
+                new Vector2(.30f,.29f), new Vector2(.42f,.202f), new Vector2(.56f,.192f), new Vector2(.665f,.249f),
+                new Vector2(.70f,.35f), new Vector2(.63f,.458f), new Vector2(.48f,.50f), new Vector2(.628f,.533f),
+                new Vector2(.698f,.607f), new Vector2(.72f,.68f), new Vector2(.647f,.773f), new Vector2(.51f,.813f),
+                new Vector2(.38f,.795f), new Vector2(.28f,.73f));
+            See("2/2 칸  ·  일의 자리  ·  1/1 획");
+            Assert.That(PlayerPrefs.GetInt("Taltalk.practice.2.3.31"), Is.EqualTo(100));
+
+            TraceInSquare(1, new Vector2(.5f, .2f), new Vector2(.5f, .49f), new Vector2(.5f, .8f));
+            See("열 묶음 3개 · 낱개 1개");
+            Assert.That(FindButton("다음").transform.Find("Continue glow"), Is.Not.Null);
         }
 
         [UnityTest]
@@ -329,11 +354,11 @@ namespace Taltalk.Tests
         {
             var countingCues = Enumerable.Range(1, 20).Select(value => "Count" + value.ToString("00", CultureInfo.InvariantCulture));
             var writingCues = "ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ가나다고비".Select(c => c.ToString())
-                .Append("나비").Concat(Enumerable.Range(0, 21).Select(n => n.ToString(CultureInfo.InvariantCulture)))
+                .Append("나비").Concat(Enumerable.Range(0, 100).Select(n => n.ToString(CultureInfo.InvariantCulture)))
                 .Select(glyph => "Write" + string.Concat(glyph.Select(c => ((int)c).ToString("X4", CultureInfo.InvariantCulture))));
             string[] sharedCues = { "Good", "Nice", "Excellent", "Chime", "Ga", "CountAgain", "CountEmpty", "Rest",
                 "ListenInstruction", "WordInstruction", "CountApple", "CountPear", "CountStrawberry", "ChapterContinue",
-                "ChapterDone", "ChapterStop", "DailyDone", "ReviewDone", "WritingNext", "WritingDone" };
+                "ChapterDone", "ChapterStop", "DailyDone", "ReviewDone", "WritingSecondNumber", "WritingSecondLetter", "WritingDone" };
             foreach (string cue in sharedCues.Concat(countingCues).Concat(writingCues))
             {
                 var clip = Resources.Load<AudioClip>("Taltalk/Audio/" + cue);
@@ -368,6 +393,23 @@ namespace Taltalk.Tests
             var outline = new Color32(116, 155, 142, 255);
             Assert.That(vertices.Where((vertex, index) => colors[index].Equals(outline))
                 .Any(vertex => Vector2.Distance(vertex, point) < side * .072f), Is.True);
+        }
+
+        private static void TraceInSquare(int cell, params Vector2[] points)
+        {
+            Canvas.ForceUpdateCanvases();
+            var board = (RectTransform)GameObject.Find("Writing board").transform;
+            float side = Mathf.Min(board.rect.height - 12, (board.rect.width - 32) / 2);
+            float x = board.rect.center.x + (cell == 0 ? -.5f : .5f) * (side + 16) - side / 2;
+            float y = board.rect.center.y + side / 2;
+            var pointer = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left, pointerId = -1 };
+            for (int i = 0; i < points.Length; i++)
+            {
+                pointer.position = board.TransformPoint(new Vector2(x + points[i].x * side, y - points[i].y * side));
+                if (i == 0) ExecuteEvents.Execute(board.gameObject, pointer, ExecuteEvents.pointerDownHandler);
+                else ExecuteEvents.Execute(board.gameObject, pointer, ExecuteEvents.dragHandler);
+            }
+            ExecuteEvents.Execute(board.gameObject, pointer, ExecuteEvents.pointerUpHandler);
         }
 
         private static IEnumerator WaitForLabel(string caption)

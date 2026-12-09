@@ -19,7 +19,8 @@ namespace Taltalk
         private Sprite woodFrame;
         private PracticeSession session;
         private int category, item;
-        private bool doubleDigitCatalog;
+        private int numberRange;
+        private bool writingScene;
         private Rect oldSafeArea;
         private Vector2Int resolution;
         private Text status;
@@ -39,6 +40,7 @@ namespace Taltalk
             if (frame != null)
                 woodFrame = Sprite.Create(frame, new UnityEngine.Rect(0, 0, frame.width, frame.height),
                     new Vector2(.5f, .5f), 260, 0, SpriteMeshType.FullRect, new Vector4(96, 96, 96, 96));
+            LoadWritingSkin();
             var camera = new GameObject("Display camera", typeof(Camera)).GetComponent<Camera>();
             camera.transform.SetParent(transform, false);
             camera.cullingMask = 0;
@@ -90,6 +92,7 @@ namespace Taltalk
         {
             StopAndroidAccessibility();
             if (woodFrame != null) Destroy(woodFrame);
+            ReleaseWritingSkin();
         }
 
         private void UpdateSafeArea()
@@ -100,8 +103,8 @@ namespace Taltalk
             const float sceneAspect = 16f / 9f;
             var available = oldSafeArea.width > 0 && oldSafeArea.height > 0 ?
                 oldSafeArea : new UnityEngine.Rect(Vector2.zero, size);
-            float width = Mathf.Min(available.width, available.height * sceneAspect);
-            float height = width / sceneAspect;
+            float width = Mathf.Min(available.width, available.height * (writingScene ? 2.2f : sceneAspect));
+            float height = writingScene ? Mathf.Min(available.height, width * .75f) : width / sceneAspect;
             Vector2 half = new Vector2(width, height) * .5f;
             Vector2 min = available.center - half, max = available.center + half;
             safe.anchorMin = new Vector2(min.x / size.x, min.y / size.y);
@@ -111,12 +114,12 @@ namespace Taltalk
             FrameLaunchPresentation();
         }
 
-        private void NewPage()
+        private void NewPage(bool forWriting = false)
         {
-            if (pendingLessonAdvance != null)
+            if (pendingAdvance != null)
             {
-                StopCoroutine(pendingLessonAdvance);
-                pendingLessonAdvance = null;
+                StopCoroutine(pendingAdvance);
+                pendingAdvance = null;
             }
             ClosePauseOverlay();
             StopDemo();
@@ -137,48 +140,68 @@ namespace Taltalk
             }
             pad = null;
             page = Rect(safe, "Practice", 0, 0, 1, 1);
+            if (writingScene != forWriting)
+            {
+                writingScene = forWriting;
+                UpdateSafeArea();
+            }
         }
 
         private void ShowCatalog()
         {
             LeaveLesson();
-            NewPage();
+            NewPage(forWriting: true);
             backAction = ExitPracticeCatalog;
-            SetBackdrop("Garden");
+            SetBackdrop("WritingGarden");
             sound.Prompt("CatalogGuide");
-            WoodButton(practiceReturn.HasValue ? "학습으로" : "홈", .017f, .86f, .15f, .97f, Cream, ExitPracticeCatalog, 23);
-            Heading("자유 따라쓰기", .17f, .84f, .88f, .98f);
-            var panel = Rect(page, "Catalog", .13f, .13f, .93f, .81f);
-            panel.gameObject.AddComponent<Image>().color = Cream;
+            WritingButton(page, practiceReturn.HasValue ? "학습으로" : "홈", .035f, .846f, .171f, .981f,
+                WritingTone.Ivory, ExitPracticeCatalog, 24, WritingIcon.Kind.Back);
+            Heading("자유 따라쓰기", .21f, .838f, .83f, .981f);
+
+            var panel = Rect(page, "Catalog", .09f, .117f, .91f, .812f);
+            var surface = panel.gameObject.AddComponent<WritingStatusPlate>();
+            surface.raycastTarget = false;
             for (int i = 0; i < GlyphCatalog.Categories.Length; i++)
             {
                 int tab = i;
-                float x = .02f + i * .245f;
-                Button(panel, GlyphCatalog.Categories[i], x, .82f, x + .23f, .98f,
-                    i == category ? Green : Gold, () => { category = tab; ShowCatalog(); });
+                float x = .026f + i * .24f;
+                WritingButton(panel, GlyphCatalog.Categories[i], x, .812f, x + .228f, .971f,
+                    i == category ? WritingTone.Leaf : WritingTone.Ivory, () => { category = tab; ShowCatalog(); }, 27);
             }
+
             var glyphs = GlyphCatalog.For(category);
             int first = 0, end = glyphs.Count;
             bool numeric = category == 3;
             if (numeric)
             {
-                Button(panel, "0부터 9까지", .045f, .64f, .47f, .775f, doubleDigitCatalog ? Cream : Green,
-                    () => { doubleDigitCatalog = false; ShowCatalog(); });
-                Button(panel, "10부터 20까지", .53f, .64f, .955f, .775f, doubleDigitCatalog ? Green : Cream,
-                    () => { doubleDigitCatalog = true; ShowCatalog(); });
-                first = doubleDigitCatalog ? 10 : 0;
-                end = doubleDigitCatalog ? glyphs.Count : 10;
+                for (int range = 0; range < 10; range++)
+                {
+                    int selected = range;
+                    int low = RangeStart(range);
+                    int high = RangeEnd(range);
+                    float x = .026f + (range % 5) * .19f;
+                    float y = range < 5 ? .649f : .504f;
+                    string caption = range < 2 ? $"{low}부터 {high}까지" : $"{low}~{high}";
+                    WritingButton(panel, caption, x, y, x + .18f, y + .137f,
+                        range == numberRange ? WritingTone.Leaf : WritingTone.Ivory,
+                        () => { numberRange = selected; ShowCatalog(); }, 22);
+                }
+                first = RangeStart(numberRange);
+                end = RangeEnd(numberRange) + 1;
             }
             for (int i = first; i < end; i++)
             {
                 int index = i;
                 int cell = i - first;
-                float x = .024f + cell % 7 * .137f;
-                float y = (numeric ? .42f : .61f) - cell / 7 * .23f;
-                Button(panel, glyphs[i].Name, x, y, x + .119f, y + .179f, Gold, () => Open(index));
+                float x = .033f + cell % 7 * .135f;
+                float y = (numeric ? .292f : .55f) - cell / 7 * .215f;
+                WritingButton(panel, glyphs[i].Name, x, y, x + .124f, y + .183f, WritingTone.Honey, () => Open(index), 38);
             }
-            Label(page, "연습할 글자나 숫자를 골라 봐!", 25, .22f, .01f, .84f, .101f, Cream);
+            Label(page, "연습할 글자나 숫자를 골라 봐!", 25, .22f, .013f, .78f, .106f, Cream);
         }
+
+        private static int RangeStart(int range) => range == 0 ? 0 : range == 1 ? 10 : range * 10 + 1;
+        private static int RangeEnd(int range) => range == 0 ? 9 : Mathf.Min(GlyphCatalog.LastWritingNumber, range * 10 + 10);
 
         private string SaveKey => PracticeKey(GlyphCatalog.Version);
         private string PracticeKey(int version) => $"Taltalk.practice.{version}.{category}.{item}";
@@ -186,7 +209,7 @@ namespace Taltalk
         private void Open(int index)
         {
             item = index;
-            if (category == 3) doubleDigitCatalog = index >= 10;
+            if (category == 3) numberRange = index < 10 ? 0 : Mathf.Max(1, (index - 1) / 10);
             Glyph glyph = GlyphCatalog.For(category)[item];
             string previousKey = PracticeKey(1);
             if (PlayerPrefs.HasKey(previousKey))
@@ -207,51 +230,55 @@ namespace Taltalk
 
         private void ShowBoard(bool readPrompt = true)
         {
-            NewPage();
-            SetBackdrop("Garden");
-            ShowStoryPortrait(.008f, .11f, .355f, .795f);
+            NewPage(forWriting: true);
+            SetBackdrop("WritingGarden");
+            ShowWritingPortrait();
             questionActive = guideInLesson && !session.IsComplete;
             writingForward = null;
             hasNextGlyph = !guideInLesson && item + 1 < GlyphCatalog.For(category).Count;
             if (guideInLesson)
-                LessonNavigation();
+            {
+                backAction = PauseLesson;
+                WritingButton(page, "홈", .029f, .847f, .125f, .979f, WritingTone.Ivory, ShowHome, 27);
+                WritingButton(page, "잠깐 쉬기", .135f, .847f, .276f, .979f, WritingTone.Ivory, PauseLesson, 24);
+            }
             else
             {
                 backAction = ShowCatalog;
-                var list = WoodButton("목록", .029f, .855f, .147f, .969f, Cream, ShowCatalog, 27);
-                if (item > 0) WoodButton("이전", .745f, .855f, .844f, .969f, Cream, () => Open(item - 1), 25);
+                var list = WritingButton(page, "목록", .059f, .842f, .191f, .98f, WritingTone.Ivory, ShowCatalog, 31, WritingIcon.Kind.List);
+                if (item > 0)
+                    WritingButton(page, "이전", .716f, .842f, .835f, .98f, WritingTone.Ivory, () => Open(item - 1), 29, WritingIcon.Kind.Back);
                 writingForward = hasNextGlyph
-                    ? WoodButton("다음", .864f, .855f, .965f, .969f, Green, () => Open(item + 1), 27)
+                    ? WritingButton(page, "다음", .841f, .842f, .979f, .98f, WritingTone.Leaf, () => Open(item + 1), 31, WritingIcon.Kind.Next, true)
                     : list;
             }
-            var title = Label(page, session.Glyph.Name + " 따라 써 봐!", 58, .284f, .836f, .732f, .99f, Color.clear);
-            title.fontStyle = FontStyle.Bold;
-            title.color = new Color32(255, 221, 139, 255);
-            var titleEdge = title.gameObject.AddComponent<Outline>();
-            titleEdge.effectColor = Wood;
-            titleEdge.effectDistance = new Vector2(3, -3);
-            var titleShadow = title.gameObject.AddComponent<Shadow>();
-            titleShadow.effectColor = new Color32(65, 39, 26, 150);
-            titleShadow.effectDistance = new Vector2(2, -5);
-
-            status = Plaque("", 27, .355f, .72f, .685f, .83f);
-            status.fontStyle = FontStyle.Bold;
+            WritingTitle(session.Glyph.Name);
             bool wideGlyph = session.Glyph.Cells.Length > 1;
-            var board = Rect(page, "Writing board", wideGlyph ? .291f : .35f, .158f, wideGlyph ? .753f : .69f, .718f);
+            float statusLeft = wideGlyph ? .397f : .372f;
+            float statusRight = wideGlyph ? .744f : .668f;
+            var statusPlate = Rect(page, "Writing progress plate", statusLeft, .708f, statusRight, .807f);
+            statusPlate.gameObject.AddComponent<WritingStatusPlate>().raycastTarget = false;
+            status = Label(statusPlate, "", 31, .013f, .104f, .987f, .968f, Color.clear);
+            status.color = new Color32(117, 69, 35, 255);
+            status.fontStyle = FontStyle.Bold;
+
+            var board = Rect(page, "Writing board", wideGlyph ? .377f : .354f, .158f, wideGlyph ? .927f : .686f, .686f);
             pad = board.gameObject.AddComponent<StrokePad>();
             pad.Session = session;
             pad.Preview = showGuide;
+            pad.AnimateCellChange = !ReduceMotion;
             pad.Feedback = Result;
-            WoodButton("시범 보기", .161f, .025f, .376f, .145f, Gold, StartDemo, 27);
-            WoodButton(showGuide ? "혼자 쓰기" : "도움 켜기", .399f, .025f, .614f, .145f, Cream,
+
+            WritingButton(page, "시범 보기", .148f, .012f, .377f, .143f, WritingTone.Honey, StartDemo, 34, WritingIcon.Kind.Play);
+            WritingButton(page, showGuide ? "혼자 쓰기" : "도움 켜기", .397f, .012f, .627f, .143f, WritingTone.Ivory,
                 () =>
                 {
                     if (session.IsComplete) return;
                     showGuide = !showGuide;
                     if (showGuide && guideInLesson) UseHelp();
                     ShowBoard(false);
-                }, 27);
-            WoodButton("처음부터", .637f, .025f, .852f, .145f, Green, () =>
+                }, 34, WritingIcon.Kind.Pencil);
+            WritingButton(page, "처음부터", .648f, .012f, .879f, .143f, WritingTone.Leaf, () =>
             {
                 if (guideInLesson)
                 {
@@ -267,19 +294,24 @@ namespace Taltalk
                     PlayerPrefs.Save();
                     Open(item);
                 }
-            }, 27);
-            activityReplay = ReplayButton(.82f, .722f, .965f, .828f,
-                () => { if (!guideInLesson || AcceptingAnswer) ReplayActivityInstruction(); }, 25);
+            }, 34, WritingIcon.Kind.Reset);
+            activityReplay = WritingButton(page, "다시 듣기", .844f, .713f, .976f, .822f, WritingTone.Ivory,
+                () => { if (!guideInLesson || AcceptingAnswer) ReplayActivityInstruction(); }, 25, WritingIcon.Kind.Sound);
             SetActivityInstruction(WritingCue(session.Glyph.Name), autoplay: readPrompt);
             if (questionActive) studyClock.ObserveInput();
             RefreshStatus();
         }
 
-        private void Result(StrokeResult result)
+        private void Result(StrokeResult result, bool changedCell)
         {
             if (result == StrokeResult.Accepted)
             {
-                if (!session.IsComplete && !ReduceMotion) stageCompanion?.Nod();
+                if (!session.IsComplete)
+                {
+                    if (!ReduceMotion) stageCompanion?.Nod();
+                    if (changedCell)
+                        sound.Prompt(IsPlaceValuePractice ? "WritingSecondNumber" : "WritingSecondLetter");
+                }
                 if (guideInLesson)
                 {
                     if (showGuide) UseHelp(false);
@@ -297,12 +329,17 @@ namespace Taltalk
                     sound.Answer(true, 0);
                     CelebrateStage();
                     HighlightContinue(writingForward);
-                    sound.Then(hasNextGlyph ? "WritingNext" : "WritingDone");
+                    if (hasNextGlyph)
+                    {
+                        int next = item + 1;
+                        pendingAdvance = StartCoroutine(AdvanceAfterFeedback(page, IsPlaceValuePractice ? 2.6f : 1.45f, () => Open(next)));
+                    }
+                    else sound.Then("WritingDone");
                 }
                 if (session.IsComplete) PlayerPrefs.DeleteKey(SaveKey);
                 else PlayerPrefs.SetInt(SaveKey, session.Cell * 100 + session.Stroke);
                 PlayerPrefs.Save();
-                if (session.IsComplete && category == 3 && item >= 10) ShowPlaceValue();
+                if (session.IsComplete && IsPlaceValuePractice) ShowPlaceValue();
                 RefreshStatus();
                 return;
             }
@@ -314,45 +351,42 @@ namespace Taltalk
             sound.Prompt(result == StrokeResult.Start ? "WritingStart" : result == StrokeResult.Direction ? "WritingDirection" : "WritingRetry");
         }
 
+        private bool IsPlaceValuePractice => !guideInLesson && category == 3 && item >= 10;
+
         private void RefreshStatus()
         {
             if (session.IsComplete)
             {
-                status.text = !guideInLesson && category == 3 && item >= 10 ?
-                    $"열 묶음 {item / 10}개 · 낱개 {item % 10}개" : "다 썼어요! 다른 글자도 골라 봐.";
+                status.text = IsPlaceValuePractice
+                    ? $"열 묶음 {item / 10}개 · 낱개 {item % 10}개"
+                    : "다 썼어요! 참 잘했어요!";
                 return;
             }
-            string cell = !guideInLesson && category == 3 && item >= 10
-                ? (session.Cell == 0 ? "십의 자리" : "일의 자리")
-                : $"{session.Cell + 1}/{session.Glyph.Cells.Length} 칸";
+            string cell = $"{session.Cell + 1}/{session.Glyph.Cells.Length} 칸";
+            if (IsPlaceValuePractice) cell += session.Cell == 0 ? "  ·  십의 자리" : "  ·  일의 자리";
             status.text = $"{cell}  ·  {session.Stroke + 1}/{session.CurrentCell.Length} 획";
         }
 
         private void ShowPlaceValue()
         {
-            var art = Resources.Load<Texture2D>("Taltalk/Apple");
-            if (art == null) return;
-            var panel = Rect(page, "Place value", .763f, .18f, .967f, .69f);
-            var card = panel.gameObject.AddComponent<Image>();
-            ApplyWoodSurface(card, Cream);
-            card.raycastTarget = false;
-            DrawBasket("열 묶음", 10, .54f);
-            DrawBasket(item == 20 ? "열 묶음" : "낱개", item == 20 ? 10 : item % 10, .05f);
+            var fruit = Resources.Load<Texture2D>("Taltalk/Apple");
+            var bundle = Resources.Load<Texture2D>("Taltalk/StickerFruit");
+            if (fruit == null || bundle == null) return;
+            var panel = Rect(page, "Place value", .043f, .218f, .334f, .656f);
+            panel.gameObject.AddComponent<WritingStatusPlate>().raycastTarget = false;
+            Group("열 묶음", bundle, item / 10, .541f);
+            Group("낱개", fruit, item % 10, .06f);
 
-            void DrawBasket(string caption, int quantity, float bottom)
+            void Group(string caption, Texture2D art, int count, float bottom)
             {
-                var basket = Rect(panel, "Fruit group", .045f, bottom, .955f, bottom + .40f);
-                var backing = basket.gameObject.AddComponent<Image>();
-                backing.color = Gold;
-                backing.raycastTarget = false;
-                Label(basket, caption, 23, .03f, .68f, .97f, .98f, Color.clear);
-                for (int dot = 0; dot < quantity; dot++)
+                Label(panel, $"{caption} {count}개", 25, .047f, bottom + .286f, .953f, bottom + .42f, Color.clear);
+                for (int dot = 0; dot < count; dot++)
                 {
-                    float x = .065f + .175f * (dot % 5);
-                    float y = dot < 5 ? .37f : .04f;
-                    var fruit = Rect(basket, "Apple", x, y, x + .155f, y + .284f).gameObject.AddComponent<FittedArtwork>();
-                    fruit.texture = art;
-                    fruit.raycastTarget = false;
+                    float x = .056f + .179f * (dot % 5);
+                    float y = bottom + (dot < 5 ? .14f : .008f);
+                    var image = Rect(panel, caption, x, y, x + .163f, y + .137f).gameObject.AddComponent<FittedArtwork>();
+                    image.texture = art;
+                    image.raycastTarget = false;
                 }
             }
         }
@@ -368,16 +402,20 @@ namespace Taltalk
 
         private IEnumerator ShowDemo()
         {
-            pad.Demo = 0;
-            status.text = "어디에서 시작하는지 살펴봐!";
-            float elapsed = 0;
-            const float duration = 1.55f;
-            while (elapsed < duration)
+            for (int stroke = session.Stroke; stroke < session.CurrentCell.Length; stroke++)
             {
-                elapsed += Time.unscaledDeltaTime;
-                pad.Demo = Mathf.Clamp01(elapsed / duration);
+                pad.DemoStroke = stroke;
+                status.text = $"{session.Cell + 1}/{session.Glyph.Cells.Length} 칸  ·  {stroke + 1}획 시범";
+                const float duration = 1.12f;
+                for (float elapsed = 0; elapsed < duration; elapsed += Time.unscaledDeltaTime)
+                {
+                    pad.Demo = Mathf.Clamp01(elapsed / duration);
+                    pad.SetVerticesDirty();
+                    yield return null;
+                }
+                pad.Demo = 1;
                 pad.SetVerticesDirty();
-                yield return null;
+                yield return new WaitForSecondsRealtime(.2f);
             }
             pad.Demo = -1;
             pad.SetVerticesDirty();
