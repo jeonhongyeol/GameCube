@@ -6,17 +6,45 @@ static void Check(bool condition, string note)
 }
 
 int strokes = 0;
+int offsetCases = 0;
 int[] sizes = {14,10,6,21};
+int[][] orderedStrokeCounts =
+{
+    new[] { 1, 1, 2, 3, 3, 4, 2, 1, 2, 3, 2, 3, 4, 3 },
+    new[] { 2, 3, 2, 3, 2, 3, 2, 3, 1, 1 },
+    new[] { 3, 3, 4, 3, 5, 8 },
+    new[] { 1, 1, 1, 1, 2, 2, 1, 1, 1, 1 }
+};
+double[] offsets = { -.024, -.012, .012, .024 };
 for (int category=0; category<sizes.Length; category++)
 {
     Check(GlyphCatalog.For(category).Count==sizes[category],"Catalog full range");
-    foreach (var glyph in GlyphCatalog.For(category))
+    for (int index = 0; index < sizes[category]; index++)
     {
+        var glyph = GlyphCatalog.For(category)[index];
+        Check(glyph.Cells.Length == glyph.Name.Length, $"One writing cell per character in {glyph.Name}");
+        int expected = category == 3 ? glyph.Name.Sum(digit => orderedStrokeCounts[3][digit - '0']) : orderedStrokeCounts[category][index];
+        Check(glyph.Cells.Sum(cell => cell.Length) == expected, $"Expected stroke count for {glyph.Name}");
         var attempt = new PracticeSession(glyph);
         for (int cell=0; cell<glyph.Cells.Length; cell++)
         {
-            foreach (var guide in glyph.Cells[cell])
+            var guides = glyph.Cells[cell];
+            for (int indexOfStroke = 0; indexOfStroke < guides.Length; indexOfStroke++)
             {
+                var guide = guides[indexOfStroke];
+                string context = $"{glyph.Name}, cell {cell + 1}, stroke {indexOfStroke + 1}";
+                Check(guide.All(p => p.X >= 0 && p.X <= 1 && p.Y >= 0 && p.Y <= 1), $"Stroke remains in its cell for {context}");
+                Check(StrokeJudge.Evaluate(guide, guide.Reverse().ToArray()) != StrokeResult.Accepted, $"Reject backward writing for {context}");
+                Check(StrokeJudge.Evaluate(guide, new[] { guide[0], guide[0] }) != StrokeResult.Accepted, $"Reject a tap for {context}");
+                for (int later = indexOfStroke + 1; later < guides.Length; later++)
+                    Check(StrokeJudge.Evaluate(guide, guides[later]) != StrokeResult.Accepted, $"Reject later stroke {later + 1} for {context}");
+                foreach (double x in offsets)
+                foreach (double y in offsets)
+                {
+                    var shifted = guide.Select(p => new InkPoint(p.X + x, p.Y + y)).ToArray();
+                    Check(StrokeJudge.Evaluate(guide, shifted) == StrokeResult.Accepted, $"Accept small offset ({x}, {y}) for {context}");
+                    offsetCases++;
+                }
                 Check(attempt.Submit(cell,guide)==StrokeResult.Accepted, $"Valid guide for {glyph.Name}, cell {cell}, stroke {attempt.Stroke}");
                 strokes++;
             }
@@ -36,6 +64,24 @@ Check(StrokeJudge.Evaluate(bent,new[]{bent[0], new InkPoint(double.PositiveInfin
 var zero=GlyphCatalog.For(3)[0].Cells[0][0];
 Check(StrokeJudge.Evaluate(zero,new[]{zero[0],zero[0]})==StrokeResult.End,"Reject stationary closed loop");
 Check(StrokeJudge.Evaluate(zero,zero.Reverse().ToArray())!=StrokeResult.Accepted,"Reject reversed closed loop");
+var four = GlyphCatalog.For(3)[4].Cells[0];
+Check(four[0][0].X < four[1][0].X && four[0][0].Y < four[1][0].Y &&
+    four[0][1].X < four[1][0].X && four[0][2].X > four[1][0].X &&
+    four[1][0].X == four[1][1].X && four[1][1].Y > four[0][2].Y,
+    "An open-top 4 has a crossbar and a separate descending stem");
+var five = GlyphCatalog.For(3)[5].Cells[0];
+Check(five[0][0].X < five[0][1].X && five[0][0].Y == five[0][1].Y &&
+    InkPoint.Distance(five[0][0], five[1][0]) == 0 && five[1].Max(p => p.Y) > .75,
+    "A 5 starts with its horizontal cap, followed by the curved body");
+var eight = GlyphCatalog.For(3)[8].Cells[0][0];
+Check(StrokeJudge.Evaluate(eight, eight.Take(eight.Length / 2).ToArray()) != StrokeResult.Accepted,
+    "A figure eight is incomplete at its crossing or after one loop");
+Check(GlyphCatalog.UpgradePracticeProgress(GlyphCatalog.For(3)[15], 101, 1) == 100 &&
+    GlyphCatalog.UpgradePracticeProgress(GlyphCatalog.For(3)[5], 1, 1) == 0 &&
+    GlyphCatalog.UpgradePracticeProgress(GlyphCatalog.For(3)[4], 1, 1) == 0 &&
+    GlyphCatalog.UpgradePracticeProgress(GlyphCatalog.For(0)[8], 1, 1) == 0 &&
+    GlyphCatalog.UpgradePracticeProgress(GlyphCatalog.For(1)[0], 1, 1) == 1,
+    "Restart only changed incomplete cells and retain earlier approved cells or unaffected strokes");
 var vowel = new PracticeSession(GlyphCatalog.For(1)[0]);
 Check(vowel.Submit(0,vowel.CurrentCell[1])==StrokeResult.Start && vowel.Stroke==0,"Reject second stroke first");
 Check(vowel.Submit(0,vowel.CurrentCell[0])==StrokeResult.Accepted && vowel.Stroke==1,"Advance one stroke");
@@ -45,7 +91,7 @@ Check(resumed.Submit(0,resumed.CurrentCell[1])==StrokeResult.Accepted && resumed
 var twelve = new PracticeSession(GlyphCatalog.For(3)[12]);
 Check(twelve.Submit(1,twelve.Glyph.Cells[1][0])==StrokeResult.Start,"Require the tens cell first");
 Check(twelve.Submit(0,twelve.CurrentCell[0])==StrokeResult.Accepted && twelve.Cell==1,"Move to ones cell");
-Console.WriteLine($"Verified {strokes} reference strokes plus order, direction, early release, closed loops, retries and place order.");
+Console.WriteLine($"Verified {sizes.Sum()} writing items, {strokes} strokes, and {offsetCases} slight touch offsets plus wrong stroke, reverse, taps, and save migration checks.");
 
 
 var questions = FruitQuestion.Starter;

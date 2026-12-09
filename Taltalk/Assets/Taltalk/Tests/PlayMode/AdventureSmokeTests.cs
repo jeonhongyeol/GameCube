@@ -22,6 +22,8 @@ namespace Taltalk.Tests
         private const string Operations = "Taltalk.lesson.Operations";
         private const string Comparing = "Taltalk.lesson.Comparing";
         private const string PracticeZero = "Taltalk.practice.1.3.0";
+        private const string LegacyFifteen = "Taltalk.practice.1.3.15";
+        private const string PracticeFifteen = "Taltalk.practice.2.3.15";
         private const string Companion = "Taltalk.companion";
         private readonly string[] stringKeys =
         {
@@ -31,7 +33,10 @@ namespace Taltalk.Tests
         };
         private readonly string[] integerKeys =
         {
-            Skill, Minutes, Mute, PracticeZero, "Taltalk.practice.1.3.1", "Taltalk.practice.1.3.12", "Taltalk.adventure.awards", Companion
+            Skill, Minutes, Mute, PracticeZero, LegacyFifteen, PracticeFifteen, "Taltalk.practice.2.3.0",
+            "Taltalk.practice.1.3.1", "Taltalk.practice.2.3.1", "Taltalk.practice.1.3.12", "Taltalk.practice.2.3.12",
+            "Taltalk.practice.1.3.4", "Taltalk.practice.2.3.4", "Taltalk.practice.1.3.5", "Taltalk.practice.2.3.5",
+            "Taltalk.adventure.awards", Companion
         };
         private string[] oldStrings;
         private int[] oldIntegers;
@@ -151,6 +156,35 @@ namespace Taltalk.Tests
             See("13 따라 써 봐!");
             Tap("이전");
             See("12 따라 써 봐!");
+        }
+
+        [UnityTest]
+        public IEnumerator FourAndFiveShowTheirSecondStrokesBeforeDrawing()
+        {
+            yield return WaitForHome();
+            Tap("자유 따라쓰기");
+            Tap("숫자");
+            Tap("4");
+            See("1/1 칸  ·  1/2 획");
+            SeeGuideNear(.63f, .80f);
+            Tap("다음");
+            See("5 따라 써 봐!");
+            See("1/1 칸  ·  1/2 획");
+            SeeGuideNear(.70f, .66f);
+        }
+
+        [UnityTest]
+        public IEnumerator OlderFifteenProgressKeepsItsCompletedTensCell()
+        {
+            yield return WaitForHome();
+            PlayerPrefs.SetInt(LegacyFifteen, 101);
+            Tap("자유 따라쓰기");
+            Tap("숫자");
+            Tap("10부터 20까지");
+            Tap("15");
+            See("일의 자리  ·  1/2 획");
+            Assert.That(PlayerPrefs.GetInt(PracticeFifteen), Is.EqualTo(100));
+            Assert.That(PlayerPrefs.HasKey(LegacyFifteen), Is.False);
         }
 
         [UnityTest]
@@ -319,6 +353,21 @@ namespace Taltalk.Tests
             while (GameObject.Find("Launch presentation") != null && Time.realtimeSinceStartup < timeout)
                 yield return null;
             Assert.That(GameObject.Find("Launch presentation"), Is.Null);
+        }
+
+        private static void SeeGuideNear(float x, float y)
+        {
+            Canvas.ForceUpdateCanvases();
+            var board = (RectTransform)GameObject.Find("Writing board").transform;
+            float side = Mathf.Min(board.rect.height - 12, board.rect.width - 16);
+            var point = board.rect.center + new Vector2(x - .5f, .5f - y) * side;
+            var mesh = board.GetComponent<CanvasRenderer>().GetMesh();
+            Assert.That(mesh, Is.Not.Null);
+            var vertices = mesh.vertices;
+            var colors = mesh.colors32;
+            var outline = new Color32(116, 155, 142, 255);
+            Assert.That(vertices.Where((vertex, index) => colors[index].Equals(outline))
+                .Any(vertex => Vector2.Distance(vertex, point) < side * .072f), Is.True);
         }
 
         private static IEnumerator WaitForLabel(string caption)

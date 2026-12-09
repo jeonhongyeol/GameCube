@@ -21,6 +21,8 @@ namespace Taltalk.Core
         private const double StartRadius = .11;
         private const double PathRadius = .075;
         private const double EndRadius = .095;
+        private const double GuideSpacing = .018;
+        private const double TraceSpacing = .023;
 
         // Coordinates are normalized to a square panel with the origin at its top left.
         public static StrokeResult Evaluate(IReadOnlyList<InkPoint> guide, IReadOnlyList<InkPoint> trace)
@@ -29,62 +31,81 @@ namespace Taltalk.Core
             if (trace.Count == 0 || !trace[0].IsFinite ||
                 InkPoint.Distance(guide[0], trace[0]) > StartRadius) return StrokeResult.Start;
 
-            var lengths = new double[guide.Count];
-            for (int i = 1; i < guide.Count; i++)
-            {
-                lengths[i] = lengths[i - 1] + InkPoint.Distance(guide[i - 1], guide[i]);
-            }
-            double total = lengths[guide.Count - 1];
-            if (total == 0) throw new ArgumentException("A stroke must have positive length.", nameof(guide));
-
-            double high = 0;
+            InkPoint[] samples = SampleGuide(guide, out double total);
+            int last = samples.Length - 1;
+            double guideStep = total / last;
+            var reachable = new bool[samples.Length];
+            var next = new bool[samples.Length];
+            reachable[0] = true;
+            int furthest = 0;
             double travelled = 0;
+
             for (int i = 1; i < trace.Count; i++)
             {
                 if (!trace[i].IsFinite) return StrokeResult.Path;
                 double distance = InkPoint.Distance(trace[i - 1], trace[i]);
+                if (distance <= 1e-7) continue;
                 travelled += distance;
                 if (travelled > total * 1.8 + .10) return StrokeResult.Path;
-                int samples = Math.Max(1, (int)Math.Ceiling(distance / .023));
-                for (int j = 1; j <= samples; j++)
+                int parts = (int)Math.Ceiling(distance / TraceSpacing);
+                int maxAdvance = Math.Max(1, (int)Math.Ceiling((distance / parts * 2 + GuideSpacing) / guideStep));
+
+                for (int part = 1; part <= parts; part++)
                 {
-                    InkPoint point = InkPoint.Lerp(trace[i - 1], trace[i], (double)j / samples);
-                    double arc = NearestArc(guide, lengths, point, high, out double error);
-                    if (error > PathRadius) return StrokeResult.Path;
-                    if (arc < high - .08 || arc > high + .105) return StrokeResult.Direction;
-                    high = Math.Max(high, arc);
+                    InkPoint point = InkPoint.Lerp(trace[i - 1], trace[i], (double)part / parts);
+                    int possible = 0;
+                    furthest = -1;
+                    // Retain every nearby, forward continuation. At an intersection,
+                    // reaching the same point later in the stroke carries different progress.
+                    for (int j = 0; j < samples.Length; j++)
+                    {
+                        if (reachable[j]) possible++;
+                        if (j > maxAdvance && reachable[j - maxAdvance - 1]) possible--;
+                        next[j] = possible > 0 && Near(samples[j], point);
+                        if (next[j]) furthest = j;
+                    }
+                    if (furthest < 0)
+                        return Array.Exists(samples, sample => Near(sample, point)) ? StrokeResult.Direction : StrokeResult.Path;
+                    (reachable, next) = (next, reachable);
                 }
             }
 
             InkPoint end = trace[trace.Count - 1];
-            // A short tap near the shared start/end of a closed loop cannot complete it.
-            if (high < total * .87 || InkPoint.Distance(end, guide[guide.Count - 1]) > EndRadius)
+            // A stationary tap at a closed loop's shared start and end is never a stroke.
+            if (total - furthest * guideStep > Math.Min(total * .26, .045) || travelled < total * .80 ||
+                InkPoint.Distance(end, guide[guide.Count - 1]) > EndRadius)
                 return StrokeResult.End;
             return StrokeResult.Accepted;
         }
 
-        private static double NearestArc(IReadOnlyList<InkPoint> guide, double[] lengths,
-            InkPoint point, double previous, out double nearest)
+        private static bool Near(InkPoint a, InkPoint b)
         {
-            nearest = double.PositiveInfinity;
-            double chosenArc = 0;
+            double x = a.X - b.X, y = a.Y - b.Y;
+            return x * x + y * y <= PathRadius * PathRadius;
+        }
+
+        private static InkPoint[] SampleGuide(IReadOnlyList<InkPoint> guide, out double total)
+        {
+            var lengths = new double[guide.Count];
             for (int i = 1; i < guide.Count; i++)
+                lengths[i] = lengths[i - 1] + InkPoint.Distance(guide[i - 1], guide[i]);
+            total = lengths[lengths.Length - 1];
+            if (!(total > 0) || double.IsInfinity(total))
+                throw new ArgumentException("A stroke must have a finite positive length.", nameof(guide));
+
+            int segments = (int)Math.Ceiling(total / GuideSpacing);
+            var samples = new InkPoint[segments + 1];
+            samples[0] = guide[0];
+            samples[segments] = guide[guide.Count - 1];
+            int edge = 1;
+            for (int i = 1; i < segments; i++)
             {
-                InkPoint a = guide[i - 1], b = guide[i];
-                double dx = b.X - a.X, dy = b.Y - a.Y;
-                double squareLength = dx * dx + dy * dy;
-                if (squareLength == 0) continue;
-                double t = Math.Max(0, Math.Min(1, ((point.X - a.X) * dx + (point.Y - a.Y) * dy) / squareLength));
-                double arc = lengths[i - 1] + (lengths[i] - lengths[i - 1]) * t;
-                double dist = InkPoint.Distance(point, InkPoint.Lerp(a, b, t));
-                if (dist < nearest - 1e-7 ||
-                    (Math.Abs(dist - nearest) <= 1e-7 && Math.Abs(arc - previous) < Math.Abs(chosenArc - previous)))
-                {
-                    chosenArc = arc;
-                    nearest = dist;
-                }
+                double arc = total * i / segments;
+                while (lengths[edge] < arc) edge++;
+                double span = lengths[edge] - lengths[edge - 1];
+                samples[i] = InkPoint.Lerp(guide[edge - 1], guide[edge], (arc - lengths[edge - 1]) / span);
             }
-            return chosenArc;
+            return samples;
         }
     }
 

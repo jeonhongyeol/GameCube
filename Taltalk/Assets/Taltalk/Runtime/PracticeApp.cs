@@ -180,14 +180,24 @@ namespace Taltalk
             Label(page, "연습할 글자나 숫자를 골라 봐!", 25, .22f, .01f, .84f, .101f, Cream);
         }
 
-        private string SaveKey => $"Taltalk.practice.{GlyphCatalog.Version}.{category}.{item}";
+        private string SaveKey => PracticeKey(GlyphCatalog.Version);
+        private string PracticeKey(int version) => $"Taltalk.practice.{version}.{category}.{item}";
 
         private void Open(int index)
         {
             item = index;
             if (category == 3) doubleDigitCatalog = index >= 10;
+            Glyph glyph = GlyphCatalog.For(category)[item];
+            string previousKey = PracticeKey(1);
+            if (PlayerPrefs.HasKey(previousKey))
+            {
+                if (!PlayerPrefs.HasKey(SaveKey))
+                    PlayerPrefs.SetInt(SaveKey, GlyphCatalog.UpgradePracticeProgress(glyph, PlayerPrefs.GetInt(previousKey), 1));
+                PlayerPrefs.DeleteKey(previousKey);
+                PlayerPrefs.Save();
+            }
             int saved = PlayerPrefs.GetInt(SaveKey, 0);
-            session = new PracticeSession(GlyphCatalog.For(category)[item], saved / 100, saved % 100);
+            session = new PracticeSession(glyph, saved / 100, saved % 100);
             showGuide = true;
             ShowBoard();
         }

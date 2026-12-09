@@ -64,8 +64,11 @@ Android 에뮬레이터에서 휴대폰·태블릿 프로필로 다음을 확인
 
     dotnet run --project verification/StrokeChecks.csproj --configuration Release
 
-Unity의 Test Runner에서 PlayMode 테스트를 실행하면 과일 세기, 일시정지와 학습 복귀, 새 단계 해금, 자유 따라쓰기, 친구 선택, 보호자 확인, 복습, 소리와 배경 가져오기를 검사한다.
+검수표에는 현재 획 데이터에서 그린 한글·숫자 51개와 4·5의 변경 전후가 담겨 있다. 자동 검사는 기준 획 118개, 작은 위치 오차, 획순, 역방향, 시작점만 누른 입력과 이전 쓰기 진행의 복원을 확인한다.
 
+Unity의 Test Runner에서 PlayMode 테스트를 실행하면 과일 세기, 일시정지와 학습 복귀, 새 단계 해금, 자유 따라쓰기, 친구 선택, 보호자 확인, 복습, 소리와 배경 가져오기를 검사한다. 따라쓰기는 4와 5의 첫 화면에 다음 획이 보이는지와 이전 버전에서 쓰던 15의 십의 자리가 유지되는지도 확인한다.
+
+- [한글·숫자 따라쓰기 검수표](docs/taltalk-writing-audit.pdf)
 - [개발 검토와 출시 전 검증](docs/development-review.md)
 - [220쪽 통합 기획서](docs/taltalk-220p.pdf)
 - [게임 설계 및 UX/UI 인계 명세 211~220쪽](docs/taltalk-game-plan-211-220.pdf)

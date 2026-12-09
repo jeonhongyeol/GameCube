@@ -12,11 +12,11 @@ namespace Taltalk.Core
 
     public static class GlyphCatalog
     {
-        public const int Version = 1;
+        public const int Version = 2;
         public static readonly string[] Categories = { "자음", "모음", "글자", "숫자" };
 
-        // Authoring units are tenths of a cell. Review these provisional handwritten
-        // forms with a Hangul educator before publishing an educational release.
+        // The coordinates are tenths of a cell, with the start-to-end direction
+        // encoded in the same path used for drawing and judging a stroke.
         private static InkPoint[] S(params double[] xy)
         {
             var points = new InkPoint[xy.Length / 2];
@@ -32,14 +32,14 @@ namespace Taltalk.Core
             ['ㄹ'] = new[] { S(2,2,8,2,8,5), S(2,5,8,5), S(2,5,2,8,8,8) },
             ['ㅁ'] = new[] { S(2,2,2,8), S(2,2,8,2,8,8), S(2,8,8,8) },
             ['ㅂ'] = new[] { S(2,2,2,8), S(8,2,8,8), S(2,5,8,5), S(2,8,8,8) },
-            ['ㅅ'] = new[] { S(5,2,4,5,2,8), S(4.6,4,8,8) },
-            ['ㅇ'] = new[] { S(5,2,3,2.5,2,4,2,6,3.5,7.5,5,8,6.5,7.5,8,6,8,4,7,2.5,5,2) },
-            ['ㅈ'] = new[] { S(2,2,8,2), S(5,2,4,5,2,8), S(4.6,4,8,8) },
-            ['ㅊ'] = new[] { S(4,1.7,6,1.7), S(2,3,8,3), S(5,3,4,5.6,2,8), S(4.6,4.6,8,8) },
+            ['ㅅ'] = new[] { S(5.4,2,4.6,4.1,4,5.4,2,8), S(4.6,4.1,8,8) },
+            ['ㅇ'] = new[] { Oval(5,5,3,3) },
+            ['ㅈ'] = new[] { S(2,2,7.6,2,2.1,8), S(5.1,4.73,8,8) },
+            ['ㅊ'] = new[] { S(4,1.6,6,1.6), S(2,3.2,7.6,3.2,2.1,8.4), S(5.05,5.61,8,8.4) },
             ['ㅋ'] = new[] { S(2,2,8,2,8,8), S(2,5,8,5) },
             ['ㅌ'] = new[] { S(2,2,8,2), S(2,5,8,5), S(2,2,2,8,8,8) },
             ['ㅍ'] = new[] { S(2,2,8,2), S(3.5,2,3.5,8), S(6.5,2,6.5,8), S(2,8,8,8) },
-            ['ㅎ'] = new[] { S(4,1.5,6,1.5), S(2,3,8,3), S(5,4.4,3.4,5,2.8,6.3,3.4,7.6,5,8.1,6.6,7.6,7.2,6.3,6.6,5,5,4.4) },
+            ['ㅎ'] = new[] { S(4,1.5,6,1.5), S(2,3,8,3), Oval(5,6.35,2.25,1.95) },
             ['ㅏ'] = new[] { S(4,2,4,8), S(4,5,8,5) },
             ['ㅑ'] = new[] { S(4,2,4,8), S(4,4,8,4), S(4,6,8,6) },
             ['ㅓ'] = new[] { S(2,5,6,5), S(6,2,6,8) },
@@ -50,37 +50,61 @@ namespace Taltalk.Core
             ['ㅠ'] = new[] { S(2,4,8,4), S(4,4,4,8), S(6,4,6,8) },
             ['ㅡ'] = new[] { S(2,5,8,5) },
             ['ㅣ'] = new[] { S(5,2,5,8) },
-            ['0'] = new[] { S(5,2,3.5,2.5,2.8,4,2.8,6,3.5,7.5,5,8,6.5,7.5,7.2,6,7.2,4,6.5,2.5,5,2) },
+            ['0'] = new[] { Oval(5,5,2.25,3.1) },
             ['1'] = new[] { S(5,2,5,8) },
-            ['2'] = new[] { S(3,3.4,3.5,2.5,5,2,6.8,2.6,7,3.8,6,5.2,3,8,7.3,8) },
-            ['3'] = new[] { Three() },
-            ['4'] = new[] { S(6,2,2.7,6,7.5,6), S(6,2,6,8) },
-            ['5'] = new[] { S(3,2,3,5,5,4.7,6.8,5.4,7,6.8,6,8,4.5,8,3,7.2), S(3,2,7,2) },
-            ['6'] = new[] { S(6.9,2,4.6,2.7,3.1,4.8,3,6.2,3.7,7.6,5,8,6.6,7.5,7,6.2,6.3,4.9,5,4.5,3.1,5.1) },
+            ['2'] = new[] { Curve(2.95,3.25,
+                3.45,1.38,7.32,1.35,7.13,3.52, 7.03,4.66,5.16,5.93,2.8,8)
+                .Concat(S(7.44,8)).ToArray() },
+            ['3'] = new[] { Curve(3,2.9,
+                4.2,1.3,7.2,1.8,7,3.5, 7,4.5,6,5,4.8,5,
+                6.4,5,7.3,5.6,7.2,6.8, 7.1,8.4,4.4,8.7,2.8,7.3) },
+            ['4'] = new[] { S(5.35,1.95,2.55,6.23,7.65,6.23), S(6.27,3.11,6.27,8.08) },
+            ['5'] = new[] { S(3.3,2,7.32,2), Curve(3.3,2,
+                3.2,2.95,3.04,3.9,2.95,4.88, 4.72,4.12,7.17,4.55,7.19,6.4,
+                7.25,8.32,4.3,8.75,2.82,7.29) },
+            ['6'] = new[] { Curve(6.75,2.12,
+                4.78,1.56,2.96,3.28,2.98,5.67, 3,7.22,3.73,8.11,5.14,8.11,
+                6.65,8.11,7.24,7.12,7.18,6.14, 7.1,4.52,4.54,4.12,2.98,5.67) },
             ['7'] = new[] { S(2.8,2,7.2,2,4.1,8) },
-            ['8'] = new[] { S(5,5,3.3,3.8,3.3,2.8,5,2,6.7,2.8,6.7,3.8,5,5,3.1,6.2,3.2,7.4,5,8,6.8,7.4,6.9,6.2,5,5) },
-            ['9'] = new[] { S(6.9,4.8,5.4,5.5,4,5.3,3.1,4.3,3.1,3.2,4.1,2.2,5.7,2,6.8,2.9,7,4.5,6.3,6.5,4.3,8) },
+            ['8'] = new[] { Curve(5,1.95,
+                3.32,1.95,2.28,3.42,4.12,4.5, 5.1,5.16,7.35,5.72,7.18,6.96,
+                7.04,8.03,5.73,8.14,5,8.14, 3.72,8.14,2.67,7.68,2.79,6.69,
+                2.91,5.65,4.38,5.12,5.86,4.29, 7.25,3.39,6.79,1.95,5,1.95) },
+            ['9'] = new[] { Curve(7.04,4.42,
+                6.24,5.62,3.02,5.8,2.93,3.83, 2.68,1.45,6.67,1.15,6.98,3.43,
+                7.47,5.87,6.2,7.86,3.75,8.08) },
         };
 
-        private static InkPoint[] Three()
+        private static InkPoint[] Oval(double x, double y, double w, double h)
         {
-            var points = new List<InkPoint> { new InkPoint(.30, .29) };
-            Curve(new InkPoint(.42, .13), new InkPoint(.72, .18), new InkPoint(.70, .35));
-            Curve(new InkPoint(.70, .45), new InkPoint(.60, .50), new InkPoint(.48, .50));
-            Curve(new InkPoint(.64, .50), new InkPoint(.73, .56), new InkPoint(.72, .68));
-            Curve(new InkPoint(.71, .84), new InkPoint(.44, .87), new InkPoint(.28, .73));
-            return points.ToArray();
+            const double k = .55228475;
+            return Curve(x,y-h,
+                x-w*k,y-h,x-w,y-h*k,x-w,y,
+                x-w,y+h*k,x-w*k,y+h,x,y+h,
+                x+w*k,y+h,x+w,y+h*k,x+w,y,
+                x+w,y-h*k,x+w*k,y-h,x,y-h);
+        }
 
-            void Curve(InkPoint a, InkPoint b, InkPoint end)
+        private static InkPoint[] Curve(double x, double y, params double[] controls)
+        {
+            var points = new InkPoint[1 + controls.Length / 6 * 8];
+            points[0] = new InkPoint(x / 10, y / 10);
+            int index = 1;
+            for (int c = 0; c < controls.Length; c += 6)
             {
-                InkPoint start = points[points.Count - 1];
+                InkPoint start = points[index - 1];
+                var a = new InkPoint(controls[c] / 10, controls[c + 1] / 10);
+                var b = new InkPoint(controls[c + 2] / 10, controls[c + 3] / 10);
+                var end = new InkPoint(controls[c + 4] / 10, controls[c + 5] / 10);
                 for (int step = 1; step <= 8; step++)
                 {
-                    double t = step / 8.0, u = 1 - t;
-                    points.Add(new InkPoint(u*u*u*start.X + 3*u*u*t*a.X + 3*u*t*t*b.X + t*t*t*end.X,
-                        u*u*u*start.Y + 3*u*u*t*a.Y + 3*u*t*t*b.Y + t*t*t*end.Y));
+                    double t = step / 8.0;
+                    InkPoint left = InkPoint.Lerp(InkPoint.Lerp(start, a, t), InkPoint.Lerp(a, b, t), t);
+                    InkPoint right = InkPoint.Lerp(InkPoint.Lerp(a, b, t), InkPoint.Lerp(b, end, t), t);
+                    points[index++] = InkPoint.Lerp(left, right, t);
                 }
             }
+            return points;
         }
 
         private static InkPoint[][] Syllable(char initial, char vowel, bool horizontal = false)
@@ -105,5 +129,16 @@ namespace Taltalk.Core
         };
 
         public static IReadOnlyList<Glyph> For(int category) => Items[category];
+
+        // Keep completed cells while starting an unfinished changed stroke sequence again.
+        public static int UpgradePracticeProgress(Glyph glyph, int progress, int previousVersion)
+        {
+            int cell = progress / 100;
+            if (progress < 0 || cell >= glyph.Cells.Length) return 0;
+            if (progress % 100 >= glyph.Cells[cell].Length ||
+                previousVersion == 1 && (glyph.Name[cell] is '4' or '5' or 'ㅈ' or 'ㅊ'))
+                return cell * 100;
+            return progress;
+        }
     }
 }

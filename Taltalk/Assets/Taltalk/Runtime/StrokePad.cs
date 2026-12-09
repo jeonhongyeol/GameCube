@@ -17,8 +17,9 @@ namespace Taltalk
         internal bool IsDrawing => pointer.HasValue;
         private static readonly Color32 Paper = new Color32(255, 249, 228, 255);
         private static readonly Color32 Grid = new Color32(226, 206, 170, 255);
-        private static readonly Color32 Rail = new Color32(143, 191, 174, 255);
-        private static readonly Color32 Track = new Color32(226, 242, 227, 255);
+        private static readonly Color32 GuideEdge = new Color32(116, 155, 142, 255);
+        private static readonly Color32 GuideFill = new Color32(229, 237, 219, 255);
+        private static readonly Color32 ActiveTrack = new Color32(187, 222, 205, 255);
         private static readonly Color32 Dark = new Color32(22, 121, 105, 255);
 
         private UnityEngine.Rect CellRect(int n)
@@ -109,32 +110,31 @@ namespace Taltalk
                 DashedLine(mesh, cell.center - along, cell.center + along, 1.6f, Grid);
 
                 InkPoint[][] strokes = Session.Glyph.Cells[n];
-                float corridor = cell.width * (strokes.Length >= 4 ? .081f : .12f);
-                bool unfinished = current && Session.Stroke < strokes.Length;
-                if (Preview && !Session.IsComplete)
+                float corridor = cell.width * (strokes.Length >= 4 ? .081f : strokes.Length == 3 ? .096f : .12f);
+                int accepted = n < Session.Cell ? strokes.Length : current ? Session.Stroke : 0;
+                bool unfinished = current && accepted < strokes.Length;
+
+                if (Preview)
                 {
-                    int first = n < Session.Cell ? strokes.Length : current ? Session.Stroke : 0;
-                    int future = first + (unfinished ? 1 : 0);
-                    for (int i = future; i < strokes.Length; i++)
-                        Path(mesh, cell, strokes[i], Grid, corridor * .32f, 1, true);
+                    // Show the whole letter from the first touch, with one consistent silhouette at joins.
+                    for (int i = accepted; i < strokes.Length; i++)
+                        Path(mesh, cell, strokes[i], GuideEdge, corridor, 1);
+                    for (int i = accepted; i < strokes.Length; i++)
+                        Path(mesh, cell, strokes[i], GuideFill, corridor * .78f, 1);
+                    if (unfinished)
+                    {
+                        Path(mesh, cell, strokes[accepted], ActiveTrack, corridor * .58f, 1);
+                        Path(mesh, cell, strokes[accepted], Dark, corridor * .09f, 1, true);
+                    }
                 }
 
-                if (Preview && unfinished)
-                {
-                    InkPoint[] stroke = strokes[Session.Stroke];
-                    Path(mesh, cell, stroke, Rail, corridor, 1);
-                    Path(mesh, cell, stroke, Track, corridor * .77f, 1);
-                    Path(mesh, cell, stroke, Rail, corridor * .075f, 1, true);
-                }
-
-                for (int i = 0; i < strokes.Length; i++)
-                    if (n < Session.Cell || (current && i < Session.Stroke))
-                        Path(mesh, cell, strokes[i], Dark, corridor * .30f, 1);
+                for (int i = 0; i < accepted; i++)
+                    Path(mesh, cell, strokes[i], Dark, corridor * .30f, 1);
 
                 if (unfinished && (Preview || Demo >= 0))
                 {
-                    InkPoint[] stroke = strokes[Session.Stroke];
-                    Marker(mesh, cell, stroke, Session.Stroke + 1);
+                    InkPoint[] stroke = strokes[accepted];
+                    Marker(mesh, cell, stroke, accepted + 1);
                     if (Demo >= 0)
                     {
                         var tip = Path(mesh, cell, stroke, Dark, corridor * .25f, Demo);
@@ -151,7 +151,7 @@ namespace Taltalk
             new Vector2(cell.xMin + cell.width * Mathf.Clamp01((float)p.X), cell.yMax - cell.height * Mathf.Clamp01((float)p.Y));
 
         private static Vector2 Path(VertexHelper mesh, Rect cell, IReadOnlyList<InkPoint> points,
-            Color32 color, float width, float progress, bool dashed = false, int stride = 1)
+            Color32 color, float width, float progress, bool dashed = false, int stride = 1, bool draw = true)
         {
             Vector2 tip = ToLocal(cell, points[0]);
             float left = float.PositiveInfinity;
@@ -164,15 +164,15 @@ namespace Taltalk
                 left = length * progress;
             }
             float phase = 0;
-            if (!dashed && left > 0) Disc(mesh, tip, width * .5f, color);
+            if (draw && !dashed && left > 0) Disc(mesh, tip, width * .5f, color);
             for (int i = 0; i < last && left > 0; i += stride)
             {
                 Vector2 a = ToLocal(cell, points[i]), b = ToLocal(cell, points[Mathf.Min(i + stride, last)]);
                 float span = Vector2.Distance(a, b);
                 if (span < .001f) continue;
                 tip = Vector2.Lerp(a, b, Mathf.Min(1, left / span));
-                if (dashed) phase = DashedLine(mesh, a, tip, width, color, phase);
-                else
+                if (draw && dashed) phase = DashedLine(mesh, a, tip, width, color, phase);
+                else if (draw)
                 {
                     Line(mesh, a, tip, width, color);
                     Disc(mesh, tip, width * .5f, color);
@@ -185,13 +185,16 @@ namespace Taltalk
         private static void Marker(VertexHelper mesh, Rect cell, InkPoint[] path, int number)
         {
             Vector2 start = ToLocal(cell, path[0]);
-            Vector2 direction = (ToLocal(cell, path[1]) - start).normalized;
             float size = cell.width;
-            Vector2 tip = start + direction * (size * .148f);
+            float length = 0;
+            for (int i = 1; i < path.Length; i++) length += (float)InkPoint.Distance(path[i - 1], path[i]);
+            float arrowFraction = Mathf.Min(.73f, .155f / length);
+            Vector2 tip = Path(mesh, cell, path, Dark, size * .017f, arrowFraction);
+            Vector2 basePoint = Path(mesh, cell, path, Dark, size * .017f,
+                Mathf.Max(0, arrowFraction - .045f / length), draw: false);
+            Vector2 direction = (tip - basePoint).normalized;
             Vector2 side = new Vector2(-direction.y, direction.x) * (size * .023f);
-            Vector2 arrowBase = tip - direction * (size * .044f);
-            Line(mesh, start, arrowBase, size * .018f, Dark);
-            Triangle(mesh, tip, arrowBase + side, arrowBase - side, Dark);
+            Triangle(mesh, tip, basePoint + side, basePoint - side, Dark);
             Disc(mesh, start, size * .039f, Dark);
             Disc(mesh, start, size * .031f, Paper);
             StepNumber(mesh, start, size * .025f, number);
