@@ -43,8 +43,7 @@ namespace Taltalk
             }
             else stage?.AddLantern(.088f, .605f, .89f, !ReduceMotion);
             string target = exercise.Options[exercise.Answer];
-            Text hint = StoryPrompt(sound.Muted || pictures ? $"‘{target}’ 방울을 찾아 봐!" : "어떤 소리가 들리니?",
-                .084f, pictures ? .698f : .567f, pictures ? .371f : .348f, pictures ? .813f : .703f);
+            Text hint = StoryPrompt(sound.Muted || pictures ? $"‘{target}’ 방울을 찾아 봐!" : "어떤 소리가 들리니?");
             int retries = 0;
             int lit = 0, lights = 0;
             for (int i = 0; i < lesson.Items.Count; i++)
@@ -130,7 +129,7 @@ namespace Taltalk
                     motion?.Pop();
                     stage?.LightNextLantern(lit, !ReduceMotion);
                     stage?.SparkleAt(motion == null ? center : motion.Center, !ReduceMotion);
-                    CompleteQuestion($"{exercise.Options[option]}! 맞았어!", hint, feedbackTime: 1.25f);
+                    CompleteQuestion($"{exercise.Options[option]}! 맞았어!", hint, exercise.Cue, feedbackTime: 1.25f);
                 });
             }
 
@@ -146,7 +145,7 @@ namespace Taltalk
             if (stage == null) SetBackdrop("TrainClean");
             var train = stage?.WordTrain(!ReduceMotion);
             stage?.LetterTray();
-            Text hint = StoryPrompt("알맞은 글자 블록을 톡 눌러 봐!", .048f, .566f, .293f, .702f);
+            Text hint = StoryPrompt("알맞은 글자 블록을 톡 눌러 봐!");
             var picture = PictureCard(exercise.Cue, .365f, .479f, .525f, .73f);
             var prefix = WordLetter(exercise.Prefix, new Vector2(.585f, .544f), -1, out var prefixBlock);
             var socket = Rect(page, "Word socket", .675f, .442f, .781f, .646f);
@@ -303,7 +302,7 @@ namespace Taltalk
             stage?.SetOutBlockTrays();
             var round = new TransferRound(exercise);
             string initial = remove ? $"블록 {exercise.Right}개를 덜어 봐!" : $"블록 {exercise.Right}개를 더 담아 봐!";
-            Text hint = Plaque(initial, 24, .04f, .523f, .268f, .664f);
+            Text hint = StoryPrompt(initial);
             Plaque(remove ? "남은 자리" : "모으는 자리", 25, .367f, .592f, .563f, .674f);
             Plaque(remove ? "덜어 낸 자리" : "옮길 블록", 25, .660f, .592f, .859f, .674f);
             RectTransform tokens = null;
@@ -382,7 +381,8 @@ namespace Taltalk
                         ChangeChildGuide(answerCue);
                         return;
                     }
-                    CompleteQuestion(remove ? $"{round.Remaining}개가 남았어!" : $"모두 {round.Remaining}개야!", hint);
+                    CompleteQuestion(remove ? $"{round.Remaining}개가 남았어!" : $"모두 {round.Remaining}개야!",
+                        hint, LessonSound.TotalCue(round.Remaining));
                 });
             }
         }
@@ -430,8 +430,7 @@ namespace Taltalk
             BeginActivity("Orchard", title, compareCue);
             CreateStage("CreekClean");
             GuideToward(Rect(page, "Compare choices cue", .609f, .265f, .609f, .265f));
-            Text hint = Plaque(numerals ? "숫자 카드를 골라 봐!" : "블록이 있는 쪽을 눌러 봐!",
-                24, .03f, .528f, .266f, .65f);
+            Text hint = StoryPrompt(numerals ? "숫자 카드를 골라 봐!" : "블록이 있는 쪽을 눌러 봐!");
             if (numerals)
             {
                 WoodButton(exercise.Left.ToString(), .382f, .385f, .555f, .60f, Gold, () => Choose(0), 67);
@@ -483,7 +482,8 @@ namespace Taltalk
                 }
                 bool greater = exercise.Activity == Activity.More || exercise.Activity == Activity.Larger;
                 string relation = numerals ? (greater ? "더 커!" : "더 작아!") : (greater ? "더 많아!" : "더 적어!");
-                CompleteQuestion($"{(side == 0 ? "왼쪽이" : "오른쪽이")} {relation}", hint);
+                string solvedCue = (side == 0 ? "CompareLeft" : "CompareRight") + exercise.Activity;
+                CompleteQuestion($"{(side == 0 ? "왼쪽이" : "오른쪽이")} {relation}", hint, solvedCue);
             }
         }
     }

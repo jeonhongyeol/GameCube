@@ -120,11 +120,21 @@ namespace Taltalk.Tests
             Tap("한글 모험");
             Tap("그림 방울");
             See("그림과 같은 낱말을 찾아 봐!");
+            var speech = (RectTransform)GameObject.Find("Companion speech").transform;
+            Assert.That(speech.anchorMin.y, Is.GreaterThan(.73f));
+            Assert.That(speech.anchorMax.y, Is.LessThan(.842f));
+            Assert.That(speech.anchorMax.x, Is.LessThan(.285f));
             Assert.That(GameObject.Find("Picture").GetComponent<RawImage>().texture.name, Is.EqualTo("Butterfly"));
             var answer = (RectTransform)FindButton("나비").transform;
             var firstPosition = answer.anchoredPosition;
             yield return new WaitForSecondsRealtime(.25f);
             Assert.That(Vector2.Distance(firstPosition, answer.anchoredPosition), Is.GreaterThan(1f));
+            var tap = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left, pointerId = -1 };
+            ExecuteEvents.Execute(answer.gameObject, tap, ExecuteEvents.pointerDownHandler);
+            var heldPosition = answer.anchoredPosition;
+            yield return new WaitForSecondsRealtime(.25f);
+            Assert.That(answer.anchoredPosition, Is.EqualTo(heldPosition));
+            ExecuteEvents.Execute(answer.gameObject, tap, ExecuteEvents.pointerUpHandler);
             Tap("사과");
             Assert.That(answer.GetComponent<Button>().interactable, Is.True);
             Tap("나비");
@@ -383,6 +393,57 @@ namespace Taltalk.Tests
         }
 
         [UnityTest]
+        public IEnumerator BieupIsNamedAfterAllFourStrokesAndCanBeReplayed()
+        {
+            yield return WaitForHome();
+            PlayerPrefs.SetInt(Mute, 0);
+            Tap("자유 따라쓰기");
+            Tap("자음");
+            Tap("ㅂ");
+            See("ㅂ 따라 써 봐!");
+            Assert.That(VoiceCueIsPlaying("Name3142"), Is.True);
+            float deadline = Time.realtimeSinceStartup + 4.0f;
+            while (!VoiceCueIsPlaying("GuideWriteStart") && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.That(VoiceCueIsPlaying("GuideWriteStart"), Is.True);
+            TraceInSquare(0, 1, new Vector2(.2f, .2f), new Vector2(.2f, .8f));
+            TraceInSquare(0, 1, new Vector2(.8f, .2f), new Vector2(.8f, .8f));
+            TraceInSquare(0, 1, new Vector2(.2f, .5f), new Vector2(.8f, .5f));
+            See("1/1 칸  ·  4/4 획");
+            Assert.That(VoiceCueIsPlaying("Name3142"), Is.False);
+            TraceInSquare(0, 1, new Vector2(.2f, .8f), new Vector2(.8f, .8f));
+            See("ㅂ · 비읍");
+            var namePlate = (RectTransform)FindTextLabels().Single(label => label.text == "ㅂ · 비읍").transform.parent;
+            Assert.That(namePlate.anchorMin.x, Is.GreaterThan(.65f));
+            Assert.That(namePlate.anchorMin.y, Is.GreaterThan(.686f));
+            Assert.That(VoiceCueIsPlaying("Name3142"), Is.True, "Say the letter's name before the praise");
+            Tap("다시 듣기");
+            Assert.That(VoiceCueIsPlaying("Name3142"), Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator LeavingDailyWritingForFreePracticeKeepsOnlyAcceptedStrokes()
+        {
+            yield return WaitForHome();
+            string today = System.DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            PlayerPrefs.SetString(Daily, $"{{\"Version\":2,\"Index\":9,\"Minutes\":15,\"Day\":\"{today}\"}}");
+            Tap("오늘의 학습");
+            Tap("이어 하기");
+            See("가 따라 써 봐!");
+            TraceInSquare(0, 1, new Vector2(.138f, .335f), new Vector2(.462f, .335f), new Vector2(.462f, .71f));
+            See("1/1 칸  ·  2/3 획");
+            Tap("잠깐 쉬기");
+            Tap("자유 따라쓰기");
+            Tap("숫자");
+            Tap("0");
+            See("0 따라 써 봐!");
+            Tap("목록");
+            Tap("학습으로");
+            See("가 따라 써 봐!");
+            See("1/1 칸  ·  2/3 획");
+        }
+
+        [UnityTest]
         public IEnumerator DemonstrationStartsFromTheFirstCellWithoutCompletingPractice()
         {
             yield return WaitForHome();
@@ -588,14 +649,24 @@ namespace Taltalk.Tests
         [UnityTest]
         public IEnumerator RewardsAndBackdropsImportFromResources()
         {
+            var korean = Resources.Load<Font>("Taltalk/NotoSansKR");
+            Assert.That(korean, Is.Not.Null);
+            foreach (char glyph in "·‘’ㅂ비읍".Distinct()) Assert.That(korean.HasCharacter(glyph), Is.True, glyph.ToString());
             var countingCues = Enumerable.Range(1, 20).Select(value => "Count" + value.ToString("00", CultureInfo.InvariantCulture));
-            var writingCues = "ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ가나다고비".Select(c => c.ToString())
-                .Append("나비").Concat(Enumerable.Range(0, 100).Select(n => n.ToString(CultureInfo.InvariantCulture)))
-                .Select(glyph => "Write" + string.Concat(glyph.Select(c => ((int)c).ToString("X4", CultureInfo.InvariantCulture))));
+            var totalCues = Enumerable.Range(0, 21).Select(value => "CountTotal" + value.ToString("00", CultureInfo.InvariantCulture));
+            var hangul = "ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ가나다고비".Select(c => c.ToString()).Append("나비");
+            string Key(string glyph) => string.Concat(glyph.Select(c => ((int)c).ToString("X4", CultureInfo.InvariantCulture)));
+            var names = hangul.Select(glyph => "Name" + Key(glyph));
+            var writingCues = hangul.Concat(Enumerable.Range(0, 100).Select(n => n.ToString(CultureInfo.InvariantCulture)))
+                .Select(glyph => "Write" + Key(glyph));
+            var comparison = new[] { "Left", "Right" }.SelectMany(side => new[] { "More", "Fewer", "Larger", "Smaller" }
+                .Select(relation => "Compare" + side + relation));
             string[] sharedCues = { "Good", "Nice", "Excellent", "Chime", "Ga", "CountAgain", "CountEmpty", "Rest", "HangulMapGuide",
                 "ListenInstruction", "WordInstruction", "CountApple", "CountPear", "CountStrawberry", "ChapterContinue",
-                "ChapterDone", "ChapterStop", "DailyDone", "ReviewDone", "WritingSecondNumber", "WritingSecondLetter", "WritingDone" };
-            foreach (string cue in sharedCues.Concat(countingCues).Concat(writingCues))
+                "ChapterDone", "ChapterStop", "DailyDone", "ReviewDone", "WritingSecondNumber", "WritingSecondLetter", "WritingDone",
+                "GuideHomePaths", "GuideDailyPlan", "GuideDailyMore", "GuideHangulNext", "GuidePictureMap", "GuideMathNext",
+                "GuideWritingList", "WritingPraise", "PictureListen" };
+            foreach (string cue in sharedCues.Concat(countingCues).Concat(totalCues).Concat(writingCues).Concat(names).Concat(comparison))
             {
                 var clip = Resources.Load<AudioClip>("Taltalk/Audio/" + cue);
                 Assert.That(clip, Is.Not.Null, cue);
@@ -607,6 +678,9 @@ namespace Taltalk.Tests
                 Assert.That(Resources.Load<Texture2D>("Taltalk/" + art), Is.Not.Null, art);
             yield return null;
         }
+
+        private static bool VoiceCueIsPlaying(string cue) => GameObject.Find("Taltalk").GetComponents<AudioSource>()
+            .Any(source => source.clip != null && source.clip.name == cue);
 
         private static IEnumerator WaitForHome()
         {

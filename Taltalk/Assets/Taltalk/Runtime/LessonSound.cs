@@ -11,10 +11,10 @@ namespace Taltalk
         private readonly float[] speechSamples = new float[256];
         private AudioSource voice, effects;
         private AudioClip chime;
-        private bool readingCount;
+        private bool readingCount, suspended, suspendedVoice;
 
         public bool Muted => PlayerPrefs.GetInt(MuteKey, 0) != 0;
-        public bool HasNarration => !Muted && (narration.Count > 0 || voice.isPlaying);
+        public bool HasNarration => !Muted && (narration.Count > 0 || suspendedVoice || voice.isPlaying);
         internal float SpeechLevel { get; private set; }
 
         private void Awake()
@@ -64,7 +64,9 @@ namespace Taltalk
             PlayNext();
         }
 
-        public void Answer(bool last, int index, string solvedCue = null)
+        internal static string TotalCue(int count) => "CountTotal" + count.ToString("00", CultureInfo.InvariantCulture);
+
+        public void Answer(bool last, int index, string solvedCue = null, string praiseCue = null)
         {
             if (Muted) return;
             // Finish the numbers already tapped before the praise, even after a quick answer.
@@ -76,7 +78,7 @@ namespace Taltalk
                 effects.PlayOneShot(chime);
             }
             Enqueue(solvedCue);
-            Enqueue(last ? "Excellent" : index % 2 == 0 ? "Good" : "Nice");
+            Enqueue(praiseCue ?? (last ? "Excellent" : index % 2 == 0 ? "Good" : "Nice"));
             PlayNext();
         }
 
@@ -84,6 +86,22 @@ namespace Taltalk
         {
             ClearNarration();
             effects.Stop();
+        }
+
+        internal void Suspend(bool paused)
+        {
+            if (suspended == paused) return;
+            suspended = paused;
+            if (paused)
+            {
+                suspendedVoice = voice.isPlaying;
+                if (suspendedVoice) voice.Pause();
+                effects.Stop();
+                return;
+            }
+            if (suspendedVoice && !Muted) voice.UnPause();
+            suspendedVoice = false;
+            PlayNext();
         }
 
         private void Update()
@@ -111,7 +129,7 @@ namespace Taltalk
 
         private void PlayNext()
         {
-            if (narration.Count == 0 || voice.isPlaying) return;
+            if (suspended || Muted || narration.Count == 0 || voice.isPlaying) return;
             voice.clip = narration.Dequeue();
             voice.Play();
         }
@@ -119,6 +137,7 @@ namespace Taltalk
         private void ClearNarration()
         {
             readingCount = false;
+            suspendedVoice = false;
             narration.Clear();
             voice.Stop();
             SpeechLevel = 0;

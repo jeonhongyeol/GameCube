@@ -415,3 +415,20 @@ for (int i = 0; i < 720; i++) quality.Advance(1f / 60);
 Check(quality.Scale == 1 && StageRenderQuality.SurfaceWidth(420, 1600, .70f) == 320,
     "Stable rendering restores detail and small surfaces keep a readable minimum");
 Console.WriteLine("Verified picture-to-word mapping and adaptive 3D resolution at 30 and 60 FPS sample rates.");
+
+string[] consonantNames = "기역 니은 디귿 리을 미음 비읍 시옷 이응 지읒 치읓 키읔 티읕 피읖 히읗".Split(' ');
+string[] vowelNames = "아 야 어 여 오 요 우 유 으 이".Split(' ');
+Check(GlyphCatalog.For(0).Select(glyph => glyph.SpokenName).SequenceEqual(consonantNames),
+    "Every consonant has its conventional Korean name");
+Check(GlyphCatalog.For(1).Select(glyph => glyph.SpokenName).SequenceEqual(vowelNames),
+    "Every vowel has its own spoken value");
+Check(GlyphCatalog.For(2).All(glyph => glyph.SpokenName == glyph.Name), "Read each syllable or word as written");
+var bieup = GlyphCatalog.For(0)[5];
+Check(bieup.Name == "ㅂ" && bieup.SpokenName == "비읍" && bieup.NameCue == "Name3142" && bieup.IntroCue == bieup.NameCue,
+    "Read the same clear name on entry and completion for ㅂ");
+Check(GlyphCatalog.For(2)[5].NameCue == "NameB098BE44" && GlyphCatalog.For(3)[10].PromptCue == "Write00310030" &&
+    GlyphCatalog.For(3).All(glyph => glyph.NameCue == null), "Use one cue for the whole written word and keep the digit prompts");
+Check(GlyphCatalog.For(2)[5].CellNameCue(0) == "NameB098" && GlyphCatalog.For(2)[5].CellNameCue(1) == "NameBE44" &&
+    GlyphCatalog.For(2)[5].CellNameCue(2) == null && GlyphCatalog.For(3)[10].CellNameCue(0) == null,
+    "Say the first completed Hangul cell before guiding the next cell");
+Console.WriteLine("Verified 30 Korean writing readings and all supported writing audio cue formats.");

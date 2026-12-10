@@ -60,8 +60,7 @@ namespace Taltalk
             CreateStage("OrchardClean");
             counting = new FruitCountingRound(question);
 
-            countFeedback = Plaque(question.Quantity == 0 ? "어라, 접시가 비었네. 몇 개일까?" : "우리, 과일을 하나씩 세어 볼까?",
-                23, .055f, .552f, .307f, .666f);
+            countFeedback = StoryPrompt(question.Quantity == 0 ? "어라, 접시가 비었네. 몇 개일까?" : "우리, 과일을 하나씩 세어 볼까?");
             fruitTags = new Text[counting.Question.Quantity];
             fruitTargets = new RectTransform[counting.Question.Quantity];
             var texture = Resources.Load<Texture2D>("Taltalk/" + asset);
@@ -216,7 +215,7 @@ namespace Taltalk
             int n = counting.Question.Quantity;
             string total = n > 0 && n < NativeNumber.Length ? NativeNumber[n] + " 개" : n + "개";
             stage?.SparkleAt(new Vector2(.605f, n == 0 ? .48f : .58f), !ReduceMotion);
-            CompleteQuestion($"{fruit}가 {total}야!", countFeedback);
+            CompleteQuestion($"{fruit}가 {total}야!", countFeedback, LessonSound.TotalCue(n));
         }
 
         private Text Plaque(string text, int size, float l, float b, float r, float t)

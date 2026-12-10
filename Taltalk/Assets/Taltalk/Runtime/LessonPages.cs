@@ -23,7 +23,7 @@ namespace Taltalk
             public ReviewSkill ReviewFocus;
             public float Seconds;
             public string Day;
-            public bool CurrentHelp, RequestedHelp;
+            public bool CurrentHelp, RequestedHelp, DailyRecommendationSpoken;
         }
 
         private LessonMode lessonMode;
@@ -58,7 +58,7 @@ namespace Taltalk
             practiceReturn = null;
             NewPage();
             backAction = null;
-            ReadMenu("GuideHome");
+            ReadMenu("GuideHomePaths");
             AdventureOverview("어디로 모험을 떠날까?");
             WritingButton(page, "한글 모험", .086f, .133f, .392f, .274f, WritingTone.Honey, ShowHangulMap, 37, WritingIcon.Kind.Book, true);
             WritingButton(page, "수학 탐험", .608f, .133f, .914f, .274f, WritingTone.Aqua, ShowMath, 37, WritingIcon.Kind.Number, true);
@@ -138,10 +138,10 @@ namespace Taltalk
         {
             LeaveLesson();
             NewPage();
-            ReadMenu("DailyGuide");
+            var saved = ReadCheckpoint(LessonMode.Today);
+            ReadMenu(saved == null ? "GuideDailyPlan" : "DailyGuide");
             AdventureOverview("오늘의 학습");
             WritingButton(page, "홈", .145f, .867f, .247f, .978f, WritingTone.Ivory, ShowHome, 24, WritingIcon.Kind.Back);
-            var saved = ReadCheckpoint(LessonMode.Today);
             string progress = saved == null ? $"추천 {DailyMinutes}분 · 내 속도로 해 봐!" :
                 DailyGoalReached(saved) ? "더 하고 싶으면 계속 해 봐!" :
                 $"완료 {saved.Attempts}개 · 추천 {saved.Minutes}분";
@@ -175,11 +175,13 @@ namespace Taltalk
             LeaveLesson();
             NewPage();
             SetBackdrop("Orchard");
-            ReadMenu(MathSkill == 1 ? "GuideUnlockBlocks" : "MathMapGuide");
+            ReadMenu(MathSkill == 0 ? "MathMapGuide" : "GuideMathNext");
             AnimateScenery("Orchard");
             WoodButton("홈", .025f, .86f, .13f, .97f, Cream, ShowHome, 23);
             Heading("수학 탐험", .27f, .75f, .92f, .94f);
-            Text hint = Plaque("과일을 하나씩 세어 보자!", 24, .37f, .69f, .87f, .79f);
+            string prompt = MathSkill == 0 ? "과일을 하나씩 세어 보자!" :
+                MathSkill == 1 ? "블록을 더하고 빼 볼까?" : "시소에서 양과 숫자를 비교해 보자!";
+            Text hint = Plaque(prompt, 24, .37f, .69f, .87f, .79f);
             var fruit = WoodButton("과일 세기", .37f, .49f, .63f, .64f, Green, () => StartWorld(LessonMode.Counting));
             WoodButton("큰 수 세기", .67f, .49f, .93f, .64f, Gold, () =>
             {
@@ -201,7 +203,7 @@ namespace Taltalk
                 }
                 else StartWorld(LessonMode.Operations);
             });
-            WoodButton("많고 적음 비교", .67f, .29f, .93f, .44f, Gold, () =>
+            var compare = WoodButton("많고 적음 비교", .67f, .29f, .93f, .44f, Gold, () =>
             {
                 if (MathSkill < 2)
                 {
@@ -211,10 +213,11 @@ namespace Taltalk
                 }
                 else StartWorld(LessonMode.Comparing);
             }, 27);
-            GuideToward((RectTransform)(MathSkill == 1 ? blocks : fruit).transform);
+            var suggested = MathSkill == 0 ? fruit : MathSkill == 1 ? blocks : compare;
+            GuideToward((RectTransform)suggested.transform);
         }
 
-        private void OpenLesson(LessonMode mode, bool restart = false, ReviewSkill? focus = null)
+        private void OpenLesson(LessonMode mode, bool restart = false, ReviewSkill? focus = null, PracticeReturn? returning = null)
         {
             LeaveLesson();
             if (restart && HasAward(mode)) RecordAward(mode);
@@ -223,7 +226,7 @@ namespace Taltalk
             var items = LessonPlan.Build(mode, checkpoint.Minutes, checkpoint.Skill, checkpoint.ReviewFocus, checkpoint.DailyRound);
             lesson = new LessonProgress(items, checkpoint.Index);
             PersistLesson();
-            ShowCurrentLesson();
+            ShowCurrentLesson(returning);
         }
 
         private Checkpoint LoadCheckpoint(LessonMode mode, bool restart, ReviewSkill? focus)
@@ -272,7 +275,7 @@ namespace Taltalk
             PlayerPrefs.Save();
         }
 
-        private void ShowCurrentLesson()
+        private void ShowCurrentLesson(PracticeReturn? returning = null)
         {
             if (lesson.Finished)
             {
@@ -293,8 +296,17 @@ namespace Taltalk
             switch (exercise.Activity)
             {
                 case Activity.Trace:
-                    session = new PracticeSession(exercise.Glyph);
-                    showGuide = true;
+                    if (returning is PracticeReturn board && board.Mode == lessonMode && board.Index == lesson.Index &&
+                        board.Writing?.Glyph == exercise.Glyph)
+                    {
+                        session = board.Writing;
+                        showGuide = board.ShowGuide;
+                    }
+                    else
+                    {
+                        session = new PracticeSession(exercise.Glyph);
+                        showGuide = true;
+                    }
                     ShowBoard();
                     break;
                 case Activity.Count: ShowCounting(exercise.Fruit); break;
@@ -352,7 +364,7 @@ namespace Taltalk
                 var caption = Label(sign, title, 39, .025f, .12f, .975f, .969f, Color.clear);
                 caption.fontStyle = FontStyle.Bold;
             }
-            else StoryHeading(title, .204f, .73f, .944f, .877f, accentLength);
+            else StoryHeading(title, .302f, .73f, .944f, .877f, accentLength);
             activityReplay = ReplayButton(.82f, .875f, .975f, .977f,
                 () => { if (AcceptingAnswer) ReplayActivityInstruction(); }, 23);
             SetActivityInstruction(cue, detail);
@@ -417,7 +429,8 @@ namespace Taltalk
             shadow.effectDistance = new Vector2(0, -3);
         }
 
-        private void CompleteQuestion(string message, Text feedback, string solvedCue = null, float feedbackTime = 1.15f)
+        private void CompleteQuestion(string message, Text feedback, string solvedCue = null, float feedbackTime = 1.15f,
+            string praiseCue = null)
         {
             if (lesson == null || !AcceptingAnswer || !lesson.TryCommit(displayedIndex)) return;
             questionActive = false;
@@ -434,9 +447,14 @@ namespace Taltalk
                 if (unlock > MathSkill) PlayerPrefs.SetInt(SkillKey, unlock);
                 RecordAward(lessonMode);
             }
+            bool dailyRecommendation = lessonMode == LessonMode.Today && !checkpoint.DailyRecommendationSpoken &&
+                (lesson.Finished && checkpoint.DailyRound == 0 || DailyGoalReached(checkpoint));
+            if (dailyRecommendation) checkpoint.DailyRecommendationSpoken = true;
             PersistLesson();
             feedback.text = message;
-            sound.Answer(lesson.Finished && (lessonMode != LessonMode.Today || checkpoint.DailyRound == 0), displayedIndex, solvedCue);
+            completedQuestionCue = solvedCue;
+            sound.Answer(lesson.Finished && (lessonMode != LessonMode.Today || checkpoint.DailyRound == 0), displayedIndex, solvedCue, praiseCue);
+            if (dailyRecommendation) sound.Then("GuideDailyMore");
             if (lessonMode == LessonMode.HangulWriting) stage?.PlaceBridgeStep(displayedIndex, !ReduceMotion);
             CelebrateStage();
 
@@ -463,7 +481,7 @@ namespace Taltalk
             while (page == activity)
             {
                 yield return null;
-                if (pauseOverlay != null || (Application.isMobilePlatform && !Application.isFocused)) continue;
+                if (pauseOverlay != null || guideAppPaused || (!Application.isBatchMode && !appHasFocus)) continue;
                 visibleTime += Mathf.Min(Time.unscaledDeltaTime, .1f);
                 if (visibleTime >= minimumTime && !sound.HasNarration) break;
             }

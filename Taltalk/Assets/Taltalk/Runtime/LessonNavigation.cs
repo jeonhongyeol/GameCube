@@ -9,10 +9,27 @@ namespace Taltalk
     public sealed partial class PracticeApp
     {
         private Action backAction;
-        private LessonMode? practiceReturn;
+        private PracticeReturn? practiceReturn;
         private RectTransform pauseOverlay, pauseDim;
         private CanvasGroup suspendedPage;
         private Button activityReplay;
+        private string completedQuestionCue;
+
+        private readonly struct PracticeReturn
+        {
+            internal readonly LessonMode Mode;
+            internal readonly int Index;
+            internal readonly PracticeSession Writing;
+            internal readonly bool ShowGuide;
+
+            internal PracticeReturn(LessonMode mode, int index, PracticeSession writing, bool showGuide)
+            {
+                Mode = mode;
+                Index = index;
+                Writing = writing;
+                ShowGuide = showGuide;
+            }
+        }
         private void SetActivityInstruction(string cue, string detail = null, bool autoplay = true)
         {
             StartChildGuide(cue, detail, autoplay);
@@ -66,6 +83,8 @@ namespace Taltalk
                 studyClock.ObserveInput();
                 ReplayActivityInstruction();
             }
+            else if (completedQuestionCue != null)
+                sound.Prompt(completedQuestionCue);
             backAction = PauseLesson;
         }
 
@@ -136,7 +155,8 @@ namespace Taltalk
 
         private void PracticeFromLesson()
         {
-            practiceReturn = lessonMode;
+            practiceReturn = new PracticeReturn(lessonMode, lesson.Index,
+                guideInLesson && !session.IsComplete ? session : null, showGuide);
             ShowCatalog();
         }
 
@@ -147,9 +167,9 @@ namespace Taltalk
                 ShowHome();
                 return;
             }
-            LessonMode previous = practiceReturn.Value;
+            PracticeReturn previous = practiceReturn.Value;
             practiceReturn = null;
-            OpenLesson(previous);
+            OpenLesson(previous.Mode, returning: previous);
         }
     }
 }

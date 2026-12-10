@@ -13,7 +13,7 @@ namespace Taltalk
             internal readonly Transform[] Arms = new Transform[2];
             internal readonly Transform[] Feet = new Transform[2];
             internal readonly Transform[] Ears = new Transform[2];
-            internal float Age, Phase, Size;
+            internal float Age, Phase, Size, CheerHeight;
             internal float Nod = -1, Cheer = -1, Guide = -1;
             internal Vector2 Look;
             internal bool Motion, Welcome;
@@ -36,12 +36,12 @@ namespace Taltalk
         }
 
         internal void Companion(bool panda, bool animate, float x = .164f, float y = .365f, float size = 1.85f,
-            bool welcome = false)
+            bool welcome = false, float cheerHeight = 1.02f)
         {
             var body = Root(panda ? "Panda" : "Mori", x, y, size);
             body.KeepOnRefresh = true;
             var actor = new CompanionActor
-                { Body = body, Size = size, Motion = animate, Welcome = welcome, Phase = companions.Count * 1.7f };
+                { Body = body, Size = size, CheerHeight = cheerHeight, Motion = animate, Welcome = welcome, Phase = companions.Count * 1.7f };
             if (welcome && !animate)
                 actor.Body.Root.localRotation = Quaternion.Euler(-2, 0, 0);
             companions.Add(actor);
@@ -303,7 +303,7 @@ namespace Taltalk
                 Position(actor.Body);
                 var root = actor.Body.Root;
                 root.localPosition += new Vector3(.12f * breath - .60f * (1 - arrive),
-                    .092f * breath + 1.02f * cheer + .14f * Mathf.Abs(enterStep) - .13f * anticipation, 0);
+                    .092f * breath + actor.CheerHeight * cheer + .14f * Mathf.Abs(enterStep) - .13f * anticipation, 0);
                 root.localScale = new Vector3(1 + .018f * breath + .078f * anticipation,
                     1 - .015f * breath + .071f * cheer - .11f * anticipation - .066f * settle, 1) * actor.Size;
                 root.localRotation = Quaternion.Euler(-2, -8 + 11 * Mathf.Sin(age * 1.36f) - 9 * nod - turn * .45f,

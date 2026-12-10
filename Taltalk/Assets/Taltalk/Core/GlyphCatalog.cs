@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 
 namespace Taltalk.Core
@@ -6,8 +7,28 @@ namespace Taltalk.Core
     public sealed class Glyph
     {
         public string Name { get; }
+        public string SpokenName { get; }
+        public string PromptCue => "Write" + AudioStem;
+        public string NameCue => SpokenName == null ? null : "Name" + AudioStem;
+        public string IntroCue => SpokenName != null && SpokenName != Name ? NameCue : PromptCue;
         public InkPoint[][][] Cells { get; }
-        public Glyph(string name, params InkPoint[][][] cells) { Name = name; Cells = cells; }
+        private string AudioStem { get; }
+
+        public Glyph(string name, params InkPoint[][][] cells) : this(name, null, cells) { }
+
+        internal Glyph(string name, string spokenName, params InkPoint[][][] cells)
+        {
+            Name = name;
+            SpokenName = spokenName;
+            Cells = cells;
+            AudioStem = string.Concat(name.Select(AudioCode));
+        }
+
+        public string CellNameCue(int cell) => SpokenName != null && cell >= 0 && cell < Cells.Length
+            ? Cells.Length == 1 ? NameCue : "Name" + AudioCode(Name[cell])
+            : null;
+
+        private static string AudioCode(char letter) => ((int)letter).ToString("X4", CultureInfo.InvariantCulture);
     }
 
     public static class GlyphCatalog
@@ -123,14 +144,18 @@ namespace Taltalk.Core
                 : Scale(initial, .03, .11, .54, .75).Concat(Scale(vowel, .49, .02, .48, .94)).ToArray();
         }
 
+        private static Glyph[] Letters(string symbols, params string[] names) => symbols.Select((symbol, index) =>
+            new Glyph(symbol.ToString(), names[index], Forms[symbol])).ToArray();
+
         private static readonly Glyph[][] Items =
         {
-            "ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ".Select(x => new Glyph(x.ToString(), Forms[x])).ToArray(),
-            "ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ".Select(x => new Glyph(x.ToString(), Forms[x])).ToArray(),
+            Letters("ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ", "기역", "니은", "디귿", "리을", "미음", "비읍", "시옷", "이응",
+                "지읒", "치읓", "키읔", "티읕", "피읖", "히읗"),
+            Letters("ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ", "아", "야", "어", "여", "오", "요", "우", "유", "으", "이"),
             new[] {
-                new Glyph("가", Syllable('ㄱ','ㅏ')), new Glyph("나", Syllable('ㄴ','ㅏ')),
-                new Glyph("다", Syllable('ㄷ','ㅏ')), new Glyph("고", Syllable('ㄱ','ㅗ',true)),
-                new Glyph("비", Syllable('ㅂ','ㅣ')), new Glyph("나비", Syllable('ㄴ','ㅏ'), Syllable('ㅂ','ㅣ'))
+                new Glyph("가", "가", Syllable('ㄱ','ㅏ')), new Glyph("나", "나", Syllable('ㄴ','ㅏ')),
+                new Glyph("다", "다", Syllable('ㄷ','ㅏ')), new Glyph("고", "고", Syllable('ㄱ','ㅗ',true)),
+                new Glyph("비", "비", Syllable('ㅂ','ㅣ')), new Glyph("나비", "나비", Syllable('ㄴ','ㅏ'), Syllable('ㅂ','ㅣ'))
             },
             Enumerable.Range(0, LastWritingNumber + 1).Select(x =>
             {

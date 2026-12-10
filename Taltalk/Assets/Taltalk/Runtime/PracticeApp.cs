@@ -1,6 +1,4 @@
 using System.Collections;
-using System.Globalization;
-using System.Linq;
 using Taltalk.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -32,6 +30,7 @@ namespace Taltalk
         private Coroutine demo;
         private StoryEffects storyEffects;
         private readonly StageRenderQuality renderQuality = new StageRenderQuality();
+        private bool appHasFocus = true;
 
         private void Awake()
         {
@@ -142,6 +141,7 @@ namespace Taltalk
             questionActive = false;
             daylight.enabled = false;
             activityReplay = null;
+            completedQuestionCue = null;
             stage = null;
             stageCompanion = null;
             storyEffects = null;
@@ -205,10 +205,13 @@ namespace Taltalk
             for (int i = first; i < end; i++)
             {
                 int index = i;
+                Glyph glyph = glyphs[i];
                 int cell = i - first;
                 float x = .033f + cell % 7 * .135f;
                 float y = (numeric ? .292f : .55f) - cell / 7 * .215f;
-                var choice = WritingButton(panel, glyphs[i].Name, x, y, x + .124f, y + .183f, WritingTone.Honey, () => Open(index), 38);
+                var choice = WritingButton(panel, glyph.Name, x, y, x + .124f, y + .183f, WritingTone.Honey, () => Open(index), 38);
+                if (glyph.SpokenName != null && glyph.SpokenName != glyph.Name)
+                    AccessibilityName(choice, $"{glyph.Name}, {glyph.SpokenName}");
                 if (firstChoice == null) firstChoice = choice;
             }
             if (firstChoice != null) GuideToward((RectTransform)firstChoice.transform);
@@ -226,9 +229,6 @@ namespace Taltalk
             showGuide = true;
             ShowBoard();
         }
-
-        private static string WritingCue(string glyph) => "Write" + string.Concat(glyph.Select(letter =>
-            ((int)letter).ToString("X4", CultureInfo.InvariantCulture)));
 
         private void ShowBoard(bool readPrompt = true)
         {
@@ -262,13 +262,13 @@ namespace Taltalk
             WritingTitle(session.Glyph.Name);
             bool wideGlyph = session.Glyph.Cells.Length > 1;
             float statusLeft = wideGlyph ? .397f : .372f;
-            float statusRight = wideGlyph ? .744f : .668f;
+            const float statusRight = .651f;
             var statusPlate = Rect(page, "Writing progress plate", statusLeft, .708f, statusRight, .807f);
             statusPlate.gameObject.AddComponent<WritingStatusPlate>().raycastTarget = false;
             status = Label(statusPlate, "", 31, .013f, .104f, .987f, .968f, Color.clear);
             status.color = new Color32(117, 69, 35, 255);
             status.fontStyle = FontStyle.Bold;
-            writingFeedback = Plaque("", 22, .037f, .619f, .282f, .71f);
+            writingFeedback = Plaque("", 22, .663f, .708f, .833f, .807f);
             writingFeedback.transform.parent.gameObject.SetActive(false);
 
             var board = Rect(page, "Writing board", wideGlyph ? .377f : .354f, .158f, wideGlyph ? .927f : .686f, .686f);
@@ -300,14 +300,30 @@ namespace Taltalk
                 ShowBoard();
             }, 34, WritingIcon.Kind.Reset);
             activityReplay = WritingButton(page, "다시 듣기", .844f, .713f, .976f, .822f, WritingTone.Ivory,
-                () => { if (!guideInLesson || AcceptingAnswer) ReplayActivityInstruction(); }, 25, WritingIcon.Kind.Sound);
-            string glyphCue = WritingCue(session.Glyph.Name);
-            string writingHint = showGuide ? "GuideWriteStart" : "GuideWriteSolo";
+                ReplayWritingInstruction, 25, WritingIcon.Kind.Sound);
+            string glyphCue = session.Glyph.IntroCue;
+            string writingHint = WritingStepCue;
             SetActivityInstruction(glyphCue, writingHint, autoplay: readPrompt);
             childGuide.ShowStep = pad.EmphasizeStart;
             ChangeChildGuide(writingHint, glyphCue, speakWhenQuiet: !readPrompt);
             if (questionActive) studyClock.ObserveInput();
             RefreshStatus();
+        }
+
+        private string WritingStepCue => !showGuide ? "GuideWriteSolo" :
+            session.Stroke > 0 ? "GuideWriteNextStroke" : "GuideWriteStart";
+
+        private void ReplayWritingInstruction()
+        {
+            if (session.IsComplete)
+            {
+                sound.Prompt(session.Glyph.NameCue ?? session.Glyph.PromptCue);
+                return;
+            }
+            if (guideInLesson && !AcceptingAnswer) return;
+            childGuide?.Clock.ObserveInput();
+            pad.EmphasizeStart();
+            sound.Prompt(session.Glyph.IntroCue, WritingStepCue);
         }
 
         private void Result(StrokeResult result, bool changedCell)
@@ -323,21 +339,30 @@ namespace Taltalk
                         storyEffects?.Burst(new Vector2(.34f, .46f));
                     }
                     if (changedCell)
+                    {
+                        string cellCue = session.Glyph.CellNameCue(session.Cell - 1);
+                        if (cellCue != null) sound.Prompt(cellCue);
                         ChangeChildGuide(IsPlaceValuePractice ? "WritingSecondNumber" : "WritingSecondLetter", speakWhenQuiet: true);
+                    }
                     else
                         ChangeChildGuide(showGuide ? "GuideWriteNextStroke" : "GuideWriteSolo", speakWhenQuiet: true);
                 }
                 if (guideInLesson)
                 {
                     if (showGuide) UseHelp(false);
-                    if (session.IsComplete) CompleteQuestion("다 썼어요! 참 잘했어요!", status);
+                    if (session.IsComplete)
+                    {
+                        CompleteQuestion("다 썼어요! 참 잘했어요!", status, session.Glyph.NameCue, praiseCue: "WritingPraise");
+                        if (session.Glyph.NameCue != null) activityReplay.interactable = true;
+                        ShowWrittenName();
+                    }
                     else RefreshStatus();
                     return;
                 }
                 if (session.IsComplete)
                 {
                     EndChildGuide();
-                    sound.Answer(true, 0);
+                    sound.Answer(true, 0, session.Glyph.NameCue, "WritingPraise");
                     CelebrateStage();
                     HighlightContinue(writingForward);
                     if (hasNextGlyph)
@@ -347,8 +372,8 @@ namespace Taltalk
                     }
                     else
                     {
-                        sound.Then("WritingDone");
-                        StartChildGuide("WritingDone", autoplay: false, menu: true);
+                        sound.Then("GuideWritingList");
+                        StartChildGuide("GuideWritingList", autoplay: false, menu: true);
                         GuideToward((RectTransform)writingForward.transform);
                     }
                 }
@@ -376,11 +401,20 @@ namespace Taltalk
                 status.text = IsPlaceValuePractice
                     ? $"열 묶음 {item / 10}개 · 낱개 {item % 10}개"
                     : "다 썼어요! 참 잘했어요!";
+                ShowWrittenName();
                 return;
             }
             string cell = $"{session.Cell + 1}/{session.Glyph.Cells.Length} 칸";
             if (IsPlaceValuePractice) cell += session.Cell == 0 ? "  ·  십의 자리" : "  ·  일의 자리";
             status.text = $"{cell}  ·  {session.Stroke + 1}/{session.CurrentCell.Length} 획";
+        }
+
+        private void ShowWrittenName()
+        {
+            Glyph glyph = session.Glyph;
+            if (glyph.SpokenName == null) return;
+            writingFeedback.text = glyph.Name == glyph.SpokenName ? glyph.Name : $"{glyph.Name} · {glyph.SpokenName}";
+            writingFeedback.transform.parent.gameObject.SetActive(true);
         }
 
         private void ShowPlaceValue()
@@ -460,12 +494,16 @@ namespace Taltalk
         private void OnApplicationPause(bool paused)
         {
             guideAppPaused = paused;
+            sound?.Suspend(paused || !appHasFocus);
             if (paused) SuspendInput();
             else if (status != null && pad != null && !session.IsComplete) RefreshStatus();
         }
 
         private void OnApplicationFocus(bool focused)
         {
+            if (Application.isBatchMode) return;
+            appHasFocus = focused;
+            sound?.Suspend(guideAppPaused || !focused);
             if (!focused) SuspendInput();
         }
 
@@ -478,7 +516,6 @@ namespace Taltalk
             StopDemo();
             if (page != null)
                 foreach (var drag in page.GetComponentsInChildren<WordTileDrag>()) drag.CancelDrag();
-            if (sound != null) sound.Stop();
             PersistLesson();
         }
 

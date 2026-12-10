@@ -1,10 +1,11 @@
 using System;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Taltalk
 {
-    internal sealed class BubbleChoiceMotion : MonoBehaviour
+    internal sealed class BubbleChoiceMotion : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
     {
         private ToyStage stage;
         private ToyStage.Toy bubble;
@@ -15,6 +16,7 @@ namespace Taltalk
         private float age, phase;
         private float burst = -1, wobble = -1;
         private Func<bool> clockRunning;
+        private int? heldPointer;
 
         internal Vector2 Center => center + drift;
 
@@ -31,6 +33,26 @@ namespace Taltalk
 
         internal void Flutter() => wobble = 0;
 
+        public void OnPointerDown(PointerEventData data)
+        {
+            if (data.button == PointerEventData.InputButton.Left && !heldPointer.HasValue) heldPointer = data.pointerId;
+        }
+
+        public void OnPointerUp(PointerEventData data)
+        {
+            if (heldPointer == data.pointerId) heldPointer = null;
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) heldPointer = null;
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            if (!focused) heldPointer = null;
+        }
+
         internal void Pop()
         {
             burst = 0;
@@ -40,7 +62,7 @@ namespace Taltalk
 
         private void LateUpdate()
         {
-            if (hit == null || !clockRunning()) return;
+            if (hit == null || !clockRunning() || (heldPointer.HasValue && burst < 0)) return;
             float step = Mathf.Min(Time.unscaledDeltaTime, .075f);
             age += step;
             float squash = 1 + Mathf.Sin(age * 2.25f + phase) * .026f;

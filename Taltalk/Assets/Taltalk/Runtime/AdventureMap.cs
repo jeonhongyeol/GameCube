@@ -99,7 +99,7 @@ namespace Taltalk
             LeaveLesson();
             NewPage();
             SetBackdrop("Meadow");
-            ReadMenu(HasAward(LessonMode.HangulSounds) ? "GuideUnlockHangul" : "HangulMapGuide");
+            ReadMenu(HasAward(LessonMode.HangulSounds) ? "GuideHangulNext" : "GuidePictureMap");
             AnimateScenery("Meadow");
             Heading("한글 모험", .21f, .78f, .88f, .96f);
             WoodButton("홈", .024f, .86f, .13f, .975f, Cream, ShowHome, 23);

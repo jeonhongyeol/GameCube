@@ -80,7 +80,7 @@ namespace Taltalk
         private void ShowStageCompanion()
         {
             if (stage != null)
-                stage.Companion(WithPanda, !ReduceMotion);
+                stage.Companion(WithPanda, !ReduceMotion, y: .35f, size: 1.65f, cheerHeight: .68f);
             else
                 ShowStoryPortrait(.045f, .18f, .281f, .53f);
         }

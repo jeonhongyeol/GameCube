@@ -130,11 +130,11 @@ namespace Taltalk
             shadow.effectColor = new Color32(71, 44, 30, 170);
         }
 
-        private Text StoryPrompt(string copy, float l, float b, float r, float t)
+        private Text StoryPrompt(string copy)
         {
-            var speech = Rect(page, "Companion speech", l, b, r, t);
+            var speech = Rect(page, "Companion speech", .029f, .748f, .279f, .832f);
             speech.gameObject.AddComponent<StorySpeech>().raycastTarget = false;
-            var text = Label(speech, copy, 30, .055f, .10f, .945f, .94f, Color.clear);
+            var text = Label(speech, copy, 26, .025f, .025f, .975f, .975f, Color.clear);
             text.fontStyle = FontStyle.Bold;
             return text;
         }
