@@ -128,7 +128,8 @@ namespace Taltalk.Tests
             if (GameObject.Find("Toy render stage") == null) Assert.Ignore("Realtime toy render targets need a graphics device.");
             var terrain = GameObject.Find("3D terrain").GetComponent<MeshFilter>();
             Assert.That(terrain.sharedMesh.bounds.size.z, Is.GreaterThan(20));
-            Assert.That(GameObject.Find("Orchard counting table").GetComponentInChildren<MeshRenderer>(), Is.Not.Null);
+            var table = GameObject.Find("Orchard counting table");
+            Assert.That(table.GetComponentInChildren<MeshRenderer>(), Is.Not.Null);
             var camera = GameObject.Find("Toy camera").GetComponent<Camera>();
             Assert.That(camera.orthographic, Is.False);
             var fruitButton = (RectTransform)GameObject.Find("사과 1").transform;
@@ -140,6 +141,9 @@ namespace Taltalk.Tests
             Assert.That(fruitButton.position, Is.EqualTo(control));
             Assert.That(Vector2.Distance(camera.WorldToViewportPoint(anchor), nearBefore), Is.LessThan(.003f));
             Assert.That(Vector2.Distance(camera.WorldToViewportPoint(farPoint), farBefore), Is.GreaterThan(.004f));
+            var appleBody = GameObject.Find("Apple").transform.Find("Fruit body").GetComponent<MeshRenderer>();
+            var tabletop = table.transform.Find("Wood toy part").GetComponent<MeshRenderer>();
+            Assert.That(appleBody.bounds.min.y, Is.EqualTo(tabletop.bounds.max.y).Within(.025f));
             Mesh firstGround = terrain.sharedMesh;
             Tap("3");
             yield return WaitForLabel("2번째 · 전체 6");

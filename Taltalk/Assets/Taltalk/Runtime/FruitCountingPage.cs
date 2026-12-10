@@ -59,7 +59,7 @@ namespace Taltalk
             BeginActivity("Orchard", $"{fruit}가 몇 개일까?", question.Quantity == 0 ? "CountEmpty" : "Count" + asset);
             CreateStage("OrchardClean");
             counting = new FruitCountingRound(question);
-            stage?.CountingFurniture(question.Quantity > 5, question.Quantity == 0);
+            stage?.CountingFurniture(kind, question.Quantity);
 
             countFeedback = StoryPrompt(question.Quantity == 0 ? "어라, 접시가 비었네. 몇 개일까?" : "우리, 과일을 하나씩 세어 볼까?");
             fruitTags = new Text[counting.Question.Quantity];
@@ -108,7 +108,7 @@ namespace Taltalk
                 int row = i / columns;
                 int inRow = Mathf.Min(columns, quantity - row * columns);
                 float x = center + (i % columns - (inRow - 1) / 2f) * cell;
-                float y = rows == 1 ? .583f : .648f - row * .137f;
+                float y = ToyStage.CountingFruitY(quantity, row);
                 float bottom = row == 0 && rows > 1 ? divider : bottomEdge;
                 float top = row == 0 ? topEdge : divider;
                 float halfWidth = cell * .495f;
@@ -121,7 +121,7 @@ namespace Taltalk
                 ToyStage.Toy toy = null;
                 if (stage != null)
                 {
-                    float size = quantity > 10 ? .66f : rows > 1 ? .76f : quantity > 3 ? 1.05f : 1.49f;
+                    float size = ToyStage.CountingFruitSize(quantity);
                     toy = stage.Fruit(kind, x, y, size);
                     if (!ReduceMotion && quantity <= 10) stage.Arrive(toy, i);
                 }
@@ -140,6 +140,7 @@ namespace Taltalk
                 var button = hit.gameObject.AddComponent<Button>();
                 button.targetGraphic = target;
                 button.transition = Selectable.Transition.None;
+                AccessibilityName(button, $"{fruit} {i + 1}번");
                 button.onClick.AddListener(() => CountFruit(index, visual, toy));
 
                 float tagY = y - (rows == 1 ? .103f : .049f);

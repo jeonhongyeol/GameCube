@@ -213,8 +213,9 @@ namespace Taltalk
             bool strawberry = kind == FruitKind.Strawberry;
             var skin = pear ? new Color32(178, 194, 61, 255) :
                 strawberry ? new Color32(224, 60, 55, 255) : new Color32(210, 45, 38, 255);
-            Model(fruit, "Fruit body", FruitMesh(kind), skin);
-            GroundShadow(fruit, pear ? -.57f : -.46f);
+            Mesh shape = FruitMesh(kind);
+            Model(fruit, "Fruit body", shape, skin);
+            GroundShadow(fruit, shape.bounds.min.y);
             fruit.ReactsInDepth = true;
 
             float crown = pear ? .57f : .405f;

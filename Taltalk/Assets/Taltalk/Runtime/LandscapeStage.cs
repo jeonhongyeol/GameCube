@@ -196,7 +196,13 @@ namespace Taltalk
             stageCamera.projectionMatrix = Matrix4x4.Frustum(edges.X, edges.Y, edges.Z, edges.W, near, stageCamera.farClipPlane);
         }
 
-        internal void CountingFurniture(bool twoRows, bool empty)
+        internal static float CountingFruitSize(int quantity) =>
+            quantity > 10 ? .66f : quantity > 5 ? .76f : quantity > 3 ? 1.05f : 1.49f;
+
+        internal static float CountingFruitY(int quantity, int row) =>
+            quantity <= 5 ? .583f : .648f - row * .137f;
+
+        internal void CountingFurniture(FruitKind kind, int quantity)
         {
             if (landscapes == null) return;
             var table = Root("Orchard counting table", .605f, .5f, 1);
@@ -205,17 +211,23 @@ namespace Taltalk
             var oak = new Color32(204, 144, 75, 255);
             var edge = new Color32(167, 105, 57, 255);
             var maple = new Color32(243, 185, 104, 255);
-            Piece(table, PrimitiveType.Cube, 0,-.32f,.31f, 8.7f,.26f,2.36f,maple);
-            Piece(table, PrimitiveType.Cube, 0,-.60f,-.56f, 8.16f,.40f,.27f,oak);
+            bool twoRows = quantity > 5;
+            float fruitBase = quantity == 0 ? 0 : FruitMesh(kind).bounds.min.y * CountingFruitSize(quantity);
+            float tableTop = quantity == 0 ? -.19f : (CountingFruitY(quantity, twoRows ? 1 : 0) - .5f) * StageHeight + fruitBase;
+            Piece(table, PrimitiveType.Cube, 0,tableTop-.13f,.31f, 8.7f,.26f,2.36f,maple);
+            Piece(table, PrimitiveType.Cube, 0,tableTop-.39f,-.56f, 8.16f,.40f,.27f,oak);
+            float legHeight = tableTop - .5f - StageLandscape.GroundLevel;
             foreach (float x in new[] { -3.78f, 3.78f })
             foreach (float z in new[] { -.51f, 1.26f })
-                Piece(table, PrimitiveType.Cube, x,-1.58f,z, .44f,2.21f,.49f,edge);
+                Piece(table, PrimitiveType.Cube, x,StageLandscape.GroundLevel+legHeight*.5f,z, .44f,legHeight,.49f,edge);
             if (twoRows)
             {
-                Piece(table, PrimitiveType.Cube, 0,.30f,.95f, 8.25f,1.03f,.82f,oak);
-                Piece(table, PrimitiveType.Cube, 0,.72f,.85f, 8.46f,.22f,1.07f,maple);
+                float upperTop = (CountingFruitY(quantity, 0) - .5f) * StageHeight + fruitBase;
+                float rise = upperTop - tableTop - .12f;
+                Piece(table, PrimitiveType.Cube, 0,tableTop+rise*.5f,.96f, 8.25f,rise,.84f,oak);
+                Piece(table, PrimitiveType.Cube, 0,upperTop-.06f,.47f, 8.46f,.12f,1.42f,maple);
             }
-            if (empty)
+            if (quantity == 0)
             {
                 var plate = Piece(table, PrimitiveType.Cylinder,0,-.095f,-.34f,1.82f,.115f,1.15f,new Color32(245,228,186,255));
                 plate.localRotation = Quaternion.Euler(-17, 0, 0);
