@@ -432,3 +432,52 @@ Check(GlyphCatalog.For(2)[5].CellNameCue(0) == "NameB098" && GlyphCatalog.For(2)
     GlyphCatalog.For(2)[5].CellNameCue(2) == null && GlyphCatalog.For(3)[10].CellNameCue(0) == null,
     "Say the first completed Hangul cell before guiding the next cell");
 Console.WriteLine("Verified 30 Korean writing readings and all supported writing audio cue formats.");
+
+var freeBieup = new PracticeSession(bieup);
+var parts = bieup.Cells[0];
+Check(freeBieup.Submit(0, parts[3], independent: true) == StrokeResult.InProgress && !freeBieup.IsComplete,
+    "Free writing retains the last stroke drawn first without finishing");
+Check(freeBieup.Submit(0, parts[3], independent: true) == StrokeResult.InProgress && freeBieup.IndependentInk(0).Count == 1,
+    "Repeating a matching edge adds no progress or ink");
+Check(freeBieup.Submit(0, parts[2].Reverse().ToArray(), independent: true) == StrokeResult.InProgress &&
+    freeBieup.Submit(0, parts[0], independent: true) == StrokeResult.InProgress &&
+    freeBieup.Submit(0, parts[1], independent: true) == StrokeResult.Accepted && freeBieup.IsComplete,
+    "Free writing recognizes the full shape in a different order and direction");
+var linkedGiyeok = new PracticeSession(giyeok);
+Check(linkedGiyeok.Submit(0, bent.Take(2).ToArray(), independent: true) == StrokeResult.InProgress &&
+    linkedGiyeok.Submit(0, bent.Skip(1).ToArray(), independent: true) == StrokeResult.Accepted,
+    "Free writing allows the child to lift their finger at a corner");
+var mixedBieup = new PracticeSession(bieup);
+Check(mixedBieup.Submit(0, parts[0]) == StrokeResult.Accepted &&
+    mixedBieup.Submit(0, parts[3], independent: true) == StrokeResult.InProgress &&
+    mixedBieup.Submit(0, parts[1]) == StrokeResult.Accepted && mixedBieup.Stroke == 2 &&
+    mixedBieup.Submit(0, parts[2], independent: true) == StrokeResult.Accepted,
+    "Switching modes keeps the confirmed guided strokes and matching free marks");
+var ieung = GlyphCatalog.For(0)[7];
+InkPoint[] oval = Enumerable.Range(0, 29).Select(n =>
+{
+    double angle = .25 - n * 5.66 / 28;
+    return new InkPoint(.55 + .268 * Math.Cos(angle), .47 + .217 * Math.Sin(angle));
+}).ToArray();
+Check(new PracticeSession(ieung).Submit(0, oval) == StrokeResult.Accepted,
+    "Guided ieung accepts an off-center oval started at a different spot with a small gap");
+Check(new PracticeSession(ieung).Submit(0, oval.Take(13).ToArray()) != StrokeResult.Accepted &&
+    new PracticeSession(ieung).Submit(0, oval.Reverse().ToArray()) != StrokeResult.Accepted &&
+    new PracticeSession(ieung).Submit(0, new[] { new InkPoint(.2, .5), new InkPoint(.8, .5), new InkPoint(.2, .5) }, true) != StrokeResult.Accepted,
+    "Reject half circles, backward guided circles and a line in place of a loop");
+foreach (var glyph in Enumerable.Range(0, 4).SelectMany(GlyphCatalog.For))
+{
+    var independent = new PracticeSession(glyph);
+    for (int cell = 0; cell < glyph.Cells.Length; cell++)
+    {
+        int active = cell;
+        foreach (var stroke in glyph.Cells[cell].Reverse())
+        {
+            if (independent.Cell != active) break;
+            StrokeResult result = independent.Submit(cell, stroke.Reverse().ToArray(), independent: true);
+            Check(result == StrokeResult.InProgress || result == StrokeResult.Accepted, $"Allow reversed free strokes for {glyph.Name}");
+        }
+        Check(independent.Cell == cell + 1, $"Recognize the full free shape for {glyph.Name}, cell {cell + 1}");
+    }
+}
+Console.WriteLine("Verified independent shapes, split strokes, mixed modes and forgiving guided ieung.");

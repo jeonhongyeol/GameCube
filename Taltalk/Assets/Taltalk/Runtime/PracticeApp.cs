@@ -328,6 +328,11 @@ namespace Taltalk
 
         private void Result(StrokeResult result, bool changedCell)
         {
+            if (result == StrokeResult.InProgress)
+            {
+                RefreshStatus();
+                return;
+            }
             if (result == StrokeResult.Accepted)
             {
                 if (!session.IsComplete)
@@ -382,12 +387,17 @@ namespace Taltalk
                 return;
             }
             if (guideInLesson) CountRetry();
-            writingFeedback.text = result == StrokeResult.Start ? "현재 칸의 시작점을 찾아 봐!"
+            bool roundRetry = showGuide && session.Glyph.Name == "ㅇ" && result == StrokeResult.End;
+            writingFeedback.text = !showGuide ? "글자 모양을 떠올리고 다시 써 봐!"
+                : roundRetry ? "둥글게 돌아 처음 그은 곳 가까이 가 봐!"
+                : result == StrokeResult.Start ? "현재 칸의 시작점을 찾아 봐!"
                 : result == StrokeResult.Direction ? "화살표 방향으로 그어 봐!"
                 : result == StrokeResult.Path ? "이번 획만 다시 따라가 봐!"
                 : "끝까지 그은 뒤에 손을 떼어 봐!";
             writingFeedback.transform.parent.gameObject.SetActive(true);
-            ChildCueNow(result == StrokeResult.Start ? "WritingStart" : result == StrokeResult.Direction ? "WritingDirection" : "WritingRetry");
+            ChildCueNow(!showGuide ? "GuideWriteSolo" : roundRetry ? "GuideWriteRound" :
+                result == StrokeResult.Start ? "WritingStart" :
+                result == StrokeResult.Direction ? "WritingDirection" : "WritingRetry");
             pad.EmphasizeStart();
         }
 
@@ -406,7 +416,7 @@ namespace Taltalk
             }
             string cell = $"{session.Cell + 1}/{session.Glyph.Cells.Length} 칸";
             if (IsPlaceValuePractice) cell += session.Cell == 0 ? "  ·  십의 자리" : "  ·  일의 자리";
-            status.text = $"{cell}  ·  {session.Stroke + 1}/{session.CurrentCell.Length} 획";
+            status.text = showGuide ? $"{cell}  ·  {session.Stroke + 1}/{session.CurrentCell.Length} 획" : $"{cell}  ·  혼자 쓰기";
         }
 
         private void ShowWrittenName()

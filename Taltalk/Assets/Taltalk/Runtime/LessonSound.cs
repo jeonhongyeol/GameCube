@@ -8,7 +8,7 @@ namespace Taltalk
     {
         private const string MuteKey = "Taltalk.settings.mute";
         private readonly Queue<AudioClip> narration = new Queue<AudioClip>();
-        private readonly float[] speechSamples = new float[256];
+        private readonly float[] speechSamples = new float[1024];
         private AudioSource voice, effects;
         private AudioClip chime;
         private bool readingCount, suspended, suspendedVoice;
@@ -116,8 +116,8 @@ namespace Taltalk
                 float rms = Mathf.Sqrt(energy / speechSamples.Length);
                 level = Mathf.InverseLerp(.025f, .22f, rms);
             }
-            float speed = level >= SpeechLevel ? 19f : 11f;
-            SpeechLevel = Mathf.MoveTowards(SpeechLevel, level, speed * Time.unscaledDeltaTime);
+            float speed = level >= SpeechLevel ? 16f : 8f;
+            SpeechLevel = Mathf.Lerp(SpeechLevel, level, 1 - Mathf.Exp(-speed * Mathf.Min(Time.unscaledDeltaTime, .05f)));
         }
 
         private void Enqueue(string cue)
@@ -140,7 +140,6 @@ namespace Taltalk
             suspendedVoice = false;
             narration.Clear();
             voice.Stop();
-            SpeechLevel = 0;
         }
 
         private static AudioClip Load(string cue) => Resources.Load<AudioClip>("Taltalk/Audio/" + cue);

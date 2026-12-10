@@ -15,7 +15,7 @@ namespace Taltalk
             internal readonly Transform[] Ears = new Transform[2];
             internal float Age, Phase, Size, CheerHeight;
             internal float Nod = -1, Cheer = -1, Guide = -1;
-            internal Vector2 Look;
+            internal Vector2 Look, Gaze;
             internal bool Motion, Welcome;
         }
 
@@ -247,7 +247,8 @@ namespace Taltalk
 
         internal void ReactToProgress()
         {
-            foreach (var actor in companions) actor.Nod = 0;
+            foreach (var actor in companions)
+                if (actor.Nod < 0 || actor.Nod >= .49f) actor.Nod = 0;
         }
 
         internal void Celebrate()
@@ -267,18 +268,19 @@ namespace Taltalk
             foreach (var actor in companions)
             {
                 actor.Look = location - actor.Body.Position;
-                actor.Guide = 0;
+                if (actor.Guide < 0 || actor.Guide >= 1.25f) actor.Guide = 0;
             }
         }
 
         private void AnimateCompanion(float delta)
         {
+            delta = Mathf.Min(delta, .05f);
             foreach (var actor in companions)
             {
                 if (!actor.Motion) continue;
                 actor.Age += delta;
                 float age = actor.Age + actor.Phase;
-                float breath = Mathf.Sin(age * 2.65f);
+                float breath = Mathf.Sin(age * 1.72f);
                 float waveAge = Mathf.Repeat(age, 4.2f) - .12f;
                 float wave = Gesture(waveAge, 1.54f);
                 float welcome = actor.Welcome ? 24 + 35 * wave : 0;
@@ -294,43 +296,49 @@ namespace Taltalk
                 float blink = Mathf.Repeat(age + .54f, 4.1f);
                 float eyes = blink < .18f ? 1 - .94f * Mathf.Sin(blink * Mathf.PI / .18f) : 1;
                 float arrive = Mathf.SmoothStep(0, 1, Mathf.Clamp01(actor.Age / .62f));
-                float enterStep = Gesture(actor.Age, .62f) * Mathf.Sin(actor.Age * 24f);
-                float turn = point * Mathf.Clamp(actor.Look.x * 55f, -22f, 22f);
-                float reach = Mathf.Clamp(36f + actor.Look.y * 77f, 13f, 56f) * point;
-                float leftReach = actor.Look.x < 0 ? reach : 0;
-                float rightReach = actor.Look.x >= 0 ? reach : 0;
+                float enterStep = Gesture(actor.Age, .62f) * Mathf.Sin(actor.Age * 13f);
+                actor.Gaze = Vector2.Lerp(actor.Gaze, actor.Look, 1 - Mathf.Exp(-10 * delta));
+                float turn = point * Mathf.Clamp(actor.Gaze.x * 55f, -22f, 22f);
+                float reach = Mathf.Clamp(36f + actor.Gaze.y * 77f, 13f, 56f) * point;
+                float rightWeight = Mathf.InverseLerp(-.08f, .08f, actor.Gaze.x);
+                float leftReach = reach * (1 - rightWeight);
+                float rightReach = reach * rightWeight;
 
                 Position(actor.Body);
                 var root = actor.Body.Root;
-                root.localPosition += new Vector3(.12f * breath - .60f * (1 - arrive),
-                    .092f * breath + actor.CheerHeight * cheer + .14f * Mathf.Abs(enterStep) - .13f * anticipation, 0);
+                root.localPosition += new Vector3(-.36f * (1 - arrive),
+                    .042f * breath + actor.CheerHeight * cheer + .06f * Mathf.Abs(enterStep) - .10f * anticipation, 0);
                 root.localScale = new Vector3(1 + .018f * breath + .078f * anticipation,
                     1 - .015f * breath + .071f * cheer - .11f * anticipation - .066f * settle, 1) * actor.Size;
                 root.localRotation = Quaternion.Euler(-2, -8 + 11 * Mathf.Sin(age * 1.36f) - 9 * nod - turn * .45f,
                     3 * breath - 12 * cheer + 4 * enterStep);
-                actor.Head.localRotation = Quaternion.Euler(3 * breath + 18 * nod - 7 * cheer + 7 * speech,
+                actor.Head.localRotation = Quaternion.Euler(2 * breath + 14 * nod - 7 * cheer,
                     -8 * nod - turn * .68f, 5 * breath - 7 * cheer);
-                actor.Jaw.localScale = new Vector3(1 - .09f * speech, .54f + 1.04f * speech + .29f * cheer, 1);
+                actor.Jaw.localScale = new Vector3(1 - .045f * speech, .54f + .78f * speech + .25f * cheer, 1);
                 actor.Eyes[0].localScale = actor.Eyes[1].localScale = new Vector3(1, eyes, 1);
                 actor.Arms[0].localRotation = Quaternion.Euler(0, -16 * cheer - leftReach * .38f,
-                    -welcome - 12 * breath - 67 * cheer - leftReach - 12 * speech);
+                    -welcome - 6 * breath - 67 * cheer - leftReach);
                 actor.Arms[1].localRotation = Quaternion.Euler(0, -19 * nod + rightReach * .38f,
                     (actor.Welcome ? 24 : 0) + 11 * breath + 63 * wave * (1 - point) +
-                    21 * wave * Mathf.Sin(waveAge * 22f) + 45 * nod + 74 * cheer + rightReach + 12 * speech);
+                    12 * wave * Mathf.Sin(waveAge * 11f) + 31 * nod + 74 * cheer + rightReach);
                 actor.Feet[0].localRotation = Quaternion.Euler(22 * cheer - 24 * enterStep, 0, 12 * cheer);
                 actor.Feet[1].localRotation = Quaternion.Euler(-38 * cheer + 24 * enterStep, 0, -15 * cheer);
                 if (actor.Tail != null)
                 {
                     actor.Tail.localRotation = Quaternion.Euler(0, 13 * Mathf.Sin(age * 3.3f), 6 * breath - 14 * cheer);
                     float twitch = Gesture(Mathf.Repeat(age + 1.4f, 5.3f), .6f);
-                    actor.Ears[0].localRotation = Quaternion.Euler(-6 * cheer + 8 * speech, -8, 17 + 7 * twitch - 5 * nod);
-                    actor.Ears[1].localRotation = Quaternion.Euler(-9 * cheer + 10 * speech, 8, -17 - 6 * wave + 7 * point);
+                    actor.Ears[0].localRotation = Quaternion.Euler(-6 * cheer, -8, 17 + 6 * twitch - 5 * nod);
+                    actor.Ears[1].localRotation = Quaternion.Euler(-9 * cheer, 8, -17 - 6 * wave + 7 * point);
                 }
             }
         }
 
-        private static float Gesture(float seconds, float duration) =>
-            seconds >= 0 && seconds < duration ? Mathf.Sin(seconds * Mathf.PI / duration) : 0;
+        private static float Gesture(float seconds, float duration)
+        {
+            if (seconds < 0 || seconds >= duration) return 0;
+            float arc = Mathf.Sin(seconds * Mathf.PI / duration);
+            return arc * arc;
+        }
 
         private void ReleaseCompanionMeshes()
         {

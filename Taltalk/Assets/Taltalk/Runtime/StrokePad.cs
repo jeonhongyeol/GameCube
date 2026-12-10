@@ -92,7 +92,7 @@ namespace Taltalk
             if (!end.IsFinite) { Cancel(); return; }
             trace.Add(end);
             int cell = Session.Cell;
-            StrokeResult result = Session.Submit(cell, trace);
+            StrokeResult result = Session.Submit(cell, trace, independent: !Preview);
             bool changedCell = cell != Session.Cell;
             if (changedCell && !Session.IsComplete) cellChangedAt = Time.unscaledTime;
             Cancel();
@@ -172,8 +172,11 @@ namespace Taltalk
                     }
                 }
 
-                for (int i = 0; i < accepted; i++)
-                    Path(mesh, cell, strokes[i], Dark, corridor * .30f, 1);
+                var freeInk = Session.IndependentInk(n);
+                if (previewingDemo || !complete || freeInk.Count == 0)
+                    for (int i = 0; i < accepted; i++) Path(mesh, cell, strokes[i], Dark, corridor * .30f, 1);
+                if (!previewingDemo && (complete || !Preview))
+                    foreach (var mark in freeInk) Path(mesh, cell, mark, Dark, corridor * .30f, 1);
 
                 if (unfinished && (Preview || previewingDemo))
                 {

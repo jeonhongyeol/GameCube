@@ -14,7 +14,7 @@ namespace Taltalk.Core
             Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
     }
 
-    public enum StrokeResult { Accepted, Start, Direction, Path, End }
+    public enum StrokeResult { Accepted, Start, Direction, Path, End, InProgress }
 
     public static class StrokeJudge
     {
@@ -133,15 +133,38 @@ namespace Taltalk.Core
         public int Stroke { get; private set; }
         public bool IsComplete => Cell == Glyph.Cells.Length;
         public InkPoint[][] CurrentCell => Glyph.Cells[Cell];
+        private readonly List<InkPoint[]>[] independentInk;
 
-        public PracticeSession(Glyph glyph) => Glyph = glyph ?? throw new ArgumentNullException(nameof(glyph));
+        public PracticeSession(Glyph glyph)
+        {
+            Glyph = glyph ?? throw new ArgumentNullException(nameof(glyph));
+            independentInk = new List<InkPoint[]>[glyph.Cells.Length];
+        }
 
-        public StrokeResult Submit(int cell, IReadOnlyList<InkPoint> input)
+        public IReadOnlyList<InkPoint[]> IndependentInk(int cell) => independentInk[cell] ?? (IReadOnlyList<InkPoint[]>)Array.Empty<InkPoint[]>();
+
+        public StrokeResult Submit(int cell, IReadOnlyList<InkPoint> input, bool independent = false)
         {
             if (IsComplete || cell != Cell) return StrokeResult.Start;
-            StrokeResult result = StrokeJudge.Evaluate(CurrentCell[Stroke], input);
+            if (independent) return SubmitShape(input);
+            StrokeResult result = Glyph.Name == "ㅇ" ? WritingShapeJudge.EvaluateCircle(CurrentCell[Stroke], input)
+                : StrokeJudge.Evaluate(CurrentCell[Stroke], input);
             if (result == StrokeResult.Accepted && ++Stroke == CurrentCell.Length)
             {
+                independentInk[Cell] = null;
+                Cell++;
+                Stroke = 0;
+            }
+            return result;
+        }
+
+        private StrokeResult SubmitShape(IReadOnlyList<InkPoint> input)
+        {
+            var paths = independentInk[Cell] ??= new List<InkPoint[]>();
+            StrokeResult result = WritingShapeJudge.Add(CurrentCell, Stroke, paths, input);
+            if (result == StrokeResult.Accepted)
+            {
+                for (int i = 0; i < Stroke; i++) paths.Insert(i, CurrentCell[i]);
                 Cell++;
                 Stroke = 0;
             }

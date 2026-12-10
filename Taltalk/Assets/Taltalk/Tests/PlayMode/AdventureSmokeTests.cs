@@ -422,6 +422,22 @@ namespace Taltalk.Tests
         }
 
         [UnityTest]
+        public IEnumerator IndependentBieupAcceptsTheShapeInADifferentOrder()
+        {
+            yield return WaitForHome();
+            Tap("자유 따라쓰기");
+            Tap("자음");
+            Tap("ㅂ");
+            Tap("혼자 쓰기");
+            TraceInSquare(0, 1, new Vector2(.8f, .8f), new Vector2(.2f, .8f));
+            TraceInSquare(0, 1, new Vector2(.8f, .5f), new Vector2(.2f, .5f));
+            TraceInSquare(0, 1, new Vector2(.8f, .8f), new Vector2(.8f, .2f));
+            See("1/1 칸  ·  혼자 쓰기");
+            TraceInSquare(0, 1, new Vector2(.2f, .8f), new Vector2(.2f, .2f));
+            See("ㅂ · 비읍");
+        }
+
+        [UnityTest]
         public IEnumerator LeavingDailyWritingForFreePracticeKeepsOnlyAcceptedStrokes()
         {
             yield return WaitForHome();
@@ -665,7 +681,7 @@ namespace Taltalk.Tests
                 "ListenInstruction", "WordInstruction", "CountApple", "CountPear", "CountStrawberry", "ChapterContinue",
                 "ChapterDone", "ChapterStop", "DailyDone", "ReviewDone", "WritingSecondNumber", "WritingSecondLetter", "WritingDone",
                 "GuideHomePaths", "GuideDailyPlan", "GuideDailyMore", "GuideHangulNext", "GuidePictureMap", "GuideMathNext",
-                "GuideWritingList", "WritingPraise", "PictureListen" };
+                "GuideWritingList", "GuideWriteRound", "WritingPraise", "PictureListen" };
             foreach (string cue in sharedCues.Concat(countingCues).Concat(totalCues).Concat(writingCues).Concat(names).Concat(comparison))
             {
                 var clip = Resources.Load<AudioClip>("Taltalk/Audio/" + cue);

@@ -11,7 +11,10 @@ namespace Taltalk
         private void OnEnable() => enteredAt = Time.unscaledTime;
 
         internal void Celebrate() => cheerAt = Time.unscaledTime;
-        internal void Nod() => nodAt = Time.unscaledTime;
+        internal void Nod()
+        {
+            if (Time.unscaledTime - nodAt >= .36f) nodAt = Time.unscaledTime;
+        }
 
         private void LateUpdate()
         {
@@ -19,11 +22,11 @@ namespace Taltalk
             float cheer = age < .80f ? Mathf.Sin(age * Mathf.PI / .80f) : 0;
             float nodAge = Time.unscaledTime - nodAt;
             float nod = nodAge < .36f ? Mathf.Sin(nodAge * Mathf.PI / .36f) : 0;
-            float breath = Mathf.Sin((Time.unscaledTime - enteredAt) * 2.5f);
+            float breath = Mathf.Sin((Time.unscaledTime - enteredAt) * 1.72f);
             var rect = (RectTransform)transform;
-            rect.anchoredPosition = new Vector2(4 * breath, rect.rect.height * (.025f * breath + .16f * cheer));
-            transform.localScale = new Vector3(1 + cheer * .06f, 1 + breath * .028f + cheer * .12f - .045f * nod, 1);
-            transform.localRotation = Quaternion.Euler(0, 0, 2 * breath + 7 * cheer - 5 * nod);
+            rect.anchoredPosition = new Vector2(0, rect.rect.height * (.010f * breath + .13f * cheer));
+            transform.localScale = new Vector3(1 + cheer * .06f, 1 + breath * .014f + cheer * .10f - .045f * nod, 1);
+            transform.localRotation = Quaternion.Euler(0, 0, breath + 6 * cheer - 5 * nod);
         }
     }
 }
