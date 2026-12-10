@@ -24,7 +24,7 @@ namespace Taltalk
             effects = gameObject.AddComponent<AudioSource>();
             voice.playOnAwake = effects.playOnAwake = false;
             voice.spatialBlend = effects.spatialBlend = 0;
-            voice.volume = .78f;
+            voice.volume = 1f;
             effects.volume = .13f;
             chime = Load("Chime");
         }
@@ -96,7 +96,7 @@ namespace Taltalk
                 float energy = 0;
                 for (int i = 0; i < speechSamples.Length; i++) energy += speechSamples[i] * speechSamples[i];
                 float rms = Mathf.Sqrt(energy / speechSamples.Length);
-                level = Mathf.InverseLerp(.012f, .102f, rms);
+                level = Mathf.InverseLerp(.025f, .22f, rms);
             }
             float speed = level >= SpeechLevel ? 19f : 11f;
             SpeechLevel = Mathf.MoveTowards(SpeechLevel, level, speed * Time.unscaledDeltaTime);
