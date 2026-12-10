@@ -20,6 +20,9 @@ namespace Taltalk
             {
                 case LessonMode.HangulSounds: return "반딧불 초원";
                 case LessonMode.HangulPictures: return "그림 방울";
+                case LessonMode.EnglishLowercase: return "소문자 짝 찾기";
+                case LessonMode.EnglishUppercase: return "대문자 짝 찾기";
+                case LessonMode.EnglishPictures: return "그림 영어 단어";
                 case LessonMode.HangulWords: return "장난감 기차 마을";
                 case LessonMode.HangulWriting: return "구름 정원";
                 case LessonMode.Counting: return "과일 숲";
@@ -36,6 +39,9 @@ namespace Taltalk
             switch (mode)
             {
                 case LessonMode.HangulSounds: return "Meadow";
+                case LessonMode.EnglishLowercase:
+                case LessonMode.EnglishUppercase:
+                case LessonMode.EnglishPictures:
                 case LessonMode.HangulPictures: return "Meadow";
                 case LessonMode.HangulWords: return "TrainClean";
                 case LessonMode.HangulWriting: return "Garden";

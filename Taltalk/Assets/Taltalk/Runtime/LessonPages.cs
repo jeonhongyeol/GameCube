@@ -58,13 +58,14 @@ namespace Taltalk
             practiceReturn = null;
             NewPage();
             backAction = null;
-            ReadMenu("GuideHomePaths");
+            ReadMenu("EnglishHomeGuide");
             AdventureOverview("어디로 모험을 떠날까?");
             WritingButton(page, "한글 모험", .086f, .133f, .392f, .274f, WritingTone.Honey, ShowHangulMap, 37, WritingIcon.Kind.Book, true);
             WritingButton(page, "수학 탐험", .608f, .133f, .914f, .274f, WritingTone.Aqua, ShowMath, 37, WritingIcon.Kind.Number, true);
             var daily = WritingButton(page, "오늘의 학습", .248f, .015f, .494f, .117f, WritingTone.Leaf, ShowToday, 27);
             GuideToward((RectTransform)daily.transform);
             WritingButton(page, "자유 따라쓰기", .506f, .015f, .752f, .117f, WritingTone.Ivory, ShowCatalog, 26);
+            WritingButton(page, "영어 모험", .769f, .015f, .975f, .117f, WritingTone.Aqua, ShowEnglishMap, 25, WritingIcon.Kind.Book);
             WritingButton(page, "친구 변경", .422f, .134f, .578f, .23f, WritingTone.Ivory, () => ShowCompanionPicker(), 24, WritingIcon.Kind.Reset);
             WritingButton(page, "도감", .145f, .867f, .247f, .978f, WritingTone.Ivory, ShowGallery, 24, WritingIcon.Kind.Book);
         }
@@ -337,15 +338,18 @@ namespace Taltalk
                 var track = Rect(progress.transform.parent, "Progress rail", .598f, .47f, .936f, .56f).gameObject.AddComponent<Image>();
                 track.color = new Color32(176, 129, 84, 255);
                 track.raycastTarget = false;
-                for (int i = 0; i < lesson.Items.Count; i++)
+                int firstBead = LessonPlan.IsEnglish(lessonMode) ? displayedIndex / 5 * 5 : 0;
+                int beads = LessonPlan.IsEnglish(lessonMode) ? Mathf.Min(5, lesson.Items.Count - firstBead) : lesson.Items.Count;
+                for (int i = 0; i < beads; i++)
                 {
-                    float span = .35f / lesson.Items.Count;
+                    int question = firstBead + i;
+                    float span = .35f / beads;
                     float left = .59f + i * span;
                     var bead = Rect(progress.transform.parent, "Lesson progress bead", left, .38f, left + span * .73f, .64f);
                     var light = bead.gameObject.AddComponent<LessonProgressBead>();
                     light.raycastTarget = false;
-                    light.color = i < displayedIndex ? new Color32(235, 166, 58, 255)
-                        : i == displayedIndex ? new Color32(119, 190, 115, 255) : new Color32(217, 182, 129, 255);
+                    light.color = question < displayedIndex ? new Color32(235, 166, 58, 255)
+                        : question == displayedIndex ? new Color32(119, 190, 115, 255) : new Color32(217, 182, 129, 255);
                 }
             }
             if (woodenSign)
@@ -439,7 +443,12 @@ namespace Taltalk
             checkpoint.Attempts++;
             if (checkpoint.CurrentHelp) checkpoint.Helped++;
             checkpoint.CurrentHelp = false;
-            RecordReview(lesson.Items[displayedIndex].Activity);
+            if (!LessonPlan.IsEnglish(lessonMode)) RecordReview(lesson.Items[displayedIndex].Activity);
+            else
+            {
+                checkpoint.Retries = 0;
+                checkpoint.RequestedHelp = false;
+            }
             if (lesson.Finished && lessonMode != LessonMode.Today)
             {
                 reachedFinish = true;
@@ -530,6 +539,14 @@ namespace Taltalk
                     () => OpenLesson(LessonMode.Review, true, checkpoint.ReviewFocus), 27);
                 voiceCue = "ReviewDone";
             }
+            else if (LessonPlan.IsEnglish(lessonMode))
+            {
+                primary = WritingButton(page, "영어 모험", .508f, .018f, .750f, .136f, WritingTone.Leaf,
+                    ShowEnglishMap, 28, WritingIcon.Kind.Next);
+                WritingButton(page, "다시 하기", .269f, .018f, .485f, .136f, WritingTone.Honey,
+                    () => StartWorld(lessonMode), 26, WritingIcon.Kind.Reset);
+                voiceCue = "EnglishFinish";
+            }
             else
             {
                 primary = WoodButton("도감", .551f, .018f, .762f, .129f, Green, ShowGallery, 28);
@@ -549,7 +566,7 @@ namespace Taltalk
             ReplayButton(.844f, .833f, .978f, .947f, ReplayActivityInstruction, 20);
             StartChildGuide(voiceCue, menu: true);
             if (nextMode.HasValue) ChangeChildGuide("GuideNextWorld");
-            else if (lessonMode != LessonMode.Review) ChangeChildGuide("GuideEndWorld");
+            else if (lessonMode != LessonMode.Review && !LessonPlan.IsEnglish(lessonMode)) ChangeChildGuide("GuideEndWorld");
             GuideToward((RectTransform)primary.transform);
         }
 

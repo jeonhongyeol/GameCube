@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Taltalk.Core
 {
-    public enum LessonMode { Today, Hangul, Counting, Operations, Comparing, BigCounting, HangulSounds, HangulWords, HangulWriting, Review, HangulPictures }
+    public enum LessonMode { Today, Hangul, Counting, Operations, Comparing, BigCounting, HangulSounds, HangulWords, HangulWriting, Review, HangulPictures, EnglishLowercase, EnglishUppercase, EnglishPictures }
     public enum Activity { Listen, Word, Trace, Count, Add, Remove, More, Fewer, Larger, Smaller }
 
     public sealed class LessonItem
@@ -12,6 +12,9 @@ namespace Taltalk.Core
         public Activity Activity { get; }
         public string Cue { get; }
         public string Prefix { get; }
+        public string CardText { get; }
+        public string Artwork { get; }
+        public string Meaning { get; }
         public string[] Options { get; }
         public int Answer { get; }
         public int Left { get; }
@@ -20,7 +23,8 @@ namespace Taltalk.Core
         public Glyph Glyph { get; }
 
         private LessonItem(Activity activity, string cue = "", string prefix = "", string[] options = null,
-            int answer = 0, int left = 0, int right = 0, FruitQuestion fruit = null, Glyph glyph = null)
+            int answer = 0, int left = 0, int right = 0, FruitQuestion fruit = null, Glyph glyph = null,
+            string cardText = null, string artwork = null, string meaning = null)
         {
             Activity = activity;
             Cue = cue;
@@ -31,7 +35,16 @@ namespace Taltalk.Core
             Right = right;
             Fruit = fruit;
             Glyph = glyph;
+            CardText = cardText;
+            Artwork = artwork;
+            Meaning = meaning;
         }
+
+        internal static LessonItem LetterPair(string cue, string cardText, params string[] options) =>
+            new LessonItem(Activity.Listen, cue, options: options, cardText: cardText);
+
+        internal static LessonItem EnglishPicture(string cue, string artwork, string meaning, params string[] options) =>
+            new LessonItem(Activity.Listen, cue, options: options, artwork: artwork, meaning: meaning);
 
         internal static LessonItem Listen(string cue, int answer, params string[] options) =>
             new LessonItem(Activity.Listen, cue, options: options, answer: answer);
@@ -62,13 +75,15 @@ namespace Taltalk.Core
             if (shift == 0) return this;
             var rotated = Enumerable.Range(0, Options.Length).Select(i => Options[(i + shift) % Options.Length]).ToArray();
             return new LessonItem(Activity, Cue, Prefix, rotated, (Answer + Options.Length - shift) % Options.Length,
-                Left, Right, Fruit, Glyph);
+                Left, Right, Fruit, Glyph, CardText, Artwork, Meaning);
         }
     }
 
     public static class LessonPlan
     {
         public const int DailyContinuationCount = 12;
+
+        public static bool IsEnglish(LessonMode mode) => mode is LessonMode.EnglishLowercase or LessonMode.EnglishUppercase or LessonMode.EnglishPictures;
 
         public static IReadOnlyList<LessonMode> HangulWorlds { get; } =
             Array.AsReadOnly(new[] { LessonMode.HangulSounds, LessonMode.HangulWords, LessonMode.HangulWriting });
@@ -155,6 +170,9 @@ namespace Taltalk.Core
                 case LessonMode.HangulWords: return Words;
                 case LessonMode.HangulPictures: return PictureListening;
                 case LessonMode.HangulWriting: return Writing.Take(3).ToArray();
+                case LessonMode.EnglishLowercase: return EnglishLessons.Lowercase;
+                case LessonMode.EnglishUppercase: return EnglishLessons.Uppercase;
+                case LessonMode.EnglishPictures: return EnglishLessons.Pictures;
                 case LessonMode.Counting: return Counting;
                 case LessonMode.BigCounting: return LargeCounting;
                 case LessonMode.Operations: return Operations;

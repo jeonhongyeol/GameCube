@@ -481,3 +481,28 @@ foreach (var glyph in Enumerable.Range(0, 4).SelectMany(GlyphCatalog.For))
     }
 }
 Console.WriteLine("Verified independent shapes, split strokes, mixed modes and forgiving guided ieung.");
+
+foreach (var mode in new[] { LessonMode.EnglishLowercase, LessonMode.EnglishUppercase })
+{
+    var alphabet = LessonPlan.Build(mode);
+    Check(alphabet.Count == 26 && LessonPlan.IsEnglish(mode), "Cover every alphabet pair in both directions");
+    for (int i = 0; i < alphabet.Count; i++)
+    {
+        var q = alphabet[i];
+        char upper = (char)('A' + i), lower = (char)('a' + i);
+        bool chooseLowercase = mode == LessonMode.EnglishLowercase;
+        Check(q.CardText == (chooseLowercase ? upper : lower).ToString() && q.Cue == "EnglishLetter" + upper &&
+            q.Options[q.Answer] == (chooseLowercase ? lower : upper).ToString(), "Match a displayed letter to its other case and spoken name");
+        Check(q.Options.Distinct().Count() == 3 && q.Options.All(option => (chooseLowercase ? char.IsLower(option[0]) : char.IsUpper(option[0]))),
+            "Every bubble uses the requested case with distinct alternatives");
+    }
+    var resume = new LessonProgress(alphabet, 25);
+    Check(resume.Current.Cue == "EnglishLetterZ" && resume.TryCommit(25) && resume.Finished, "Resume at the final alphabet pair");
+}
+var englishWords = LessonPlan.Build(LessonMode.EnglishPictures);
+Check(englishWords.Count == 8 && englishWords.All(q => q.Artwork != null && q.Meaning != null && q.Options.Distinct().Count() == 3),
+    "English picture lessons carry a unique answer, illustration and Korean meaning");
+Check(englishWords[0].Artwork == "Apple" && englishWords[0].Options[englishWords[0].Answer] == "apple" &&
+    englishWords[7].Artwork == "Strawberry" && englishWords[7].Cue == "EnglishWordStrawberry", "Link both ends of the vocabulary set");
+Check(LessonPlan.Build(LessonMode.Today).All(q => q.CardText == null && q.Artwork == null), "Preserve existing daily checkpoints");
+Console.WriteLine("Verified all 52 alphabet matches and eight picture-word rounds.");

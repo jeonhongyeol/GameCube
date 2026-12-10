@@ -29,7 +29,8 @@ namespace Taltalk.Tests
         {
             Daily, Counting, Hangul, Operations, Comparing, "Taltalk.lesson.HangulSounds",
             "Taltalk.lesson.HangulWords", "Taltalk.lesson.HangulWriting",
-            "Taltalk.lesson.Review", "Taltalk.learning.reviewNeeds", "Taltalk.lesson.HangulPictures"
+            "Taltalk.lesson.Review", "Taltalk.learning.reviewNeeds", "Taltalk.lesson.HangulPictures",
+            "Taltalk.lesson.EnglishLowercase", "Taltalk.lesson.EnglishUppercase", "Taltalk.lesson.EnglishPictures"
         };
         private readonly string[] integerKeys =
         {
@@ -142,6 +143,35 @@ namespace Taltalk.Tests
             Assert.That(answer.GetComponent<CanvasGroup>().blocksRaycasts, Is.False);
             yield return WaitForLabel("2번째 · 전체 3");
             Assert.That(GameObject.Find("Picture").GetComponent<RawImage>().texture.name, Is.EqualTo("Apple"));
+        }
+
+        [UnityTest]
+        public IEnumerator EnglishAdventureMatchesBothCasesAndResumesPictureVocabulary()
+        {
+            yield return WaitForHome();
+            Tap("영어 모험");
+            Tap("소문자 짝 찾기");
+            Assert.That(GameObject.Find("English letter card").GetComponentInChildren<Text>().text, Is.EqualTo("A"));
+            Tap("a");
+            See("A · a! 맞았어!");
+            Tap("홈");
+            Tap("영어 모험");
+            Tap("대문자 짝 찾기");
+            Assert.That(GameObject.Find("English letter card").GetComponentInChildren<Text>().text, Is.EqualTo("a"));
+            Tap("A");
+            See("a · A! 맞았어!");
+            Tap("홈");
+            Tap("영어 모험");
+            Tap("그림 영어 단어");
+            Assert.That(GameObject.Find("Picture").GetComponent<RawImage>().texture.name, Is.EqualTo("Apple"));
+            Tap("apple");
+            See("apple · 사과");
+            yield return WaitForLabel("2번째 · 전체 8");
+            Tap("홈");
+            Tap("영어 모험");
+            Tap("그림 영어 단어");
+            Assert.That(GameObject.Find("Picture").GetComponent<RawImage>().texture.name, Is.EqualTo("Train"));
+            Assert.That(PlayerPrefs.HasKey("Taltalk.learning.reviewNeeds"), Is.False);
         }
 
         [UnityTest]

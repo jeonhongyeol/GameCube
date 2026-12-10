@@ -30,20 +30,45 @@ namespace Taltalk
 
         private void ShowListening(LessonItem exercise)
         {
-            bool pictures = lessonMode == LessonMode.HangulPictures;
-            string title = pictures ? "그림과 같은 낱말을 찾아 봐!" : "들은 글자 방울을 찾아 봐!";
-            BeginActivity("Meadow", title, pictures ? "PictureListen" : "ListenInstruction", exercise.Cue, woodenSign: true);
+            bool english = LessonPlan.IsEnglish(lessonMode);
+            bool englishPictures = lessonMode == LessonMode.EnglishPictures;
+            bool pictures = englishPictures || lessonMode == LessonMode.HangulPictures;
+            bool letters = exercise.CardText != null;
+            string title = lessonMode switch
+            {
+                LessonMode.EnglishLowercase => "소문자 짝을 찾아 봐!",
+                LessonMode.EnglishUppercase => "대문자 짝을 찾아 봐!",
+                LessonMode.EnglishPictures => "그림의 영어 단어를 찾아 봐!",
+                LessonMode.HangulPictures => "그림과 같은 낱말을 찾아 봐!",
+                _ => "들은 글자 방울을 찾아 봐!"
+            };
+            string instruction = lessonMode switch
+            {
+                LessonMode.EnglishLowercase => "EnglishFindLower",
+                LessonMode.EnglishUppercase => "EnglishFindUpper",
+                LessonMode.EnglishPictures => "EnglishPictureGuide",
+                LessonMode.HangulPictures => "PictureListen",
+                _ => "ListenInstruction"
+            };
+            string repeat = english || pictures ? instruction : "GuideListenTap";
+            BeginActivity("Meadow", title, instruction, exercise.Cue, woodenSign: true);
             CreateStage("Meadow");
             if (pictures)
             {
                 stage?.AddLantern(.341f, .568f, 1.68f, animate: false);
-                PictureCard(exercise.Cue, .287f, .476f, .395f, .650f);
-                if (!ReduceMotion && exercise.Cue == "Butterfly")
+                string art = exercise.Artwork ?? exercise.Cue;
+                var card = englishPictures ? PictureCard(art, .286f, .452f, .425f, .690f)
+                    : PictureCard(art, .287f, .476f, .395f, .650f);
+                if (englishPictures) EnglishReplayCard(card, "그림 단어 듣기", exercise.Cue);
+                if (!ReduceMotion && art == "Butterfly")
                     stage?.Butterfly(.423f, .657f, .42f, new Color32(219, 145, 209, 255));
             }
+            else if (letters)
+                EnglishLetterCard(exercise.CardText, exercise.Cue);
             else stage?.AddLantern(.088f, .605f, .89f, !ReduceMotion);
             string target = exercise.Options[exercise.Answer];
-            Text hint = StoryPrompt(sound.Muted || pictures ? $"‘{target}’ 방울을 찾아 봐!" : "어떤 소리가 들리니?");
+            Text hint = StoryPrompt(letters ? "카드와 짝이 되는 글자를 골라 봐!" : englishPictures ? "그림을 보고 단어를 골라 봐!" :
+                sound.Muted || pictures ? $"‘{target}’ 방울을 찾아 봐!" : "어떤 소리가 들리니?");
             int retries = 0;
             int lit = 0, lights = 0;
             for (int i = 0; i < lesson.Items.Count; i++)
@@ -57,21 +82,27 @@ namespace Taltalk
                 lights = 5;
                 lit %= lights;
             }
+            if (english)
+            {
+                int groupStart = (lit / 5) * 5;
+                lights = Mathf.Min(5, lights - groupStart);
+                lit -= groupStart;
+            }
             stage?.MeadowProgress(lights, lit);
 
             RectTransform answerBubble = null;
             GuideToward((RectTransform)activityReplay.transform);
-            ChangeChildGuide(pictures ? "PictureListen" : "GuideListenTap", exercise.Cue);
+            ChangeChildGuide(repeat, exercise.Cue);
             void RevealSound()
             {
                 UseHelp();
                 hint.text = $"‘{target}’ 방울을 찾아 봐!";
                 GuideToward(answerBubble);
-                ChildCueNow(pictures ? "PictureListen" : "GuideListenHint", exercise.Cue);
+                ChildCueNow(english || pictures ? instruction : "GuideListenHint", exercise.Cue);
                 PointChildGuide();
             }
 
-            Vector2[] formation = pictures
+            Vector2[] formation = pictures || letters
                 ? new[] { new Vector2(.541f, .438f), new Vector2(.699f, .616f), new Vector2(.865f, .413f) }
                 : new[] { new Vector2(.526f, .557f), new Vector2(.728f, .615f), new Vector2(.857f, .398f) };
             for (int i = 0; i < exercise.Options.Length; i++)
@@ -80,7 +111,7 @@ namespace Taltalk
                 var center = formation[i];
                 float radius = pictures ? .144f : .126f;
                 var bubble = stage?.Bubble(center.x, center.y, radius * 14.4f, BubbleColors[i]);
-                var choice = Label(page, exercise.Options[i], pictures ? 57 : 72,
+                var choice = Label(page, exercise.Options[i], englishPictures ? 42 : pictures ? 57 : 72,
                     center.x - .083f, center.y - radius, center.x + .083f, center.y + radius, Color.clear);
                 choice.fontStyle = FontStyle.Bold;
                 choice.color = i == 0 ? new Color32(255, 221, 133, 255)
@@ -120,16 +151,19 @@ namespace Taltalk
                         if (sound.Muted || ++retries >= 2) RevealSound();
                         else
                         {
-                            hint.text = pictures ? "그림을 보고 다시 들어 볼까?" : "다시 듣고 골라 봐!";
-                            ChildCueNow("GuideListenRetry", exercise.Cue);
-                            ChangeChildGuide(pictures ? "PictureListen" : "GuideListenTap", exercise.Cue);
+                            hint.text = letters ? "카드와 짝이 되는 글자를 다시 찾아 봐!" :
+                                pictures ? "그림을 보고 다시 들어 볼까?" : "다시 듣고 골라 봐!";
+                            ChildCueNow(english ? instruction : "GuideListenRetry", exercise.Cue);
+                            ChangeChildGuide(repeat, exercise.Cue);
                         }
                         return;
                     }
                     motion?.Pop();
                     stage?.LightNextLantern(lit, !ReduceMotion);
                     stage?.SparkleAt(motion == null ? center : motion.Center, !ReduceMotion);
-                    CompleteQuestion($"{exercise.Options[option]}! 맞았어!", hint, exercise.Cue, feedbackTime: 1.25f);
+                    string answer = englishPictures ? $"{target} · {exercise.Meaning}" :
+                        letters ? $"{exercise.CardText} · {target}! 맞았어!" : $"{target}! 맞았어!";
+                    CompleteQuestion(answer, hint, exercise.Cue, feedbackTime: 1.25f);
                 });
             }
 
