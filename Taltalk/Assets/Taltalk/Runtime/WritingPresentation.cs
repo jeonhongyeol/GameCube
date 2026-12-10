@@ -58,7 +58,7 @@ namespace Taltalk
             image.texture = portrait;
             image.VerticalAlignment = 0;
             image.raycastTarget = false;
-            if (!ReduceMotion) stageCompanion = character.gameObject.AddComponent<CompanionReaction>();
+            stageCompanion = AnimatePortrait(character);
         }
 
         private void ApplyWritingFrame(Image image, WritingTone tone)

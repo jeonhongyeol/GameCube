@@ -24,6 +24,12 @@ namespace Taltalk
             backdrop.texture = texture;
             backdrop.color = texture == null ? Sky : Color.white;
             backdropHasPlaySurface = image is "OrchardClean" or "TrainClean" or "RailwayMeadow" or "SpaceClean" or "CreekClean";
+            if (page != null && !ReduceMotion)
+            {
+                if (storyEffects == null)
+                    storyEffects = Rect(page, "Story motion", 0, 0, 1, 1).gameObject.AddComponent<StoryEffects>();
+                storyEffects.Night = image is "Meadow" or "Garden" or "Rest" or "SpaceClean";
+            }
             FrameBackdrop();
         }
 
@@ -149,29 +155,34 @@ namespace Taltalk
         {
             if (!AcceptingAnswer || !counting.TryCount(index, out int ordinal)) return;
             sound.SpeakCount(ordinal);
-            if (!ReduceMotion) stage?.ReactToProgress();
+            if (!ReduceMotion)
+            {
+                stage?.ReactToProgress();
+                stageCompanion?.Nod();
+            }
             fruitTags[index].text = ordinal.ToString();
             fruitTags[index].transform.parent.gameObject.SetActive(true);
             NextFruitGuide(speakWhenQuiet: true);
             countFeedback.text = ordinal == counting.Question.Quantity ? "모두 몇 개일까? 숫자를 골라 봐!" : $"{ordinal}개 세었어!";
             if (ReduceMotion) return;
+            StartCoroutine(FruitTap((RectTransform)fruitTags[index].transform.parent, .36f));
             if (stage != null)
             {
                 stage.Tap(toy);
                 if (toy != null) stage.SparkleAt(toy.Position + Vector2.up * .095f, true);
             }
-            else if (fruit != null) StartCoroutine(FruitTap(fruit));
+            else if (fruit != null) StartCoroutine(FruitTap(fruit, .23f));
         }
 
-        private static IEnumerator FruitTap(RectTransform target)
+        private static IEnumerator FruitTap(RectTransform target, float amount)
         {
-            const float duration = .20f;
+            const float duration = .39f;
             float elapsed = 0;
             while (target != null && target.gameObject.activeInHierarchy && elapsed < duration)
             {
                 elapsed += Time.unscaledDeltaTime;
                 float phase = Mathf.Clamp01(elapsed / duration);
-                target.localScale = Vector3.one * (1 + .10f * Mathf.Sin(phase * Mathf.PI));
+                target.localScale = Vector3.one * (1 + amount * Mathf.Sin(phase * Mathf.PI));
                 yield return null;
             }
             if (target != null) target.localScale = Vector3.one;

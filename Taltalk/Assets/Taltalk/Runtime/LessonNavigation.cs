@@ -109,6 +109,8 @@ namespace Taltalk
                 var panel = Rect(page, "Rest story page", .24f, .28f, .76f, .78f).gameObject.AddComponent<Image>();
                 ApplyWoodSurface(panel, Cream);
             }
+            if (!ReduceMotion)
+                Rect(page, "Rest fireflies", .107f, .12f, .893f, .903f).gameObject.AddComponent<StoryEffects>().Night = true;
             var restStage = ToyStage.Attach(page, sound, false);
             if (restStage != null)
             {

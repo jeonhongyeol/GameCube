@@ -11,7 +11,7 @@ namespace Taltalk
         internal PracticeSession Session;
         internal bool Preview;
         internal float Demo = -1;
-        internal int DemoStroke;
+        internal int DemoCell, DemoStroke;
         internal System.Action<StrokeResult, bool> Feedback;
         internal System.Action OtherCellTouched;
         private readonly List<InkPoint> trace = new List<InkPoint>();
@@ -136,8 +136,10 @@ namespace Taltalk
                 Rect cell = CellRect(n);
                 if (cell.width <= 16) continue;
                 float radius = cell.width * .082f;
-                bool current = n == Session.Cell;
-                bool complete = n < Session.Cell;
+                bool previewingDemo = Demo >= 0;
+                int playingCell = previewingDemo ? DemoCell : Session.Cell;
+                bool current = n == playingCell;
+                bool complete = n < playingCell;
                 float pulse = AnimateCellChange ? Mathf.Clamp01(1 - (Time.unscaledTime - cellChangedAt) / .62f) : 0;
                 Color32 trim = current
                     ? (Color32)Color.Lerp(new Color32(222, 185, 121, 255), new Color32(119, 186, 141, 255), pulse)
@@ -153,11 +155,10 @@ namespace Taltalk
 
                 InkPoint[][] strokes = Session.Glyph.Cells[n];
                 float corridor = cell.width * (strokes.Length >= 4 ? .081f : strokes.Length == 3 ? .096f : .12f);
-                int accepted = complete ? strokes.Length : current ? Session.Stroke : 0;
+                int accepted = complete ? strokes.Length : current ? (previewingDemo ? DemoStroke : Session.Stroke) : 0;
                 bool unfinished = current && accepted < strokes.Length;
-                int focusedStroke = current && Demo >= 0 ? DemoStroke : accepted;
 
-                if (Preview)
+                if (Preview || previewingDemo)
                 {
                     // Show the whole letter from the first touch, with one consistent silhouette at joins.
                     for (int i = accepted; i < strokes.Length; i++)
@@ -166,28 +167,26 @@ namespace Taltalk
                         Path(mesh, cell, strokes[i], GuideFill, corridor * .78f, 1);
                     if (unfinished)
                     {
-                        Path(mesh, cell, strokes[focusedStroke], ActiveTrack, corridor * .58f, 1);
-                        Path(mesh, cell, strokes[focusedStroke], GuideEdge, corridor * .10f, 1, true);
+                        Path(mesh, cell, strokes[accepted], ActiveTrack, corridor * .58f, 1);
+                        Path(mesh, cell, strokes[accepted], GuideEdge, corridor * .10f, 1, true);
                     }
                 }
 
                 for (int i = 0; i < accepted; i++)
                     Path(mesh, cell, strokes[i], Dark, corridor * .30f, 1);
 
-                if (unfinished && (Preview || Demo >= 0))
+                if (unfinished && (Preview || previewingDemo))
                 {
-                    InkPoint[] stroke = strokes[focusedStroke];
+                    InkPoint[] stroke = strokes[accepted];
                     if (Time.unscaledTime < guideVisibleUntil)
                     {
                         Vector2 start = ToLocal(cell, stroke[0]);
                         Disc(mesh, start, cell.width * .059f, new Color32(255, 205, 103, 255));
                         Disc(mesh, start, cell.width * .048f, new Color32(255, 246, 193, 255));
                     }
-                    Marker(mesh, cell, stroke, focusedStroke + 1);
-                    if (Demo >= 0)
+                    Marker(mesh, cell, stroke, accepted + 1);
+                    if (previewingDemo)
                     {
-                        for (int i = accepted; i < focusedStroke; i++)
-                            Path(mesh, cell, strokes[i], Dark, corridor * .25f, 1);
                         var tip = Path(mesh, cell, stroke, Dark, corridor * .25f, Demo);
                         Disc(mesh, tip, cell.width * .027f, new Color32(248, 183, 66, 255));
                     }
@@ -195,7 +194,7 @@ namespace Taltalk
 
                 if (current && trace.Count > 1)
                     Path(mesh, cell, trace, Dark, corridor * .30f, 1, stride: Mathf.Max(1, (trace.Count + 383) / 384));
-                if (complete && Session.Glyph.Cells.Length > 1)
+                if (complete && !previewingDemo && Session.Glyph.Cells.Length > 1)
                 {
                     float unit = cell.width * .019f;
                     var badge = new Vector2(cell.xMax - unit * 3, cell.yMax - unit * 3);

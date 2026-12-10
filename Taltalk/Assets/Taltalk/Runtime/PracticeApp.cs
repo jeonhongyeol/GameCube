@@ -24,12 +24,13 @@ namespace Taltalk
         private bool writingScene;
         private Rect oldSafeArea;
         private Vector2Int resolution;
-        private Text status;
+        private Text status, writingFeedback;
         private Button writingForward;
         private bool hasNextGlyph;
         private StrokePad pad;
         private bool showGuide = true;
         private Coroutine demo;
+        private StoryEffects storyEffects;
 
         private void Awake()
         {
@@ -142,6 +143,7 @@ namespace Taltalk
             activityReplay = null;
             stage = null;
             stageCompanion = null;
+            storyEffects = null;
             if (page != null)
             {
                 page.gameObject.SetActive(false);
@@ -215,27 +217,11 @@ namespace Taltalk
         private static int RangeStart(int range) => range == 0 ? 0 : range == 1 ? 10 : range * 10 + 1;
         private static int RangeEnd(int range) => range == 0 ? 9 : Mathf.Min(GlyphCatalog.LastWritingNumber, range * 10 + 10);
 
-        private string SaveKey => PracticeKey(GlyphCatalog.Version);
-        private string PracticeKey(int version) => $"Taltalk.practice.{version}.{category}.{item}";
-
         private void Open(int index)
         {
             item = index;
             if (category == 3) numberRange = index < 10 ? 0 : Mathf.Max(1, (index - 1) / 10);
-            Glyph glyph = GlyphCatalog.For(category)[item];
-            bool migrated = false;
-            for (int version = GlyphCatalog.Version - 1; version >= 1; version--)
-            {
-                string previousKey = PracticeKey(version);
-                if (!PlayerPrefs.HasKey(previousKey)) continue;
-                if (!PlayerPrefs.HasKey(SaveKey))
-                    PlayerPrefs.SetInt(SaveKey, GlyphCatalog.UpgradePracticeProgress(glyph, PlayerPrefs.GetInt(previousKey), version));
-                PlayerPrefs.DeleteKey(previousKey);
-                migrated = true;
-            }
-            if (migrated) PlayerPrefs.Save();
-            int saved = PlayerPrefs.GetInt(SaveKey, 0);
-            session = new PracticeSession(glyph, saved / 100, saved % 100);
+            session = new PracticeSession(GlyphCatalog.For(category)[item]);
             showGuide = true;
             ShowBoard();
         }
@@ -281,6 +267,8 @@ namespace Taltalk
             status = Label(statusPlate, "", 31, .013f, .104f, .987f, .968f, Color.clear);
             status.color = new Color32(117, 69, 35, 255);
             status.fontStyle = FontStyle.Bold;
+            writingFeedback = Plaque("", 22, .037f, .619f, .282f, .71f);
+            writingFeedback.transform.parent.gameObject.SetActive(false);
 
             var board = Rect(page, "Writing board", wideGlyph ? .377f : .354f, .158f, wideGlyph ? .927f : .686f, .686f);
             pad = board.gameObject.AddComponent<StrokePad>();
@@ -305,20 +293,10 @@ namespace Taltalk
                 }, 34, WritingIcon.Kind.Pencil);
             WritingButton(page, "처음부터", .648f, .012f, .879f, .143f, WritingTone.Leaf, () =>
             {
-                if (guideInLesson)
-                {
-                    if (session.IsComplete) return;
-                    lesson.ResetCurrentStroke();
-                    PersistLesson();
-                    session = new PracticeSession(session.Glyph);
-                    ShowBoard();
-                }
-                else
-                {
-                    PlayerPrefs.DeleteKey(SaveKey);
-                    PlayerPrefs.Save();
-                    Open(item);
-                }
+                if (guideInLesson && session.IsComplete) return;
+                session = new PracticeSession(session.Glyph);
+                showGuide = true;
+                ShowBoard();
             }, 34, WritingIcon.Kind.Reset);
             activityReplay = WritingButton(page, "다시 듣기", .844f, .713f, .976f, .822f, WritingTone.Ivory,
                 () => { if (!guideInLesson || AcceptingAnswer) ReplayActivityInstruction(); }, 25, WritingIcon.Kind.Sound);
@@ -341,6 +319,7 @@ namespace Taltalk
                     {
                         stage?.ReactToProgress();
                         stageCompanion?.Nod();
+                        storyEffects?.Burst(new Vector2(.34f, .46f));
                     }
                     if (changedCell)
                         ChangeChildGuide(IsPlaceValuePractice ? "WritingSecondNumber" : "WritingSecondLetter", speakWhenQuiet: true);
@@ -351,12 +330,7 @@ namespace Taltalk
                 {
                     if (showGuide) UseHelp(false);
                     if (session.IsComplete) CompleteQuestion("다 썼어요! 참 잘했어요!", status);
-                    else
-                    {
-                        lesson.SaveStroke(session.Cell, session.Stroke);
-                        PersistLesson();
-                        RefreshStatus();
-                    }
+                    else RefreshStatus();
                     return;
                 }
                 if (session.IsComplete)
@@ -377,18 +351,16 @@ namespace Taltalk
                         GuideToward((RectTransform)writingForward.transform);
                     }
                 }
-                if (session.IsComplete) PlayerPrefs.DeleteKey(SaveKey);
-                else PlayerPrefs.SetInt(SaveKey, session.Cell * 100 + session.Stroke);
-                PlayerPrefs.Save();
                 if (session.IsComplete && IsPlaceValuePractice) ShowPlaceValue();
                 RefreshStatus();
                 return;
             }
             if (guideInLesson) CountRetry();
-            status.text = result == StrokeResult.Start ? "현재 칸의 시작점을 찾아 봐!"
+            writingFeedback.text = result == StrokeResult.Start ? "현재 칸의 시작점을 찾아 봐!"
                 : result == StrokeResult.Direction ? "화살표 방향으로 그어 봐!"
                 : result == StrokeResult.Path ? "이번 획만 다시 따라가 봐!"
                 : "끝까지 그은 뒤에 손을 떼어 봐!";
+            writingFeedback.transform.parent.gameObject.SetActive(true);
             ChildCueNow(result == StrokeResult.Start ? "WritingStart" : result == StrokeResult.Direction ? "WritingDirection" : "WritingRetry");
             pad.EmphasizeStart();
         }
@@ -397,6 +369,7 @@ namespace Taltalk
 
         private void RefreshStatus()
         {
+            writingFeedback.transform.parent.gameObject.SetActive(false);
             if (session.IsComplete)
             {
                 status.text = IsPlaceValuePractice
@@ -438,26 +411,31 @@ namespace Taltalk
             if (demo != null || session.IsComplete) return;
             if (guideInLesson) UseHelp();
             pad.Cancel();
+            writingFeedback.transform.parent.gameObject.SetActive(false);
             sound.Prompt("WritingDemo");
             demo = StartCoroutine(ShowDemo());
         }
 
         private IEnumerator ShowDemo()
         {
-            for (int stroke = session.Stroke; stroke < session.CurrentCell.Length; stroke++)
+            for (int cell = 0; cell < session.Glyph.Cells.Length; cell++)
             {
-                pad.DemoStroke = stroke;
-                status.text = $"{session.Cell + 1}/{session.Glyph.Cells.Length} 칸  ·  {stroke + 1}획 시범";
-                const float duration = 1.12f;
-                for (float elapsed = 0; elapsed < duration; elapsed += Time.unscaledDeltaTime)
+                pad.DemoCell = cell;
+                for (int stroke = 0; stroke < session.Glyph.Cells[cell].Length; stroke++)
                 {
-                    pad.Demo = Mathf.Clamp01(elapsed / duration);
+                    pad.DemoStroke = stroke;
+                    status.text = $"{cell + 1}/{session.Glyph.Cells.Length} 칸  ·  {stroke + 1}획 시범";
+                    const float duration = .92f;
+                    for (float elapsed = 0; elapsed < duration; elapsed += Time.unscaledDeltaTime)
+                    {
+                        pad.Demo = Mathf.Clamp01(elapsed / duration);
+                        pad.SetVerticesDirty();
+                        yield return null;
+                    }
+                    pad.Demo = 1;
                     pad.SetVerticesDirty();
-                    yield return null;
+                    yield return new WaitForSecondsRealtime(.19f);
                 }
-                pad.Demo = 1;
-                pad.SetVerticesDirty();
-                yield return new WaitForSecondsRealtime(.2f);
             }
             pad.Demo = -1;
             pad.SetVerticesDirty();
@@ -467,12 +445,14 @@ namespace Taltalk
 
         private void StopDemo()
         {
-            if (demo != null) StopCoroutine(demo);
+            bool wasPlaying = demo != null;
+            if (wasPlaying) StopCoroutine(demo);
             demo = null;
             if (pad != null)
             {
                 pad.Demo = -1;
                 pad.Cancel();
+                if (wasPlaying && pad.Session == session) RefreshStatus();
             }
         }
 

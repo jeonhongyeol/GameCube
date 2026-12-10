@@ -22,11 +22,8 @@ namespace Taltalk.Tests
         private const string Hangul = "Taltalk.lesson.Hangul";
         private const string Operations = "Taltalk.lesson.Operations";
         private const string Comparing = "Taltalk.lesson.Comparing";
-        private const string PracticeZero = "Taltalk.practice.1.3.0";
         private const string LegacyFifteen = "Taltalk.practice.1.3.15";
-        private const string PracticeFifteen = "Taltalk.practice.3.3.15";
-        private const string LegacyChieut = "Taltalk.practice.2.0.9";
-        private const string PracticeChieut = "Taltalk.practice.3.0.9";
+        private const string LegacyGa = "Taltalk.practice.3.2.0";
         private const string Companion = "Taltalk.companion";
         private readonly string[] stringKeys =
         {
@@ -36,13 +33,7 @@ namespace Taltalk.Tests
         };
         private readonly string[] integerKeys =
         {
-            Skill, Minutes, Mute, ReduceMotion, PracticeZero, LegacyFifteen, PracticeFifteen, "Taltalk.practice.2.3.0",
-            "Taltalk.practice.1.3.1", "Taltalk.practice.2.3.1", "Taltalk.practice.1.3.12", "Taltalk.practice.2.3.12",
-            "Taltalk.practice.1.3.4", "Taltalk.practice.2.3.4", "Taltalk.practice.1.3.5", "Taltalk.practice.2.3.5",
-            "Taltalk.practice.2.3.31", "Taltalk.practice.2.3.15",
-            "Taltalk.practice.3.3.0", "Taltalk.practice.3.3.1", "Taltalk.practice.3.3.12",
-            "Taltalk.practice.3.3.4", "Taltalk.practice.3.3.5", "Taltalk.practice.3.3.31",
-            LegacyChieut, PracticeChieut, "Taltalk.practice.2.0.13", "Taltalk.practice.3.0.13",
+            Skill, Minutes, Mute, ReduceMotion, LegacyFifteen, LegacyGa,
             "Taltalk.adventure.awards", Companion
         };
         private string[] oldStrings;
@@ -165,6 +156,22 @@ namespace Taltalk.Tests
         }
 
         [UnityTest]
+        public IEnumerator CountedFruitBadgeAnimatesWithoutDependingOnThe3DCamera()
+        {
+            yield return WaitForHome();
+            Tap("수학 탐험");
+            Tap("과일 세기");
+            var effects = GameObject.Find("Story motion").GetComponent<Graphic>();
+            Assert.That(effects.raycastTarget, Is.False);
+            GameObject.Find("사과 1").GetComponent<Button>().onClick.Invoke();
+            var badge = FindTextLabels().Single(label => label.text == "1").transform.parent;
+            yield return new WaitForSecondsRealtime(.12f);
+            Assert.That(badge.localScale.x, Is.GreaterThan(1.1f));
+            yield return new WaitForSecondsRealtime(.41f);
+            Assert.That(badge.localScale, Is.EqualTo(Vector3.one));
+        }
+
+        [UnityTest]
         public IEnumerator DailyRouteResumesAndFreeWritingIsAlwaysAvailable()
         {
             yield return WaitForHome();
@@ -254,13 +261,10 @@ namespace Taltalk.Tests
         public IEnumerator ChieutAndHieutTraceTheUprightStemBeforeTheHorizontalBar()
         {
             yield return WaitForHome();
-            PlayerPrefs.SetInt(LegacyChieut, 2);
             Tap("자유 따라쓰기");
             Tap("자음");
             Tap("ㅊ");
             See("1/1 칸  ·  1/4 획");
-            Assert.That(PlayerPrefs.HasKey(LegacyChieut), Is.False);
-            Assert.That(PlayerPrefs.GetInt(PracticeChieut), Is.Zero);
             TraceInSquare(0, 1, new Vector2(.5f, .33f), new Vector2(.5f, .12f));
             See("1/1 칸  ·  1/4 획");
             TraceInSquare(0, 1, new Vector2(.5f, .12f), new Vector2(.5f, .225f), new Vector2(.5f, .33f));
@@ -312,7 +316,7 @@ namespace Taltalk.Tests
         }
 
         [UnityTest]
-        public IEnumerator OlderFifteenProgressKeepsItsCompletedTensCell()
+        public IEnumerator OlderFifteenProgressRestartsFromTheTensCell()
         {
             yield return WaitForHome();
             PlayerPrefs.SetInt(LegacyFifteen, 101);
@@ -320,9 +324,57 @@ namespace Taltalk.Tests
             Tap("숫자");
             Tap("10부터 20까지");
             Tap("15");
-            See("2/2 칸  ·  일의 자리  ·  1/2 획");
-            Assert.That(PlayerPrefs.GetInt(PracticeFifteen), Is.EqualTo(100));
-            Assert.That(PlayerPrefs.HasKey(LegacyFifteen), Is.False);
+            See("1/2 칸  ·  십의 자리  ·  1/1 획");
+        }
+
+        [UnityTest]
+        public IEnumerator FreeAndDailyGaAlwaysRequireAllThreeStrokes()
+        {
+            yield return WaitForHome();
+            PlayerPrefs.SetInt(LegacyGa, 2);
+            Tap("자유 따라쓰기");
+            Tap("글자");
+            Tap("가");
+            See("1/1 칸  ·  1/3 획");
+            TraceInSquare(0, 1, new Vector2(.682f, .49f), new Vector2(.874f, .49f));
+            See("1/1 칸  ·  1/3 획");
+            TraceInSquare(0, 1, new Vector2(.138f, .335f), new Vector2(.462f, .335f), new Vector2(.462f, .71f));
+            See("1/1 칸  ·  2/3 획");
+            Tap("목록");
+            Tap("가");
+            See("1/1 칸  ·  1/3 획");
+            Tap("목록");
+            Tap("홈");
+
+            string today = System.DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            PlayerPrefs.SetString(Daily, $"{{\"Version\":2,\"Index\":9,\"Minutes\":15,\"Cell\":0,\"Stroke\":2,\"Day\":\"{today}\"}}");
+            Tap("오늘의 학습");
+            Tap("이어 하기");
+            See("가 따라 써 봐!");
+            See("1/1 칸  ·  1/3 획");
+            TraceInSquare(0, 1, new Vector2(.138f, .335f), new Vector2(.462f, .335f), new Vector2(.462f, .71f));
+            TraceInSquare(0, 1, new Vector2(.682f, .49f), new Vector2(.874f, .49f));
+            See("1/1 칸  ·  2/3 획");
+            TraceInSquare(0, 1, new Vector2(.682f, .208f), new Vector2(.682f, .772f));
+            See("1/1 칸  ·  3/3 획");
+            TraceInSquare(0, 1, new Vector2(.682f, .49f), new Vector2(.874f, .49f));
+            See("다 썼어요! 참 잘했어요!");
+        }
+
+        [UnityTest]
+        public IEnumerator DemonstrationStartsFromTheFirstCellWithoutCompletingPractice()
+        {
+            yield return WaitForHome();
+            Tap("자유 따라쓰기");
+            Tap("숫자");
+            Tap("10부터 20까지");
+            Tap("11");
+            TraceInSquare(0, 2, new Vector2(.5f, .2f), new Vector2(.5f, .8f));
+            See("2/2 칸  ·  일의 자리  ·  1/1 획");
+            Tap("시범 보기");
+            See("1/2 칸  ·  1획 시범");
+            yield return WaitForLabel("2/2 칸  ·  1획 시범");
+            yield return WaitForLabel("2/2 칸  ·  일의 자리  ·  1/1 획");
         }
 
         [UnityTest]
@@ -370,7 +422,6 @@ namespace Taltalk.Tests
                 new Vector2(.698f,.607f), new Vector2(.72f,.68f), new Vector2(.647f,.773f), new Vector2(.51f,.813f),
                 new Vector2(.38f,.795f), new Vector2(.28f,.73f));
             See("2/2 칸  ·  일의 자리  ·  1/1 획");
-            Assert.That(PlayerPrefs.GetInt("Taltalk.practice.3.3.31"), Is.EqualTo(100));
 
             TraceInSquare(1, 2, new Vector2(.5f, .2f), new Vector2(.5f, .49f), new Vector2(.5f, .8f));
             See("열 묶음 3개 · 낱개 1개");

@@ -26,7 +26,7 @@ namespace Taltalk
         private float finaleCameraTime = 1;
         private Vector2Int requestedSize;
         private float nextTargetRecovery;
-        private bool sceneryOnly;
+        private bool sceneryOnly, renderPaused;
 
         internal sealed class Toy
         {
@@ -81,6 +81,7 @@ namespace Taltalk
             cameraObject.transform.SetParent(world.transform, false);
             cameraObject.transform.localPosition = new Vector3(0, 0, -16);
             stageCamera = cameraObject.AddComponent<Camera>();
+            stageCamera.depth = -2;
             stageCamera.orthographic = true;
             stageCamera.orthographicSize = StageHeight / 2;
             stageCamera.nearClipPlane = .3f;
@@ -171,23 +172,15 @@ namespace Taltalk
         private Transform Piece(Toy toy, PrimitiveType primitive, float x, float y, float z,
             float sx, float sy, float sz, Color32 color, float roll = 0)
         {
-            Transform part;
-            if (primitive == PrimitiveType.Cube)
-                part = Model(toy, "Wood toy part", ToyBox(), color);
-            else
+            // Keep the stage geometry independent of Unity's built-in primitive assets in Player builds.
+            Mesh mesh = primitive switch
             {
-                var shape = GameObject.CreatePrimitive(primitive);
-                shape.layer = Layer;
-                var collider = shape.GetComponent<Collider>();
-                if (collider != null)
-                {
-                    collider.enabled = false;
-                    Destroy(collider);
-                }
-                part = shape.transform;
-                part.SetParent(toy.Root, false);
-                shape.GetComponent<Renderer>().sharedMaterial = Paint(color);
-            }
+                PrimitiveType.Cube => ToyBox(),
+                PrimitiveType.Sphere => ToySphere(),
+                PrimitiveType.Cylinder => ToyCylinder(),
+                _ => throw new System.ArgumentOutOfRangeException(nameof(primitive), primitive, "Unsupported toy shape.")
+            };
+            var part = Model(toy, primitive == PrimitiveType.Cube ? "Wood toy part" : primitive.ToString(), mesh, color);
             part.localPosition = new Vector3(x, y, z);
             part.localScale = new Vector3(sx, sy, sz);
             part.localRotation = Quaternion.Euler(0, 0, roll);
@@ -328,7 +321,8 @@ namespace Taltalk
 
         internal void PauseRendering(bool paused)
         {
-            if (world != null) world.SetActive(!paused);
+            renderPaused = paused;
+            if (world != null) world.SetActive(!paused && isActiveAndEnabled);
         }
 
         private void LateUpdate()
@@ -396,11 +390,18 @@ namespace Taltalk
             ReleaseTarget();
         }
 
+        private void OnEnable()
+        {
+            if (world != null) world.SetActive(!renderPaused);
+        }
+
         private void OnDestroy()
         {
             if (world != null) Destroy(world);
             foreach (Material material in materials.Values) Destroy(material);
             foreach (Mesh mesh in fruitMeshes.Values) Destroy(mesh);
+            if (sphereMesh != null) Destroy(sphereMesh);
+            if (cylinderMesh != null) Destroy(cylinderMesh);
             if (contactShadow != null) Destroy(contactShadow);
             if (stageComposite != null) Destroy(stageComposite);
             if (starMesh != null) Destroy(starMesh);

@@ -18,7 +18,7 @@ namespace Taltalk
         [Serializable]
         private sealed class Checkpoint
         {
-            public int Version, Index, Cell, Stroke, Minutes, Skill, Helped, Attempts, Retries;
+            public int Version, Index, Minutes, Skill, Helped, Attempts, Retries;
             public int DailyRound, Skipped;
             public ReviewSkill ReviewFocus;
             public float Seconds;
@@ -200,7 +200,7 @@ namespace Taltalk
             lessonMode = mode;
             checkpoint = LoadCheckpoint(mode, restart, focus);
             var items = LessonPlan.Build(mode, checkpoint.Minutes, checkpoint.Skill, checkpoint.ReviewFocus, checkpoint.DailyRound);
-            lesson = new LessonProgress(items, checkpoint.Index, checkpoint.Cell, checkpoint.Stroke);
+            lesson = new LessonProgress(items, checkpoint.Index);
             PersistLesson();
             ShowCurrentLesson();
         }
@@ -247,8 +247,6 @@ namespace Taltalk
             checkpoint.Version = SaveVersion;
             if (lessonMode == LessonMode.Today) checkpoint.Day = Day;
             checkpoint.Index = lesson.Index;
-            checkpoint.Cell = lesson.Cell;
-            checkpoint.Stroke = lesson.Stroke;
             PlayerPrefs.SetString(SaveLessonKey(lessonMode), JsonUtility.ToJson(checkpoint));
             PlayerPrefs.Save();
         }
@@ -274,7 +272,7 @@ namespace Taltalk
             switch (exercise.Activity)
             {
                 case Activity.Trace:
-                    session = new PracticeSession(exercise.Glyph, lesson.Cell, lesson.Stroke);
+                    session = new PracticeSession(exercise.Glyph);
                     showGuide = true;
                     ShowBoard();
                     break;

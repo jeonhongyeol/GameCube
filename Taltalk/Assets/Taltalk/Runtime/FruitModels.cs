@@ -8,6 +8,7 @@ namespace Taltalk
     {
         private readonly Dictionary<FruitKind, Mesh> fruitMeshes = new Dictionary<FruitKind, Mesh>();
         private Material contactShadow;
+        private Mesh sphereMesh, cylinderMesh;
 
         private Transform Model(Toy toy, string title, Mesh mesh, Color32 color)
         {
@@ -58,17 +59,32 @@ namespace Taltalk
         private Mesh FruitMesh(FruitKind fruit)
         {
             if (fruitMeshes.TryGetValue(fruit, out Mesh shared)) return shared;
-            const int rings = 24, sides = 40;
-            var vertices = new List<Vector3> { FruitSurface(fruit, 0, 0) };
+            var mesh = RoundMesh(fruit + " smoothed surface", 24, 40, (latitude, rotation) => FruitSurface(fruit, latitude, rotation));
+            fruitMeshes.Add(fruit, mesh);
+            return mesh;
+        }
+
+        private Mesh ToySphere()
+        {
+            if (sphereMesh == null)
+                sphereMesh = RoundMesh("Rounded toy part", 16, 24, (latitude, rotation) =>
+                    new Vector3(Mathf.Sin(latitude) * Mathf.Cos(rotation), Mathf.Cos(latitude),
+                        Mathf.Sin(latitude) * Mathf.Sin(rotation)) * .5f);
+            return sphereMesh;
+        }
+
+        private static Mesh RoundMesh(string name, int rings, int sides, System.Func<float, float, Vector3> surface)
+        {
+            var vertices = new List<Vector3> { surface(0, 0) };
             var indices = new List<int>();
             for (int ring = 1; ring < rings; ring++)
             {
                 float latitude = Mathf.PI * ring / rings;
                 for (int i = 0; i < sides; i++)
-                    vertices.Add(FruitSurface(fruit, latitude, Mathf.PI * 2 * i / sides));
+                    vertices.Add(surface(latitude, Mathf.PI * 2 * i / sides));
             }
             int bottom = vertices.Count;
-            vertices.Add(FruitSurface(fruit, Mathf.PI, 0));
+            vertices.Add(surface(Mathf.PI, 0));
             for (int i = 0; i < sides; i++)
             {
                 int after = (i + 1) % sides;
@@ -82,16 +98,46 @@ namespace Taltalk
                 Triangle(bottom, bottom - sides + i, bottom - sides + after);
             }
 
-            var mesh = new Mesh { name = fruit + " smoothed surface" };
+            var mesh = new Mesh { name = name };
             mesh.SetVertices(vertices);
             mesh.SetTriangles(indices, 0);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             mesh.UploadMeshData(true);
-            fruitMeshes.Add(fruit, mesh);
             return mesh;
 
             void Triangle(int a, int b, int c) { indices.Add(a); indices.Add(b); indices.Add(c); }
+        }
+
+        private Mesh ToyCylinder()
+        {
+            if (cylinderMesh != null) return cylinderMesh;
+            const int sides = 24;
+            var vertices = new Vector3[sides * 4 + 2];
+            var normals = new Vector3[vertices.Length];
+            var triangles = new List<int>(sides * 12);
+            int top = sides * 4, bottom = top + 1;
+            vertices[top] = normals[top] = Vector3.up;
+            vertices[bottom] = normals[bottom] = Vector3.down;
+            for (int i = 0; i < sides; i++)
+            {
+                float angle = Mathf.PI * 2 * i / sides;
+                Vector3 radial = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
+                vertices[i] = vertices[2 * sides + i] = radial * .5f + Vector3.up;
+                vertices[sides + i] = vertices[3 * sides + i] = radial * .5f + Vector3.down;
+                normals[i] = normals[sides + i] = radial;
+                normals[2 * sides + i] = Vector3.up;
+                normals[3 * sides + i] = Vector3.down;
+                int next = (i + 1) % sides;
+                triangles.Add(i); triangles.Add(next); triangles.Add(sides + i);
+                triangles.Add(next); triangles.Add(sides + next); triangles.Add(sides + i);
+                triangles.Add(top); triangles.Add(2 * sides + next); triangles.Add(2 * sides + i);
+                triangles.Add(bottom); triangles.Add(3 * sides + i); triangles.Add(3 * sides + next);
+            }
+            cylinderMesh = new Mesh { name = "Cylindrical toy part", vertices = vertices, normals = normals };
+            cylinderMesh.SetTriangles(triangles, 0);
+            cylinderMesh.UploadMeshData(true);
+            return cylinderMesh;
         }
 
         private void GroundShadow(Toy toy, float y)

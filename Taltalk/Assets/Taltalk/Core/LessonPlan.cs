@@ -242,43 +242,21 @@ namespace Taltalk.Core
     public sealed class LessonProgress
     {
         public int Index { get; private set; }
-        public int Cell { get; private set; }
-        public int Stroke { get; private set; }
         public IReadOnlyList<LessonItem> Items { get; }
         public bool Finished => Index == Items.Count;
         public LessonItem Current => Items[Index];
 
-        public LessonProgress(IReadOnlyList<LessonItem> items, int index = 0, int cell = 0, int stroke = 0)
+        public LessonProgress(IReadOnlyList<LessonItem> items, int index = 0)
         {
             Items = items ?? throw new ArgumentNullException(nameof(items));
             Index = index >= 0 && index <= items.Count ? index : 0;
-            if (!Finished && Current.Activity == Activity.Trace) SaveStroke(cell, stroke);
         }
 
         public bool TryCommit(int index)
         {
             if (Finished || index != Index) return false;
             Index++;
-            Cell = 0;
-            Stroke = 0;
             return true;
-        }
-
-        public bool SaveStroke(int cell, int stroke)
-        {
-            if (Finished || Current.Activity != Activity.Trace || cell < 0 || stroke < 0) return false;
-            var cells = Current.Glyph.Cells;
-            if (cell >= cells.Length || stroke >= cells[cell].Length) return false;
-            if (cell < Cell || (cell == Cell && stroke < Stroke)) return false;
-            Cell = cell;
-            Stroke = stroke;
-            return true;
-        }
-
-        public void ResetCurrentStroke()
-        {
-            Cell = 0;
-            Stroke = 0;
         }
     }
 

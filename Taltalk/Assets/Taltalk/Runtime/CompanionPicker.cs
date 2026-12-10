@@ -28,8 +28,8 @@ namespace Taltalk
             }
             else
             {
-                CompanionPortrait(foxCard, false, .12f, .12f, .88f, .91f);
-                CompanionPortrait(pandaCard, true, .12f, .12f, .88f, .91f);
+                AnimatePortrait(CompanionPortrait(foxCard, false, .12f, .12f, .88f, .91f));
+                AnimatePortrait(CompanionPortrait(pandaCard, true, .12f, .12f, .88f, .91f));
             }
             var firstFriend = WritingButton(page, "모리와 탐험", .174f, .174f, .433f, .301f,
                 WritingTone.Honey, () => JoinCompanion(false), 34);
@@ -88,14 +88,18 @@ namespace Taltalk
         private void ShowStoryPortrait(float left, float bottom, float right, float top)
         {
             var portrait = CompanionPortrait(page, WithPanda, left, bottom, right, top);
-            if (portrait != null && !ReduceMotion) stageCompanion = portrait.gameObject.AddComponent<CompanionReaction>();
+            stageCompanion = AnimatePortrait(portrait);
         }
+
+        private CompanionReaction AnimatePortrait(RectTransform portrait) =>
+            portrait != null && !ReduceMotion ? portrait.gameObject.AddComponent<CompanionReaction>() : null;
 
         private void CelebrateStage()
         {
             if (ReduceMotion) return;
             stage?.Celebrate();
             stageCompanion?.Celebrate();
+            storyEffects?.Burst(new Vector2(.43f, .61f));
         }
     }
 }

@@ -64,16 +64,13 @@ namespace Taltalk
             if (previous == null || previous.Index < offset) return null;
             int length = LessonPlan.Build(mode).Count;
             int index = Mathf.Clamp(previous.Index - offset, 0, length);
-            bool inProgress = index < length;
             return new Checkpoint
             {
                 Version = SaveVersion,
                 Day = previous.Day,
                 Minutes = previous.Minutes,
                 Skill = previous.Skill,
-                Index = index,
-                Cell = inProgress ? previous.Cell : 0,
-                Stroke = inProgress ? previous.Stroke : 0
+                Index = index
             };
         }
 

@@ -262,8 +262,8 @@ namespace Taltalk
                 actor.Age += delta;
                 float age = actor.Age + actor.Phase;
                 float breath = Mathf.Sin(age * 2.65f);
-                float waveAge = Mathf.Repeat(age, 5.8f) - .17f;
-                float wave = Gesture(waveAge, 1.40f);
+                float waveAge = Mathf.Repeat(age, 4.2f) - .12f;
+                float wave = Gesture(waveAge, 1.54f);
                 float nod = Gesture(actor.Nod, .49f);
                 float anticipation = Gesture(actor.Cheer, .22f);
                 float cheer = Gesture(actor.Cheer - .20f, .69f);
@@ -284,8 +284,8 @@ namespace Taltalk
 
                 Position(actor.Body);
                 var root = actor.Body.Root;
-                root.localPosition += new Vector3(.072f * breath - .36f * (1 - arrive),
-                    .034f * breath + .91f * cheer + .07f * Mathf.Abs(enterStep) - .10f * anticipation, 0);
+                root.localPosition += new Vector3(.12f * breath - .60f * (1 - arrive),
+                    .092f * breath + 1.02f * cheer + .14f * Mathf.Abs(enterStep) - .13f * anticipation, 0);
                 root.localScale = new Vector3(1 + .018f * breath + .078f * anticipation,
                     1 - .015f * breath + .071f * cheer - .11f * anticipation - .066f * settle, 1) * actor.Size;
                 root.localRotation = Quaternion.Euler(-2, -8 + 11 * Mathf.Sin(age * 1.36f) - 9 * nod - turn * .45f,

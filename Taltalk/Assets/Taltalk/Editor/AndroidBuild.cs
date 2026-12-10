@@ -10,7 +10,6 @@ namespace Taltalk.Editor
 {
     public static class AndroidBuild
     {
-        internal const long Arm64SizeTarget = 70_000_000;
         private static AndroidArchitecture? localArchitecture;
 
         [MenuItem("Taltalk/Build Android/ARM64 APK")]
@@ -119,10 +118,8 @@ namespace Taltalk.Editor
             if (!apk.Exists || apk.Length == 0)
                 throw new BuildFailedException($"Unity reported an APK output, but no nonempty APK was found at '{path}'. Check the Gradle export log.");
             long bytes = apk.Length;
-            File.WriteAllText(path + ".size.txt", $"APK bytes: {bytes}\nARM64 target: {AndroidBuild.Arm64SizeTarget}\n");
+            File.WriteAllText(path + ".size.txt", $"APK bytes: {bytes}\n");
             Debug.Log($"Taltalk Android APK: {path}, {bytes:N0} bytes");
-            if (PlayerSettings.Android.targetArchitectures == AndroidArchitecture.ARM64 && bytes > AndroidBuild.Arm64SizeTarget)
-                Debug.LogWarning($"ARM64 APK is {bytes:N0} bytes, above the {AndroidBuild.Arm64SizeTarget:N0}-byte size target.");
         }
     }
 

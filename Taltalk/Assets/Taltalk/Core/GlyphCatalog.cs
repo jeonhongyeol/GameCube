@@ -12,7 +12,6 @@ namespace Taltalk.Core
 
     public static class GlyphCatalog
     {
-        public const int Version = 3;
         public const int LastWritingNumber = 99;
         public static readonly string[] Categories = { "자음", "모음", "글자", "숫자" };
 
@@ -141,17 +140,5 @@ namespace Taltalk.Core
         };
 
         public static IReadOnlyList<Glyph> For(int category) => Items[category];
-
-        // Keep completed cells while starting an unfinished changed stroke sequence again.
-        public static int UpgradePracticeProgress(Glyph glyph, int progress, int previousVersion)
-        {
-            int cell = progress / 100;
-            if (progress < 0 || cell >= glyph.Cells.Length) return 0;
-            if (progress % 100 >= glyph.Cells[cell].Length ||
-                previousVersion < 3 && (glyph.Name[cell] is 'ㅈ' or 'ㅊ' or 'ㅎ') ||
-                previousVersion == 1 && (glyph.Name[cell] is '4' or '5'))
-                return cell * 100;
-            return progress;
-        }
     }
 }

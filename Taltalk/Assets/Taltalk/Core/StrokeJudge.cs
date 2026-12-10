@@ -134,15 +134,7 @@ namespace Taltalk.Core
         public bool IsComplete => Cell == Glyph.Cells.Length;
         public InkPoint[][] CurrentCell => Glyph.Cells[Cell];
 
-        public PracticeSession(Glyph glyph, int cell = 0, int stroke = 0)
-        {
-            Glyph = glyph ?? throw new ArgumentNullException(nameof(glyph));
-            if (cell >= 0 && cell < glyph.Cells.Length && stroke >= 0 && stroke < glyph.Cells[cell].Length)
-            {
-                Cell = cell;
-                Stroke = stroke;
-            }
-        }
+        public PracticeSession(Glyph glyph) => Glyph = glyph ?? throw new ArgumentNullException(nameof(glyph));
 
         public StrokeResult Submit(int cell, IReadOnlyList<InkPoint> input)
         {

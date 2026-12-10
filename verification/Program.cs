@@ -44,6 +44,14 @@ for (int category=0; category<sizes.Length; category++)
         int expected = category == 3 ? glyph.Name.Sum(digit => orderedStrokeCounts[3][digit - '0']) : orderedStrokeCounts[category][index];
         Check(glyph.Cells.Sum(cell => cell.Length) == expected, $"Expected stroke count for {glyph.Name}");
         var attempt = new PracticeSession(glyph);
+        if (expected > 1)
+        {
+            int lastCell = glyph.Cells.Length - 1;
+            Check(attempt.Submit(lastCell, glyph.Cells[lastCell][^1]) != StrokeResult.Accepted &&
+                attempt.Cell == 0 && attempt.Stroke == 0 && !attempt.IsComplete,
+                $"Drawing just the last stroke cannot advance or finish {glyph.Name}");
+        }
+        int accepted = 0;
         for (int cell=0; cell<glyph.Cells.Length; cell++)
         {
             var guides = glyph.Cells[cell];
@@ -64,6 +72,7 @@ for (int category=0; category<sizes.Length; category++)
                     offsetCases++;
                 }
                 Check(attempt.Submit(cell,guide)==StrokeResult.Accepted, $"Valid guide for {glyph.Name}, cell {cell}, stroke {attempt.Stroke}");
+                Check(attempt.IsComplete == (++accepted == expected), $"Only the full stroke sequence completes {glyph.Name}");
                 strokes++;
             }
         }
@@ -140,22 +149,22 @@ var inwardDetour = new[] { one[0], new InkPoint(.518, .32), new InkPoint(.62, .4
 Check(StrokeJudge.Evaluate(one, inwardDetour) == StrokeResult.Accepted &&
     StrokeJudge.Evaluate(one, one.Select(p => new InkPoint(p.X + .084, p.Y)).ToArray()) == StrokeResult.Accepted,
     "Allow a brief drift back to the stroke and a consistently offset finger trace");
-Check(GlyphCatalog.UpgradePracticeProgress(GlyphCatalog.For(3)[15], 101, 1) == 100 &&
-    GlyphCatalog.UpgradePracticeProgress(GlyphCatalog.For(3)[5], 1, 1) == 0 &&
-    GlyphCatalog.UpgradePracticeProgress(GlyphCatalog.For(3)[4], 1, 1) == 0 &&
-    GlyphCatalog.UpgradePracticeProgress(GlyphCatalog.For(0)[8], 1, 1) == 0 &&
-    GlyphCatalog.UpgradePracticeProgress(GlyphCatalog.For(0)[8], 1, 2) == 0 &&
-    GlyphCatalog.UpgradePracticeProgress(GlyphCatalog.For(0)[9], 2, 2) == 0 &&
-    GlyphCatalog.UpgradePracticeProgress(GlyphCatalog.For(0)[13], 1, 2) == 0 &&
-    GlyphCatalog.UpgradePracticeProgress(GlyphCatalog.For(3)[15], 101, 2) == 101 &&
-    GlyphCatalog.UpgradePracticeProgress(GlyphCatalog.For(1)[0], 1, 1) == 1,
-    "Restart only changed incomplete cells and retain earlier approved cells or unaffected strokes");
+var ga = new PracticeSession(GlyphCatalog.For(2)[0]);
+var gaStrokes = ga.CurrentCell;
+Check(ga.Submit(0, gaStrokes[2]) != StrokeResult.Accepted && ga.Stroke == 0,
+    "The last horizontal stroke of 가 cannot stand in for ㄱ");
+Check(ga.Submit(0, gaStrokes[0]) == StrokeResult.Accepted && ga.Stroke == 1 &&
+    ga.Submit(0, gaStrokes[2]) != StrokeResult.Accepted && ga.Stroke == 1,
+    "The vertical stroke of ㅏ is required before its horizontal stroke");
+Check(ga.Submit(0, gaStrokes[1]) == StrokeResult.Accepted && !ga.IsComplete &&
+    ga.Submit(0, gaStrokes[2]) == StrokeResult.Accepted && ga.IsComplete, "Complete 가 in all three strokes");
 var vowel = new PracticeSession(GlyphCatalog.For(1)[0]);
 Check(vowel.Submit(0,vowel.CurrentCell[1])==StrokeResult.Start && vowel.Stroke==0,"Reject second stroke first");
 Check(vowel.Submit(0,vowel.CurrentCell[0])==StrokeResult.Accepted && vowel.Stroke==1,"Advance one stroke");
 Check(vowel.Submit(0,vowel.CurrentCell[0])!=StrokeResult.Accepted && vowel.Stroke==1,"Retain the approved stroke on failure");
-var resumed = new PracticeSession(vowel.Glyph, vowel.Cell, vowel.Stroke);
-Check(resumed.Submit(0,resumed.CurrentCell[1])==StrokeResult.Accepted && resumed.IsComplete,"Resume current stroke");
+var reopened = new PracticeSession(vowel.Glyph);
+Check(vowel.Stroke == 1 && reopened.Stroke == 0, "A fresh visit starts from the first stroke");
+Check(vowel.Submit(0,vowel.CurrentCell[1])==StrokeResult.Accepted && vowel.IsComplete,"Finish the existing attempt");
 var twelve = new PracticeSession(GlyphCatalog.For(3)[12]);
 Check(twelve.Submit(1,twelve.Glyph.Cells[1][0])==StrokeResult.Start,"Require the tens cell first");
 Check(twelve.Submit(0,twelve.CurrentCell[0])==StrokeResult.Accepted && twelve.Cell==1,"Move to ones cell");
@@ -169,7 +178,7 @@ var nabi = new PracticeSession(GlyphCatalog.For(2)[5]);
 Check(nabi.Submit(1, nabi.Glyph.Cells[1][0]) == StrokeResult.Start, "Write 나 before 비");
 foreach (var stroke in nabi.Glyph.Cells[0]) Check(nabi.Submit(0, stroke) == StrokeResult.Accepted, "Complete each stroke of 나");
 Check(nabi.Cell == 1 && nabi.Stroke == 0 && !nabi.IsComplete, "Begin 비 only after 나 is complete");
-Console.WriteLine($"Verified {sizes.Sum()} writing items, {strokes} strokes, and {offsetCases} slight touch offsets plus wrong stroke, reverse, taps, and save migration checks.");
+Console.WriteLine($"Verified {sizes.Sum()} writing items, {strokes} strokes, and {offsetCases} slight touch offsets plus out-of-order, reverse, and tap rejection.");
 
 
 var questions = FruitQuestion.Starter;
@@ -306,18 +315,15 @@ foreach (var preset in dailySizes)
 }
 var items = LessonPlan.Build(LessonMode.Today);
 var cursor = new LessonProgress(items);
-Check(!cursor.TryCommit(1) && !cursor.SaveStroke(0, 1), "Ignore stale callbacks and strokes on other activities");
+Check(!cursor.TryCommit(1), "Ignore stale callbacks");
 Check(cursor.TryCommit(0) && !cursor.TryCommit(0), "Commit each prompt once");
 int traceIndex = Array.FindIndex(items.ToArray(), item => item.Activity == Activity.Trace &&
     item.Glyph.Cells[0].Length > 1);
 Check(traceIndex > 0, "Daily practice has a multi-stroke guide");
-var beforeRestart = new LessonProgress(items, traceIndex);
-Check(beforeRestart.SaveStroke(0, 1) && !beforeRestart.SaveStroke(0, 0) && !beforeRestart.SaveStroke(99, 1),
-    "Persist only valid forward progress");
-var afterRestart = new LessonProgress(items, beforeRestart.Index, beforeRestart.Cell, beforeRestart.Stroke);
-Check(afterRestart.Index == traceIndex && afterRestart.Stroke == 1, "Restore the latest approved stroke");
-afterRestart.ResetCurrentStroke();
-Check(afterRestart.Stroke == 0 && afterRestart.Index == traceIndex, "Reset just the current glyph");
+var afterRestart = new LessonProgress(items, traceIndex);
+var writingAfterRestart = new PracticeSession(afterRestart.Current.Glyph);
+Check(afterRestart.Index == traceIndex && writingAfterRestart.Cell == 0 && writingAfterRestart.Stroke == 0,
+    "Restore the lesson's item and start a fresh trace for its glyph");
 while (!afterRestart.Finished)
     Check(afterRestart.TryCommit(afterRestart.Index), "Continue from the saved item through completion");
 Check(new LessonProgress(items, afterRestart.Index).Finished && !afterRestart.TryCommit(afterRestart.Index),
