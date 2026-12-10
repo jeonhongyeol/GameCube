@@ -390,3 +390,28 @@ Check(LessonPlan.Build(LessonMode.Review, 15, 0, ReviewSkill.Comparing).All(x =>
 Check(LessonPlan.Build(LessonMode.Review, 15, 2, ReviewSkill.Operations).Any(x => x.Activity == Activity.Remove),
     "Operation review includes taking away");
 Console.WriteLine("Verified caregiver access, review scoring, persistence and curriculum limits.");
+
+var pictures = LessonPlan.Build(LessonMode.HangulPictures, 15, 0);
+Check(pictures.Select(q => q.Cue).SequenceEqual(new[] { "Butterfly", "Apple", "Train" }),
+    "Picture listening uses three distinct illustrations and their spoken nouns");
+Check(pictures.Select(q => q.Options[q.Answer]).SequenceEqual(new[] { "나비", "사과", "기차" }) &&
+    pictures.All(q => q.Activity == Activity.Listen && q.Options.Distinct().Count() == 3),
+    "Each illustration has one correct word and two distinct alternatives");
+Check(LessonPlan.HangulWorlds.SequenceEqual(new[] { LessonMode.HangulSounds, LessonMode.HangulWords, LessonMode.HangulWriting }),
+    "Picture listening leaves the established advancement and saved routes intact");
+
+var quality = new StageRenderQuality();
+for (int i = 0; i < 300; i++) quality.Advance(1f / 60);
+quality.Advance(.24f);
+Check(quality.Scale == 1, "A single interrupted frame cannot lower the quality");
+for (int i = 0; i < 90; i++) quality.Advance(1f / 30);
+Check(quality.Scale == .85f, "Sustained slow rendering lowers the 3D resolution one step");
+for (int i = 0; i < 90; i++) quality.Advance(1f / 30);
+Check(quality.Scale == .70f && StageRenderQuality.SurfaceWidth(2400, 1600, quality.Scale) == 1120,
+    "Continued slow frames limit a wide screen to a 1120px 3D surface");
+quality.ResetSample();
+Check(quality.Scale == .70f, "Changing pages preserves the adjusted scale");
+for (int i = 0; i < 720; i++) quality.Advance(1f / 60);
+Check(quality.Scale == 1 && StageRenderQuality.SurfaceWidth(420, 1600, .70f) == 320,
+    "Stable rendering restores detail and small surfaces keep a readable minimum");
+Console.WriteLine("Verified picture-to-word mapping and adaptive 3D resolution at 30 and 60 FPS sample rates.");

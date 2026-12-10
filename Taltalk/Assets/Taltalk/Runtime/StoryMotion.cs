@@ -168,13 +168,14 @@ namespace Taltalk
             }
         }
 
-        private void Butterfly(float x, float y, float size, Color32 color)
+        internal void Butterfly(float x, float y, float size, Color32 color)
         {
             var insect = Root("Flying butterfly", x, y, size);
             insect.KeepOnRefresh = true;
             var left = ButterflyWing(insect.Root, -1, color);
             var right = ButterflyWing(insect.Root, 1, color);
             Piece(insect, PrimitiveType.Sphere, 0, 0, -.03f, .12f, .51f, .15f, new Color32(121, 77, 47, 255));
+            BakeRigidPieces(insect.Root);
             butterflies.Add((insect, left, right));
         }
 

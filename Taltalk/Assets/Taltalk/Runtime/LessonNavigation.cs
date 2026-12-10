@@ -111,7 +111,7 @@ namespace Taltalk
             }
             if (!ReduceMotion)
                 Rect(page, "Rest fireflies", .107f, .12f, .893f, .903f).gameObject.AddComponent<StoryEffects>().Night = true;
-            var restStage = ToyStage.Attach(page, sound, false);
+            var restStage = ToyStage.Attach(page, sound, renderQuality, false);
             if (restStage != null)
             {
                 restStage.Companion(WithPanda, !ReduceMotion, .77f, .36f, 1.64f);

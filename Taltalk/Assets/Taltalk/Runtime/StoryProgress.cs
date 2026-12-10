@@ -8,7 +8,6 @@ namespace Taltalk
     {
         private readonly List<Transform> progressLights = new List<Transform>();
         private readonly List<Transform> bridgeSteps = new List<Transform>();
-        private readonly List<(Toy Bubble, float Scale)> floatingBubbles = new List<(Toy, float)>();
         private readonly List<Toy> seesawWeights = new List<Toy>();
 
         internal void PutOnSeesaw(Toy block)
@@ -103,21 +102,5 @@ namespace Taltalk
             if (piece != null) piece.localScale = size;
         }
 
-        internal void AnimateBubble(Toy bubble, bool animate)
-        {
-            if (bubble != null && animate) floatingBubbles.Add((bubble, bubble.Root.localScale.x));
-        }
-
-        internal void ReleaseBubble(Toy bubble) => floatingBubbles.RemoveAll(item => item.Bubble == bubble);
-
-        private void BreatheBubbles()
-        {
-            foreach (var (bubble, scale) in floatingBubbles)
-            {
-                if (bubble.Root == null || !bubble.Root.gameObject.activeSelf) continue;
-                float wave = Mathf.Sin(Time.unscaledTime * 2.5f + bubble.Position.x * 8);
-                bubble.Root.localScale = new Vector3(1 + .021f * wave, 1 - .021f * wave, 1) * scale;
-            }
-        }
     }
 }

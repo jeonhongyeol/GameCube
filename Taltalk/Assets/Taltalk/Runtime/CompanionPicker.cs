@@ -19,7 +19,7 @@ namespace Taltalk
             StoryHeading("함께 갈 친구를 골라 봐!", .15f, .808f, .85f, .978f);
             var foxCard = CompanionCard(false, .155f, .452f);
             var pandaCard = CompanionCard(true, .548f, .845f);
-            stage = ToyStage.Attach(page, sound, behindArtwork: false);
+            stage = ToyStage.Attach(page, sound, renderQuality, behindArtwork: false);
             if (stage != null)
             {
                 stage.Companion(false, !ReduceMotion, .3035f, .475f, 1.95f);

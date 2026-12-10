@@ -60,53 +60,74 @@ namespace Taltalk
             backAction = null;
             ReadMenu("GuideHome");
             AdventureOverview("어디로 모험을 떠날까?");
-            WritingButton(page, "한글 모험", .068f, .132f, .39f, .274f, WritingTone.Honey, ShowHangulMap, 35);
-            WritingButton(page, "수학 탐험", .61f, .132f, .932f, .274f, WritingTone.Aqua, ShowMath, 35);
+            WritingButton(page, "한글 모험", .086f, .133f, .392f, .274f, WritingTone.Honey, ShowHangulMap, 37, WritingIcon.Kind.Book, true);
+            WritingButton(page, "수학 탐험", .608f, .133f, .914f, .274f, WritingTone.Aqua, ShowMath, 37, WritingIcon.Kind.Number, true);
             var daily = WritingButton(page, "오늘의 학습", .248f, .015f, .494f, .117f, WritingTone.Leaf, ShowToday, 27);
             GuideToward((RectTransform)daily.transform);
             WritingButton(page, "자유 따라쓰기", .506f, .015f, .752f, .117f, WritingTone.Ivory, ShowCatalog, 26);
-            WritingButton(page, "친구 변경", .413f, .132f, .587f, .232f, WritingTone.Ivory, () => ShowCompanionPicker(), 24);
-            WritingButton(page, "도감", .029f, .867f, .148f, .973f, WritingTone.Ivory, ShowGallery, 24);
+            WritingButton(page, "친구 변경", .422f, .134f, .578f, .23f, WritingTone.Ivory, () => ShowCompanionPicker(), 24, WritingIcon.Kind.Reset);
+            WritingButton(page, "도감", .145f, .867f, .247f, .978f, WritingTone.Ivory, ShowGallery, 24, WritingIcon.Kind.Book);
         }
 
         private void AdventureOverview(string title)
         {
             SetBackdrop("Meadow");
             daylight.enabled = true;
-            AdventureCard("반딧불 초원", "Meadow", .036f, .462f, WritingTone.Leaf, ShowHangulMap);
-            AdventureCard("과일 숲", "FruitForest", .538f, .964f, WritingTone.Ivory, ShowMath);
-            stage = ToyStage.Attach(page, sound, behindArtwork: false);
-            if (stage == null) ShowStoryPortrait(.397f, .231f, .603f, .608f);
+            AdventureCard("반딧불 초원", "Meadow", .035f, .464f, new Color32(177, 221, 169, 255), ShowHangulMap);
+            AdventureCard("과일 숲", "FruitForest", .536f, .965f, new Color32(255, 231, 184, 255), ShowMath);
+            stage = ToyStage.Attach(page, sound, renderQuality, behindArtwork: false);
+            if (stage == null)
+            {
+                ShowStoryPortrait(.391f, .231f, .609f, .655f);
+                StoryHeading("ㄱ", .107f, .512f, .201f, .683f);
+                StoryHeading("ㄴ", .231f, .388f, .330f, .559f);
+                StoryHeading("ㅏ", .314f, .499f, .407f, .666f);
+                StoryHeading("1", .609f, .459f, .701f, .636f, 1);
+                StoryHeading("2", .702f, .578f, .794f, .758f);
+                StoryHeading("3", .797f, .480f, .889f, .657f);
+            }
             else
             {
-                stage.Companion(WithPanda, !ReduceMotion, .5f, .391f, 1.71f);
+                stage.BuildPortalToys(!ReduceMotion);
+                stage.Companion(WithPanda, !ReduceMotion, .5f, .411f, 2.16f, welcome: true);
                 stage.Decorate("Hub", !ReduceMotion);
             }
-            StoryHeading("ㄱ", .127f, .528f, .203f, .683f);
-            StoryHeading("ㄴ", .240f, .425f, .313f, .58f);
-            StoryHeading("ㅏ", .316f, .555f, .391f, .70f);
-            StoryHeading("1", .623f, .444f, .694f, .589f, 1);
-            StoryHeading("2", .704f, .556f, .775f, .701f);
-            StoryHeading("3", .796f, .485f, .868f, .633f, 1);
-            StoryHeading(title, .165f, .836f, .835f, .989f);
-            WritingButton(page, "설정", .852f, .867f, .971f, .973f, WritingTone.Ivory, ShowSettings, 24);
+            StoryHeading(title, .253f, .839f, .824f, .989f, portalPalette: true);
+            JourneyBadge();
+            WritingButton(page, "설정", .872f, .867f, .971f, .978f, WritingTone.Ivory, ShowSettings, 24, WritingIcon.Kind.Sound);
         }
 
-        private void AdventureCard(string title, string background, float left, float right, WritingTone tone,
+        private void JourneyBadge()
+        {
+            int stars = 0;
+            foreach (var world in StickerWorlds)
+                if (HasAward(world)) stars += 3;
+            var badge = Rect(page, "별 " + stars, .025f, .867f, .135f, .978f);
+            ApplyWritingFrame(badge.gameObject.AddComponent<Image>(), WritingTone.Honey);
+            badge.GetComponent<Image>().raycastTarget = false;
+            var star = Rect(badge, "Star emblem", .08f, .17f, .37f, .91f).gameObject.AddComponent<WritingIcon>();
+            star.Symbol = WritingIcon.Kind.Star;
+            star.color = new Color32(229, 157, 33, 255);
+            star.raycastTarget = false;
+            var value = Label(badge, stars.ToString(CultureInfo.InvariantCulture), 32, .34f, .10f, .94f, .95f, Color.clear);
+            value.fontStyle = FontStyle.Bold;
+        }
+
+        private void AdventureCard(string title, string background, float left, float right, Color32 border,
             UnityEngine.Events.UnityAction open)
         {
-            var frame = Rect(page, title, left, .289f, right, .805f);
-            var surface = frame.gameObject.AddComponent<Image>();
-            ApplyWritingFrame(surface, tone);
+            var frame = Rect(page, title, left, .288f, right, .81f);
+            var surface = frame.gameObject.AddComponent<JourneyFrame>();
+            surface.color = border;
             surface.raycastTarget = false;
-            var art = Rect(frame, "World", .026f, .053f, .974f, .969f).gameObject.AddComponent<FittedArtwork>();
+            var art = Rect(frame, "World", .012f, .018f, .988f, .981f).gameObject.AddComponent<FittedArtwork>();
             art.texture = Resources.Load<Texture2D>("Taltalk/" + background);
             art.Fill = true;
             art.Rounded = true;
             var hit = art.gameObject.AddComponent<Button>();
             hit.targetGraphic = art;
             hit.onClick.AddListener(open);
-            var sign = Rect(frame, "World name", .22f, .895f, .78f, 1.083f).gameObject.AddComponent<Image>();
+            var sign = Rect(frame, "World name", .272f, .932f, .728f, 1.089f).gameObject.AddComponent<Image>();
             ApplyWritingFrame(sign, WritingTone.Honey);
             sign.raycastTarget = false;
             var label = Label(sign.transform, title, 29, .028f, .11f, .972f, .97f, Color.clear);
@@ -119,7 +140,7 @@ namespace Taltalk
             NewPage();
             ReadMenu("DailyGuide");
             AdventureOverview("오늘의 학습");
-            WritingButton(page, "홈", .029f, .867f, .148f, .973f, WritingTone.Ivory, ShowHome, 24);
+            WritingButton(page, "홈", .145f, .867f, .247f, .978f, WritingTone.Ivory, ShowHome, 24, WritingIcon.Kind.Back);
             var saved = ReadCheckpoint(LessonMode.Today);
             string progress = saved == null ? $"추천 {DailyMinutes}분 · 내 속도로 해 봐!" :
                 DailyGoalReached(saved) ? "더 하고 싶으면 계속 해 봐!" :
@@ -288,7 +309,8 @@ namespace Taltalk
             studyClock.ObserveInput();
         }
 
-        private void BeginActivity(string background, string title, string cue, string detail = null, int accentLength = 0)
+        private void BeginActivity(string background, string title, string cue, string detail = null, int accentLength = 0,
+            bool woodenSign = false)
         {
             NewPage();
             SetBackdrop(background);
@@ -300,17 +322,37 @@ namespace Taltalk
             else
             {
                 progress.rectTransform.anchorMax = new Vector2(.58f, .94f);
+                var track = Rect(progress.transform.parent, "Progress rail", .598f, .47f, .936f, .56f).gameObject.AddComponent<Image>();
+                track.color = new Color32(176, 129, 84, 255);
+                track.raycastTarget = false;
                 for (int i = 0; i < lesson.Items.Count; i++)
                 {
                     float span = .35f / lesson.Items.Count;
                     float left = .59f + i * span;
                     var bead = Rect(progress.transform.parent, "Lesson progress bead", left, .38f, left + span * .73f, .64f);
-                    bead.gameObject.AddComponent<LessonProgressBead>().color = i < displayedIndex
-                        ? new Color32(235, 166, 58, 255) : i == displayedIndex ? new Color32(119, 190, 115, 255)
-                        : new Color32(217, 182, 129, 255);
+                    var light = bead.gameObject.AddComponent<LessonProgressBead>();
+                    light.raycastTarget = false;
+                    light.color = i < displayedIndex ? new Color32(235, 166, 58, 255)
+                        : i == displayedIndex ? new Color32(119, 190, 115, 255) : new Color32(217, 182, 129, 255);
                 }
             }
-            StoryHeading(title, .204f, .73f, .944f, .877f, accentLength);
+            if (woodenSign)
+            {
+                for (int side = 0; side < 2; side++)
+                {
+                    float x = side == 0 ? .321f : .717f;
+                    var rope = Rect(page, "Sign rope", x, .855f, x + .011f, .916f).gameObject.AddComponent<Image>();
+                    ApplyWritingFrame(rope, WritingTone.Honey);
+                    rope.raycastTarget = false;
+                    rope.rectTransform.localRotation = Quaternion.Euler(0, 0, side == 0 ? -9 : 9);
+                }
+                var sign = Rect(page, "Hanging lesson sign", .285f, .754f, .763f, .885f);
+                ApplyWritingFrame(sign.gameObject.AddComponent<Image>(), WritingTone.Honey);
+                sign.GetComponent<Image>().raycastTarget = false;
+                var caption = Label(sign, title, 39, .025f, .12f, .975f, .969f, Color.clear);
+                caption.fontStyle = FontStyle.Bold;
+            }
+            else StoryHeading(title, .204f, .73f, .944f, .877f, accentLength);
             activityReplay = ReplayButton(.82f, .875f, .975f, .977f,
                 () => { if (AcceptingAnswer) ReplayActivityInstruction(); }, 23);
             SetActivityInstruction(cue, detail);
@@ -360,11 +402,13 @@ namespace Taltalk
             outline.effectDistance = new Vector2(2, -2);
         }
 
-        private void StoryHeading(string title, float l, float b, float r, float t, int accentLength = 0)
+        private void StoryHeading(string title, float l, float b, float r, float t, int accentLength = 0, bool portalPalette = false)
         {
             var label = Label(page, title, 58, l, b, r, t, Color.clear);
             label.fontStyle = FontStyle.Bold;
-            label.gameObject.AddComponent<WritingTitleColor>().GlyphLength = accentLength;
+            var palette = label.gameObject.AddComponent<WritingTitleColor>();
+            palette.GlyphLength = accentLength;
+            palette.Portal = portalPalette;
             var outline = label.gameObject.AddComponent<Outline>();
             outline.effectColor = Wood;
             outline.effectDistance = new Vector2(3, -3);
@@ -496,6 +540,7 @@ namespace Taltalk
             switch (lessonMode)
             {
                 case LessonMode.HangulSounds: return LessonMode.HangulWords;
+                case LessonMode.HangulPictures: return HasAward(LessonMode.HangulSounds) ? LessonMode.HangulWords : LessonMode.HangulSounds;
                 case LessonMode.HangulWords: return LessonMode.HangulWriting;
                 case LessonMode.Counting: return LessonMode.Operations;
                 case LessonMode.Operations: return LessonMode.Comparing;

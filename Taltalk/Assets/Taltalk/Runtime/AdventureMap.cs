@@ -19,6 +19,7 @@ namespace Taltalk
             switch (mode)
             {
                 case LessonMode.HangulSounds: return "반딧불 초원";
+                case LessonMode.HangulPictures: return "그림 방울";
                 case LessonMode.HangulWords: return "장난감 기차 마을";
                 case LessonMode.HangulWriting: return "구름 정원";
                 case LessonMode.Counting: return "과일 숲";
@@ -35,6 +36,7 @@ namespace Taltalk
             switch (mode)
             {
                 case LessonMode.HangulSounds: return "Meadow";
+                case LessonMode.HangulPictures: return "Meadow";
                 case LessonMode.HangulWords: return "TrainClean";
                 case LessonMode.HangulWriting: return "Garden";
                 case LessonMode.Operations: return "SpaceClean";
@@ -149,6 +151,8 @@ namespace Taltalk
                 GuideToward((RectTransform)next.transform);
                 HighlightContinue(next);
             }
+            WritingButton(page, "그림 방울", .389f, .013f, .611f, .103f, WritingTone.Aqua,
+                () => StartWorld(LessonMode.HangulPictures), 24, WritingIcon.Kind.Book);
         }
 
         private void ShowGallery()
@@ -161,7 +165,7 @@ namespace Taltalk
             title.fontStyle = FontStyle.Bold;
             ApplyWoodSurface(title.transform.parent.GetComponent<Image>(), Gold);
             WoodButton("홈", .024f, .86f, .13f, .975f, Cream, ShowHome, 23);
-            stage = ToyStage.Attach(page, sound);
+            stage = ToyStage.Attach(page, sound, renderQuality);
             stage?.Decorate("Meadow", !ReduceMotion);
             if (stage != null) stage.Companion(WithPanda, !ReduceMotion, .164f, .397f, 1.79f);
             else ShowStoryPortrait(.033f, .24f, .276f, .65f);

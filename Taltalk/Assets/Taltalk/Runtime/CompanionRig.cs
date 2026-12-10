@@ -12,10 +12,11 @@ namespace Taltalk
             internal readonly Transform[] Eyes = new Transform[2];
             internal readonly Transform[] Arms = new Transform[2];
             internal readonly Transform[] Feet = new Transform[2];
+            internal readonly Transform[] Ears = new Transform[2];
             internal float Age, Phase, Size;
             internal float Nod = -1, Cheer = -1, Guide = -1;
             internal Vector2 Look;
-            internal bool Motion;
+            internal bool Motion, Welcome;
         }
 
         private static readonly Color32 FoxCoat = new Color32(249, 139, 59, 255);
@@ -24,7 +25,7 @@ namespace Taltalk
         private static readonly Color32 Cocoa = new Color32(69, 40, 28, 255);
         private static readonly Color32 Satchel = new Color32(174, 108, 58, 255);
         private readonly List<CompanionActor> companions = new List<CompanionActor>(2);
-        private Mesh foxEar, foxTail, littleLeaf, headRibbon, brow;
+        private Mesh foxHead, foxEar, foxTail, littleLeaf, headRibbon, brow;
 
         private static Transform Joint(string name, Transform parent, Vector3 position)
         {
@@ -34,11 +35,15 @@ namespace Taltalk
             return pivot;
         }
 
-        internal void Companion(bool panda, bool animate, float x = .164f, float y = .365f, float size = 1.85f)
+        internal void Companion(bool panda, bool animate, float x = .164f, float y = .365f, float size = 1.85f,
+            bool welcome = false)
         {
             var body = Root(panda ? "Panda" : "Mori", x, y, size);
             body.KeepOnRefresh = true;
-            var actor = new CompanionActor { Body = body, Size = size, Motion = animate, Phase = companions.Count * 1.7f };
+            var actor = new CompanionActor
+                { Body = body, Size = size, Motion = animate, Welcome = welcome, Phase = companions.Count * 1.7f };
+            if (welcome && !animate)
+                actor.Body.Root.localRotation = Quaternion.Euler(-2, 0, 0);
             companions.Add(actor);
             var footing = Root("Companion footing", x, y, size);
             footing.KeepOnRefresh = true;
@@ -56,12 +61,22 @@ namespace Taltalk
                 Piece(leg, PrimitiveType.Sphere, 0, -.108f, 0, .248f, .30f, .27f, coat, -side * 9f);
                 Piece(leg, PrimitiveType.Sphere, side * .020f, -.174f, -.106f, .278f, .161f, .337f, panda ? FurBlue : Cocoa);
                 AddArm(actor, side, coat, panda ? FurBlue : Cocoa);
+                if (welcome && !animate) actor.Arms[side < 0 ? 0 : 1].localRotation = Quaternion.Euler(0, 0, side * 55f);
             }
             AddSatchel(body);
 
             actor.Head = Joint("Head pivot", body.Root, new Vector3(0, .202f, -.025f));
             var head = new Toy { Root = actor.Head };
-            Piece(head, PrimitiveType.Sphere, 0, .192f, .015f, 1.10f, .83f, .74f, panda ? PlushCream : FoxCoat);
+            if (panda) Piece(head, PrimitiveType.Sphere, 0, .192f, .015f, 1.10f, .83f, .74f, PlushCream);
+            else
+            {
+                foxHead ??= SoftLoft("Mori sculpted head", .75f, -1,
+                    new Vector4(0, -.189f, -.094f, .001f), new Vector4(0, -.110f, -.102f, .295f),
+                    new Vector4(0, .013f, -.013f, .525f), new Vector4(0, .171f, .002f, .545f),
+                    new Vector4(0, .348f, .014f, .482f), new Vector4(0, .484f, .030f, .343f),
+                    new Vector4(0, .564f, .045f, .173f), new Vector4(0, .602f, .053f, .001f));
+                Model(head, "Sculpted fox face", foxHead, FoxCoat);
+            }
             foreach (int side in new[] { -1, 1 })
             {
                 if (panda)
@@ -71,7 +86,7 @@ namespace Taltalk
                         new Color32(53, 91, 148, 255));
                     Piece(head, PrimitiveType.Sphere, side * .236f, .175f, -.313f, .334f, .332f, .185f, FurBlue, side * 13);
                 }
-                else AddFoxEar(head, side);
+                else actor.Ears[side < 0 ? 0 : 1] = AddFoxEar(head, side);
 
                 Piece(head, PrimitiveType.Sphere, side * .247f, .022f, -.271f, .535f, .312f, .361f, PlushCream, side * 10);
                 Piece(head, PrimitiveType.Sphere, side * .353f, .034f, -.413f, .110f, .052f, .013f,
@@ -96,6 +111,7 @@ namespace Taltalk
             var leaf = Model(head, "Explorer leaf", Leaf(), new Color32(111, 168, 57, 255));
             leaf.localPosition = panda ? new Vector3(-.29f, .464f, -.204f) : new Vector3(.268f, .438f, -.302f);
             leaf.localRotation = Quaternion.Euler(12, -9, panda ? 46 : -31);
+            BakeRigidPieces(body.Root);
         }
 
         private void AddArm(CompanionActor actor, int side, Color32 coat, Color32 paws)
@@ -135,7 +151,7 @@ namespace Taltalk
             Piece(body, PrimitiveType.Sphere, -.19f, -.441f, -.395f, .065f, .068f, .034f, TrainGold);
         }
 
-        private void AddFoxEar(Toy head, int side)
+        private Transform AddFoxEar(Toy head, int side)
         {
             foxEar ??= SoftLoft("Sculpted fox ear", .59f, -1,
                 new Vector4(0, .00f, 0, .140f), new Vector4(.015f, .108f, .008f, .181f),
@@ -148,6 +164,7 @@ namespace Taltalk
             var inner = Model(ear, "Ear lining", foxEar, new Color32(249, 168, 137, 255));
             inner.localPosition = new Vector3(.016f, .064f, -.069f);
             inner.localScale = new Vector3(.64f, .78f, .36f);
+            return pivot;
         }
 
         private void AddFoxTail(CompanionActor actor)
@@ -224,7 +241,7 @@ namespace Taltalk
             if (tip.Count != 0) mesh.SetTriangles(tip, 1);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
-            mesh.UploadMeshData(true);
+            mesh.UploadMeshData(tip.Count != 0);
             return mesh;
         }
 
@@ -264,6 +281,7 @@ namespace Taltalk
                 float breath = Mathf.Sin(age * 2.65f);
                 float waveAge = Mathf.Repeat(age, 4.2f) - .12f;
                 float wave = Gesture(waveAge, 1.54f);
+                float welcome = actor.Welcome ? 24 + 35 * wave : 0;
                 float nod = Gesture(actor.Nod, .49f);
                 float anticipation = Gesture(actor.Cheer, .22f);
                 float cheer = Gesture(actor.Cheer - .20f, .69f);
@@ -295,13 +313,19 @@ namespace Taltalk
                 actor.Jaw.localScale = new Vector3(1 - .09f * speech, .54f + 1.04f * speech + .29f * cheer, 1);
                 actor.Eyes[0].localScale = actor.Eyes[1].localScale = new Vector3(1, eyes, 1);
                 actor.Arms[0].localRotation = Quaternion.Euler(0, -16 * cheer - leftReach * .38f,
-                    -12 * breath - 67 * cheer - leftReach - 12 * speech);
+                    -welcome - 12 * breath - 67 * cheer - leftReach - 12 * speech);
                 actor.Arms[1].localRotation = Quaternion.Euler(0, -19 * nod + rightReach * .38f,
-                    11 * breath + 63 * wave * (1 - point) + 21 * wave * Mathf.Sin(waveAge * 22f) + 45 * nod + 74 * cheer + rightReach + 12 * speech);
+                    (actor.Welcome ? 24 : 0) + 11 * breath + 63 * wave * (1 - point) +
+                    21 * wave * Mathf.Sin(waveAge * 22f) + 45 * nod + 74 * cheer + rightReach + 12 * speech);
                 actor.Feet[0].localRotation = Quaternion.Euler(22 * cheer - 24 * enterStep, 0, 12 * cheer);
                 actor.Feet[1].localRotation = Quaternion.Euler(-38 * cheer + 24 * enterStep, 0, -15 * cheer);
                 if (actor.Tail != null)
+                {
                     actor.Tail.localRotation = Quaternion.Euler(0, 13 * Mathf.Sin(age * 3.3f), 6 * breath - 14 * cheer);
+                    float twitch = Gesture(Mathf.Repeat(age + 1.4f, 5.3f), .6f);
+                    actor.Ears[0].localRotation = Quaternion.Euler(-6 * cheer + 8 * speech, -8, 17 + 7 * twitch - 5 * nod);
+                    actor.Ears[1].localRotation = Quaternion.Euler(-9 * cheer + 10 * speech, 8, -17 - 6 * wave + 7 * point);
+                }
             }
         }
 
@@ -310,7 +334,7 @@ namespace Taltalk
 
         private void ReleaseCompanionMeshes()
         {
-            foreach (Mesh mesh in new[] { foxEar, foxTail, littleLeaf, headRibbon, brow })
+            foreach (Mesh mesh in new[] { foxHead, foxEar, foxTail, littleLeaf, headRibbon, brow })
                 if (mesh != null) Destroy(mesh);
         }
     }

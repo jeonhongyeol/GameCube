@@ -31,6 +31,7 @@ namespace Taltalk
         private bool showGuide = true;
         private Coroutine demo;
         private StoryEffects storyEffects;
+        private readonly StageRenderQuality renderQuality = new StageRenderQuality();
 
         private void Awake()
         {

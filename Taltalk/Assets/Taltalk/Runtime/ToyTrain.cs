@@ -20,12 +20,18 @@ namespace Taltalk
             toy.Wheels = new List<Transform>();
             Piece(toy, PrimitiveType.Cube, .025f, -.19f, .025f, 1.64f, .24f, .69f, TrainTeal);
             Piece(toy, PrimitiveType.Cube, .007f, -.074f, .018f, 1.61f, .104f, .73f, TrainWood);
-            Piece(toy, PrimitiveType.Cube, -.41f, .254f, .004f, .64f, .776f, .553f, TrainWood);
+            // An open cab exposes the cabin through the side and front instead of painting on a window.
+            Piece(toy, PrimitiveType.Cube, -.41f, .090f, .004f, .64f, .312f, .553f, TrainWood);
+            Piece(toy, PrimitiveType.Cube, -.41f, .405f, .245f, .62f, .36f, .07f, new Color32(184, 117, 63, 255));
+            foreach (float post in new[] { -.678f, -.143f })
+            {
+                Piece(toy, PrimitiveType.Cube, post, .419f, -.232f, .110f, .386f, .104f, TrainWood);
+                Piece(toy, PrimitiveType.Cube, post, .419f, .22f, .110f, .386f, .103f, TrainWood);
+            }
             Piece(toy, PrimitiveType.Cube, -.406f, .662f, 0, .803f, .176f, .687f, TrainRed, 1);
             Piece(toy, PrimitiveType.Cube, -.407f, .707f, -.02f, .76f, .105f, .626f, new Color32(237, 113, 79, 255));
-            Piece(toy, PrimitiveType.Cube, -.437f, .351f, -.273f, .334f, .366f, .055f, TrainGold);
-            Piece(toy, PrimitiveType.Cube, -.437f, .351f, -.307f, .244f, .286f, .028f, new Color32(87, 64, 52, 255));
-            Piece(toy, PrimitiveType.Cube, -.437f, .353f, -.328f, .024f, .284f, .019f, TrainGold);
+            Piece(toy, PrimitiveType.Cube, -.411f, .245f, -.266f, .554f, .054f, .087f, TrainGold);
+            Piece(toy, PrimitiveType.Cube, -.411f, .579f, -.257f, .555f, .065f, .073f, TrainWood);
             Piece(toy, PrimitiveType.Cylinder, .262f, .205f, .008f, .572f, .436f, .576f, EngineBlue, 90);
             Piece(toy, PrimitiveType.Cylinder, .126f, .205f, .008f, .592f, .027f, .597f, TrainGold, 90);
             Piece(toy, PrimitiveType.Cylinder, .622f, .205f, .008f, .600f, .070f, .610f, TrainRed, 90);
@@ -77,6 +83,7 @@ namespace Taltalk
             train.Root.localRotation = Quaternion.Euler(7, -4, 0);
             Position(train);
             AddWagon(train, 2.96f);
+            BakeRigidPieces(train.Root);
             StartSteam(train, animate);
             return train;
         }
@@ -100,6 +107,7 @@ namespace Taltalk
             Piece(block, PrimitiveType.Cube, 0, -.01f, 0, .93f, .933f, .589f, paint);
             Piece(block, PrimitiveType.Cube, 0, .035f, -.301f, .773f, .77f, .061f, face);
             block.Root.localRotation = Quaternion.Euler(10, -11, 0);
+            BakeRigidPieces(block.Root);
             return block;
         }
 
@@ -115,16 +123,18 @@ namespace Taltalk
             foreach (int side in new[] { -1, 1 })
                 Piece(tray, PrimitiveType.Cube, side * 2.402f, -.121f, .014f, .175f, .202f, 1.37f, TrainWood);
             tray.Root.localRotation = Quaternion.Euler(21, 0, 0);
+            BakeRigidPieces(tray.Root);
         }
 
-        internal void FollowTile(Toy toy, RectTransform tile, float tip = 0)
+        internal void FollowTile(Toy toy, RectTransform tile, float tip = 0, float lift = 0)
         {
             if (toy == null) return;
             var view = (RectTransform)transform;
             Vector2 p = view.InverseTransformPoint(tile.position);
             toy.Position = Rect.PointToNormalized(view.rect, p);
             Position(toy);
-            toy.Root.localRotation = Quaternion.Euler(10, -11, tip);
+            toy.Root.localScale = new Vector3(toy.Root.localScale.x, toy.FitWidth, toy.FitWidth) * (1 + lift * .16f);
+            toy.Root.localRotation = Quaternion.Euler(10 - 24 * lift, -11 + 33 * lift, tip);
         }
 
         private void StartSteam(Toy train, bool animate)

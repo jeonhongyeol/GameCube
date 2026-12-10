@@ -52,7 +52,7 @@ namespace Taltalk
             roundedBox.SetNormals(normals);
             roundedBox.SetTriangles(triangles, 0);
             roundedBox.RecalculateBounds();
-            roundedBox.UploadMeshData(true);
+            roundedBox.UploadMeshData(false);
             return roundedBox;
         }
 

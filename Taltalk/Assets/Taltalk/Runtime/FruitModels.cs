@@ -16,7 +16,12 @@ namespace Taltalk
             part.layer = Layer;
             part.transform.SetParent(toy.Root, false);
             part.GetComponent<MeshFilter>().sharedMesh = mesh;
-            part.GetComponent<Renderer>().sharedMaterial = Paint(color);
+            var renderer = part.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = Paint(color);
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+            renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
             return part.transform;
         }
 
@@ -103,7 +108,7 @@ namespace Taltalk
             mesh.SetTriangles(indices, 0);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
-            mesh.UploadMeshData(true);
+            mesh.UploadMeshData(false);
             return mesh;
 
             void Triangle(int a, int b, int c) { indices.Add(a); indices.Add(b); indices.Add(c); }
@@ -136,7 +141,7 @@ namespace Taltalk
             }
             cylinderMesh = new Mesh { name = "Cylindrical toy part", vertices = vertices, normals = normals };
             cylinderMesh.SetTriangles(triangles, 0);
-            cylinderMesh.UploadMeshData(true);
+            cylinderMesh.UploadMeshData(false);
             return cylinderMesh;
         }
 

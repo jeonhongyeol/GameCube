@@ -21,7 +21,7 @@ namespace Taltalk
         {
             string backdrop = mode switch
             {
-                LessonMode.HangulSounds => "Meadow",
+                LessonMode.HangulSounds or LessonMode.HangulPictures => "Meadow",
                 LessonMode.HangulWords => "RailwayMeadow",
                 LessonMode.HangulWriting => "WritingGarden",
                 LessonMode.Operations => "SpaceClean",
@@ -42,6 +42,7 @@ namespace Taltalk
             string story = mode switch
             {
                 LessonMode.HangulSounds => "초원의 등불이 모두 켜졌어!",
+                LessonMode.HangulPictures => "그림에 맞는 낱말을 모두 찾았어!",
                 LessonMode.HangulWords => "기차가 화물을 배달했어!",
                 LessonMode.HangulWriting => "무지개 다리가 완성됐어!",
                 LessonMode.Operations => "블록 로켓이 출발했어!",
@@ -63,7 +64,8 @@ namespace Taltalk
         {
             switch (mode)
             {
-                case LessonMode.HangulSounds: LightMeadow(animate); break;
+                case LessonMode.HangulSounds:
+                case LessonMode.HangulPictures: LightMeadow(animate); break;
                 case LessonMode.HangulWords: DeliverCargo(animate); break;
                 case LessonMode.HangulWriting: BuildBridge(animate); break;
                 case LessonMode.Operations: LaunchRocket(animate); break;
@@ -104,6 +106,7 @@ namespace Taltalk
             Piece(train, PrimitiveType.Cube, -1.53f, .345f, -.04f, .57f, .51f, .55f, TrainGold, -7f);
             Piece(train, PrimitiveType.Cube, -2.20f, .350f, -.02f, .58f, .55f, .49f, TrainTeal, 6f);
             Piece(train, PrimitiveType.Cube, -2.86f, .361f, .01f, .57f, .562f, .49f, TrainRed, -9f);
+            BakeRigidPieces(train.Root);
             StartSteam(train, animate);
             if (animate) StartCoroutine(Travel(train, new Vector2(stop, track), 1.20f, 0));
         }

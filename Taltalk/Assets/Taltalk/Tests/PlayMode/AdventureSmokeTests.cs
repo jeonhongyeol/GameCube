@@ -29,7 +29,7 @@ namespace Taltalk.Tests
         {
             Daily, Counting, Hangul, Operations, Comparing, "Taltalk.lesson.HangulSounds",
             "Taltalk.lesson.HangulWords", "Taltalk.lesson.HangulWriting",
-            "Taltalk.lesson.Review", "Taltalk.learning.reviewNeeds"
+            "Taltalk.lesson.Review", "Taltalk.learning.reviewNeeds", "Taltalk.lesson.HangulPictures"
         };
         private readonly string[] integerKeys =
         {
@@ -111,6 +111,27 @@ namespace Taltalk.Tests
             Tap("가");
             Assert.That(lanterns.Count(item => item.sharedMaterial.color.r > .95f), Is.EqualTo(1));
             Assert.That(GameObject.Find("Success spark"), Is.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator PictureWordBubblesFloatAndBurstWithTheirTouchTargets()
+        {
+            yield return WaitForHome();
+            Tap("한글 모험");
+            Tap("그림 방울");
+            See("그림과 같은 낱말을 찾아 봐!");
+            Assert.That(GameObject.Find("Picture").GetComponent<RawImage>().texture.name, Is.EqualTo("Butterfly"));
+            var answer = (RectTransform)FindButton("나비").transform;
+            var firstPosition = answer.anchoredPosition;
+            yield return new WaitForSecondsRealtime(.25f);
+            Assert.That(Vector2.Distance(firstPosition, answer.anchoredPosition), Is.GreaterThan(1f));
+            Tap("사과");
+            Assert.That(answer.GetComponent<Button>().interactable, Is.True);
+            Tap("나비");
+            See("나비! 맞았어!");
+            Assert.That(answer.GetComponent<CanvasGroup>().blocksRaycasts, Is.False);
+            yield return WaitForLabel("2번째 · 전체 3");
+            Assert.That(GameObject.Find("Picture").GetComponent<RawImage>().texture.name, Is.EqualTo("Apple"));
         }
 
         [UnityTest]
@@ -445,6 +466,13 @@ namespace Taltalk.Tests
                 var panda = GameObject.Find("Panda").transform;
                 Assert.That(fox.GetComponentsInChildren<MeshRenderer>().Length, Is.GreaterThan(20));
                 Assert.That(panda.GetComponentsInChildren<MeshRenderer>().Length, Is.GreaterThan(20));
+                foreach (var companion in new[] { fox, panda })
+                {
+                    var surfaces = companion.GetComponentsInChildren<MeshRenderer>();
+                    int drawn = surfaces.Count(surface => surface.enabled);
+                    int original = surfaces.Count(surface => surface.name != "Batched toy surfaces");
+                    Assert.That(drawn, Is.LessThanOrEqualTo(original / 2), companion.name);
+                }
                 var arm = fox.Find("Shoulder pivot");
                 var pose = arm.localRotation;
                 yield return new WaitForSecondsRealtime(.26f);

@@ -26,6 +26,7 @@ namespace Taltalk
         private float finaleCameraTime = 1;
         private Vector2Int requestedSize;
         private float nextTargetRecovery;
+        private StageRenderQuality renderQuality;
         private bool sceneryOnly, renderPaused;
 
         internal sealed class Toy
@@ -39,9 +40,12 @@ namespace Taltalk
             public List<Transform> Wheels;
             public float Roll;
             public float FitWidth;
+            public float BubbleScale;
+            public Renderer Glass;
         }
 
-        public static ToyStage Attach(RectTransform parent, LessonSound sound, bool behindArtwork = true, bool sceneryOnly = false)
+        public static ToyStage Attach(RectTransform parent, LessonSound sound, StageRenderQuality quality,
+            bool behindArtwork = true, bool sceneryOnly = false)
         {
             var shader = Resources.Load<Shader>("Taltalk/Toy");
             if (shader == null || !shader.isSupported || !SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGB32))
@@ -56,6 +60,8 @@ namespace Taltalk
             var stage = canvas.AddComponent<ToyStage>();
             stage.narration = sound;
             stage.sceneryOnly = sceneryOnly;
+            stage.renderQuality = quality;
+            stage.renderQuality.ResetSample();
             if (stage.Setup(shader)) return stage;
             canvas.SetActive(false);
             Destroy(canvas);
@@ -103,37 +109,37 @@ namespace Taltalk
             Rect view = rect.rect;
             float canvasScale = image.canvas != null ? image.canvas.scaleFactor : 1;
             float aspect = Mathf.Max(1f, view.width) / Mathf.Max(1f, view.height);
-            int width = Mathf.Min(sceneryOnly ? 960 : 1600, Mathf.Max(320, Mathf.RoundToInt(view.width * canvasScale)));
+            int width = StageRenderQuality.SurfaceWidth(Mathf.RoundToInt(view.width * canvasScale),
+                sceneryOnly ? 960 : 1600, Application.isMobilePlatform ? renderQuality.Scale : 1);
             int height = Mathf.Max(170, Mathf.RoundToInt(width / aspect));
             var size = new Vector2Int(width, height);
             if (target != null && size == requestedSize && Mathf.Approximately(lastAspect, aspect)) return true;
             requestedSize = size;
             if (target == null || target.width != width || target.height != height)
             {
-                var next = new RenderTexture(width, height, 16, RenderTextureFormat.ARGB32)
+                var descriptor = new RenderTextureDescriptor(width, height, RenderTextureFormat.ARGB32, 16)
                 {
-                    name = "Taltalk live toys",
-                    filterMode = FilterMode.Bilinear,
-                    useMipMap = false,
-                    autoGenerateMips = false
+                    msaaSamples = Application.isMobilePlatform ? 1 : sceneryOnly || width > 1200 ? 2 : 4,
+                    useMipMap = false
                 };
-                var descriptor = next.descriptor;
-                descriptor.msaaSamples = Application.isMobilePlatform ? 1 : sceneryOnly || width > 1200 ? 2 : 4;
-                next.antiAliasing = Mathf.Max(1, SystemInfo.GetRenderTextureSupportedMSAASampleCount(descriptor));
-                bool created = next.Create();
-                if (!created && next.antiAliasing > 1)
+                descriptor.msaaSamples = Mathf.Max(1, SystemInfo.GetRenderTextureSupportedMSAASampleCount(descriptor));
+                var next = RenderTexture.GetTemporary(descriptor);
+                if (!next.IsCreated() && descriptor.msaaSamples > 1)
                 {
-                    next.antiAliasing = 1;
-                    created = next.Create();
+                    RenderTexture.ReleaseTemporary(next);
+                    descriptor.msaaSamples = 1;
+                    next = RenderTexture.GetTemporary(descriptor);
                 }
-                if (!created)
+                if (!next.IsCreated() && !next.Create())
                 {
-                    Destroy(next);
+                    RenderTexture.ReleaseTemporary(next);
                     if (target == null) return false;
                 }
                 else
                 {
                     ReleaseTarget();
+                    next.name = "Taltalk live toys";
+                    next.filterMode = FilterMode.Bilinear;
                     target = next;
                     stageCamera.targetTexture = target;
                     image.texture = target;
@@ -217,6 +223,7 @@ namespace Taltalk
                         new Color32(253, 203, 101, 255), -14);
                 }
             }
+            BakeRigidPieces(fruit.Root);
             return fruit;
         }
 
@@ -224,8 +231,25 @@ namespace Taltalk
         {
             var toy = Root("Sound bubble", x, y, size);
             var shell = Piece(toy, PrimitiveType.Sphere, 0, 0, 0, 1, 1, .82f, color);
-            shell.GetComponent<Renderer>().sharedMaterial = BubbleGlass(color);
+            toy.BubbleScale = size;
+            toy.Glass = shell.GetComponent<Renderer>();
+            toy.Glass.sharedMaterial = BubbleGlass(color);
             return toy;
+        }
+
+        internal void PoseBubble(Toy bubble, Vector2 position, float squash, float swelling)
+        {
+            if (bubble == null) return;
+            bubble.Position = position;
+            Position(bubble);
+            float scale = bubble.BubbleScale * swelling;
+            bubble.Root.localScale = new Vector3(squash, 1 / squash, 1) * scale;
+        }
+
+        internal void LightBubble(Toy bubble)
+        {
+            if (bubble != null)
+                bubble.Glass.sharedMaterial = BubbleGlass(new Color32(255, 224, 131, 255));
         }
 
         internal Toy Block(float x, float y, float size, bool blue)
@@ -322,12 +346,15 @@ namespace Taltalk
         internal void PauseRendering(bool paused)
         {
             renderPaused = paused;
+            renderQuality.ResetSample();
             if (world != null) world.SetActive(!paused && isActiveAndEnabled);
         }
 
         private void LateUpdate()
         {
             if (stageCamera == null || !stageCamera.isActiveAndEnabled) return;
+            if (!sceneryOnly && Application.isMobilePlatform && Application.isFocused)
+                renderQuality.Advance(Time.unscaledDeltaTime);
             Resize();
             // Android can release render textures while the app is in the background.
             if (target != null && !target.IsCreated() && Time.unscaledTime >= nextTargetRecovery)
@@ -354,9 +381,9 @@ namespace Taltalk
             }
             AnimateStoryMotion(dt);
             AnimateSteam(dt);
-            BreatheBubbles();
             PlaceSeesawWeights();
             AnimateCompanion(dt);
+            AnimatePortalToys(dt);
             AnimateFinaleCamera(dt);
         }
 
@@ -378,9 +405,9 @@ namespace Taltalk
         private void ReleaseTarget()
         {
             if (target == null) return;
-            stageCamera.targetTexture = null;
-            target.Release();
-            Destroy(target);
+            if (stageCamera != null) stageCamera.targetTexture = null;
+            if (image != null) image.texture = null;
+            RenderTexture.ReleaseTemporary(target);
             target = null;
         }
 
@@ -406,6 +433,7 @@ namespace Taltalk
             if (stageComposite != null) Destroy(stageComposite);
             if (starMesh != null) Destroy(starMesh);
             ReleaseCompanionMeshes();
+            ReleaseRigidMeshes();
             ReleaseSurfaces();
         }
     }

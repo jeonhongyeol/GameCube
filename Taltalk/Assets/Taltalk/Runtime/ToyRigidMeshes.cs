@@ -1,0 +1,102 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Taltalk
+{
+    internal sealed partial class ToyStage
+    {
+        private sealed class MeshData
+        {
+            internal readonly Vector3[] Positions;
+            internal readonly Vector3[] Normals;
+            internal readonly int[] Indices;
+
+            internal MeshData(Mesh mesh)
+            {
+                Positions = mesh.vertices;
+                Normals = mesh.normals;
+                Indices = mesh.GetTriangles(0);
+            }
+        }
+
+        private readonly Dictionary<Mesh, MeshData> sourceMeshes = new Dictionary<Mesh, MeshData>();
+        private readonly List<Mesh> rigidMeshes = new List<Mesh>();
+        private Material vertexPaint;
+
+        // Bake static pieces together inside each moving joint. Eyes, arms and wheels keep their own pivots.
+        private void BakeRigidPieces(Transform root)
+        {
+            var parts = new List<MeshRenderer>(24);
+            foreach (Transform joint in root.GetComponentsInChildren<Transform>(true))
+            {
+                parts.Clear();
+                foreach (Transform child in joint)
+                {
+                    if (child.childCount != 0 || !child.TryGetComponent(out MeshFilter filter) ||
+                        !child.TryGetComponent(out MeshRenderer renderer)) continue;
+                    var mesh = filter.sharedMesh;
+                    var paint = renderer.sharedMaterial;
+                    if (renderer.enabled && mesh != null && mesh.isReadable && mesh.subMeshCount == 1 &&
+                        paint != null && paint.shader == shader)
+                        parts.Add(renderer);
+                }
+                if (parts.Count >= 2) BakeJoint(joint, parts);
+            }
+        }
+
+        private void BakeJoint(Transform joint, List<MeshRenderer> parts)
+        {
+            var positions = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var colors = new List<Color32>();
+            var indices = new List<int>();
+            var toJoint = joint.worldToLocalMatrix;
+            foreach (var part in parts)
+            {
+                var mesh = part.GetComponent<MeshFilter>().sharedMesh;
+                if (!sourceMeshes.TryGetValue(mesh, out var source))
+                    sourceMeshes.Add(mesh, source = new MeshData(mesh));
+                var transform = toJoint * part.localToWorldMatrix;
+                var normalTransform = transform.inverse.transpose;
+                int offset = positions.Count;
+                var color = part.sharedMaterial.color;
+                if (QualitySettings.activeColorSpace == ColorSpace.Linear) color = color.linear;
+                for (int i = 0; i < source.Positions.Length; i++)
+                {
+                    positions.Add(transform.MultiplyPoint3x4(source.Positions[i]));
+                    normals.Add(normalTransform.MultiplyVector(source.Normals[i]).normalized);
+                    colors.Add(color);
+                }
+                bool mirrored = transform.determinant < 0;
+                for (int i = 0; i < source.Indices.Length; i += 3)
+                {
+                    indices.Add(source.Indices[i] + offset);
+                    indices.Add(source.Indices[i + (mirrored ? 2 : 1)] + offset);
+                    indices.Add(source.Indices[i + (mirrored ? 1 : 2)] + offset);
+                }
+            }
+
+            var combined = new Mesh { name = "Batched toy surfaces" };
+            combined.SetVertices(positions);
+            combined.SetNormals(normals);
+            combined.SetColors(colors);
+            combined.SetTriangles(indices, 0);
+            combined.UploadMeshData(true);
+            rigidMeshes.Add(combined);
+            if (vertexPaint == null)
+            {
+                vertexPaint = new Material(shader);
+                vertexPaint.SetFloat("_VertexPaint", 1);
+            }
+            var piece = Model(new Toy { Root = joint }, "Batched toy surfaces", combined, Color.white);
+            piece.GetComponent<MeshRenderer>().sharedMaterial = vertexPaint;
+            foreach (var part in parts) part.enabled = false;
+        }
+
+        private void ReleaseRigidMeshes()
+        {
+            foreach (var mesh in rigidMeshes) Destroy(mesh);
+            if (vertexPaint != null) Destroy(vertexPaint);
+        }
+    }
+}

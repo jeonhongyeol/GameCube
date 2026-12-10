@@ -16,7 +16,7 @@ namespace Taltalk
         private void CreateStage(string cleanBackground)
         {
             if (Resources.Load<Texture2D>("Taltalk/" + cleanBackground) != null) SetBackdrop(cleanBackground);
-            stage = ToyStage.Attach(page, sound);
+            stage = ToyStage.Attach(page, sound, renderQuality);
             ShowStageCompanion();
             stage?.Decorate(cleanBackground, !ReduceMotion);
         }
@@ -24,17 +24,27 @@ namespace Taltalk
         private void AnimateScenery(string theme)
         {
             if (ReduceMotion) return;
-            stage = ToyStage.Attach(page, sound, sceneryOnly: true);
+            stage = ToyStage.Attach(page, sound, renderQuality, sceneryOnly: true);
             stage?.Decorate(theme, animate: true);
         }
 
         private void ShowListening(LessonItem exercise)
         {
-            BeginActivity("Garden", "들은 글자 방울을 찾아 봐!", "ListenInstruction", exercise.Cue);
+            bool pictures = lessonMode == LessonMode.HangulPictures;
+            string title = pictures ? "그림과 같은 낱말을 찾아 봐!" : "들은 글자 방울을 찾아 봐!";
+            BeginActivity("Meadow", title, pictures ? "PictureListen" : "ListenInstruction", exercise.Cue, woodenSign: true);
             CreateStage("Meadow");
+            if (pictures)
+            {
+                stage?.AddLantern(.341f, .568f, 1.68f, animate: false);
+                PictureCard(exercise.Cue, .287f, .476f, .395f, .650f);
+                if (!ReduceMotion && exercise.Cue == "Butterfly")
+                    stage?.Butterfly(.423f, .657f, .42f, new Color32(219, 145, 209, 255));
+            }
+            else stage?.AddLantern(.088f, .605f, .89f, !ReduceMotion);
             string target = exercise.Options[exercise.Answer];
-            Text hint = Plaque(sound.Muted ? $"‘{target}’ 방울을 찾아 봐!" : "귀를 기울여 봐!",
-                25, .035f, .545f, .26f, .660f);
+            Text hint = StoryPrompt(sound.Muted || pictures ? $"‘{target}’ 방울을 찾아 봐!" : "어떤 소리가 들리니?",
+                .084f, pictures ? .698f : .567f, pictures ? .371f : .348f, pictures ? .813f : .703f);
             int retries = 0;
             int lit = 0, lights = 0;
             for (int i = 0; i < lesson.Items.Count; i++)
@@ -49,73 +59,83 @@ namespace Taltalk
                 lit %= lights;
             }
             stage?.MeadowProgress(lights, lit);
+
             RectTransform answerBubble = null;
             GuideToward((RectTransform)activityReplay.transform);
-            ChangeChildGuide("GuideListenTap", exercise.Cue);
+            ChangeChildGuide(pictures ? "PictureListen" : "GuideListenTap", exercise.Cue);
             void RevealSound()
             {
                 UseHelp();
                 hint.text = $"‘{target}’ 방울을 찾아 봐!";
                 GuideToward(answerBubble);
-                ChildCueNow("GuideListenHint", exercise.Cue);
+                ChildCueNow(pictures ? "PictureListen" : "GuideListenHint", exercise.Cue);
                 PointChildGuide();
             }
+
+            Vector2[] formation = pictures
+                ? new[] { new Vector2(.541f, .438f), new Vector2(.699f, .616f), new Vector2(.865f, .413f) }
+                : new[] { new Vector2(.526f, .557f), new Vector2(.728f, .615f), new Vector2(.857f, .398f) };
             for (int i = 0; i < exercise.Options.Length; i++)
             {
                 int option = i;
-                float x = .37f + i * .205f;
-                ToyStage.Toy bubble = stage == null ? null : stage.Bubble(x + .08f, .48f, 1.46f, BubbleColors[i]);
-                stage?.AnimateBubble(bubble, !ReduceMotion);
-                var choice = Label(page, exercise.Options[i], 62, x, .37f, x+.16f, .59f,
-                    bubble == null ? BubbleColors[i] : Color.clear);
+                var center = formation[i];
+                float radius = pictures ? .144f : .126f;
+                var bubble = stage?.Bubble(center.x, center.y, radius * 14.4f, BubbleColors[i]);
+                var choice = Label(page, exercise.Options[i], pictures ? 57 : 72,
+                    center.x - .083f, center.y - radius, center.x + .083f, center.y + radius, Color.clear);
+                choice.fontStyle = FontStyle.Bold;
+                choice.color = i == 0 ? new Color32(255, 221, 133, 255)
+                    : i == 1 ? new Color32(240, 216, 255, 255) : new Color32(207, 243, 252, 255);
+                var outline = choice.gameObject.AddComponent<Outline>();
+                outline.effectColor = new Color32(95, 59, 53, 255);
+                outline.effectDistance = new Vector2(2.6f, -2.8f);
                 var hit = choice.transform.parent.GetComponent<Image>();
                 hit.raycastTarget = true;
                 hit.canvasRenderer.cullTransparentMesh = false;
+                var frame = (RectTransform)hit.transform;
+                if (bubble == null)
+                {
+                    var illustration = Rect(frame, "Glass bubble illustration", 0, 0, 1, 1).gameObject.AddComponent<BubbleIllustration>();
+                    illustration.transform.SetAsFirstSibling();
+                    illustration.color = Color.Lerp(BubbleColors[i], Color.white, .18f);
+                    illustration.raycastTarget = false;
+                }
+                BubbleChoiceMotion motion = null;
+                if (!ReduceMotion)
+                {
+                    motion = frame.gameObject.AddComponent<BubbleChoiceMotion>();
+                    motion.Setup(stage, bubble, center, i, () => pauseOverlay == null && !guideAppPaused);
+                }
                 var button = hit.gameObject.AddComponent<Button>();
                 button.targetGraphic = hit;
-                if (option == exercise.Answer) answerBubble = (RectTransform)hit.transform;
+                button.transition = Selectable.Transition.None;
+                AccessibilityName(button, exercise.Options[i]);
+                if (option == exercise.Answer) answerBubble = frame;
                 button.onClick.AddListener(() =>
                 {
                     if (!AcceptingAnswer) return;
                     if (option != exercise.Answer)
                     {
+                        motion?.Flutter();
                         CountRetry();
                         if (sound.Muted || ++retries >= 2) RevealSound();
                         else
                         {
-                            hint.text = "다시 듣고 골라 봐!";
+                            hint.text = pictures ? "그림을 보고 다시 들어 볼까?" : "다시 듣고 골라 봐!";
                             ChildCueNow("GuideListenRetry", exercise.Cue);
-                            ChangeChildGuide("GuideListenTap", exercise.Cue);
+                            ChangeChildGuide(pictures ? "PictureListen" : "GuideListenTap", exercise.Cue);
                         }
                         return;
                     }
-                    if (bubble != null)
-                    {
-                        stage.ReleaseBubble(bubble);
-                        if (!ReduceMotion) StartCoroutine(PopBubble(bubble.Root));
-                        else bubble.Root.gameObject.SetActive(false);
-                        stage.SparkleAt(bubble.Position, !ReduceMotion);
-                    }
+                    motion?.Pop();
                     stage?.LightNextLantern(lit, !ReduceMotion);
-                    CompleteQuestion($"{exercise.Options[option]}! 맞았어!", hint);
+                    stage?.SparkleAt(motion == null ? center : motion.Center, !ReduceMotion);
+                    CompleteQuestion($"{exercise.Options[option]}! 맞았어!", hint, feedbackTime: 1.25f);
                 });
             }
 
-            WoodButton("글자 힌트", .24f, .11f, .44f, .235f, Cream,
-                () => { if (AcceptingAnswer) RevealSound(); }, 24);
-        }
-
-        private static IEnumerator PopBubble(Transform bubble)
-        {
-            Vector3 original = bubble.localScale;
-            for (float t = 0; bubble != null && bubble.gameObject.activeInHierarchy && t < .28f; t += Time.unscaledDeltaTime)
-            {
-                float scale = t < .105f ? 1 + 2 * t : Mathf.Lerp(1.21f, 0, (t - .105f) / .175f);
-                bubble.localScale = original * scale;
-                yield return null;
-            }
-
-            if (bubble != null) bubble.gameObject.SetActive(false);
+            WritingButton(page, pictures ? "낱말 힌트" : "글자 힌트", .058f, .064f, .234f, .177f, WritingTone.Honey,
+                () => { if (AcceptingAnswer) RevealSound(); }, 23);
         }
 
         private void ShowWord(LessonItem exercise)
@@ -126,8 +146,8 @@ namespace Taltalk
             if (stage == null) SetBackdrop("TrainClean");
             var train = stage?.WordTrain(!ReduceMotion);
             stage?.LetterTray();
-            Text hint = Plaque("알맞은 글자 블록을 톡 눌러 봐!", 25, .045f, .566f, .288f, .697f);
-            var picture = ShowWordPicture(exercise.Cue);
+            Text hint = StoryPrompt("알맞은 글자 블록을 톡 눌러 봐!", .048f, .566f, .293f, .702f);
+            var picture = PictureCard(exercise.Cue, .365f, .479f, .525f, .73f);
             var prefix = WordLetter(exercise.Prefix, new Vector2(.585f, .544f), -1, out var prefixBlock);
             var socket = Rect(page, "Word socket", .675f, .442f, .781f, .646f);
             socket.gameObject.AddComponent<WordSocket>().raycastTarget = false;
@@ -216,6 +236,15 @@ namespace Taltalk
             if (block == null)
                 ApplyWoodSurface(text.transform.parent.GetComponent<Image>(), palette == 1 ? Green : palette == 2 ? Sky : Gold);
             text.fontStyle = FontStyle.Bold;
+            text.color = palette switch
+            {
+                1 => new Color32(49, 95, 50, 255),
+                2 => new Color32(36, 87, 121, 255),
+                _ => new Color32(125, 70, 26, 255)
+            };
+            var innerEdge = text.gameObject.AddComponent<Shadow>();
+            innerEdge.effectColor = new Color32(255, 248, 214, 170);
+            innerEdge.effectDistance = new Vector2(1.7f, -1.9f);
             return text;
         }
 
@@ -234,11 +263,13 @@ namespace Taltalk
                         elapsed += Mathf.Min(.10f, Time.unscaledDeltaTime);
                         float t = Mathf.Clamp01(elapsed / duration);
                         Vector2 offset = (Vector2)(socket.localPosition - tile.localPosition) + tile.anchoredPosition;
+                        float arc = Mathf.Sin(t * Mathf.PI);
                         tile.anchoredPosition = Vector2.LerpUnclamped(start, offset, Mathf.SmoothStep(0, 1, t))
-                            + Vector2.up * (board.rect.height * .086f * Mathf.Sin(t * Mathf.PI));
-                        float tip = Mathf.Sin(t * Mathf.PI) * -16f;
+                            + Vector2.up * (board.rect.height * .105f * arc);
+                        float tip = -19f * arc;
+                        tile.localScale = Vector3.one * (1 + .16f * arc);
                         tile.localRotation = Quaternion.Euler(0, 0, tip);
-                        stage?.FollowTile(block, tile, tip);
+                        stage?.FollowTile(block, tile, tip, arc);
                     }
                     yield return null;
                 }
@@ -246,13 +277,14 @@ namespace Taltalk
             if (page != board || !board.gameObject.activeInHierarchy) yield break;
             tile.anchoredPosition += (Vector2)(socket.localPosition - tile.localPosition);
             tile.localRotation = Quaternion.identity;
+            tile.localScale = Vector3.one;
             stage?.FollowTile(block, tile);
             landed();
         }
 
-        private RectTransform ShowWordPicture(string cue)
+        private RectTransform PictureCard(string cue, float l, float b, float r, float t)
         {
-            var card = Rect(page, "Word picture", .365f, .479f, .525f, .73f);
+            var card = Rect(page, "Word picture", l, b, r, t);
             ApplyWritingFrame(card.gameObject.AddComponent<Image>(), WritingTone.Ivory);
             card.GetComponent<Image>().raycastTarget = false;
             var image = Rect(card, "Picture", .10f, .13f, .90f, .91f).gameObject.AddComponent<FittedArtwork>();

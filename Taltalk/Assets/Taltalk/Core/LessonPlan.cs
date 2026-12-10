@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Taltalk.Core
 {
-    public enum LessonMode { Today, Hangul, Counting, Operations, Comparing, BigCounting, HangulSounds, HangulWords, HangulWriting, Review }
+    public enum LessonMode { Today, Hangul, Counting, Operations, Comparing, BigCounting, HangulSounds, HangulWords, HangulWriting, Review, HangulPictures }
     public enum Activity { Listen, Word, Trace, Count, Add, Remove, More, Fewer, Larger, Smaller }
 
     public sealed class LessonItem
@@ -89,6 +89,13 @@ namespace Taltalk.Core
             LessonItem.Word("Train", "기", 2, "비", "리", "차")
         };
 
+        private static readonly LessonItem[] PictureListening =
+        {
+            LessonItem.Listen("Butterfly", 0, "나비", "사과", "기차"),
+            LessonItem.Listen("Apple", 2, "기차", "나비", "사과"),
+            LessonItem.Listen("Train", 1, "사과", "기차", "나비")
+        };
+
         private static readonly LessonItem[] Writing =
         {
             LessonItem.Trace(0, 0), LessonItem.Trace(1, 0), LessonItem.Trace(2, 0),
@@ -146,6 +153,7 @@ namespace Taltalk.Core
                 case LessonMode.Hangul: return Listening.Concat(Words).Concat(Writing.Take(3)).ToArray();
                 case LessonMode.HangulSounds: return Listening;
                 case LessonMode.HangulWords: return Words;
+                case LessonMode.HangulPictures: return PictureListening;
                 case LessonMode.HangulWriting: return Writing.Take(3).ToArray();
                 case LessonMode.Counting: return Counting;
                 case LessonMode.BigCounting: return LargeCounting;

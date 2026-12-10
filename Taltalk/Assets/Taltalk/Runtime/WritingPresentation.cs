@@ -39,7 +39,7 @@ namespace Taltalk
 
         private void ShowWritingCompanion()
         {
-            stage = ToyStage.Attach(page, sound);
+            stage = ToyStage.Attach(page, sound, renderQuality);
             if (stage != null)
             {
                 stage.Companion(WithPanda, !ReduceMotion, .174f, .402f, 2.06f);
@@ -129,6 +129,50 @@ namespace Taltalk
             shadow.effectDistance = new Vector2(2, -3);
             shadow.effectColor = new Color32(71, 44, 30, 170);
         }
+
+        private Text StoryPrompt(string copy, float l, float b, float r, float t)
+        {
+            var speech = Rect(page, "Companion speech", l, b, r, t);
+            speech.gameObject.AddComponent<StorySpeech>().raycastTarget = false;
+            var text = Label(speech, copy, 30, .055f, .10f, .945f, .94f, Color.clear);
+            text.fontStyle = FontStyle.Bold;
+            return text;
+        }
+    }
+
+    internal sealed class JourneyFrame : MaskableGraphic
+    {
+        protected override void OnPopulateMesh(VertexHelper mesh)
+        {
+            mesh.Clear();
+            Rect box = rectTransform.rect;
+            float radius = Mathf.Min(box.width, box.height) * .086f;
+            StrokePad.Box(mesh, new Rect(box.x - 5, box.y - 11, box.width + 10, box.height + 10),
+                radius + 5, new Color32(53, 39, 33, 27));
+            StrokePad.Box(mesh, new Rect(box.x - 2, box.y - 6, box.width + 4, box.height + 5),
+                radius + 1, new Color32(55, 43, 34, 45));
+            StrokePad.Box(mesh, box, radius, color);
+        }
+    }
+
+    internal sealed class StorySpeech : MaskableGraphic
+    {
+        protected override void OnPopulateMesh(VertexHelper mesh)
+        {
+            mesh.Clear();
+            Rect box = rectTransform.rect;
+            float radius = Mathf.Min(box.height * .28f, box.width * .14f);
+            var cream = new Color32(255, 246, 217, 255);
+            StrokePad.Box(mesh, new Rect(box.x, box.y - 5, box.width, box.height + 1),
+                radius, new Color32(64, 43, 27, 65));
+            StrokePad.Box(mesh, box, radius, new Color32(255, 253, 235, 255), cream);
+            float x = box.xMin + box.width * .30f;
+            int tip = mesh.currentVertCount;
+            mesh.AddVert(new Vector2(x, box.yMin + 3), cream, Vector2.zero);
+            mesh.AddVert(new Vector2(x + box.width * .17f, box.yMin + 3), cream, Vector2.zero);
+            mesh.AddVert(new Vector2(x + box.width * .035f, box.yMin - box.height * .23f), cream, Vector2.zero);
+            mesh.AddTriangle(tip, tip + 1, tip + 2);
+        }
     }
 
     internal sealed class WritingStatusPlate : MaskableGraphic
@@ -147,6 +191,7 @@ namespace Taltalk
     internal sealed class WritingTitleColor : BaseMeshEffect
     {
         internal int GlyphLength;
+        internal bool Portal;
 
         public override void ModifyMesh(VertexHelper mesh)
         {
@@ -158,9 +203,15 @@ namespace Taltalk
                 mesh.PopulateUIVertex(ref vertex, i + 2);
                 float bottom = vertex.position.y;
                 float lo = Mathf.Min(top, bottom), hi = Mathf.Max(top, bottom);
-                bool lessonGlyph = i / 4 < GlyphLength;
+                int index = i / 4;
+                bool lessonGlyph = index < GlyphLength || Portal && index < 4;
                 Color low = lessonGlyph ? new Color32(244, 116, 101, 255) : new Color32(254, 190, 68, 255);
                 Color high = lessonGlyph ? new Color32(255, 183, 159, 255) : new Color32(255, 231, 153, 255);
+                if (Portal && index >= 8)
+                {
+                    low = new Color32(91, 194, 217, 255);
+                    high = new Color32(193, 244, 239, 255);
+                }
                 for (int j = i; j < i + 4; j++)
                 {
                     mesh.PopulateUIVertex(ref vertex, j);
@@ -173,7 +224,7 @@ namespace Taltalk
 
     internal sealed class WritingIcon : MaskableGraphic
     {
-        internal enum Kind { List, Back, Next, Sound, Play, Pencil, Reset }
+        internal enum Kind { List, Back, Next, Sound, Play, Pencil, Reset, Book, Number, Star }
         internal Kind Symbol;
         private Vector2 center;
         private float size;
@@ -212,6 +263,34 @@ namespace Taltalk
                 case Kind.Reset:
                     Arc(mesh, .31f, 32, 350, .093f);
                     Triangle(mesh, new Vector2(.36f, .35f), new Vector2(.075f, .17f), new Vector2(.39f, .075f));
+                    break;
+                case Kind.Book:
+                    Line(mesh, 0, -.31f, 0, .25f, .065f);
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        Line(mesh, 0, .23f, side * .31f, .34f, .065f);
+                        Line(mesh, side * .31f, .34f, side * .31f, -.18f, .065f);
+                        Line(mesh, side * .31f, -.18f, 0, -.30f, .065f);
+                    }
+                    break;
+                case Kind.Number:
+                    Line(mesh, -.32f, .12f, -.20f, .24f, .075f);
+                    Line(mesh, -.20f, .24f, -.20f, -.25f, .075f);
+                    Line(mesh, .06f, .25f, .31f, .25f, .075f);
+                    Line(mesh, .31f, .25f, .31f, .09f, .075f);
+                    Line(mesh, .31f, .09f, .05f, -.24f, .075f);
+                    Line(mesh, .05f, -.24f, .32f, -.24f, .075f);
+                    break;
+                case Kind.Star:
+                    for (int i = 0; i < 10; i++)
+                    {
+                        float angle = Mathf.PI / 2 + i * Mathf.PI / 5;
+                        float next = angle + Mathf.PI / 5;
+                        float a = i % 2 == 0 ? .48f : .23f;
+                        float b = i % 2 == 0 ? .23f : .48f;
+                        Triangle(mesh, Vector2.zero, a * new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)),
+                            b * new Vector2(Mathf.Cos(next), Mathf.Sin(next)));
+                    }
                     break;
             }
         }
