@@ -256,6 +256,7 @@ namespace Taltalk
                 var button = frame.gameObject.AddComponent<Button>();
                 button.targetGraphic = hit;
                 if (blocks[i] != null) button.transition = Selectable.Transition.None;
+                AccessibilityName(button, exercise.Options[i] + " 글자 블록");
                 button.onClick.AddListener(() => Pick(option));
                 frame.gameObject.AddComponent<WordTileDrag>().Setup(socket, () => Pick(option), Ready,
                     () => stage?.FollowTile(blocks[option], frame));

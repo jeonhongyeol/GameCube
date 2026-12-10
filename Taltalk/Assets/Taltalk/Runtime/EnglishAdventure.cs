@@ -43,19 +43,28 @@ namespace Taltalk
         {
             var panel = Rect(page, "English letter card", .286f, .447f, .425f, .690f);
             ApplyWritingFrame(panel.gameObject.AddComponent<Image>(), WritingTone.Ivory);
-            var glyph = Label(panel, letter, 84, .06f, .06f, .94f, .96f, Color.clear);
+            var glyph = Label(panel, letter, 84, .06f, .06f, .94f, .89f, Color.clear);
             glyph.fontStyle = FontStyle.Bold;
             EnglishReplayCard(panel, letter + " 듣기와 짝 보기", cue, $"{letter} · {answer}");
         }
 
         private void EnglishReplayCard(RectTransform panel, string caption, string cue, string example)
         {
-            var sample = Plaque(example, 22, .286f, .354f, .425f, .432f);
+            // Keep the sample about as wide as its card without crossing into the first answer.
+            var sample = Plaque(example, 22, .271f, .354f, .456f, .432f);
             sample.fontStyle = FontStyle.Bold;
             var samplePanel = sample.transform.parent.gameObject;
             samplePanel.SetActive(displayedIndex == 0);
             var image = panel.GetComponent<Image>();
             image.raycastTarget = true;
+            var badge = Rect(panel, "Hear the example", .735f, .74f, .985f, .987f);
+            var badgeFrame = badge.gameObject.AddComponent<Image>();
+            ApplyWritingFrame(badgeFrame, WritingTone.Honey);
+            badgeFrame.raycastTarget = false;
+            var speaker = Rect(badge, "Speaker", .10f, .18f, .90f, .86f).gameObject.AddComponent<WritingIcon>();
+            speaker.Symbol = WritingIcon.Kind.Sound;
+            speaker.color = new Color32(137, 83, 44, 255);
+            speaker.raycastTarget = false;
             var button = panel.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
             button.onClick.AddListener(() =>

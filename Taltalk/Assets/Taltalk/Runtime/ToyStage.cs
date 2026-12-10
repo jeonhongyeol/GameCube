@@ -87,7 +87,7 @@ namespace Taltalk
             world = new GameObject("Toy render stage");
             // Keep another page's render meshes outside this camera during scene changes.
             stageSlot = (stageSlot + 1) % 64;
-            world.transform.position = Vector3.right * (64 * (stageSlot + 1));
+            world.transform.position = Vector3.right * (128 * (stageSlot + 1));
             var cameraObject = new GameObject("Toy camera");
             cameraObject.transform.SetParent(world.transform, false);
             cameraObject.transform.localPosition = new Vector3(0, 0, -CameraDistance);

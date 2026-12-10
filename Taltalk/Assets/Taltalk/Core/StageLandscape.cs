@@ -179,6 +179,7 @@ namespace Taltalk.Core
                 if (kind == Landscape.Railway)
                 {
                     Rails(scene.Props);
+                    Shadow(scene.Shadows, 0, .36f, MathF.Max(8f, aspect * 4), 1.8f, 94);
                     Mill(scene.Props);
                 }
                 if (kind == Landscape.Creek) Creek(scene.Props);
@@ -330,10 +331,24 @@ namespace Taltalk.Core
                 mesh.Oval(new Vector3(x, GroundLevel+.09f, z), new Vector3(s*1.45f,s*.65f,s), night ? 0x566C68u : 0x9C9D78u, 8, 4);
                 if (i % 3 != 0)
                 {
-                    mesh.Oval(new Vector3(x+.1f, GroundLevel+s*.7f, z), new Vector3(s*.22f,s*.8f,s*.22f), 0x719652, 6, 5);
-                    mesh.Oval(new Vector3(x+.1f, GroundLevel+s*1.4f, z), new Vector3(s*.52f,s*.22f,s*.48f),
-                        i%2==0 ? 0xF7D98Cu : 0xF6A6ABu, 8, 5);
+                    var stem = new Vector3(x+.12f,Ground(x+.12f,z),z);
+                    Flower(mesh, stem, s, i % 2 == 0 ? 0xFFF0C9u : 0xF3A8B6u);
+                    if (i % 4 == 0) Flower(mesh, stem + new Vector3(s * 1.2f, 0, -s * .44f), s * .74f, 0xE5CEF3);
                 }
+            }
+        }
+
+        private static void Flower(StageMesh mesh, Vector3 stem, float size, uint petals)
+        {
+            var top = stem + new Vector3(size * .19f, size * 1.48f, 0);
+            mesh.Branch(stem,top,size*.10f,size*.065f,0x668D4F);
+            mesh.Oval(stem+new Vector3(-size*.17f,size*.61f,0),new Vector3(size*.33f,size*.13f,size*.19f),0x7BA654,8,4);
+            mesh.Oval(top,new Vector3(size*.21f,size*.13f,size*.21f),0xFFCE67,8,4);
+            for (int i=0;i<5;i++)
+            {
+                float angle=i*2*MathF.PI/5;
+                var offset=new Vector3(MathF.Cos(angle),-.14f,MathF.Sin(angle))*size*.36f;
+                mesh.Oval(top+offset,new Vector3(size*.245f,size*.075f,size*.245f),petals,8,4);
             }
         }
 
@@ -364,11 +379,20 @@ namespace Taltalk.Core
         {
             for (int i = -17; i <= 17; i++)
                 mesh.Box(new Vector3(i*.51f,-1.31f,.02f), new Vector3(.105f,.064f,.89f), i%3==0 ? 0xB18052u : 0x9E7149u);
-            mesh.Box(new Vector3(0,-1.48f,.06f),new Vector3(9.1f,.11f,.87f),0xA49B92);
+            mesh.Box(new Vector3(0,-1.48f,.06f),new Vector3(9.1f,.11f,.87f),0xA2917C);
             foreach (float z in new[] { -.56f, .60f })
                 mesh.Box(new Vector3(0,-1.21f,z),new Vector3(9.3f,.046f,.057f),0xC6D1D5);
             foreach (float x in new[] { -7.3f,-3.6f,0f,3.6f,7.3f })
-                mesh.Box(new Vector3(x,-2.13f,.04f), new Vector3(.24f,.71f,.51f),0xB0A197);
+            {
+                mesh.Box(new Vector3(x,-1.65f,.08f),new Vector3(.33f,.10f,.82f),0xA9784B);
+                foreach (float z in new[] { -.46f,.62f })
+                {
+                    mesh.Box(new Vector3(x,-2.21f,z),new Vector3(.112f,.58f,.128f),0x997153);
+                    mesh.Box(new Vector3(x,-2.70f,z),new Vector3(.22f,.09f,.22f),0xA59A7E);
+                    mesh.Branch(new Vector3(x,-2.37f,z),new Vector3(x+.6f,-1.60f,z),.074f,.074f,0xB68D66);
+                    mesh.Branch(new Vector3(x,-2.37f,z),new Vector3(x-.6f,-1.60f,z),.074f,.074f,0xAA805B);
+                }
+            }
         }
 
         private static void Cottage(StageMesh mesh)
