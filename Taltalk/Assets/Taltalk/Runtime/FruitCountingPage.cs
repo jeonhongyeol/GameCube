@@ -23,7 +23,7 @@ namespace Taltalk
             var texture = Resources.Load<Texture2D>("Taltalk/" + image);
             backdrop.texture = texture;
             backdrop.color = texture == null ? Sky : Color.white;
-            backdropHasPlaySurface = image is "OrchardClean" or "TrainClean" or "TrainStation" or "RailwayMeadow" or "SpaceClean" or "CreekClean";
+            backdropHasPlaySurface = image is "OrchardClean" or "TrainClean" or "RailwayMeadow" or "SpaceClean" or "CreekClean";
             FrameBackdrop();
         }
 

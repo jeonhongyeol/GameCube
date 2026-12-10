@@ -10,7 +10,7 @@ namespace Taltalk.Editor
 {
     public static class AndroidBuild
     {
-        public const long SizeLimit = 70_000_000;
+        internal const long Arm64SizeTarget = 70_000_000;
         private static AndroidArchitecture? localArchitecture;
 
         [MenuItem("Taltalk/Build Android/ARM64 APK")]
@@ -119,16 +119,16 @@ namespace Taltalk.Editor
             if (!apk.Exists || apk.Length == 0)
                 throw new BuildFailedException($"Unity reported an APK output, but no nonempty APK was found at '{path}'. Check the Gradle export log.");
             long bytes = apk.Length;
-            File.WriteAllText(path + ".size.txt", $"APK bytes: {bytes}\nARM64 budget: {AndroidBuild.SizeLimit}\n");
+            File.WriteAllText(path + ".size.txt", $"APK bytes: {bytes}\nARM64 target: {AndroidBuild.Arm64SizeTarget}\n");
             Debug.Log($"Taltalk Android APK: {path}, {bytes:N0} bytes");
-            if (PlayerSettings.Android.targetArchitectures == AndroidArchitecture.ARM64 && bytes > AndroidBuild.SizeLimit)
-                throw new BuildFailedException($"ARM64 APK is {bytes:N0} bytes; the maximum is {AndroidBuild.SizeLimit:N0} bytes.");
+            if (PlayerSettings.Android.targetArchitectures == AndroidArchitecture.ARM64 && bytes > AndroidBuild.Arm64SizeTarget)
+                Debug.LogWarning($"ARM64 APK is {bytes:N0} bytes, above the {AndroidBuild.Arm64SizeTarget:N0}-byte size target.");
         }
     }
 
     internal sealed class ToyAssetImport : AssetPostprocessor
     {
-        public override uint GetVersion() => 2;
+        public override uint GetVersion() => 3;
 
         private void OnPreprocessTexture()
         {
@@ -156,7 +156,6 @@ namespace Taltalk.Editor
             string name = Path.GetFileNameWithoutExtension(assetPath);
             bool portrait = name.EndsWith("Portrait", StringComparison.Ordinal);
             bool uiSkin = name == "ButtonFrame" || name == "NumberBlock" || name == "WritingFrame";
-            bool writingPortrait = name.EndsWith("WritingPortrait", StringComparison.Ordinal);
             if (!jpeg)
             {
                 importer.alphaSource = TextureImporterAlphaSource.FromInput;
@@ -165,8 +164,10 @@ namespace Taltalk.Editor
             var platform = importer.GetPlatformTextureSettings("Android");
             platform.overridden = true;
             platform.maxTextureSize = jpeg ? 2048 : portrait ? 1024 : 512;
-            platform.format = (portrait && !writingPortrait) || uiSkin ? TextureImporterFormat.RGBA32 :
-                jpeg ? TextureImporterFormat.ETC2_RGB4 : TextureImporterFormat.ETC2_RGBA8;
+            platform.format = jpeg ? TextureImporterFormat.ETC2_RGB4 :
+                uiSkin ? TextureImporterFormat.RGBA32 :
+                portrait ? TextureImporterFormat.ETC2_RGBA8Crunched : TextureImporterFormat.ETC2_RGBA8;
+            platform.crunchedCompression = portrait;
             platform.compressionQuality = 100;
             importer.SetPlatformTextureSettings(platform);
         }

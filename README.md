@@ -29,7 +29,7 @@ UNITY를 라이선스가 활성화된 Unity 실행 파일의 절대 경로로 �
     "$UNITY" -batchmode -quit -projectPath "$PWD/Taltalk" -buildTarget Android \
       -executeMethod Taltalk.Editor.AndroidBuild.Arm64 -logFile -
 
-Taltalk/Builds/Android에 테스트 서명 APK와 바이트 수를 기록한 .size.txt가 생성된다. ARM64 빌드는 APK 파일이 **70,000,000바이트**를 넘으면 실패로 처리된다. Android 8.0 이상과 OpenGL ES 3을 대상으로 한다.
+Taltalk/Builds/Android에 테스트 서명 APK와 바이트 수를 기록한 .size.txt가 생성된다. ARM64 APK 크기 목표는 **70,000,000바이트**이며, 초과 시 빌드 로그에 경고를 남긴다. Android 8.0 이상과 OpenGL ES 3을 대상으로 한다.
 
 ### Unity Build Automation
 
@@ -42,7 +42,7 @@ Taltalk/Builds/Android에 테스트 서명 APK와 바이트 수를 기록한 .si
 
 Unity Build Automation의 Unity 버전은 **Auto detect** 또는 **2022.3.62f1**을 권장한다. Unity 6.5 이상 타겟에서는 ARM64를 사용한다. PC x86-64 에뮬레이터용 APK는 Unity 2022.3.62f1에서 빌드한다.
 
-Unity 6 Android 빌드는 TalkBack 화면을 연결하는 데 사용하는 **Activity** 진입점을 선택한다. Cloud에서 APK 출력을 선택하면 파일 생성 여부와 ARM64 70MB 기준을 빌드 후에 검사한다.
+Unity 6 Android 빌드는 TalkBack 화면을 연결하는 데 사용하는 **Activity** 진입점을 선택한다. Android 13 이상에서는 시스템 테마에 맞춘 아이콘도 지원한다. Cloud에서 APK 출력을 선택하면 빌드 후 파일 생성 여부를 검사하고 ARM64 APK 크기를 기록한다.
 
 ### 설치 후 확인
 

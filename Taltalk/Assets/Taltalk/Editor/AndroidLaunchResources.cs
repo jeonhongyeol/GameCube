@@ -59,8 +59,11 @@ namespace Taltalk.Editor
             File.Copy(Path.Combine(assets, "AdaptiveForeground.png"), Path.Combine(density, "taltalk_icon_foreground.png"), true);
             File.Copy(Path.Combine(assets, "Legacy.png"), Path.Combine(density, "taltalk_launcher.png"), true);
             File.Copy(Path.Combine(assets, "Round.png"), Path.Combine(density, "taltalk_launcher_round.png"), true);
-            WriteAdaptiveIcon(resources, "taltalk_launcher.xml");
-            WriteAdaptiveIcon(resources, "taltalk_launcher_round.xml");
+            foreach (string name in new[] { "taltalk_launcher.xml", "taltalk_launcher_round.xml" })
+            {
+                WriteAdaptiveIcon(resources, "mipmap-anydpi-v26", name, themed: false);
+                WriteAdaptiveIcon(resources, "mipmap-anydpi-v33", name, themed: true);
+            }
 
             libraryManifest.Save(libraryManifestPath);
             launcherManifest.Save(launcherManifestPath);
@@ -79,12 +82,13 @@ namespace Taltalk.Editor
                 element.SetAttributeValue(Android + key, icon);
         }
 
-        private static void WriteAdaptiveIcon(string resources, string filename)
+        private static void WriteAdaptiveIcon(string resources, string folder, string filename, bool themed)
         {
-            WriteResource(resources, "mipmap-anydpi-v26", filename, new XElement("adaptive-icon",
+            WriteResource(resources, folder, filename, new XElement("adaptive-icon",
                 new XAttribute(XNamespace.Xmlns + "android", Android.NamespaceName),
                 new XElement("background", new XAttribute(Android + "drawable", Background)),
-                new XElement("foreground", new XAttribute(Android + "drawable", Foreground))));
+                new XElement("foreground", new XAttribute(Android + "drawable", Foreground)),
+                themed ? new XElement("monochrome", new XAttribute(Android + "drawable", Foreground)) : null));
         }
 
         private static void WriteStartingTheme(string resources, string unityTheme)

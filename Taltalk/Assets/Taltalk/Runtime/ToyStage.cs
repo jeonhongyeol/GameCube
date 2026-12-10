@@ -90,7 +90,9 @@ namespace Taltalk
             stageCamera.cullingMask = 1 << Layer;
             stageCamera.allowHDR = false;
             stageCamera.allowMSAA = true;
+#if !UNITY_6000_7_OR_NEWER
             stageCamera.useOcclusionCulling = false;
+#endif
             return Resize();
         }
 
