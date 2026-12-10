@@ -156,7 +156,24 @@ namespace Taltalk
             var shadow = Model(toy, "Contact shadow", ShadowQuad(), Color.white);
             shadow.localPosition = new Vector3(0, y, .54f);
             shadow.localScale = new Vector3(1.48f, .28f, 1);
+            if (landscapes != null)
+            {
+                shadow.localPosition = new Vector3(0, y + .008f, .09f);
+                shadow.localRotation = Quaternion.Euler(90, 0, 0);
+                shadow.localScale = new Vector3(1.48f, .81f, 1);
+                toy.SurfaceShadow = shadow;
+                toy.ShadowHeight = y + .008f;
+            }
             shadow.GetComponent<Renderer>().sharedMaterial = contactShadow;
+        }
+
+        private void SetFruitShadow(Toy fruit)
+        {
+            var root = fruit.Root;
+            var anchor = new Vector3(root.localPosition.x,
+                (fruit.Position.y - .5f) * StageHeight + fruit.ShadowHeight * root.localScale.y, .09f);
+            fruit.SurfaceShadow.localPosition = root.InverseTransformPoint(world.transform.TransformPoint(anchor));
+            fruit.SurfaceShadow.localRotation = Quaternion.Inverse(root.localRotation) * Quaternion.Euler(90, 0, 0);
         }
     }
 }

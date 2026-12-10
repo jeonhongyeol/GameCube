@@ -17,6 +17,7 @@ namespace Taltalk
         {
             if (Resources.Load<Texture2D>("Taltalk/" + cleanBackground) != null) SetBackdrop(cleanBackground);
             stage = ToyStage.Attach(page, sound, renderQuality);
+            stage?.BuildLandscape(cleanBackground, landscapeMeshes, !ReduceMotion);
             ShowStageCompanion();
             stage?.Decorate(cleanBackground, !ReduceMotion);
         }
@@ -51,6 +52,7 @@ namespace Taltalk
                 _ => "ListenInstruction"
             };
             string repeat = english || pictures ? instruction : "GuideListenTap";
+            string target = exercise.Options[exercise.Answer];
             BeginActivity("Meadow", title, instruction, exercise.Cue, woodenSign: true);
             CreateStage("Meadow");
             if (pictures)
@@ -59,14 +61,13 @@ namespace Taltalk
                 string art = exercise.Artwork ?? exercise.Cue;
                 var card = englishPictures ? PictureCard(art, .286f, .452f, .425f, .690f)
                     : PictureCard(art, .287f, .476f, .395f, .650f);
-                if (englishPictures) EnglishReplayCard(card, "그림 단어 듣기", exercise.Cue);
+                if (englishPictures) EnglishReplayCard(card, "그림 단어 듣기와 뜻 보기", exercise.Cue, $"{target} · {exercise.Meaning}");
                 if (!ReduceMotion && art == "Butterfly")
                     stage?.Butterfly(.423f, .657f, .42f, new Color32(219, 145, 209, 255));
             }
             else if (letters)
-                EnglishLetterCard(exercise.CardText, exercise.Cue);
+                EnglishLetterCard(exercise.CardText, target, exercise.Cue);
             else stage?.AddLantern(.088f, .605f, .89f, !ReduceMotion);
-            string target = exercise.Options[exercise.Answer];
             Text hint = StoryPrompt(letters ? "카드와 짝이 되는 글자를 골라 봐!" : englishPictures ? "그림을 보고 단어를 골라 봐!" :
                 sound.Muted || pictures ? $"‘{target}’ 방울을 찾아 봐!" : "어떤 소리가 들리니?");
             int retries = 0;

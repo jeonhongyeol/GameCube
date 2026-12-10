@@ -129,12 +129,23 @@ namespace Taltalk
         internal void FollowTile(Toy toy, RectTransform tile, float tip = 0, float lift = 0)
         {
             if (toy == null) return;
-            var view = (RectTransform)transform;
+            var view = pageSpace;
             Vector2 p = view.InverseTransformPoint(tile.position);
             toy.Position = Rect.PointToNormalized(view.rect, p);
             Position(toy);
             toy.Root.localScale = new Vector3(toy.Root.localScale.x, toy.FitWidth, toy.FitWidth) * (1 + lift * .16f);
             toy.Root.localRotation = Quaternion.Euler(10 - 24 * lift, -11 + 33 * lift, tip);
+            if (landscapes != null && lift > 0)
+            {
+                var position = toy.Root.localPosition;
+                var cameraPosition = stageCamera.transform.localPosition;
+                float depth = -.80f * lift;
+                // Enlarge the block as it moves toward the camera, with its label still centered.
+                position.x += (position.x - cameraPosition.x) * depth / CameraDistance;
+                position.y += (position.y - cameraPosition.y) * depth / CameraDistance;
+                position.z = depth;
+                toy.Root.localPosition = position;
+            }
         }
 
         private void StartSteam(Toy train, bool animate)
@@ -197,7 +208,7 @@ namespace Taltalk
                 ShiftToy(train, new Vector2(next, train.Position.y));
                 if (prefix != null) ShiftToy(prefix, prefix.Position + Vector2.right * shift);
                 if (answer != null) ShiftToy(answer, answer.Position + Vector2.right * shift);
-                float panelWidth = ((RectTransform)transform).rect.width;
+                float panelWidth = pageSpace.rect.width;
                 foreach (RectTransform placard in cargo)
                     placard.anchoredPosition += Vector2.right * (shift * panelWidth);
                 previous = next;

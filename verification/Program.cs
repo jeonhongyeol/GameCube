@@ -506,3 +506,41 @@ Check(englishWords[0].Artwork == "Apple" && englishWords[0].Options[englishWords
     englishWords[7].Artwork == "Strawberry" && englishWords[7].Cue == "EnglishWordStrawberry", "Link both ends of the vocabulary set");
 Check(LessonPlan.Build(LessonMode.Today).All(q => q.CardText == null && q.Artwork == null), "Preserve existing daily checkpoints");
 Console.WriteLine("Verified all 52 alphabet matches and eight picture-word rounds.");
+
+foreach (Landscape world in Enum.GetValues<Landscape>())
+foreach (float aspect in new[] { 4f / 3, 16f / 9, 22f / 9 })
+{
+    var landscape = StageLandscape.Build(world, aspect);
+    foreach (var mesh in new[] { landscape.Sky, landscape.Land, landscape.Props })
+    {
+        Check(mesh.Vertices.Count > 4 && mesh.Vertices.Count < 20000 && mesh.Colors.Count == mesh.Vertices.Count &&
+            mesh.Triangles.Count % 3 == 0 && mesh.Triangles.All(i => i >= 0 && i < mesh.Vertices.Count),
+            $"Build a valid, bounded mesh for {world} at {aspect}");
+        Check(mesh.Vertices.All(p => float.IsFinite(p.X) && float.IsFinite(p.Y) && float.IsFinite(p.Z)),
+            $"Keep {world} geometry finite");
+    }
+    var land = landscape.Land;
+    if (world is not (Landscape.Space or Landscape.Clouds))
+        Check(landscape.Shadows.Vertices.Count > 20 && landscape.Shadows.Colors.Any(color => color == 0) &&
+            landscape.Shadows.Colors.Any(color => color != 0), $"Give trees soft ground shadows in {world}");
+    int groundTriangles = 22 * 24 * 6;
+    for (int i = 0; i < groundTriangles; i += 3)
+    {
+        var a = land.Vertices[land.Triangles[i]];
+        var b = land.Vertices[land.Triangles[i+1]];
+        var c = land.Vertices[land.Triangles[i+2]];
+        Check(System.Numerics.Vector3.Distance(a,c) < 4.2f && System.Numerics.Vector3.Cross(b-a,c-a).Y > 0,
+            $"Keep winding and adjacent terrain vertices together in {world}");
+    }
+}
+var visiblePlane = new System.Numerics.Vector4(-7.18f, 6.53f, -3.8f, 3.74f);
+var motion = new System.Numerics.Vector2(.43f, -.12f);
+var centered = StageLandscape.NearPlane(visiblePlane, System.Numerics.Vector2.Zero, .3f);
+var offsetPlane = StageLandscape.NearPlane(visiblePlane, motion, .3f);
+double ProjectX(float x, float z, float offset, System.Numerics.Vector4 frame)
+    => ((x - offset) * .3 / (StageLandscape.InteractionDistance + z) - frame.X) / (frame.Y - frame.X);
+Check(Math.Abs(ProjectX(2.2f, 0, 0, centered) - ProjectX(2.2f, 0, motion.X, offsetPlane)) < 1e-6,
+    "The animated camera keeps lesson hit targets fixed even with unequal safe-area margins");
+Check(Math.Abs(ProjectX(2.2f, 20, motion.X, offsetPlane) - ProjectX(2.2f, 20, 0, centered)) > .015,
+    "Far 3D scenery moves in perspective while near-plane controls stay still");
+Console.WriteLine("Verified six 3D landscapes across three aspect ratios, mesh topology and perspective touch alignment.");

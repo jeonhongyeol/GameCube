@@ -103,6 +103,9 @@ namespace Taltalk.Tests
             Tap("반딧불 초원");
             var world = GameObject.Find("Toy render stage");
             if (world == null) Assert.Ignore("Realtime toy render targets need a graphics device.");
+            var camera = GameObject.Find("Toy camera").GetComponent<Camera>();
+            Assert.That(camera.orthographic, Is.False);
+            Vector3 fixedCamera = camera.transform.position;
             var lanterns = world.GetComponentsInChildren<Renderer>().Where(item => item.name == "Lantern flame").ToArray();
             Assert.That(lanterns.Length, Is.EqualTo(5));
             Assert.That(lanterns.Count(item => item.sharedMaterial.color.r > .95f), Is.Zero);
@@ -112,6 +115,31 @@ namespace Taltalk.Tests
             Tap("가");
             Assert.That(lanterns.Count(item => item.sharedMaterial.color.r > .95f), Is.EqualTo(1));
             Assert.That(GameObject.Find("Success spark"), Is.Null);
+            yield return new WaitForSecondsRealtime(.2f);
+            Assert.That(camera.transform.position, Is.EqualTo(fixedCamera));
+        }
+
+        [UnityTest]
+        public IEnumerator OrchardCameraMovesThroughDepthWhileFruitControlsStayInPlace()
+        {
+            yield return WaitForHome();
+            Tap("수학 탐험");
+            Tap("과일 세기");
+            if (GameObject.Find("Toy render stage") == null) Assert.Ignore("Realtime toy render targets need a graphics device.");
+            var terrain = GameObject.Find("3D terrain").GetComponent<MeshFilter>();
+            Assert.That(terrain.sharedMesh.bounds.size.z, Is.GreaterThan(20));
+            Assert.That(GameObject.Find("Orchard counting table").GetComponentInChildren<MeshRenderer>(), Is.Not.Null);
+            var camera = GameObject.Find("Toy camera").GetComponent<Camera>();
+            Assert.That(camera.orthographic, Is.False);
+            var fruitButton = (RectTransform)GameObject.Find("사과 1").transform;
+            var control = fruitButton.position;
+            var anchor = GameObject.Find("Companion footing").transform.position;
+            var farPoint = anchor + Vector3.forward * 17;
+            Vector3 nearBefore = camera.WorldToViewportPoint(anchor), farBefore = camera.WorldToViewportPoint(farPoint);
+            yield return new WaitForSecondsRealtime(.65f);
+            Assert.That(fruitButton.position, Is.EqualTo(control));
+            Assert.That(Vector2.Distance(camera.WorldToViewportPoint(anchor), nearBefore), Is.LessThan(.003f));
+            Assert.That(Vector2.Distance(camera.WorldToViewportPoint(farPoint), farBefore), Is.GreaterThan(.004f));
         }
 
         [UnityTest]
@@ -152,6 +180,7 @@ namespace Taltalk.Tests
             Tap("영어 모험");
             Tap("소문자 짝 찾기");
             Assert.That(GameObject.Find("English letter card").GetComponentInChildren<Text>().text, Is.EqualTo("A"));
+            See("A · a");
             Tap("a");
             See("A · a! 맞았어!");
             Tap("홈");
@@ -238,6 +267,7 @@ namespace Taltalk.Tests
             yield return WaitForHome();
             Tap("오늘의 학습");
             Assert.That(GameObject.Find("반딧불 초원").transform.Find("World").GetComponent<RawImage>().texture, Is.Not.Null);
+            Assert.That(GameObject.Find("반딧불 초원").transform.Find("World").GetComponent<Button>(), Is.Null);
             Assert.That(GameObject.Find("과일 숲").transform.Find("World").GetComponent<RawImage>().texture, Is.Not.Null);
             Assert.That(GameObject.Find("Taltalk canvas").GetComponent<RawImage>().color, Is.EqualTo(Color.white));
             Assert.That(GameObject.Find("Artwork stage"), Is.Null);

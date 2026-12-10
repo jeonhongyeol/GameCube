@@ -30,6 +30,7 @@ namespace Taltalk
         private Coroutine demo;
         private StoryEffects storyEffects;
         private readonly StageRenderQuality renderQuality = new StageRenderQuality();
+        private readonly LandscapeMeshes landscapeMeshes = new LandscapeMeshes();
         private bool appHasFocus = true;
 
         private void Awake()
@@ -102,6 +103,7 @@ namespace Taltalk
             StopAndroidAccessibility();
             if (woodFrame != null) Destroy(woodFrame);
             ReleaseWritingSkin();
+            landscapeMeshes.Release();
         }
 
         private void UpdateSafeArea()

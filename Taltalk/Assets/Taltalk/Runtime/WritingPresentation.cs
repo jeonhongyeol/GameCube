@@ -42,6 +42,7 @@ namespace Taltalk
             stage = ToyStage.Attach(page, sound, renderQuality);
             if (stage != null)
             {
+                stage.BuildLandscape("WritingGarden", landscapeMeshes, !ReduceMotion);
                 stage.Companion(WithPanda, !ReduceMotion, .174f, .402f, 2.06f);
                 stage.Decorate("WritingGarden", !ReduceMotion);
                 return;
@@ -133,8 +134,17 @@ namespace Taltalk
         private Text StoryPrompt(string copy)
         {
             var speech = Rect(page, "Companion speech", .029f, .748f, .279f, .832f);
-            speech.gameObject.AddComponent<StorySpeech>().raycastTarget = false;
-            var text = Label(speech, copy, 26, .025f, .025f, .975f, .975f, Color.clear);
+            var surface = speech.gameObject.AddComponent<StorySpeech>();
+            var button = speech.gameObject.AddComponent<Button>();
+            button.targetGraphic = surface;
+            button.transition = Selectable.Transition.None;
+            button.onClick.AddListener(() => { if (AcceptingAnswer) ReplayActivityInstruction(); });
+            AccessibilityName(button, "캐릭터 안내 다시 듣기");
+            var speaker = Rect(speech, "Speaker", .028f, .22f, .177f, .78f).gameObject.AddComponent<WritingIcon>();
+            speaker.Symbol = WritingIcon.Kind.Sound;
+            speaker.color = new Color32(137, 83, 44, 255);
+            speaker.raycastTarget = false;
+            var text = Label(speech, copy, 25, .171f, .025f, .982f, .975f, Color.clear);
             text.fontStyle = FontStyle.Bold;
             return text;
         }

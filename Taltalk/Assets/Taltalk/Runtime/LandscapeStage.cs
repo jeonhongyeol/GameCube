@@ -1,0 +1,235 @@
+using System.Collections.Generic;
+using Taltalk.Core;
+using UnityEngine;
+
+namespace Taltalk
+{
+    internal sealed class LandscapeMeshes
+    {
+        internal sealed class Region
+        {
+            internal Mesh Sky, Land, Props, Shadows;
+            internal Color32 Horizon;
+        }
+
+        private readonly Dictionary<(Landscape Kind, int Width), Region> regions =
+            new Dictionary<(Landscape Kind, int Width), Region>();
+
+        internal Region For(Landscape kind, float aspect)
+        {
+            int width = Mathf.Clamp(Mathf.RoundToInt(aspect * 4), 5, 10);
+            if (regions.TryGetValue((kind, width), out var existing)) return existing;
+            var scenery = StageLandscape.Build(kind, width / 4f);
+            var region = new Region
+            {
+                Sky = Import("Sky and distant light", scenery.Sky),
+                Land = Import("Ground and distant hills", scenery.Land),
+                Props = Import("Foreground trees and structures", scenery.Props),
+                Shadows = scenery.Shadows.Vertices.Count > 0 ? Import("Ground shadow mesh", scenery.Shadows, shadows: true) : null,
+                Horizon = ColorOf(scenery.Horizon)
+            };
+            regions.Add((kind, width), region);
+            return region;
+        }
+
+        internal void Release()
+        {
+            foreach (var region in regions.Values)
+            {
+                Object.Destroy(region.Sky);
+                Object.Destroy(region.Land);
+                Object.Destroy(region.Props);
+                if (region.Shadows != null) Object.Destroy(region.Shadows);
+            }
+            regions.Clear();
+        }
+
+        private static Mesh Import(string name, StageMesh data, bool shadows = false)
+        {
+            var positions = new Vector3[data.Vertices.Count];
+            var colors = new Color32[data.Colors.Count];
+            bool linear = !shadows && QualitySettings.activeColorSpace == ColorSpace.Linear;
+            for (int i = 0; i < positions.Length; i++)
+            {
+                var vertex = data.Vertices[i];
+                positions[i] = new Vector3(vertex.X, vertex.Y, vertex.Z);
+                Color tint = ColorOf(data.Colors[i]);
+                colors[i] = linear ? tint.linear : tint;
+            }
+            var mesh = new Mesh { name = name, vertices = positions, colors32 = colors };
+            mesh.SetTriangles(data.Triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.UploadMeshData(true);
+            return mesh;
+        }
+
+        private static Color32 ColorOf(uint rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
+    }
+
+    internal sealed partial class ToyStage
+    {
+        private const float CameraDistance = StageLandscape.InteractionDistance;
+        private LandscapeMeshes landscapes;
+        private Landscape landscape;
+        private MeshFilter skyShape, landShape, propShape, shadowShape;
+        private Transform millRotor;
+        private Material groundPaint, skyPaint, shadowPaint;
+        private float landscapeTime;
+        private bool landscapeMotion;
+        private Rect canvasSize, designSize, canvasSafeArea;
+        private Vector4 sceneryWindow = new Vector4(-6.4f, 6.4f, -3.6f, 3.6f);
+
+        internal bool BuildLandscape(string theme, LandscapeMeshes assets, bool animate)
+        {
+            var worldShader = Resources.Load<Shader>("Taltalk/StageLandscape");
+            if (worldShader == null || !worldShader.isSupported) return false;
+            landscape = theme switch
+            {
+                "OrchardClean" => Landscape.Orchard,
+                "RailwayMeadow" => Landscape.Railway,
+                "WritingGarden" => Landscape.Clouds,
+                "CreekClean" => Landscape.Creek,
+                "SpaceClean" => Landscape.Space,
+                _ => Landscape.Meadow
+            };
+            landscapes = assets;
+            landscapeMotion = animate;
+            groundPaint = new Material(worldShader);
+            groundPaint.SetFloat("_Night", landscape == Landscape.Meadow ? 1 : 0);
+            skyPaint = new Material(worldShader);
+            skyPaint.SetFloat("_Sky", 1);
+            var root = new GameObject("Interactive 3D landscape").transform;
+            root.SetParent(world.transform, false);
+            skyShape = RenderRegion(root, "3D sky", skyPaint);
+            landShape = RenderRegion(root, "3D terrain", groundPaint);
+            propShape = RenderRegion(root, "3D landscape props", groundPaint);
+            if (landscape != Landscape.Space && landscape != Landscape.Clouds)
+            {
+                shadowPaint = new Material(worldShader) { renderQueue = 2990 };
+                shadowPaint.SetFloat("_GroundShadow", 1);
+                shadowPaint.SetFloat("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                shadowPaint.SetFloat("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                shadowPaint.SetFloat("_DepthWrite", 0);
+                shadowShape = RenderRegion(root, "3D ground shadows", shadowPaint);
+            }
+            if (landscape == Landscape.Railway) BuildRotor(root);
+            stageCamera.orthographic = false;
+            stageCamera.farClipPlane = 86;
+            requestedSize = default;
+            Resize();
+            return true;
+        }
+
+        private MeshFilter RenderRegion(Transform root, string title, Material paint)
+        {
+            var part = Model(new Toy { Root = root }, title, null, Color.white);
+            part.GetComponent<MeshRenderer>().sharedMaterial = paint;
+            return part.GetComponent<MeshFilter>();
+        }
+
+        private void BuildRotor(Transform root)
+        {
+            var pivot = StageLandscape.WindmillPivot;
+            millRotor = Joint("Turning windmill sails", root, new Vector3(pivot.X, pivot.Y, pivot.Z));
+            var axle = new Toy { Root = millRotor };
+            var tan = new Color32(245, 222, 173, 255);
+            var oak = new Color32(172, 124, 78, 255);
+            for (int i = 0; i < 4; i++)
+            {
+                var arm = Joint("Sail", millRotor, Vector3.zero);
+                arm.localRotation = Quaternion.Euler(0, 0, 45 + 90 * i);
+                var sail = new Toy { Root = arm };
+                Piece(sail, PrimitiveType.Cube, 0, .62f, 0, .10f,1.25f,.096f, oak);
+                Piece(sail, PrimitiveType.Cube, .10f,.85f,-.03f, .31f,.71f,.074f, tan);
+                Piece(sail, PrimitiveType.Cube, .245f,.84f,-.045f,.049f,.69f,.084f, oak);
+            }
+            Piece(axle, PrimitiveType.Sphere,0,0,-.08f,.33f,.33f,.21f,oak);
+            BakeRigidPieces(millRotor);
+        }
+
+        private void UpdateLandscapeFrame()
+        {
+            if (landscapes == null || image.canvas == null) return;
+            var canvas = (RectTransform)image.canvas.rootCanvas.transform;
+            Rect logical = pageSpace.rect, screen = canvas.rect;
+            if (logical.width <= 1 || logical.height <= 1 || screen.width <= 1 || screen.height <= 1) return;
+            if (screen == canvasSize && logical == designSize && canvasSafeArea == Screen.safeArea) return;
+            canvasSize = screen;
+            designSize = logical;
+            canvasSafeArea = Screen.safeArea;
+            var rendered = (RectTransform)transform;
+            Vector2 min = pageSpace.InverseTransformPoint(canvas.TransformPoint(screen.min));
+            Vector2 max = pageSpace.InverseTransformPoint(canvas.TransformPoint(screen.max));
+            rendered.offsetMin = min - logical.min;
+            rendered.offsetMax = max - logical.max;
+            float unit = StageHeight / Mathf.Max(1, logical.height);
+            sceneryWindow = new Vector4((min.x - logical.center.x) * unit, (max.x - logical.center.x) * unit,
+                (min.y - logical.center.y) * unit, (max.y - logical.center.y) * unit);
+            var mesh = landscapes.For(landscape, logical.width / Mathf.Max(1, logical.height));
+            skyShape.sharedMesh = mesh.Sky;
+            landShape.sharedMesh = mesh.Land;
+            propShape.sharedMesh = mesh.Props;
+            if (shadowShape != null) shadowShape.sharedMesh = mesh.Shadows;
+            groundPaint.SetColor("_Horizon", mesh.Horizon);
+            ApplyLandscapeCamera();
+        }
+
+        private void AnimateLandscapeCamera(float delta)
+        {
+            if (landscapes == null || !landscapeMotion) return;
+            landscapeTime += Mathf.Min(.05f, delta);
+            if (millRotor != null) millRotor.localRotation = Quaternion.Euler(0, 0, landscapeTime * 23);
+            ApplyLandscapeCamera();
+        }
+
+        private void ApplyLandscapeCamera()
+        {
+            float sway = landscapeMotion ? .43f * Mathf.Sin(landscapeTime * .81f) : 0;
+            float rise = landscapeMotion ? .12f * Mathf.Sin(landscapeTime * .67f) : 0;
+            float introduction = 1 - Mathf.SmoothStep(0, 1, finaleCameraTime);
+            stageCamera.transform.localPosition = new Vector3(sway, rise, -CameraDistance - 1.1f * introduction);
+            // Offset the projection by the camera translation to keep the touch plane
+            // fixed while scenery at other depths naturally moves against it.
+            float near = stageCamera.nearClipPlane;
+            var window = new System.Numerics.Vector4(sceneryWindow.x, sceneryWindow.y, sceneryWindow.z, sceneryWindow.w);
+            var edges = StageLandscape.NearPlane(window, new System.Numerics.Vector2(sway, rise), near);
+            stageCamera.projectionMatrix = Matrix4x4.Frustum(edges.X, edges.Y, edges.Z, edges.W, near, stageCamera.farClipPlane);
+        }
+
+        internal void CountingFurniture(bool twoRows, bool empty)
+        {
+            if (landscapes == null) return;
+            var table = Root("Orchard counting table", .605f, .5f, 1);
+            table.FitWidth = 1;
+            Position(table);
+            var oak = new Color32(204, 144, 75, 255);
+            var edge = new Color32(167, 105, 57, 255);
+            var maple = new Color32(243, 185, 104, 255);
+            Piece(table, PrimitiveType.Cube, 0,-.32f,.31f, 8.7f,.26f,2.36f,maple);
+            Piece(table, PrimitiveType.Cube, 0,-.60f,-.56f, 8.16f,.40f,.27f,oak);
+            foreach (float x in new[] { -3.78f, 3.78f })
+            foreach (float z in new[] { -.51f, 1.26f })
+                Piece(table, PrimitiveType.Cube, x,-1.58f,z, .44f,2.21f,.49f,edge);
+            if (twoRows)
+            {
+                Piece(table, PrimitiveType.Cube, 0,.30f,.95f, 8.25f,1.03f,.82f,oak);
+                Piece(table, PrimitiveType.Cube, 0,.72f,.85f, 8.46f,.22f,1.07f,maple);
+            }
+            if (empty)
+            {
+                var plate = Piece(table, PrimitiveType.Cylinder,0,-.095f,-.34f,1.82f,.115f,1.15f,new Color32(245,228,186,255));
+                plate.localRotation = Quaternion.Euler(-17, 0, 0);
+                Piece(table, PrimitiveType.Cylinder,0,-.05f,-.36f,1.54f,.042f,.97f,new Color32(190,213,163,255))
+                    .localRotation = plate.localRotation;
+            }
+            BakeRigidPieces(table.Root);
+        }
+
+        private void ReleaseLandscape()
+        {
+            if (groundPaint != null) Destroy(groundPaint);
+            if (skyPaint != null) Destroy(skyPaint);
+            if (shadowPaint != null) Destroy(shadowPaint);
+        }
+    }
+}

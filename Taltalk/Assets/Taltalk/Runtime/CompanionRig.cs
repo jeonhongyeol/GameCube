@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Taltalk.Core;
 using UnityEngine;
 
 namespace Taltalk
@@ -47,6 +48,13 @@ namespace Taltalk
             companions.Add(actor);
             var footing = Root("Companion footing", x, y, size);
             footing.KeepOnRefresh = true;
+            if (landscapes != null)
+            {
+                var baseColor = landscape == Landscape.Clouds ? new Color32(181, 213, 230, 255) : new Color32(145, 165, 84, 255);
+                Piece(footing, PrimitiveType.Cylinder, 0, -.978f, .29f, 1.72f, .184f, 1.32f, baseColor);
+                Piece(footing, PrimitiveType.Cylinder, 0, -.816f, .29f, 1.74f, .042f, 1.34f, Color.Lerp(baseColor, Color.white, .14f));
+                BakeRigidPieces(footing.Root);
+            }
             GroundShadow(footing, -.77f);
 
             Color32 coat = panda ? FurBlue : FoxCoat;
@@ -262,7 +270,7 @@ namespace Taltalk
 
         internal void PointAt(RectTransform target)
         {
-            var view = (RectTransform)transform;
+            var view = pageSpace;
             var where = (Vector2)view.InverseTransformPoint(target.TransformPoint(target.rect.center));
             var location = Rect.PointToNormalized(view.rect, where);
             foreach (var actor in companions)

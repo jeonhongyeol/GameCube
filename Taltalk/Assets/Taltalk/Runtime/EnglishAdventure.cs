@@ -39,17 +39,21 @@ namespace Taltalk
                 tone, () => StartWorld(mode), 28, WritingIcon.Kind.Next);
         }
 
-        private void EnglishLetterCard(string letter, string cue)
+        private void EnglishLetterCard(string letter, string answer, string cue)
         {
             var panel = Rect(page, "English letter card", .286f, .447f, .425f, .690f);
             ApplyWritingFrame(panel.gameObject.AddComponent<Image>(), WritingTone.Ivory);
             var glyph = Label(panel, letter, 84, .06f, .06f, .94f, .96f, Color.clear);
             glyph.fontStyle = FontStyle.Bold;
-            EnglishReplayCard(panel, letter + " 듣기", cue);
+            EnglishReplayCard(panel, letter + " 듣기와 짝 보기", cue, $"{letter} · {answer}");
         }
 
-        private void EnglishReplayCard(RectTransform panel, string caption, string cue)
+        private void EnglishReplayCard(RectTransform panel, string caption, string cue, string example)
         {
+            var sample = Plaque(example, 22, .286f, .354f, .425f, .432f);
+            sample.fontStyle = FontStyle.Bold;
+            var samplePanel = sample.transform.parent.gameObject;
+            samplePanel.SetActive(displayedIndex == 0);
             var image = panel.GetComponent<Image>();
             image.raycastTarget = true;
             var button = panel.gameObject.AddComponent<Button>();
@@ -57,6 +61,8 @@ namespace Taltalk
             button.onClick.AddListener(() =>
             {
                 if (!AcceptingAnswer) return;
+                UseHelp(false);
+                samplePanel.SetActive(true);
                 childGuide?.Clock.ObserveInput();
                 sound.Prompt(cue);
             });

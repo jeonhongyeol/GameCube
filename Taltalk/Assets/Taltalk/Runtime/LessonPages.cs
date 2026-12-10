@@ -62,20 +62,20 @@ namespace Taltalk
             AdventureOverview("어디로 모험을 떠날까?");
             WritingButton(page, "한글 모험", .086f, .133f, .392f, .274f, WritingTone.Honey, ShowHangulMap, 37, WritingIcon.Kind.Book, true);
             WritingButton(page, "수학 탐험", .608f, .133f, .914f, .274f, WritingTone.Aqua, ShowMath, 37, WritingIcon.Kind.Number, true);
-            var daily = WritingButton(page, "오늘의 학습", .248f, .015f, .494f, .117f, WritingTone.Leaf, ShowToday, 27);
+            var daily = WritingButton(page, "오늘의 학습", .346f, .015f, .654f, .117f, WritingTone.Leaf, ShowToday, 31, WritingIcon.Kind.Play, true);
             GuideToward((RectTransform)daily.transform);
-            WritingButton(page, "자유 따라쓰기", .506f, .015f, .752f, .117f, WritingTone.Ivory, ShowCatalog, 26);
-            WritingButton(page, "영어 모험", .769f, .015f, .975f, .117f, WritingTone.Aqua, ShowEnglishMap, 25, WritingIcon.Kind.Book);
+            WritingButton(page, "자유 따라쓰기", .082f, .015f, .323f, .117f, WritingTone.Ivory, ShowCatalog, 25, WritingIcon.Kind.Pencil);
+            WritingButton(page, "영어 모험", .677f, .015f, .918f, .117f, WritingTone.Aqua, ShowEnglishMap, 25, WritingIcon.Kind.Book);
             WritingButton(page, "친구 변경", .422f, .134f, .578f, .23f, WritingTone.Ivory, () => ShowCompanionPicker(), 24, WritingIcon.Kind.Reset);
             WritingButton(page, "도감", .145f, .867f, .247f, .978f, WritingTone.Ivory, ShowGallery, 24, WritingIcon.Kind.Book);
         }
 
-        private void AdventureOverview(string title)
+        private void AdventureOverview(string title, bool navigable = true)
         {
             SetBackdrop("Meadow");
             daylight.enabled = true;
-            AdventureCard("반딧불 초원", "Meadow", .035f, .464f, new Color32(177, 221, 169, 255), ShowHangulMap);
-            AdventureCard("과일 숲", "FruitForest", .536f, .965f, new Color32(255, 231, 184, 255), ShowMath);
+            AdventureCard("반딧불 초원", "Meadow", .035f, .464f, new Color32(177, 221, 169, 255), navigable ? ShowHangulMap : null);
+            AdventureCard("과일 숲", "FruitForest", .536f, .965f, new Color32(255, 231, 184, 255), navigable ? ShowMath : null);
             stage = ToyStage.Attach(page, sound, renderQuality, behindArtwork: false);
             if (stage == null)
             {
@@ -125,9 +125,14 @@ namespace Taltalk
             art.texture = Resources.Load<Texture2D>("Taltalk/" + background);
             art.Fill = true;
             art.Rounded = true;
-            var hit = art.gameObject.AddComponent<Button>();
-            hit.targetGraphic = art;
-            hit.onClick.AddListener(open);
+            art.raycastTarget = open != null;
+            if (open != null)
+            {
+                var hit = art.gameObject.AddComponent<Button>();
+                hit.targetGraphic = art;
+                hit.onClick.AddListener(open);
+                AccessibilityName(hit, title);
+            }
             var sign = Rect(frame, "World name", .272f, .932f, .728f, 1.089f).gameObject.AddComponent<Image>();
             ApplyWritingFrame(sign, WritingTone.Honey);
             sign.raycastTarget = false;
@@ -141,7 +146,7 @@ namespace Taltalk
             NewPage();
             var saved = ReadCheckpoint(LessonMode.Today);
             ReadMenu(saved == null ? "GuideDailyPlan" : "DailyGuide");
-            AdventureOverview("오늘의 학습");
+            AdventureOverview("오늘의 학습", navigable: false);
             WritingButton(page, "홈", .145f, .867f, .247f, .978f, WritingTone.Ivory, ShowHome, 24, WritingIcon.Kind.Back);
             string progress = saved == null ? $"추천 {DailyMinutes}분 · 내 속도로 해 봐!" :
                 DailyGoalReached(saved) ? "더 하고 싶으면 계속 해 봐!" :

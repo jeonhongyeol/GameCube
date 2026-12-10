@@ -6,16 +6,17 @@ using UnityEngine.UI;
 
 namespace Taltalk
 {
-    // One camera composites only the active page's toys over the painted backdrop.
+    // The active page owns its camera. Its HUD and touch targets use the same interaction plane.
     internal sealed partial class ToyStage : MonoBehaviour
     {
         private const int Layer = 30;
-        private const float StageHeight = 7.2f;
+        private const float StageHeight = StageLandscape.FrameHeight;
         private static int stageSlot;
         private readonly Dictionary<Color32, Material> materials = new Dictionary<Color32, Material>();
         private readonly List<Toy> toys = new List<Toy>();
         private GameObject world;
         private Camera stageCamera;
+        private RectTransform pageSpace;
         private RawImage image;
         private RenderTexture target;
         private LessonSound narration;
@@ -41,6 +42,9 @@ namespace Taltalk
             public float Roll;
             public float FitWidth;
             public float BubbleScale;
+            public bool ReactsInDepth;
+            public Transform SurfaceShadow;
+            public float ShadowHeight;
             public Renderer Glass;
         }
 
@@ -58,6 +62,7 @@ namespace Taltalk
             rect.offsetMin = rect.offsetMax = Vector2.zero;
             if (behindArtwork) rect.SetAsFirstSibling();
             var stage = canvas.AddComponent<ToyStage>();
+            stage.pageSpace = parent;
             stage.narration = sound;
             stage.sceneryOnly = sceneryOnly;
             stage.renderQuality = quality;
@@ -85,7 +90,7 @@ namespace Taltalk
             world.transform.position = Vector3.right * (64 * (stageSlot + 1));
             var cameraObject = new GameObject("Toy camera");
             cameraObject.transform.SetParent(world.transform, false);
-            cameraObject.transform.localPosition = new Vector3(0, 0, -16);
+            cameraObject.transform.localPosition = new Vector3(0, 0, -CameraDistance);
             stageCamera = cameraObject.AddComponent<Camera>();
             stageCamera.depth = -2;
             stageCamera.orthographic = true;
@@ -105,13 +110,15 @@ namespace Taltalk
 
         private bool Resize()
         {
+            UpdateLandscapeFrame();
             var rect = (RectTransform)transform;
             Rect view = rect.rect;
             float canvasScale = image.canvas != null ? image.canvas.scaleFactor : 1;
-            float aspect = Mathf.Max(1f, view.width) / Mathf.Max(1f, view.height);
+            Rect logical = pageSpace.rect;
+            float aspect = Mathf.Max(1f, logical.width) / Mathf.Max(1f, logical.height);
             int width = StageRenderQuality.SurfaceWidth(Mathf.RoundToInt(view.width * canvasScale),
                 sceneryOnly ? 960 : 1600, Application.isMobilePlatform ? renderQuality.Scale : 1);
-            int height = Mathf.Max(170, Mathf.RoundToInt(width / aspect));
+            int height = Mathf.Max(170, Mathf.RoundToInt(width * Mathf.Max(1, view.height) / Mathf.Max(1, view.width)));
             var size = new Vector2Int(width, height);
             if (target != null && size == requestedSize && Mathf.Approximately(lastAspect, aspect)) return true;
             requestedSize = size;
@@ -146,7 +153,8 @@ namespace Taltalk
                 }
             }
             lastAspect = aspect;
-            stageCamera.aspect = lastAspect;
+            stageCamera.aspect = Mathf.Max(1, view.width) / Mathf.Max(1, view.height);
+            if (landscapes != null) ApplyLandscapeCamera();
             foreach (Toy toy in toys) Position(toy);
             return true;
         }
@@ -202,6 +210,7 @@ namespace Taltalk
                 strawberry ? new Color32(224, 60, 55, 255) : new Color32(210, 45, 38, 255);
             Model(fruit, "Fruit body", FruitMesh(kind), skin);
             GroundShadow(fruit, pear ? -.57f : -.46f);
+            fruit.ReactsInDepth = true;
 
             float crown = pear ? .57f : .405f;
             var leaf = new Color32(75, 141, 53, 255);
@@ -371,13 +380,20 @@ namespace Taltalk
                     toy.TapAge += dt;
                     Position(toy);
                     if (toy.TapAge < .30f)
-                        toy.Root.localPosition += Vector3.up * Mathf.Sin(toy.TapAge * Mathf.PI / .30f) * .25f;
+                    {
+                        float bounce = Mathf.Sin(toy.TapAge * Mathf.PI / .30f);
+                        toy.Root.localPosition += new Vector3(0, .25f * bounce,
+                            landscapes != null && toy.ReactsInDepth ? -.66f * bounce : 0);
+                    }
                     else toy.TapAge = -1;
                 }
-                if (toy.Angle <= 0 && toy.Tilt == 0) continue;
-                toy.Angle = Mathf.MoveTowards(toy.Angle, 0, 132 * dt);
-                float tilt = Mathf.LerpAngle(toy.Root.localEulerAngles.z, toy.Tilt, Mathf.Min(1, dt * 8));
-                toy.Root.localRotation = Quaternion.Euler(0, toy.Angle, tilt);
+                if (toy.Angle > 0 || toy.Tilt != 0)
+                {
+                    toy.Angle = Mathf.MoveTowards(toy.Angle, 0, 132 * dt);
+                    float tilt = Mathf.LerpAngle(toy.Root.localEulerAngles.z, toy.Tilt, Mathf.Min(1, dt * 8));
+                    toy.Root.localRotation = Quaternion.Euler(0, toy.Angle, tilt);
+                }
+                if (toy.SurfaceShadow != null && toy.ReactsInDepth) SetFruitShadow(toy);
             }
             AnimateStoryMotion(dt);
             AnimateSteam(dt);
@@ -385,6 +401,7 @@ namespace Taltalk
             AnimateCompanion(dt);
             AnimatePortalToys(dt);
             AnimateFinaleCamera(dt);
+            AnimateLandscapeCamera(dt);
         }
 
         internal void BeginFinaleCamera()
@@ -397,9 +414,14 @@ namespace Taltalk
         {
             if (finaleCameraTime >= 1) return;
             finaleCameraTime = Mathf.Min(1, finaleCameraTime + delta / .87f);
+            if (landscapes != null)
+            {
+                ApplyLandscapeCamera();
+                return;
+            }
             float remaining = 1 - Mathf.SmoothStep(0, 1, finaleCameraTime);
             stageCamera.orthographicSize = StageHeight * .5f * (1 + remaining * .09f);
-            stageCamera.transform.localPosition = new Vector3(-.31f * remaining, .17f * remaining, -16);
+            stageCamera.transform.localPosition = new Vector3(-.31f * remaining, .17f * remaining, -CameraDistance);
         }
 
         private void ReleaseTarget()
@@ -435,6 +457,7 @@ namespace Taltalk
             ReleaseCompanionMeshes();
             ReleaseRigidMeshes();
             ReleaseSurfaces();
+            ReleaseLandscape();
         }
     }
 }

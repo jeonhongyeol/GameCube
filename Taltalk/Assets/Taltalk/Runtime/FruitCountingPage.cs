@@ -59,6 +59,7 @@ namespace Taltalk
             BeginActivity("Orchard", $"{fruit}가 몇 개일까?", question.Quantity == 0 ? "CountEmpty" : "Count" + asset);
             CreateStage("OrchardClean");
             counting = new FruitCountingRound(question);
+            stage?.CountingFurniture(question.Quantity > 5, question.Quantity == 0);
 
             countFeedback = StoryPrompt(question.Quantity == 0 ? "어라, 접시가 비었네. 몇 개일까?" : "우리, 과일을 하나씩 세어 볼까?");
             fruitTags = new Text[counting.Question.Quantity];
