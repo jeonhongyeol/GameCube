@@ -26,7 +26,7 @@ namespace Taltalk
         private float lastAspect;
         private float finaleCameraTime = 1;
         private Vector2Int requestedSize;
-        private float nextTargetRecovery;
+        private float nextTargetRecovery, nextResizeRetry;
         private StageRenderQuality renderQuality;
         private bool sceneryOnly, renderPaused;
 
@@ -120,9 +120,13 @@ namespace Taltalk
                 sceneryOnly ? 960 : 1600, Application.isMobilePlatform ? renderQuality.Scale : 1);
             int height = Mathf.Max(170, Mathf.RoundToInt(width * Mathf.Max(1, view.height) / Mathf.Max(1, view.width)));
             var size = new Vector2Int(width, height);
-            if (target != null && size == requestedSize && Mathf.Approximately(lastAspect, aspect)) return true;
+            bool differentRequest = size != requestedSize;
+            bool needsSurface = target == null || target.width != width || target.height != height;
+            bool canAllocate = target == null || differentRequest || Time.unscaledTime >= nextResizeRetry;
+            if (target != null && !differentRequest && Mathf.Approximately(lastAspect, aspect) && (!needsSurface || !canAllocate))
+                return true;
             requestedSize = size;
-            if (target == null || target.width != width || target.height != height)
+            if (needsSurface && canAllocate)
             {
                 var descriptor = new RenderTextureDescriptor(width, height, RenderTextureFormat.ARGB32, 16)
                 {
@@ -140,6 +144,7 @@ namespace Taltalk
                 if (!next.IsCreated() && !next.Create())
                 {
                     RenderTexture.ReleaseTemporary(next);
+                    nextResizeRetry = Time.unscaledTime + 1f;
                     if (target == null) return false;
                 }
                 else

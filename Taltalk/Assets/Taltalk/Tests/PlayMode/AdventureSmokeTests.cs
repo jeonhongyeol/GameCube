@@ -140,6 +140,10 @@ namespace Taltalk.Tests
             Assert.That(fruitButton.position, Is.EqualTo(control));
             Assert.That(Vector2.Distance(camera.WorldToViewportPoint(anchor), nearBefore), Is.LessThan(.003f));
             Assert.That(Vector2.Distance(camera.WorldToViewportPoint(farPoint), farBefore), Is.GreaterThan(.004f));
+            Mesh firstGround = terrain.sharedMesh;
+            Tap("3");
+            yield return WaitForLabel("2번째 · 전체 6");
+            Assert.That(GameObject.Find("3D terrain").GetComponent<MeshFilter>().sharedMesh, Is.SameAs(firstGround));
         }
 
         [UnityTest]
