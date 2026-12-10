@@ -25,6 +25,11 @@ namespace Taltalk.Core
             return points;
         }
 
+        private const double TopBarY = 3.3;
+
+        private static InkPoint[][] WithUprightTopBar(params InkPoint[][] body) =>
+            new[] { S(5,1.2,5,TopBarY), S(2,TopBarY,8,TopBarY) }.Concat(body).ToArray();
+
         private static readonly Dictionary<char, InkPoint[][]> Forms = new Dictionary<char, InkPoint[][]>
         {
             ['ㄱ'] = new[] { S(2,3,8,3,8,8) },
@@ -37,12 +42,12 @@ namespace Taltalk.Core
             ['ㅇ'] = new[] { Oval(5,5,3,3) },
             ['ㅈ'] = new[] { S(2,2.8,8,2.8),
                 Curve(5,3.2, 5,5.1,4.1,6.9,2,8.1), Curve(4.8,5.32, 5.65,6.64,6.7,7.44,8,8.1) },
-            ['ㅊ'] = new[] { S(5,1.5,5,3.25), S(2,3.3,8,3.3),
-                Curve(5,3.75, 5,5.48,4.05,7.04,2,8.25), Curve(4.8,5.66, 5.65,6.94,6.7,7.66,8,8.25) },
+            ['ㅊ'] = WithUprightTopBar(
+                Curve(5,TopBarY, 5,5.48,4.05,7.04,2,8.25), Curve(4.52,5.66, 5.65,6.94,6.7,7.66,8,8.25)),
             ['ㅋ'] = new[] { S(2,2,8,2,8,8), S(2,5,8,5) },
             ['ㅌ'] = new[] { S(2,2,8,2), S(2,5,8,5), S(2,2,2,8,8,8) },
             ['ㅍ'] = new[] { S(2,2,8,2), S(3.5,2,3.5,8), S(6.5,2,6.5,8), S(2,8,8,8) },
-            ['ㅎ'] = new[] { S(5,1.5,5,3.05), S(2,3.1,8,3.1), Oval(5,6.43,2.24,2.07) },
+            ['ㅎ'] = WithUprightTopBar(Oval(5,6.63,2.24,2.07)),
             ['ㅏ'] = new[] { S(4,2,4,8), S(4,5,8,5) },
             ['ㅑ'] = new[] { S(4,2,4,8), S(4,4,8,4), S(4,6,8,6) },
             ['ㅓ'] = new[] { S(2,5,6,5), S(6,2,6,8) },

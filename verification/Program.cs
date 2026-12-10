@@ -87,10 +87,14 @@ var chieut = GlyphCatalog.For(0)[9].Cells[0];
 var hieut = GlyphCatalog.For(0)[13].Cells[0];
 foreach (var letter in new[] { chieut, hieut })
 {
-    Check(letter[0][0].X == .5 && letter[0][^1].X == .5 &&
-        letter[0][0].Y < letter[0][^1].Y && letter[0][^1].Y <= letter[1][0].Y,
-        "Start ㅊ and ㅎ with a short descending line centered above the cap");
+    var stem = letter[0];
+    var cap = letter[1];
+    Check(stem[0].X == stem[^1].X && stem[0].Y < stem[^1].Y &&
+        InkPoint.Distance(stem[^1], InkPoint.Lerp(cap[0], cap[^1], .5)) < 1e-9,
+        "Join the descending stem to the exact midpoint of the bar to form ㅗ");
 }
+Check(InkPoint.Distance(chieut[0][^1], chieut[2][0]) == 0, "The left branch of ㅊ grows out of the bar's center");
+Check(hieut[2][0].Y - hieut[1][0].Y > .1, "Keep the ㅎ ring clear of the ㅗ-shaped top");
 foreach (var letter in new[] { jieut, chieut, hieut })
 {
     var cap = letter[letter == jieut ? 0 : 1];

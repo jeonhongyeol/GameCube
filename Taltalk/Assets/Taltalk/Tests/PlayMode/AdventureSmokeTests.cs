@@ -251,7 +251,7 @@ namespace Taltalk.Tests
         }
 
         [UnityTest]
-        public IEnumerator ChieutAndHieutStartWithTheShortVerticalStroke()
+        public IEnumerator ChieutAndHieutTraceTheUprightStemBeforeTheHorizontalBar()
         {
             yield return WaitForHome();
             PlayerPrefs.SetInt(LegacyChieut, 2);
@@ -261,15 +261,21 @@ namespace Taltalk.Tests
             See("1/1 칸  ·  1/4 획");
             Assert.That(PlayerPrefs.HasKey(LegacyChieut), Is.False);
             Assert.That(PlayerPrefs.GetInt(PracticeChieut), Is.Zero);
-            TraceInSquare(0, 1, new Vector2(.5f, .325f), new Vector2(.5f, .15f));
+            TraceInSquare(0, 1, new Vector2(.5f, .33f), new Vector2(.5f, .12f));
             See("1/1 칸  ·  1/4 획");
-            TraceInSquare(0, 1, new Vector2(.5f, .15f), new Vector2(.5f, .24f), new Vector2(.5f, .325f));
+            TraceInSquare(0, 1, new Vector2(.5f, .12f), new Vector2(.5f, .225f), new Vector2(.5f, .33f));
             See("1/1 칸  ·  2/4 획");
+            TraceInSquare(0, 1, new Vector2(.2f, .33f), new Vector2(.5f, .33f), new Vector2(.8f, .33f));
+            See("1/1 칸  ·  3/4 획");
             Tap("목록");
             Tap("ㅎ");
             See("1/1 칸  ·  1/3 획");
-            TraceInSquare(0, 1, new Vector2(.5f, .15f), new Vector2(.5f, .225f), new Vector2(.5f, .305f));
+            TraceInSquare(0, 1, new Vector2(.2f, .33f), new Vector2(.5f, .33f), new Vector2(.8f, .33f));
+            See("1/1 칸  ·  1/3 획");
+            TraceInSquare(0, 1, new Vector2(.5f, .12f), new Vector2(.5f, .225f), new Vector2(.5f, .33f));
             See("1/1 칸  ·  2/3 획");
+            TraceInSquare(0, 1, new Vector2(.2f, .33f), new Vector2(.5f, .33f), new Vector2(.8f, .33f));
+            See("1/1 칸  ·  3/3 획");
         }
 
         [UnityTest]
