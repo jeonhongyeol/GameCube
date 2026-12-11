@@ -307,26 +307,28 @@ namespace Taltalk
         {
             int center = mesh.currentVertCount;
             mesh.AddVert(box.center, bottom.HasValue ? Color32.Lerp(bottom.Value, color, .5f) : color, Vector2.zero);
+            const int steps = 12;
+            const int perimeter = 4 * (steps + 1);
             for (int corner = 0; corner < 4; corner++)
             {
                 float x = corner is 0 or 3 ? box.xMax - radius : box.xMin + radius;
                 float y = corner is 0 or 1 ? box.yMax - radius : box.yMin + radius;
-                for (int point = 0; point <= 6; point++)
+                for (int point = 0; point <= steps; point++)
                 {
-                    float angle = (corner * 6 + point) * Mathf.PI / 12;
+                    float angle = (corner + point / (float)steps) * Mathf.PI / 2;
                     var position = new Vector2(x + Mathf.Cos(angle) * radius, y + Mathf.Sin(angle) * radius);
                     Color32 tint = bottom.HasValue ? Color32.Lerp(bottom.Value, color,
                         Mathf.InverseLerp(box.yMin, box.yMax, position.y)) : color;
                     mesh.AddVert(position, tint, Vector2.zero);
                 }
             }
-            for (int i = 0; i < 28; i++)
-                mesh.AddTriangle(center, center + 1 + i, center + 1 + (i + 1) % 28);
+            for (int i = 0; i < perimeter; i++)
+                mesh.AddTriangle(center, center + 1 + i, center + 1 + (i + 1) % perimeter);
         }
 
         private static void Disc(VertexHelper mesh, Vector2 center, float radius, Color32 color)
         {
-            const int sides = 12;
+            const int sides = 24;
             int start = mesh.currentVertCount;
             mesh.AddVert(center, color, Vector2.zero);
             for (int i = 0; i < sides; i++)

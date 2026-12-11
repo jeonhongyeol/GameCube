@@ -64,7 +64,7 @@ namespace Taltalk
         private Mesh FruitMesh(FruitKind fruit)
         {
             if (fruitMeshes.TryGetValue(fruit, out Mesh shared)) return shared;
-            var mesh = RoundMesh(fruit + " smoothed surface", 24, 40, (latitude, rotation) => FruitSurface(fruit, latitude, rotation));
+            var mesh = RoundMesh(fruit + " smoothed surface", 32, 56, (latitude, rotation) => FruitSurface(fruit, latitude, rotation));
             fruitMeshes.Add(fruit, mesh);
             return mesh;
         }
@@ -117,7 +117,7 @@ namespace Taltalk
         private Mesh ToyCylinder()
         {
             if (cylinderMesh != null) return cylinderMesh;
-            const int sides = 24;
+            const int sides = 40;
             var vertices = new Vector3[sides * 4 + 2];
             var normals = new Vector3[vertices.Length];
             var triangles = new List<int>(sides * 12);

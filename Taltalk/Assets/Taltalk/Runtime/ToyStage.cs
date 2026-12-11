@@ -130,18 +130,20 @@ namespace Taltalk
             {
                 var descriptor = new RenderTextureDescriptor(width, height, RenderTextureFormat.ARGB32, 16)
                 {
-                    msaaSamples = Application.isMobilePlatform ? 1 : sceneryOnly || width > 1200 ? 2 : 4,
+                    msaaSamples = Application.isMobilePlatform ? (sceneryOnly ? 1 : 2) : (sceneryOnly || width > 1200 ? 2 : 4),
                     useMipMap = false
                 };
                 descriptor.msaaSamples = Mathf.Max(1, SystemInfo.GetRenderTextureSupportedMSAASampleCount(descriptor));
                 var next = RenderTexture.GetTemporary(descriptor);
-                if (!next.IsCreated() && descriptor.msaaSamples > 1)
+                bool created = next.IsCreated() || next.Create();
+                if (!created && descriptor.msaaSamples > 1)
                 {
                     RenderTexture.ReleaseTemporary(next);
                     descriptor.msaaSamples = 1;
                     next = RenderTexture.GetTemporary(descriptor);
+                    created = next.IsCreated() || next.Create();
                 }
-                if (!next.IsCreated() && !next.Create())
+                if (!created)
                 {
                     RenderTexture.ReleaseTemporary(next);
                     nextResizeRetry = Time.unscaledTime + 1f;

@@ -46,7 +46,7 @@ namespace Taltalk
             }
 
             float radius = Mathf.Min(max.x - min.x, max.y - min.y) * .085f;
-            const int steps = 7;
+            const int steps = 16;
             mesh.AddVert((max + min) / 2, color, (uvMin + uvMax) / 2);
             for (int corner = 0; corner < 4; corner++)
             {

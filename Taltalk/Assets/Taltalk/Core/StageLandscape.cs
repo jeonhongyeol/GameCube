@@ -75,11 +75,12 @@ namespace Taltalk.Core
             }
         }
 
-        internal void Branch(Vector3 start, Vector3 end, float foot, float tip, uint color)
+        internal void Branch(Vector3 start, Vector3 end, float foot, float tip, uint color, bool closed = false)
         {
-            const int points = 8;
+            int points = foot >= .15f ? 16 : 8;
             var direction = Vector3.Normalize(end - start);
-            var x = Vector3.Normalize(Vector3.Cross(Vector3.UnitZ, direction));
+            var reference = MathF.Abs(direction.Z) < .95f ? Vector3.UnitZ : Vector3.UnitY;
+            var x = Vector3.Normalize(Vector3.Cross(reference, direction));
             var y = Vector3.Cross(direction, x);
             int first = Vertices.Count;
             for (int i = 0; i < points; i++)
@@ -94,6 +95,21 @@ namespace Taltalk.Core
                 int a = first + 2 * i, b = first + 2 * ((i + 1) % points);
                 Triangle(a, b, a + 1);
                 Triangle(a + 1, b, b + 1);
+            }
+            if (!closed) return;
+            int bottom = Vertex(start, color);
+            int top = Vertex(end, color);
+            int caps = Vertices.Count;
+            for (int i = 0; i < points; i++)
+            {
+                Vertex(Vertices[first + 2 * i], color);
+                Vertex(Vertices[first + 2 * i + 1], color);
+            }
+            for (int i = 0; i < points; i++)
+            {
+                int a = caps + 2 * i, b = caps + 2 * ((i + 1) % points);
+                Triangle(bottom, b, a);
+                Triangle(top, a + 1, b + 1);
             }
         }
     }
@@ -256,9 +272,9 @@ namespace Taltalk.Core
         private static void Cloud(StageMesh mesh, Vector3 p, float scale, bool clouds)
         {
             uint tint = clouds ? 0xF4FCFFu : 0xEEF8F2u;
-            mesh.Oval(p, new Vector3(1.65f, .46f, .61f) * scale, tint, 16, 8);
-            mesh.Oval(p + new Vector3(-.56f,.20f,.07f)*scale, new Vector3(.8f,.58f,.58f)*scale, tint, 14, 7);
-            mesh.Oval(p + new Vector3(.38f,.30f,.02f)*scale, new Vector3(.84f,.72f,.63f)*scale, tint, 14, 7);
+            mesh.Oval(p, new Vector3(1.65f, .46f, .61f) * scale, tint, 32, 16);
+            mesh.Oval(p + new Vector3(-.56f,.20f,.07f)*scale, new Vector3(.8f,.58f,.58f)*scale, tint, 24, 12);
+            mesh.Oval(p + new Vector3(.38f,.30f,.02f)*scale, new Vector3(.84f,.72f,.63f)*scale, tint, 24, 12);
         }
 
         private static void Trees(StageMesh mesh, StageMesh shadows, Landscape kind, float aspect)
@@ -275,7 +291,7 @@ namespace Taltalk.Core
                 if (i >= 2 && (i % 5 == 2 || i % 5 == 4))
                     Fir(mesh, basePoint, h * 1.18f, width, night);
                 else
-                    Tree(mesh, basePoint, h, width, night, fruit && (i % 3 != 0));
+                    Tree(mesh, basePoint, h, width, night, fruit && (i % 3 != 0), foreground: i < 2);
                 Shadow(shadows, x + width*.52f, z+width*.81f, width*1.58f, width*1.93f, night ? 75 : 104);
             }
         }
@@ -305,22 +321,25 @@ namespace Taltalk.Core
         private static void Fir(StageMesh mesh, Vector3 foot, float height, float width, bool night)
         {
             mesh.Branch(foot, foot + Vector3.UnitY * height * .70f, width * .17f, width * .08f, 0x876549);
+            // Rounded skirt, shoulder, and taper of each overlapping bough.
+            ReadOnlySpan<float> widths = stackalloc float[] { .78f, .94f, 1, .96f, .73f, .42f, .13f };
+            ReadOnlySpan<float> levels = stackalloc float[] { -.03f, -.02f, .015f, .067f, .165f, .262f, .367f };
             for (int layer = 0; layer < 3; layer++)
             {
                 float radius = width * (1.12f - .24f * layer);
                 var baseRing = foot + Vector3.UnitY * height * (.23f + .205f * layer);
                 uint tint = Tint(night ? 0x376558u : 0x55935Cu, 1 + layer * .09f);
-                const int sides = 16;
+                const int sides = 20;
                 int first = mesh.Vertices.Count;
-                for (int ring = 0; ring < 3; ring++)
+                for (int ring = 0; ring < widths.Length; ring++)
                 for (int i = 0; i < sides; i++)
                 {
                     float angle = i * 2 * MathF.PI / sides + layer * .28f;
                     float scallop = .92f + .08f * MathF.Cos(angle * 5);
-                    float r = radius * scallop * (ring == 0 ? .83f : ring == 1 ? 1 : .55f);
-                    float y = height * (ring == 0 ? -.025f : ring == 1 ? .013f : .20f);
+                    float r = radius * scallop * widths[ring];
+                    float y = height * levels[ring];
                     mesh.Vertex(baseRing + new Vector3(r * MathF.Cos(angle), y, r * MathF.Sin(angle)),
-                        Tint(tint, ring == 0 ? .63f : ring == 1 ? .93f : 1.09f));
+                        Tint(tint, .74f + .42f * MathF.Sqrt(ring / (float)(widths.Length - 1))));
                 }
                 int tip = mesh.Vertex(baseRing + Vector3.UnitY * height * .43f, Tint(tint, 1.18f));
                 int underside = mesh.Vertex(baseRing, Tint(tint, .62f));
@@ -328,7 +347,7 @@ namespace Taltalk.Core
                 {
                     int a = first + i, b = first + (i + 1) % sides;
                     mesh.Triangle(underside, a, b);
-                    for (int ring = 0; ring < 2; ring++, a += sides, b += sides)
+                    for (int ring = 0; ring < widths.Length - 1; ring++, a += sides, b += sides)
                     {
                         mesh.Triangle(a, a + sides, b);
                         mesh.Triangle(b, a + sides, b + sides);
@@ -340,7 +359,7 @@ namespace Taltalk.Core
 
         private static void MeadowGrass(StageMesh mesh, bool night, Random random)
         {
-            for (int clump = 0; clump < 145; clump++)
+            for (int clump = 0; clump < 88; clump++)
             {
                 float side = clump % 2 == 0 ? -1 : 1;
                 float x = side * Next(random, 3.3f, 15);
@@ -362,11 +381,11 @@ namespace Taltalk.Core
             }
         }
 
-        private static void Tree(StageMesh mesh, Vector3 bottom, float height, float width, bool night, bool fruit)
+        private static void Tree(StageMesh mesh, Vector3 bottom, float height, float width, bool night, bool fruit, bool foreground)
         {
             uint wood = night ? 0x5E4D46u : 0x967049u;
             uint leaves = night ? 0x477455u : 0x80AC45u;
-            mesh.Oval(bottom + new Vector3(.07f, height*.39f, 0), new Vector3(width*.23f,height*.43f,width*.25f), wood, 10, 7);
+            mesh.Oval(bottom + new Vector3(.07f, height*.39f, 0), new Vector3(width*.23f,height*.43f,width*.25f), wood, foreground ? 20 : 12, foreground ? 12 : 7);
             mesh.Branch(bottom + new Vector3(0,height*.43f,.02f), bottom+new Vector3(-width*.64f,height*.78f,.15f),
                 width*.13f,width*.052f,wood);
             mesh.Branch(bottom + new Vector3(.08f,height*.51f,0), bottom+new Vector3(width*.64f,height*.84f,.34f),
@@ -376,7 +395,7 @@ namespace Taltalk.Core
                 float angle = i * 2 * MathF.PI / 5;
                 var offset = new Vector3(MathF.Cos(angle)*width*.55f, height*(.76f+i%3*.05f), MathF.Sin(angle)*width*.45f);
                 mesh.Oval(bottom+offset, new Vector3(width*.74f,height*.23f,width*.62f),
-                    Tint(leaves,.86f+i*.062f), 12, 7);
+                    Tint(leaves,.86f+i*.062f), foreground ? 20 : 12, foreground ? 10 : 7);
                 // Raised leaf pairs follow the outside of each canopy lobe.
                 var outward = new Vector3(MathF.Cos(angle), 0, MathF.Sin(angle));
                 var tangent = new Vector3(-outward.Z, 0, outward.X);
@@ -395,7 +414,7 @@ namespace Taltalk.Core
                         new Vector3(width*.11f,height*.037f,width*.11f), 0xDD5546, 8, 5);
             }
             mesh.Oval(bottom + Vector3.UnitY * (height*.95f), new Vector3(width*.67f,height*.23f,width*.61f),
-                Tint(leaves,1.15f), 12, 7);
+                Tint(leaves,1.15f), foreground ? 20 : 12, foreground ? 10 : 7);
         }
 
         private static void Leaf(StageMesh mesh, Vector3 root, Vector3 axis, Vector3 facing, uint color)
@@ -562,7 +581,7 @@ namespace Taltalk.Core
                 mesh.Oval(new Vector3(x,y+1.30f,z),new Vector3(.13f,.17f,.13f),0xE4C797,8,4);
                 if (i==4) continue;
                 foreach (float rail in new[] { .36f,.86f })
-                    mesh.Branch(new Vector3(x,y+rail,z),new Vector3(x+side*1.18f,y+rail,z+.62f),.066f,.066f,0xD9BD88);
+                    mesh.Branch(new Vector3(x,y+rail,z),new Vector3(x+side*1.18f,y+rail,z+.62f),.066f,.066f,0xD9BD88, closed: true);
             }
         }
 
@@ -591,8 +610,8 @@ namespace Taltalk.Core
             {
                 Vector3 start = crossing+new Vector3(side,1.11f,0), end=start+new Vector3(0,0,3.684f);
                 Vector3 peak=crossing+new Vector3(side,1.61f,1.842f);
-                mesh.Branch(start,peak,.067f,.067f,0xC49663);
-                mesh.Branch(peak,end,.067f,.067f,0xC49663);
+                mesh.Branch(start,peak,.067f,.067f,0xC49663, closed: true);
+                mesh.Branch(peak,end,.067f,.067f,0xC49663, closed: true);
             }
         }
 

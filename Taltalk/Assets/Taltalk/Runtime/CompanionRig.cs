@@ -212,9 +212,11 @@ namespace Taltalk
 
         private static Mesh SoftLoft(string title, float thickness, float secondColor, params Vector4[] profile)
         {
-            const int around = 16;
-            int steps = (profile.Length - 1) * 6;
-            var vertices = new Vector3[(steps + 1) * around];
+            const int around = 24;
+            const int samplesPerBand = 8;
+            int steps = (profile.Length - 1) * samplesPerBand;
+            int end = steps * around;
+            var vertices = new Vector3[(steps + 1) * around + 2];
             var near = new List<int>(steps * around * 6);
             var tip = new List<int>();
             Vector4 Value(float t)
@@ -227,7 +229,7 @@ namespace Taltalk
             }
             for (int row = 0; row <= steps; row++)
             {
-                float t = row / 6f;
+                float t = row / (float)samplesPerBand;
                 Vector4 point = Value(t);
                 Vector4 delta = Value(t + .04f) - Value(t - .04f);
                 var side = new Vector3(delta.y, -delta.x, 0).normalized * Mathf.Max(.001f, point.w);
@@ -243,6 +245,16 @@ namespace Taltalk
                     triangles.Add(i); triangles.Add(i + around); triangles.Add(next);
                     triangles.Add(next); triangles.Add(i + around); triangles.Add(next + around);
                 }
+            }
+            int startCap = vertices.Length - 2, endCap = vertices.Length - 1;
+            vertices[startCap] = (Vector3)profile[0];
+            vertices[endCap] = (Vector3)profile[profile.Length - 1];
+            var endTriangles = tip.Count == 0 ? near : tip;
+            for (int col = 0; col < around; col++)
+            {
+                int next = (col + 1) % around;
+                near.Add(startCap); near.Add(col); near.Add(next);
+                endTriangles.Add(endCap); endTriangles.Add(end + next); endTriangles.Add(end + col);
             }
             var mesh = new Mesh { name = title, vertices = vertices, subMeshCount = tip.Count == 0 ? 1 : 2 };
             mesh.SetTriangles(near, 0);
