@@ -130,6 +130,17 @@ namespace Taltalk.Core
         public const float GroundLevel = -2.76f;
         public static Vector3 WindmillPivot => new Vector3(9.5f, .67f, 14.28f);
 
+        // Answer blocks sit ahead of the terrain while retaining their UI projection.
+        public const float ChoiceBlockDepth = -12f;
+
+        public static Vector3 PlaceChoiceBlock(Vector2 anchor, Vector3 camera, float lift, out float scale)
+        {
+            float depth = ChoiceBlockDepth - .2f * lift;
+            scale = (depth - camera.Z) / InteractionDistance;
+            return new Vector3(camera.X + (anchor.X - camera.X) * scale,
+                camera.Y + (anchor.Y - camera.Y) * scale, depth);
+        }
+
         public static Vector4 NearPlane(Vector4 window, Vector2 lateralCameraOffset, float nearDistance)
         {
             float scale = nearDistance / InteractionDistance;

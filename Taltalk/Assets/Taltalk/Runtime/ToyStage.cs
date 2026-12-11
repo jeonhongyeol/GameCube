@@ -38,6 +38,8 @@ namespace Taltalk
             public float TapAge = -1;
             public float ArrivalAge = float.PositiveInfinity;
             public bool KeepOnRefresh;
+            public bool IsChoiceBlock;
+            public float ChoiceLift;
             public List<Transform> Wheels;
             public float Roll;
             public float FitWidth;
@@ -168,8 +170,26 @@ namespace Taltalk
 
         private void Position(Toy toy)
         {
-            toy.Root.localPosition = new Vector3((toy.Position.x - .5f) * StageHeight * lastAspect,
-                (toy.Position.y - .5f) * StageHeight, 0);
+            var anchor = new Vector2((toy.Position.x - .5f) * StageHeight * lastAspect,
+                (toy.Position.y - .5f) * StageHeight);
+            if (toy.IsChoiceBlock)
+            {
+                float scale = 1;
+                if (landscapes != null)
+                {
+                    var camera = stageCamera.transform.localPosition;
+                    var position = StageLandscape.PlaceChoiceBlock(
+                        new System.Numerics.Vector2(anchor.x, anchor.y),
+                        new System.Numerics.Vector3(camera.x, camera.y, camera.z), toy.ChoiceLift, out scale);
+                    toy.Root.localPosition = new Vector3(position.X, position.Y, position.Z);
+                }
+                else toy.Root.localPosition = anchor;
+
+                toy.Root.localScale = new Vector3(lastAspect / (16f / 9f), 1, 1)
+                    * (toy.FitWidth * scale * (1 + .16f * toy.ChoiceLift));
+                return;
+            }
+            toy.Root.localPosition = anchor;
             if (toy.FitWidth > 0)
             {
                 Vector3 size = toy.Root.localScale;
@@ -340,7 +360,7 @@ namespace Taltalk
             if (toy == null) return;
             toy.ArrivalAge = float.PositiveInfinity;
             toy.Angle = 24;
-            toy.TapAge = 0;
+            toy.TapAge = toy.IsChoiceBlock ? -1 : 0;
         }
 
         internal void Arrive(Toy toy, int order)
@@ -410,6 +430,10 @@ namespace Taltalk
             AnimatePortalToys(dt);
             AnimateFinaleCamera(dt);
             AnimateLandscapeCamera(dt);
+            // Parallax moves the camera even when the buttons are idle.
+            if (landscapes != null)
+                foreach (Toy toy in toys)
+                    if (toy.IsChoiceBlock) Position(toy);
         }
 
         internal void BeginFinaleCamera()

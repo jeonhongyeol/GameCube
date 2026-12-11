@@ -92,6 +92,7 @@ namespace Taltalk
         {
             var block = Root("Raised wood letter block", position.x, position.y, 1.39f);
             block.FitWidth = 1.39f;
+            block.IsChoiceBlock = true;
             Position(block);
             Color32 paint = palette switch
             {
@@ -103,10 +104,10 @@ namespace Taltalk
                 0 => new Color32(255, 223, 143, 255), 1 => new Color32(187, 222, 145, 255),
                 2 => new Color32(165, 218, 234, 255), _ => new Color32(249, 211, 154, 255)
             };
-            Piece(block, PrimitiveType.Cube, 0, -.066f, .05f, .89f, .89f, .592f, new Color32(151, 101, 62, 255));
-            Piece(block, PrimitiveType.Cube, 0, -.01f, 0, .93f, .933f, .589f, paint);
-            Piece(block, PrimitiveType.Cube, 0, .035f, -.301f, .773f, .77f, .061f, face);
-            block.Root.localRotation = Quaternion.Euler(10, -11, 0);
+            // The center of the front face coincides with the canvas label.
+            Piece(block, PrimitiveType.Cube, 0, -.025f, .382f, .89f, .89f, .592f, new Color32(151, 101, 62, 255));
+            Piece(block, PrimitiveType.Cube, 0, 0, .332f, .93f, .933f, .589f, paint);
+            Piece(block, PrimitiveType.Cube, 0, 0, .031f, .773f, .77f, .061f, face);
             BakeRigidPieces(block.Root);
             return block;
         }
@@ -132,20 +133,10 @@ namespace Taltalk
             var view = pageSpace;
             Vector2 p = view.InverseTransformPoint(tile.position);
             toy.Position = Rect.PointToNormalized(view.rect, p);
+            toy.ChoiceLift = lift;
+            toy.Angle = 0;
+            toy.Root.localRotation = Quaternion.Euler(-14 * lift, 18 * lift, tip);
             Position(toy);
-            toy.Root.localScale = new Vector3(toy.Root.localScale.x, toy.FitWidth, toy.FitWidth) * (1 + lift * .16f);
-            toy.Root.localRotation = Quaternion.Euler(10 - 24 * lift, -11 + 33 * lift, tip);
-            if (landscapes != null && lift > 0)
-            {
-                var position = toy.Root.localPosition;
-                var cameraPosition = stageCamera.transform.localPosition;
-                float depth = -.80f * lift;
-                // Enlarge the block as it moves toward the camera, with its label still centered.
-                position.x += (position.x - cameraPosition.x) * depth / CameraDistance;
-                position.y += (position.y - cameraPosition.y) * depth / CameraDistance;
-                position.z = depth;
-                toy.Root.localPosition = position;
-            }
         }
 
         private void StartSteam(Toy train, bool animate)

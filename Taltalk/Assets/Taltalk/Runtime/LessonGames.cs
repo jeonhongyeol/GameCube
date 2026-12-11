@@ -270,6 +270,11 @@ namespace Taltalk
                 center.x + .053f, center.y + .091f, Color.clear);
             if (block == null)
                 ApplyWoodSurface(text.transform.parent.GetComponent<Image>(), palette == 1 ? Green : palette == 2 ? Sky : Gold);
+            else
+            {
+                text.rectTransform.anchorMin = new Vector2(.14f, .14f);
+                text.rectTransform.anchorMax = new Vector2(.86f, .86f);
+            }
             text.fontStyle = FontStyle.Bold;
             text.color = palette switch
             {

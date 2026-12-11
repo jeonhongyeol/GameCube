@@ -543,4 +543,30 @@ Check(Math.Abs(ProjectX(2.2f, 0, 0, centered) - ProjectX(2.2f, 0, motion.X, offs
     "The animated camera keeps lesson hit targets fixed even with unequal safe-area margins");
 Check(Math.Abs(ProjectX(2.2f, 20, motion.X, offsetPlane) - ProjectX(2.2f, 20, 0, centered)) > .015,
     "Far 3D scenery moves in perspective while near-plane controls stay still");
+// Match the number and word layouts, including the low row that used to intersect the ground.
+foreach (float aspect in new[] { 4f / 3, 16f / 9, 22f / 9 })
+foreach (var (landscape, firstColumn, spacing, row) in new[]
+{
+    (Landscape.Orchard, .3655f, .239f, .137f),
+    (Landscape.Space, .4865f, .14f, .181f),
+    (Landscape.Railway, .420f, .148f, .134f)
+})
+{
+    var scenery = StageLandscape.Build(landscape, aspect);
+    float farthestPartOfBlock = StageLandscape.ChoiceBlockDepth + 1;
+    Check(scenery.Land.Vertices.Concat(scenery.Props.Vertices).All(point => point.Z > farthestPartOfBlock),
+        $"Keep all choice-block faces ahead of {landscape} scenery");
+    for (int column = 0; column < 3; column++)
+    foreach (float lift in new[] { 0f, 1f })
+    {
+        var camera = new System.Numerics.Vector3(motion.X, motion.Y, -StageLandscape.InteractionDistance - lift * 1.1f);
+        var anchor = new System.Numerics.Vector2((firstColumn + column * spacing - .5f) * StageLandscape.FrameHeight * aspect,
+            (row - .5f) * StageLandscape.FrameHeight);
+        var position = StageLandscape.PlaceChoiceBlock(anchor, camera, lift, out float scale);
+        var projected = new System.Numerics.Vector2(position.X - camera.X, position.Y - camera.Y)
+            * (StageLandscape.InteractionDistance / (position.Z - camera.Z)) + motion;
+        Check(System.Numerics.Vector2.Distance(anchor, projected) < 1e-5f && scale > 0,
+            $"Keep the {landscape} block face centered on its label during camera and tile motion");
+    }
+}
 Console.WriteLine("Verified six 3D landscapes across three aspect ratios, mesh topology and perspective touch alignment.");
