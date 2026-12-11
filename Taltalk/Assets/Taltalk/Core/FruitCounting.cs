@@ -12,7 +12,7 @@ namespace Taltalk.Core
         public int Quantity { get; }
         public IReadOnlyList<int> Choices { get; }
 
-        private FruitQuestion(FruitKind fruit, int quantity, params int[] choices)
+        internal FruitQuestion(FruitKind fruit, int quantity, params int[] choices)
         {
             Fruit = fruit;
             Quantity = quantity;

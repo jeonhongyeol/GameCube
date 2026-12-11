@@ -11,132 +11,179 @@ namespace Taltalk
         private static readonly Color Sky = new Color32(166, 214, 234, 255);
         private static readonly string[] NativeNumber = { "", "한", "두", "세", "네", "다섯" };
         private RawImage backdrop;
+        private bool backdropHasPlaySurface;
         private FruitCountingRound counting;
         private Text countFeedback;
         private Text[] fruitTags;
+        private RectTransform[] fruitTargets;
+        private RectTransform countChoices;
 
         private void SetBackdrop(string image)
         {
-            backdrop.texture = Resources.Load<Texture2D>("Taltalk/" + image);
-            backdrop.color = backdrop.texture != null ? Color.white : Sky;
+            var texture = Resources.Load<Texture2D>("Taltalk/" + image);
+            backdrop.texture = texture;
+            backdrop.color = texture == null ? Sky : Color.white;
+            backdropHasPlaySurface = image is "OrchardClean" or "TrainClean" or "RailwayMeadow" or "SpaceClean" or "CreekClean";
+            if (page != null && !ReduceMotion)
+            {
+                if (storyEffects == null)
+                    storyEffects = Rect(page, "Story motion", 0, 0, 1, 1).gameObject.AddComponent<StoryEffects>();
+                storyEffects.Night = image is "Meadow" or "Garden" or "Rest" or "SpaceClean";
+            }
             FrameBackdrop();
         }
 
         private void FrameBackdrop()
         {
-            if (backdrop == null || backdrop.texture == null) return;
-            float view = (float)Screen.width / Mathf.Max(1, Screen.height);
-            float art = (float)backdrop.texture.width / backdrop.texture.height;
-            float w = Mathf.Min(1, view / art);
-            float h = Mathf.Min(1, art / view);
-            backdrop.uvRect = new UnityEngine.Rect((1 - w) * .23f, (1 - h) * .43f, w, h);
+            // Keep the table, tracks and trays under their 3D pieces as the aspect changes.
+            FitArtwork(backdrop, .5f, writingScene ? .32f : .39f,
+                minimumVisible: backdropHasPlaySurface ? .92f : 0);
         }
 
-        private void ShowHome()
+        private static void FitArtwork(RawImage image, float horizontalFocus, float verticalFocus,
+            float? viewportAspect = null, float minimumVisible = 0)
         {
-            NewPage();
-            SetBackdrop("Orchard");
-            Plaque("톡톡! 숫자한글 탐험대", 53, .25f, .74f, .94f, .92f);
-            Plaque("무엇을 해 볼까?", 31, .30f, .61f, .89f, .71f);
-            WoodButton("과일 세기", .39f, .34f, .62f, .53f, Green, () => ShowCounting(0));
-            WoodButton("자유 따라쓰기", .67f, .34f, .91f, .53f, Gold, ShowCatalog);
+            if (image == null || image.texture == null) return;
+            float view = viewportAspect ?? (float)Screen.width / Mathf.Max(1, Screen.height);
+            float art = (float)image.texture.width / image.texture.height;
+            float w = Mathf.Clamp(view / art, minimumVisible, 1);
+            float h = Mathf.Clamp(art / view, minimumVisible, 1);
+            image.uvRect = new UnityEngine.Rect((1 - w) * horizontalFocus, (1 - h) * verticalFocus, w, h);
         }
 
-        private void ShowCounting(int questionIndex)
+        private void ShowCounting(FruitQuestion question)
         {
-            var lesson = FruitQuestion.Starter;
-            NewPage();
-            SetBackdrop("Orchard");
-            WoodButton("홈", .025f, .862f, .128f, .964f, Cream, ShowHome);
-            if (questionIndex == lesson.Count)
-            {
-                Plaque("과일 세기 완료!", 52, .28f, .64f, .92f, .82f);
-                Plaque("다섯 문제를 풀었어!", 33, .35f, .41f, .87f, .56f);
-                WoodButton("다시 세기", .42f, .12f, .79f, .26f, Green, () => ShowCounting(0));
-                return;
-            }
-
-            counting = new FruitCountingRound(lesson[questionIndex]);
-            FruitKind kind = counting.Question.Fruit;
+            FruitKind kind = question.Fruit;
             string fruit = kind == FruitKind.Apple ? "사과" : kind == FruitKind.Pear ? "배" : "딸기";
             string asset = kind == FruitKind.Apple ? "Apple" : kind == FruitKind.Pear ? "Pear" : "Strawberry";
+            BeginActivity("Orchard", $"{fruit}가 몇 개일까?", question.Quantity == 0 ? "CountEmpty" : "Count" + asset);
+            CreateStage("OrchardClean");
+            counting = new FruitCountingRound(question);
+            stage?.CountingFurniture(kind, question.Quantity);
 
-            Plaque($"{questionIndex + 1}번째 문제", 24, .48f, .897f, .78f, .976f);
-            Text title = Label(page, $"{fruit}가 몇 개일까?", 54, .30f, .716f, .95f, .879f, Color.clear);
-            title.color = Cream;
-            var titleEdge = title.gameObject.AddComponent<Outline>();
-            titleEdge.effectColor = Wood;
-            titleEdge.effectDistance = new Vector2(3, -4);
-            countFeedback = Plaque("하나씩 누르고 세어 봐!", 23, .055f, .552f, .307f, .666f);
+            countFeedback = StoryPrompt(question.Quantity == 0 ? "어라, 접시가 비었네. 몇 개일까?" : "우리, 과일을 하나씩 세어 볼까?");
             fruitTags = new Text[counting.Question.Quantity];
+            fruitTargets = new RectTransform[counting.Question.Quantity];
             var texture = Resources.Load<Texture2D>("Taltalk/" + asset);
-            DrawFruit(texture, fruit);
+            DrawFruit(texture, fruit, kind);
 
             int choiceIndex = 0;
             foreach (int choice in counting.Question.Choices)
             {
-                float x = .437f + (choiceIndex++ * .147f);
-                NumberBlock(choice, x, () => SelectNumber(choice, questionIndex, fruit));
+                float x = .307f + choiceIndex * .239f;
+                NumberBlock(choice, x, () => SelectNumber(choice, fruit), .06f, .214f, choiceIndex);
+                choiceIndex++;
             }
             WoodButton("다시 세기", .067f, .066f, .266f, .166f, Cream, ResetCounting);
+            countChoices = Rect(page, "Number cards cue", .723f, .258f, .723f, .258f);
+            NextFruitGuide();
         }
 
-        private void DrawFruit(Texture2D texture, string fruit)
+        private void NextFruitGuide(bool speakWhenQuiet = false)
+        {
+            for (int i = 0; i < fruitTags.Length; i++)
+            {
+                if (fruitTags[i].transform.parent.gameObject.activeSelf) continue;
+                GuideToward(fruitTargets[i]);
+                ChangeChildGuide("GuideCountTouch");
+                return;
+            }
+            GuideToward(countChoices);
+            ChangeChildGuide(fruitTags.Length == 0 ? "GuideCountEmpty" : "GuideCountChoose", speakWhenQuiet: speakWhenQuiet);
+        }
+
+        private void DrawFruit(Texture2D texture, string fruit, FruitKind kind)
         {
             int quantity = counting.Question.Quantity;
-            float cell = Mathf.Min(.182f, .57f / quantity);
-            float center = .625f;
+            if (quantity == 0) return;
+            const float center = .605f;
+            int columns = Mathf.Min(quantity > 10 ? 10 : 5, quantity);
+            int rows = (quantity + columns - 1) / columns;
+            float cell = Mathf.Min(.176f, .70f / columns);
+            const float topEdge = .746f, bottomEdge = .36f, divider = .5795f;
+            float artHeight = rows == 1 ? .26f : .122f;
             for (int i = 0; i < quantity; i++)
             {
                 int index = i;
-                float x = center + (i - (quantity - 1) / 2f) * cell;
-                var hit = Rect(page, $"{fruit} {i + 1}", x - cell*.47f, .38f, x + cell*.47f, .677f);
-                var visual = Rect(hit, "Fruit art", .025f, .035f, .975f, .975f);
-                var art = visual.gameObject.AddComponent<RawImage>();
-                art.texture = texture;
-                Graphic target = art;
-                if (texture == null)
+                int row = i / columns;
+                int inRow = Mathf.Min(columns, quantity - row * columns);
+                float x = center + (i % columns - (inRow - 1) / 2f) * cell;
+                float y = ToyStage.CountingFruitY(quantity, row);
+                float bottom = row == 0 && rows > 1 ? divider : bottomEdge;
+                float top = row == 0 ? topEdge : divider;
+                float halfWidth = cell * .495f;
+                var hit = Rect(page, $"{fruit} {i + 1}", x - halfWidth, bottom, x + halfWidth, top);
+                fruitTargets[i] = hit;
+                var target = hit.gameObject.AddComponent<Image>();
+                target.color = Color.clear;
+                target.canvasRenderer.cullTransparentMesh = false;
+                RectTransform visual = null;
+                ToyStage.Toy toy = null;
+                if (stage != null)
                 {
-                    art.enabled = false;
-                    Text fallback = Label(visual, fruit, 26, 0, .2f, 1, .8f, Gold);
-                    target = fallback.transform.parent.GetComponent<Image>();
-                    target.raycastTarget = true;
+                    float size = ToyStage.CountingFruitSize(quantity);
+                    toy = stage.Fruit(kind, x, y, size);
+                    if (!ReduceMotion && quantity <= 10) stage.Arrive(toy, i);
+                }
+                else if (texture != null)
+                {
+                    float low = (y - artHeight / 2 - bottom) / (top - bottom);
+                    float high = (y + artHeight / 2 - bottom) / (top - bottom);
+                    visual = Rect(hit, "Fruit art", .035f, low, .965f, high);
+                    var art = visual.gameObject.AddComponent<FittedArtwork>();
+                    art.texture = texture;
+                    art.raycastTarget = false;
                 }
                 else
-                {
-                    var fit = visual.gameObject.AddComponent<AspectRatioFitter>();
-                    fit.aspectRatio = (float)texture.width / texture.height;
-                    fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-                }
+                    Label(hit, fruit, 26, 0, .2f, 1, .8f, Gold);
+
                 var button = hit.gameObject.AddComponent<Button>();
                 button.targetGraphic = target;
                 button.transition = Selectable.Transition.None;
-                button.onClick.AddListener(() => CountFruit(index, visual));
+                AccessibilityName(button, $"{fruit} {i + 1}번");
+                button.onClick.AddListener(() => CountFruit(index, visual, toy));
 
-                var tag = Label(page, "", 27, x - .025f, .31f, x + .025f, .382f, Cream);
+                float tagY = y - (rows == 1 ? .103f : .049f);
+                float tagWidth = quantity > 10 ? .019f : .026f;
+                var tag = Plaque("", quantity > 10 ? 21 : 25,
+                    x - tagWidth, tagY - .032f, x + tagWidth, tagY + .02f);
                 tag.transform.parent.gameObject.SetActive(false);
                 fruitTags[i] = tag;
             }
         }
 
-        private void CountFruit(int index, RectTransform fruit)
+        private void CountFruit(int index, RectTransform fruit, ToyStage.Toy toy)
         {
-            if (!counting.TryCount(index, out int ordinal)) return;
+            if (!AcceptingAnswer || !counting.TryCount(index, out int ordinal)) return;
+            sound.SpeakCount(ordinal);
+            if (!ReduceMotion)
+            {
+                stage?.ReactToProgress();
+                stageCompanion?.Nod();
+            }
             fruitTags[index].text = ordinal.ToString();
             fruitTags[index].transform.parent.gameObject.SetActive(true);
+            NextFruitGuide(speakWhenQuiet: true);
             countFeedback.text = ordinal == counting.Question.Quantity ? "모두 몇 개일까? 숫자를 골라 봐!" : $"{ordinal}개 세었어!";
-            StartCoroutine(FruitTap(fruit));
+            if (ReduceMotion) return;
+            StartCoroutine(FruitTap((RectTransform)fruitTags[index].transform.parent, .36f));
+            if (stage != null)
+            {
+                stage.Tap(toy);
+                if (toy != null) stage.SparkleAt(toy.Position + Vector2.up * .095f, true);
+            }
+            else if (fruit != null) StartCoroutine(FruitTap(fruit, .23f));
         }
 
-        private static IEnumerator FruitTap(RectTransform target)
+        private static IEnumerator FruitTap(RectTransform target, float amount)
         {
-            const float duration = .20f;
+            const float duration = .39f;
             float elapsed = 0;
             while (target != null && target.gameObject.activeInHierarchy && elapsed < duration)
             {
                 elapsed += Time.unscaledDeltaTime;
                 float phase = Mathf.Clamp01(elapsed / duration);
-                target.localScale = Vector3.one * (1 + .10f * Mathf.Sin(phase * Mathf.PI));
+                target.localScale = Vector3.one * (1 + amount * Mathf.Sin(phase * Mathf.PI));
                 yield return null;
             }
             if (target != null) target.localScale = Vector3.one;
@@ -144,68 +191,115 @@ namespace Taltalk
 
         private void ResetCounting()
         {
-            if (!counting.ResetCount()) return;
+            if (!AcceptingAnswer || !counting.ResetCount()) return;
+            sound.Prompt(counting.Question.Quantity == 0 ? "CountEmpty" : "CountAgain");
             foreach (Text tag in fruitTags) tag.transform.parent.gameObject.SetActive(false);
-            countFeedback.text = "하나씩 누르고 세어 봐!";
+            NextFruitGuide();
+            PointChildGuide();
+            countFeedback.text = counting.Question.Quantity == 0 ? "어라, 접시가 비었네. 몇 개일까?" : "우리, 과일을 하나씩 세어 볼까?";
         }
 
-        private void SelectNumber(int choice, int questionIndex, string fruit)
+        private void SelectNumber(int choice, string fruit)
         {
+            if (!AcceptingAnswer) return;
             CountAnswer answer = counting.Answer(choice);
             if (answer == CountAnswer.Ignored) return;
             if (answer == CountAnswer.Retry)
             {
-                countFeedback.text = "하나씩 다시 세어 볼까?";
+                CountRetry();
+                countFeedback.text = "괜찮아. 우리 함께 다시 세어 볼까?";
+                string retry = fruitTags.Length == 0 ? "GuideCountEmpty" :
+                    counting.Counted == fruitTags.Length ? "GuideCountRetry" : "GuideCountNoTapRetry";
+                ChangeChildGuide(retry, speakWhenQuiet: true);
+                PointChildGuide();
                 return;
             }
-            countFeedback.text = $"{fruit}가 {NativeNumber[counting.Question.Quantity]} 개야!";
-            WoodButton("다음", .874f, .106f, .975f, .256f, Green, () => ShowCounting(questionIndex + 1));
+            int n = counting.Question.Quantity;
+            string total = n > 0 && n < NativeNumber.Length ? NativeNumber[n] + " 개" : n + "개";
+            stage?.SparkleAt(new Vector2(.605f, n == 0 ? .48f : .58f), !ReduceMotion);
+            CompleteQuestion($"{fruit}가 {total}야!", countFeedback, LessonSound.TotalCue(n));
         }
 
         private Text Plaque(string text, int size, float l, float b, float r, float t)
         {
             Text label = Label(page, text, size, l, b, r, t, Cream);
-            var frame = label.transform.parent.gameObject.AddComponent<Outline>();
-            frame.effectColor = Wood;
-            frame.effectDistance = new Vector2(4, -5);
+            ApplyWoodSurface(label.transform.parent.GetComponent<Image>(), Cream);
             return label;
         }
 
-        private void NumberBlock(int number, float x, UnityEngine.Events.UnityAction select)
+        private void NumberBlock(int number, float x, UnityEngine.Events.UnityAction select,
+            float bottom = .106f, float top = .256f, int palette = 0)
         {
-            Texture2D texture = Resources.Load<Texture2D>("Taltalk/NumberBlock");
-            if (texture == null)
+            Color tint = palette == 1 ? Green : palette == 2 ? Sky : Gold;
+            if (stage != null)
             {
-                WoodButton(number.ToString(), x, .106f, x + .117f, .256f, Gold, select, 51);
+                var glyph = WordLetter(number.ToString(), new Vector2(x + .0585f, (bottom + top) / 2), palette, out var block);
+                block.KeepOnRefresh = true;
+                var target = glyph.transform.parent.GetComponent<Image>();
+                target.raycastTarget = true;
+                target.canvasRenderer.cullTransparentMesh = false;
+                var selectNumber = target.gameObject.AddComponent<Button>();
+                selectNumber.targetGraphic = target;
+                selectNumber.transition = Selectable.Transition.None;
+                selectNumber.onClick.AddListener(select);
+                return;
+            }
+            if (woodFrame == null)
+            {
+                WoodButton(number.ToString(), x, bottom, x + .117f, top, tint, select, 51);
                 return;
             }
 
-            var slot = Rect(page, number.ToString(), x, .106f, x + .117f, .256f);
-            var tile = Rect(slot, "Wooden number", 0, 0, 1, 1);
-            var art = tile.gameObject.AddComponent<RawImage>();
-            art.texture = texture;
-            var fit = tile.gameObject.AddComponent<AspectRatioFitter>();
-            fit.aspectRatio = (float)texture.width / texture.height;
-            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-            Label(tile, number.ToString(), 58, .10f, .10f, .88f, .91f, Color.clear);
+            var tile = Rect(page, number.ToString(), x, bottom, x + .117f, top);
+            var face = tile.gameObject.AddComponent<Image>();
+            face.sprite = woodFrame;
+            face.preserveAspect = true;
+            face.color = tint;
+            var caption = Label(tile, number.ToString(), 60, .09f, .14f, .91f, .93f, Color.clear);
+            caption.fontStyle = FontStyle.Bold;
             var button = tile.gameObject.AddComponent<Button>();
-            button.targetGraphic = art;
+            button.targetGraphic = face;
             button.onClick.AddListener(select);
         }
 
-        private void WoodButton(string text, float l, float b, float r, float t, Color color, UnityEngine.Events.UnityAction action, int size = 33)
+        private void ApplyWoodSurface(Image image, Color tint)
+        {
+            if (writingFrame != null)
+            {
+                WritingTone tone = tint == Green ? WritingTone.Leaf
+                    : tint == Gold ? WritingTone.Honey
+                    : tint == Sky ? WritingTone.Aqua
+                    : WritingTone.Ivory;
+                ApplyWritingFrame(image, tone);
+                return;
+            }
+            image.sprite = woodFrame;
+            if (woodFrame != null) image.type = Image.Type.Sliced;
+            image.color = tint;
+        }
+
+        private Button WoodButton(string text, float l, float b, float r, float t, Color color, UnityEngine.Events.UnityAction action, int size = 33)
         {
             var frame = Rect(page, text, l, b, r, t);
             var edge = frame.gameObject.AddComponent<Image>();
-            edge.color = Wood;
-            var shadow = frame.gameObject.AddComponent<Shadow>();
-            shadow.effectColor = new Color(0, 0, 0, .27f);
-            shadow.effectDistance = new Vector2(2, -7);
-            Text label = Label(frame, text, size, .048f, .10f, .952f, .95f, color);
-            var face = label.transform.parent.GetComponent<Image>();
+            ApplyWoodSurface(edge, color);
+            Color textColor = color == Green ? new Color32(43, 84, 46, 255)
+                : color == Sky ? new Color32(31, 78, 99, 255)
+                : new Color32(118, 66, 31, 255);
+            var caption = Label(frame, text, size, .065f, .16f, .935f, .94f, Color.clear);
+            caption.color = textColor;
+            caption.fontStyle = FontStyle.Bold;
+            var highlight = caption.gameObject.AddComponent<Shadow>();
+            highlight.effectColor = new Color32(255, 250, 228, 155);
+            highlight.effectDistance = new Vector2(0, -1.6f);
             var button = frame.gameObject.AddComponent<Button>();
-            button.targetGraphic = face;
+            button.targetGraphic = edge;
+            var colors = button.colors;
+            colors.pressedColor = new Color(.92f, .89f, .84f, 1f);
+            button.colors = colors;
             button.onClick.AddListener(action);
+            if (!ReduceMotion) frame.gameObject.AddComponent<WoodButtonFeedback>();
+            return button;
         }
     }
 }

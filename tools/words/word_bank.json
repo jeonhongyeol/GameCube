@@ -1,0 +1,1397 @@
+[
+  {
+    "word": "나비",
+    "cue": "Butterfly",
+    "category": "animal"
+  },
+  {
+    "word": "사과",
+    "cue": "Apple",
+    "category": "fruit"
+  },
+  {
+    "word": "기차",
+    "cue": "Train",
+    "category": "vehicle"
+  },
+  {
+    "word": "딸기",
+    "cue": "Strawberry",
+    "category": "fruit"
+  },
+  {
+    "word": "판다",
+    "cue": "PandaPortrait",
+    "category": "animal"
+  },
+  {
+    "word": "여우",
+    "cue": "MoriPortrait",
+    "category": "animal"
+  },
+  {
+    "word": "로켓",
+    "cue": "StickerRocket",
+    "category": "vehicle"
+  },
+  {
+    "word": "가방",
+    "cue": "WordGabang",
+    "category": "object"
+  },
+  {
+    "word": "가위",
+    "cue": "WordGawi",
+    "category": "object"
+  },
+  {
+    "word": "가지",
+    "cue": "WordGaji",
+    "category": "food"
+  },
+  {
+    "word": "가재",
+    "cue": "WordGajae",
+    "category": "animal"
+  },
+  {
+    "word": "가면",
+    "cue": "WordGamyeon",
+    "category": "object"
+  },
+  {
+    "word": "가수",
+    "cue": "WordGasu",
+    "category": "people"
+  },
+  {
+    "word": "가게",
+    "cue": "WordGage",
+    "category": "nature"
+  },
+  {
+    "word": "가을",
+    "cue": "WordGaeul",
+    "category": "nature"
+  },
+  {
+    "word": "요가",
+    "cue": "WordYoga",
+    "category": "sport"
+  },
+  {
+    "word": "화가",
+    "cue": "WordHwaga",
+    "category": "people"
+  },
+  {
+    "word": "가마솥",
+    "cue": "WordGamasot",
+    "category": "object"
+  },
+  {
+    "word": "가을비",
+    "cue": "WordGaeulbi",
+    "category": "nature"
+  },
+  {
+    "word": "음악가",
+    "cue": "WordEumakga",
+    "category": "people"
+  },
+  {
+    "word": "나무",
+    "cue": "WordNamu",
+    "category": "nature"
+  },
+  {
+    "word": "나팔",
+    "cue": "WordNapal",
+    "category": "music"
+  },
+  {
+    "word": "나사",
+    "cue": "WordNasa",
+    "category": "object"
+  },
+  {
+    "word": "하나",
+    "cue": "WordHana",
+    "category": "object"
+  },
+  {
+    "word": "나침반",
+    "cue": "WordNachimban",
+    "category": "object"
+  },
+  {
+    "word": "나뭇잎",
+    "cue": "WordNamunnip",
+    "category": "nature"
+  },
+  {
+    "word": "나룻배",
+    "cue": "WordNarutbae",
+    "category": "vehicle"
+  },
+  {
+    "word": "바나나",
+    "cue": "WordBanana",
+    "category": "fruit"
+  },
+  {
+    "word": "소나무",
+    "cue": "WordSonamu",
+    "category": "nature"
+  },
+  {
+    "word": "대나무",
+    "cue": "WordDaenamu",
+    "category": "nature"
+  },
+  {
+    "word": "다리",
+    "cue": "WordDari",
+    "category": "nature"
+  },
+  {
+    "word": "다트",
+    "cue": "WordDateu",
+    "category": "sport"
+  },
+  {
+    "word": "바다",
+    "cue": "WordBada",
+    "category": "nature"
+  },
+  {
+    "word": "다람쥐",
+    "cue": "WordDaramjwi",
+    "category": "animal"
+  },
+  {
+    "word": "다이아",
+    "cue": "WordDaia",
+    "category": "object"
+  },
+  {
+    "word": "사이다",
+    "cue": "WordSaida",
+    "category": "food"
+  },
+  {
+    "word": "다육이",
+    "cue": "WordDayugi",
+    "category": "nature"
+  },
+  {
+    "word": "사다리",
+    "cue": "WordSadari",
+    "category": "object"
+  },
+  {
+    "word": "라면",
+    "cue": "WordRamyeon",
+    "category": "food"
+  },
+  {
+    "word": "라켓",
+    "cue": "WordRaket",
+    "category": "sport"
+  },
+  {
+    "word": "라마",
+    "cue": "WordRama",
+    "category": "animal"
+  },
+  {
+    "word": "소라",
+    "cue": "WordSora",
+    "category": "nature"
+  },
+  {
+    "word": "라디오",
+    "cue": "WordRadio",
+    "category": "object"
+  },
+  {
+    "word": "카메라",
+    "cue": "WordKamera",
+    "category": "object"
+  },
+  {
+    "word": "고릴라",
+    "cue": "WordGorilla",
+    "category": "animal"
+  },
+  {
+    "word": "코알라",
+    "cue": "WordKoala",
+    "category": "animal"
+  },
+  {
+    "word": "티아라",
+    "cue": "WordTiara",
+    "category": "object"
+  },
+  {
+    "word": "마늘",
+    "cue": "WordManeul",
+    "category": "food"
+  },
+  {
+    "word": "마술",
+    "cue": "WordMasul",
+    "category": "object"
+  },
+  {
+    "word": "하마",
+    "cue": "WordHama",
+    "category": "animal"
+  },
+  {
+    "word": "엄마",
+    "cue": "WordEomma",
+    "category": "people"
+  },
+  {
+    "word": "악마",
+    "cue": "WordAngma",
+    "category": "people"
+  },
+  {
+    "word": "마스크",
+    "cue": "WordMaseukeu",
+    "category": "object"
+  },
+  {
+    "word": "마법사",
+    "cue": "WordMabeopsa",
+    "category": "people"
+  },
+  {
+    "word": "마우스",
+    "cue": "WordMauseu",
+    "category": "object"
+  },
+  {
+    "word": "고구마",
+    "cue": "WordGoguma",
+    "category": "food"
+  },
+  {
+    "word": "바지",
+    "cue": "WordBaji",
+    "category": "object"
+  },
+  {
+    "word": "바위",
+    "cue": "WordBawi",
+    "category": "nature"
+  },
+  {
+    "word": "바늘",
+    "cue": "WordBaneul",
+    "category": "object"
+  },
+  {
+    "word": "바람",
+    "cue": "WordBaram",
+    "category": "nature"
+  },
+  {
+    "word": "바퀴",
+    "cue": "WordBakwi",
+    "category": "vehicle"
+  },
+  {
+    "word": "바구니",
+    "cue": "WordBaguni",
+    "category": "object"
+  },
+  {
+    "word": "바게트",
+    "cue": "WordBageteu",
+    "category": "food"
+  },
+  {
+    "word": "바닷게",
+    "cue": "WordBadatge",
+    "category": "animal"
+  },
+  {
+    "word": "사자",
+    "cue": "WordSaja",
+    "category": "animal"
+  },
+  {
+    "word": "사슴",
+    "cue": "WordSaseum",
+    "category": "animal"
+  },
+  {
+    "word": "사탕",
+    "cue": "WordSatang",
+    "category": "food"
+  },
+  {
+    "word": "사막",
+    "cue": "WordSamak",
+    "category": "nature"
+  },
+  {
+    "word": "사원",
+    "cue": "WordSawon",
+    "category": "nature"
+  },
+  {
+    "word": "주사",
+    "cue": "WordJusa",
+    "category": "object"
+  },
+  {
+    "word": "의사",
+    "cue": "WordUisa",
+    "category": "people"
+  },
+  {
+    "word": "천사",
+    "cue": "WordCheonsa",
+    "category": "people"
+  },
+  {
+    "word": "요리사",
+    "cue": "WordYorisa",
+    "category": "people"
+  },
+  {
+    "word": "간호사",
+    "cue": "WordGanhosa",
+    "category": "people"
+  },
+  {
+    "word": "아기",
+    "cue": "WordAgi",
+    "category": "people"
+  },
+  {
+    "word": "아빠",
+    "cue": "WordAppa",
+    "category": "people"
+  },
+  {
+    "word": "아령",
+    "cue": "WordAryeong",
+    "category": "sport"
+  },
+  {
+    "word": "치아",
+    "cue": "WordChia",
+    "category": "object"
+  },
+  {
+    "word": "아파트",
+    "cue": "WordApateu",
+    "category": "nature"
+  },
+  {
+    "word": "아이스",
+    "cue": "WordAiseu",
+    "category": "nature"
+  },
+  {
+    "word": "코코아",
+    "cue": "WordKokoa",
+    "category": "food"
+  },
+  {
+    "word": "아기곰",
+    "cue": "WordAgigom",
+    "category": "object"
+  },
+  {
+    "word": "피아노",
+    "cue": "WordPiano",
+    "category": "music"
+  },
+  {
+    "word": "자석",
+    "cue": "WordJaseok",
+    "category": "object"
+  },
+  {
+    "word": "자두",
+    "cue": "WordJadu",
+    "category": "fruit"
+  },
+  {
+    "word": "모자",
+    "cue": "WordMoja",
+    "category": "object"
+  },
+  {
+    "word": "의자",
+    "cue": "WordUija",
+    "category": "object"
+  },
+  {
+    "word": "피자",
+    "cue": "WordPija",
+    "category": "food"
+  },
+  {
+    "word": "감자",
+    "cue": "WordGamja",
+    "category": "food"
+  },
+  {
+    "word": "과자",
+    "cue": "WordGwaja",
+    "category": "food"
+  },
+  {
+    "word": "상자",
+    "cue": "WordSangja",
+    "category": "object"
+  },
+  {
+    "word": "왕자",
+    "cue": "WordWangja",
+    "category": "people"
+  },
+  {
+    "word": "자전거",
+    "cue": "WordJajeongeo",
+    "category": "vehicle"
+  },
+  {
+    "word": "자동차",
+    "cue": "WordJadongcha",
+    "category": "vehicle"
+  },
+  {
+    "word": "자물쇠",
+    "cue": "WordJamulsoe",
+    "category": "object"
+  },
+  {
+    "word": "차표",
+    "cue": "WordChapyo",
+    "category": "object"
+  },
+  {
+    "word": "녹차",
+    "cue": "WordNokcha",
+    "category": "food"
+  },
+  {
+    "word": "전차",
+    "cue": "WordJeoncha",
+    "category": "vehicle"
+  },
+  {
+    "word": "홍차",
+    "cue": "WordHongcha",
+    "category": "food"
+  },
+  {
+    "word": "소방차",
+    "cue": "WordSobangcha",
+    "category": "vehicle"
+  },
+  {
+    "word": "구급차",
+    "cue": "WordGugeupcha",
+    "category": "vehicle"
+  },
+  {
+    "word": "경찰차",
+    "cue": "WordGyeongchalcha",
+    "category": "vehicle"
+  },
+  {
+    "word": "카드",
+    "cue": "WordKadeu",
+    "category": "object"
+  },
+  {
+    "word": "카레",
+    "cue": "WordKare",
+    "category": "food"
+  },
+  {
+    "word": "카트",
+    "cue": "WordKateu",
+    "category": "object"
+  },
+  {
+    "word": "파카",
+    "cue": "WordPaka",
+    "category": "object"
+  },
+  {
+    "word": "카카오",
+    "cue": "WordKakao",
+    "category": "food"
+  },
+  {
+    "word": "알파카",
+    "cue": "WordAlpaka",
+    "category": "animal"
+  },
+  {
+    "word": "카라반",
+    "cue": "WordKaraban",
+    "category": "vehicle"
+  },
+  {
+    "word": "타코",
+    "cue": "WordTako",
+    "category": "food"
+  },
+  {
+    "word": "타워",
+    "cue": "WordTawo",
+    "category": "nature"
+  },
+  {
+    "word": "기타",
+    "cue": "WordGita",
+    "category": "music"
+  },
+  {
+    "word": "치타",
+    "cue": "WordChita",
+    "category": "animal"
+  },
+  {
+    "word": "산타",
+    "cue": "WordSanta",
+    "category": "people"
+  },
+  {
+    "word": "낙타",
+    "cue": "WordNakta",
+    "category": "animal"
+  },
+  {
+    "word": "타이어",
+    "cue": "WordTaieo",
+    "category": "object"
+  },
+  {
+    "word": "파스타",
+    "cue": "WordPaseuta",
+    "category": "food"
+  },
+  {
+    "word": "타르트",
+    "cue": "WordTareuteu",
+    "category": "food"
+  },
+  {
+    "word": "타자기",
+    "cue": "WordTajagi",
+    "category": "object"
+  },
+  {
+    "word": "파도",
+    "cue": "WordPado",
+    "category": "nature"
+  },
+  {
+    "word": "파리",
+    "cue": "WordPari",
+    "category": "animal"
+  },
+  {
+    "word": "파전",
+    "cue": "WordPajeon",
+    "category": "food"
+  },
+  {
+    "word": "소파",
+    "cue": "WordSopa",
+    "category": "object"
+  },
+  {
+    "word": "양파",
+    "cue": "WordYangpa",
+    "category": "food"
+  },
+  {
+    "word": "대파",
+    "cue": "WordDaepa",
+    "category": "food"
+  },
+  {
+    "word": "파우치",
+    "cue": "WordPauchi",
+    "category": "object"
+  },
+  {
+    "word": "파슬리",
+    "cue": "WordPaseulli",
+    "category": "nature"
+  },
+  {
+    "word": "하늘",
+    "cue": "WordHaneul",
+    "category": "nature"
+  },
+  {
+    "word": "하트",
+    "cue": "WordHateu",
+    "category": "object"
+  },
+  {
+    "word": "하프",
+    "cue": "WordHapeu",
+    "category": "music"
+  },
+  {
+    "word": "하키",
+    "cue": "WordHaki",
+    "category": "sport"
+  },
+  {
+    "word": "은하",
+    "cue": "WordEunha",
+    "category": "nature"
+  },
+  {
+    "word": "하품",
+    "cue": "WordHapum",
+    "category": "people"
+  },
+  {
+    "word": "하우스",
+    "cue": "WordHauseu",
+    "category": "nature"
+  },
+  {
+    "word": "하얀눈",
+    "cue": "WordHayannun",
+    "category": "nature"
+  },
+  {
+    "word": "거미",
+    "cue": "WordGeomi",
+    "category": "animal"
+  },
+  {
+    "word": "거울",
+    "cue": "WordGeoul",
+    "category": "object"
+  },
+  {
+    "word": "거북이",
+    "cue": "WordGeobugi",
+    "category": "animal"
+  },
+  {
+    "word": "너구리",
+    "cue": "WordNeoguri",
+    "category": "animal"
+  },
+  {
+    "word": "더위",
+    "cue": "WordDeowi",
+    "category": "nature"
+  },
+  {
+    "word": "머리",
+    "cue": "WordMeori",
+    "category": "people"
+  },
+  {
+    "word": "머핀",
+    "cue": "WordMeopin",
+    "category": "food"
+  },
+  {
+    "word": "버섯",
+    "cue": "WordBeoseot",
+    "category": "food"
+  },
+  {
+    "word": "버스",
+    "cue": "WordBeoseu",
+    "category": "vehicle"
+  },
+  {
+    "word": "버터",
+    "cue": "WordBeoteo",
+    "category": "food"
+  },
+  {
+    "word": "선물",
+    "cue": "WordSeonmul",
+    "category": "object"
+  },
+  {
+    "word": "서랍",
+    "cue": "WordSeorap",
+    "category": "object"
+  },
+  {
+    "word": "어묵",
+    "cue": "WordEomuk",
+    "category": "food"
+  },
+  {
+    "word": "어린이",
+    "cue": "WordEorini",
+    "category": "people"
+  },
+  {
+    "word": "저울",
+    "cue": "WordJeoul",
+    "category": "object"
+  },
+  {
+    "word": "젓가락",
+    "cue": "WordJeotgarak",
+    "category": "object"
+  },
+  {
+    "word": "처마",
+    "cue": "WordCheoma",
+    "category": "nature"
+  },
+  {
+    "word": "커피",
+    "cue": "WordKeopi",
+    "category": "food"
+  },
+  {
+    "word": "터널",
+    "cue": "WordTeoneol",
+    "category": "vehicle"
+  },
+  {
+    "word": "퍼즐",
+    "cue": "WordPeojeul",
+    "category": "object"
+  },
+  {
+    "word": "허리띠",
+    "cue": "WordHeoritti",
+    "category": "object"
+  },
+  {
+    "word": "고래",
+    "cue": "WordGorae",
+    "category": "animal"
+  },
+  {
+    "word": "고추",
+    "cue": "WordGochu",
+    "category": "food"
+  },
+  {
+    "word": "고양이",
+    "cue": "WordGoyangi",
+    "category": "animal"
+  },
+  {
+    "word": "노래",
+    "cue": "WordNorae",
+    "category": "music"
+  },
+  {
+    "word": "노트북",
+    "cue": "WordNoteubuk",
+    "category": "object"
+  },
+  {
+    "word": "도넛",
+    "cue": "WordDoneot",
+    "category": "food"
+  },
+  {
+    "word": "도끼",
+    "cue": "WordDokki",
+    "category": "object"
+  },
+  {
+    "word": "도토리",
+    "cue": "WordDotori",
+    "category": "nature"
+  },
+  {
+    "word": "로봇",
+    "cue": "WordRobot",
+    "category": "object"
+  },
+  {
+    "word": "보석",
+    "cue": "WordBoseok",
+    "category": "object"
+  },
+  {
+    "word": "보트",
+    "cue": "WordBoteu",
+    "category": "vehicle"
+  },
+  {
+    "word": "오리",
+    "cue": "WordOri",
+    "category": "animal"
+  },
+  {
+    "word": "오이",
+    "cue": "WordOi",
+    "category": "food"
+  },
+  {
+    "word": "오징어",
+    "cue": "WordOjingeo",
+    "category": "animal"
+  },
+  {
+    "word": "오렌지",
+    "cue": "WordOrenji",
+    "category": "fruit"
+  },
+  {
+    "word": "조개",
+    "cue": "WordJogae",
+    "category": "animal"
+  },
+  {
+    "word": "초밥",
+    "cue": "WordChobap",
+    "category": "food"
+  },
+  {
+    "word": "촛불",
+    "cue": "WordChotbul",
+    "category": "object"
+  },
+  {
+    "word": "초콜릿",
+    "cue": "WordChokollit",
+    "category": "food"
+  },
+  {
+    "word": "코끼리",
+    "cue": "WordKokkiri",
+    "category": "animal"
+  },
+  {
+    "word": "토끼",
+    "cue": "WordTokki",
+    "category": "animal"
+  },
+  {
+    "word": "토마토",
+    "cue": "WordTomato",
+    "category": "food"
+  },
+  {
+    "word": "토성",
+    "cue": "WordToseong",
+    "category": "nature"
+  },
+  {
+    "word": "포도",
+    "cue": "WordPodo",
+    "category": "fruit"
+  },
+  {
+    "word": "포크",
+    "cue": "WordPokeu",
+    "category": "object"
+  },
+  {
+    "word": "호박",
+    "cue": "WordHobak",
+    "category": "food"
+  },
+  {
+    "word": "호두",
+    "cue": "WordHodu",
+    "category": "food"
+  },
+  {
+    "word": "호랑이",
+    "cue": "WordHorangi",
+    "category": "animal"
+  },
+  {
+    "word": "구름",
+    "cue": "WordGureum",
+    "category": "nature"
+  },
+  {
+    "word": "구두",
+    "cue": "WordGudu",
+    "category": "object"
+  },
+  {
+    "word": "두부",
+    "cue": "WordDubu",
+    "category": "food"
+  },
+  {
+    "word": "두꺼비",
+    "cue": "WordDukkeobi",
+    "category": "animal"
+  },
+  {
+    "word": "무지개",
+    "cue": "WordMujigae",
+    "category": "nature"
+  },
+  {
+    "word": "부엉이",
+    "cue": "WordBueongi",
+    "category": "animal"
+  },
+  {
+    "word": "부채",
+    "cue": "WordBuchae",
+    "category": "object"
+  },
+  {
+    "word": "수박",
+    "cue": "WordSubak",
+    "category": "fruit"
+  },
+  {
+    "word": "수건",
+    "cue": "WordSugeon",
+    "category": "object"
+  },
+  {
+    "word": "우산",
+    "cue": "WordUsan",
+    "category": "object"
+  },
+  {
+    "word": "우유",
+    "cue": "WordUyu",
+    "category": "food"
+  },
+  {
+    "word": "우주선",
+    "cue": "WordUjuseon",
+    "category": "vehicle"
+  },
+  {
+    "word": "주스",
+    "cue": "WordJuseu",
+    "category": "food"
+  },
+  {
+    "word": "주사위",
+    "cue": "WordJusawi",
+    "category": "object"
+  },
+  {
+    "word": "주전자",
+    "cue": "WordJujeonja",
+    "category": "object"
+  },
+  {
+    "word": "쿠키",
+    "cue": "WordKuki",
+    "category": "food"
+  },
+  {
+    "word": "투구",
+    "cue": "WordTugu",
+    "category": "object"
+  },
+  {
+    "word": "푸딩",
+    "cue": "WordPuding",
+    "category": "food"
+  },
+  {
+    "word": "기린",
+    "cue": "WordGirin",
+    "category": "animal"
+  },
+  {
+    "word": "펭귄",
+    "cue": "WordPenggwin",
+    "category": "animal"
+  },
+  {
+    "word": "문어",
+    "cue": "WordMuneo",
+    "category": "animal"
+  },
+  {
+    "word": "홍학",
+    "cue": "WordHonghak",
+    "category": "animal"
+  },
+  {
+    "word": "꿀벌",
+    "cue": "WordKkulbeol",
+    "category": "animal"
+  },
+  {
+    "word": "강아지",
+    "cue": "WordGangaji",
+    "category": "animal"
+  },
+  {
+    "word": "병아리",
+    "cue": "WordByeongari",
+    "category": "animal"
+  },
+  {
+    "word": "원숭이",
+    "cue": "WordWonsungi",
+    "category": "animal"
+  },
+  {
+    "word": "달팽이",
+    "cue": "WordDalpaengi",
+    "category": "animal"
+  },
+  {
+    "word": "물고기",
+    "cue": "WordMulgogi",
+    "category": "animal"
+  },
+  {
+    "word": "앵무새",
+    "cue": "WordAengmusae",
+    "category": "animal"
+  },
+  {
+    "word": "잠자리",
+    "cue": "WordJamjari",
+    "category": "animal"
+  },
+  {
+    "word": "망고",
+    "cue": "WordMango",
+    "category": "fruit"
+  },
+  {
+    "word": "체리",
+    "cue": "WordCheri",
+    "category": "fruit"
+  },
+  {
+    "word": "레몬",
+    "cue": "WordRemon",
+    "category": "fruit"
+  },
+  {
+    "word": "키위",
+    "cue": "WordKiwi",
+    "category": "fruit"
+  },
+  {
+    "word": "멜론",
+    "cue": "WordMellon",
+    "category": "fruit"
+  },
+  {
+    "word": "복숭아",
+    "cue": "WordBoksunga",
+    "category": "fruit"
+  },
+  {
+    "word": "옥수수",
+    "cue": "WordOksusu",
+    "category": "food"
+  },
+  {
+    "word": "당근",
+    "cue": "WordDanggeun",
+    "category": "food"
+  },
+  {
+    "word": "식빵",
+    "cue": "WordSikppang",
+    "category": "food"
+  },
+  {
+    "word": "와플",
+    "cue": "WordWapeul",
+    "category": "food"
+  },
+  {
+    "word": "팝콘",
+    "cue": "WordPapkon",
+    "category": "food"
+  },
+  {
+    "word": "김밥",
+    "cue": "WordGimbap",
+    "category": "food"
+  },
+  {
+    "word": "케이크",
+    "cue": "WordKeikeu",
+    "category": "food"
+  },
+  {
+    "word": "햄버거",
+    "cue": "WordHaembeogeo",
+    "category": "food"
+  },
+  {
+    "word": "비행기",
+    "cue": "WordBihaenggi",
+    "category": "vehicle"
+  },
+  {
+    "word": "잠수함",
+    "cue": "WordJamsuham",
+    "category": "vehicle"
+  },
+  {
+    "word": "열기구",
+    "cue": "WordYeolgigu",
+    "category": "vehicle"
+  },
+  {
+    "word": "트랙터",
+    "cue": "WordTeuraekteo",
+    "category": "vehicle"
+  },
+  {
+    "word": "스쿠터",
+    "cue": "WordSeukuteo",
+    "category": "vehicle"
+  },
+  {
+    "word": "택시",
+    "cue": "WordTaeksi",
+    "category": "vehicle"
+  },
+  {
+    "word": "풍선",
+    "cue": "WordPungseon",
+    "category": "object"
+  },
+  {
+    "word": "리본",
+    "cue": "WordRibon",
+    "category": "object"
+  },
+  {
+    "word": "왕관",
+    "cue": "WordWanggwan",
+    "category": "object"
+  },
+  {
+    "word": "안경",
+    "cue": "WordAngyeong",
+    "category": "object"
+  },
+  {
+    "word": "시계",
+    "cue": "WordSigye",
+    "category": "object"
+  },
+  {
+    "word": "열쇠",
+    "cue": "WordYeolsoe",
+    "category": "object"
+  },
+  {
+    "word": "연필",
+    "cue": "WordYeonpil",
+    "category": "object"
+  },
+  {
+    "word": "침대",
+    "cue": "WordChimdae",
+    "category": "object"
+  },
+  {
+    "word": "칫솔",
+    "cue": "WordChitsol",
+    "category": "object"
+  },
+  {
+    "word": "비누",
+    "cue": "WordBinu",
+    "category": "object"
+  },
+  {
+    "word": "냄비",
+    "cue": "WordNaembi",
+    "category": "object"
+  },
+  {
+    "word": "접시",
+    "cue": "WordJeopsi",
+    "category": "object"
+  },
+  {
+    "word": "숟가락",
+    "cue": "WordSutgarak",
+    "category": "object"
+  },
+  {
+    "word": "돋보기",
+    "cue": "WordDotbogi",
+    "category": "object"
+  },
+  {
+    "word": "망원경",
+    "cue": "WordMangwongyeong",
+    "category": "object"
+  },
+  {
+    "word": "손전등",
+    "cue": "WordSonjeondeung",
+    "category": "object"
+  },
+  {
+    "word": "건전지",
+    "cue": "WordGeonjeonji",
+    "category": "object"
+  },
+  {
+    "word": "헤드폰",
+    "cue": "WordHedeupon",
+    "category": "music"
+  },
+  {
+    "word": "드럼",
+    "cue": "WordDeureom",
+    "category": "music"
+  },
+  {
+    "word": "축구공",
+    "cue": "WordChukgugong",
+    "category": "sport"
+  },
+  {
+    "word": "농구공",
+    "cue": "WordNonggugong",
+    "category": "sport"
+  },
+  {
+    "word": "야구공",
+    "cue": "WordYagugong",
+    "category": "sport"
+  },
+  {
+    "word": "볼링공",
+    "cue": "WordBollinggong",
+    "category": "sport"
+  },
+  {
+    "word": "트로피",
+    "cue": "WordTeuropi",
+    "category": "sport"
+  },
+  {
+    "word": "메달",
+    "cue": "WordMedal",
+    "category": "sport"
+  },
+  {
+    "word": "텐트",
+    "cue": "WordTenteu",
+    "category": "nature"
+  },
+  {
+    "word": "화산",
+    "cue": "WordHwasan",
+    "category": "nature"
+  },
+  {
+    "word": "등대",
+    "cue": "WordDeungdae",
+    "category": "nature"
+  },
+  {
+    "word": "눈사람",
+    "cue": "WordNunsaram",
+    "category": "nature"
+  },
+  {
+    "word": "선인장",
+    "cue": "WordSeoninjang",
+    "category": "nature"
+  },
+  {
+    "word": "장미",
+    "cue": "WordJangmi",
+    "category": "nature"
+  },
+  {
+    "word": "튤립",
+    "cue": "WordTyullip",
+    "category": "nature"
+  },
+  {
+    "word": "연꽃",
+    "cue": "WordYeonkkot",
+    "category": "nature"
+  },
+  {
+    "word": "태양",
+    "cue": "WordTaeyang",
+    "category": "nature"
+  },
+  {
+    "word": "달님",
+    "cue": "WordDallim",
+    "category": "nature"
+  },
+  {
+    "word": "지구",
+    "cue": "WordJigu",
+    "category": "nature"
+  },
+  {
+    "word": "번개",
+    "cue": "WordBeongae",
+    "category": "nature"
+  },
+  {
+    "word": "빗방울",
+    "cue": "WordBitbangul",
+    "category": "nature"
+  },
+  {
+    "word": "달력",
+    "cue": "WordDallyeok",
+    "category": "object"
+  },
+  {
+    "word": "편지",
+    "cue": "WordPyeonji",
+    "category": "object"
+  },
+  {
+    "word": "지갑",
+    "cue": "WordJigap",
+    "category": "object"
+  },
+  {
+    "word": "전구",
+    "cue": "WordJeongu",
+    "category": "object"
+  },
+  {
+    "word": "목도리",
+    "cue": "WordMokdori",
+    "category": "object"
+  },
+  {
+    "word": "지우개",
+    "cue": "WordJiugae",
+    "category": "object"
+  },
+  {
+    "word": "실로폰",
+    "cue": "WordSillopon",
+    "category": "music"
+  }
+]

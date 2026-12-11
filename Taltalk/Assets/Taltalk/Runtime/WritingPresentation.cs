@@ -1,0 +1,396 @@
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace Taltalk
+{
+    public sealed partial class PracticeApp
+    {
+        private enum WritingTone { Ivory, Honey, Leaf, Aqua }
+        private Sprite writingFrame;
+        private Material honeyFrame, leafFrame, aquaFrame;
+
+        private void LoadWritingSkin()
+        {
+            var texture = Resources.Load<Texture2D>("Taltalk/WritingFrame");
+            if (texture != null)
+            {
+                writingFrame = Sprite.Create(texture, new UnityEngine.Rect(0, 0, texture.width, texture.height),
+                    new Vector2(.5f, .5f), 470, 0, SpriteMeshType.FullRect, new Vector4(109, 109, 109, 109));
+            }
+
+            var shader = Resources.Load<Shader>("Taltalk/WritingWood");
+            if (shader == null || !shader.isSupported) return;
+            honeyFrame = new Material(shader);
+            honeyFrame.SetColor("_FaceTint", new Color(1, .878f, .68f));
+            leafFrame = new Material(shader);
+            leafFrame.SetColor("_FaceTint", new Color(.81f, 1, .78f));
+            aquaFrame = new Material(shader);
+            aquaFrame.SetColor("_FaceTint", new Color(.64f, .91f, 1));
+        }
+
+        private void ReleaseWritingSkin()
+        {
+            if (writingFrame != null) Destroy(writingFrame);
+            if (honeyFrame != null) Destroy(honeyFrame);
+            if (leafFrame != null) Destroy(leafFrame);
+            if (aquaFrame != null) Destroy(aquaFrame);
+        }
+
+        private void ShowWritingCompanion()
+        {
+            stage = ToyStage.Attach(page, sound, renderQuality, sceneryOnly: true);
+            stage?.Decorate("WritingGarden", !ReduceMotion);
+            var portrait = CompanionFullPortrait(page, WithPanda, .013f, .055f, .348f, .790f, "Writing companion");
+            if (portrait == null)
+            {
+                ShowStoryPortrait(.01f, .085f, .365f, .788f);
+                return;
+            }
+            stageCompanion = AnimatePortrait(portrait);
+        }
+
+        private void ApplyWritingFrame(Image image, WritingTone tone)
+        {
+            if (writingFrame == null)
+            {
+                ApplyWoodSurface(image, tone == WritingTone.Leaf ? Green : tone == WritingTone.Honey ? Gold : tone == WritingTone.Aqua ? Sky : Cream);
+                return;
+            }
+
+            image.sprite = writingFrame;
+            image.type = Image.Type.Sliced;
+            image.color = Color.white;
+            image.material = null;
+            if (tone == WritingTone.Leaf)
+            {
+                if (leafFrame != null) image.material = leafFrame;
+                else image.color = Green;
+            }
+            if (tone == WritingTone.Honey)
+            {
+                if (honeyFrame != null) image.material = honeyFrame;
+                else image.color = Gold;
+            }
+            if (tone == WritingTone.Aqua)
+            {
+                if (aquaFrame != null) image.material = aquaFrame;
+                else image.color = Sky;
+            }
+        }
+
+        private Button WritingButton(Transform parent, string caption, float left, float bottom, float right, float top,
+            WritingTone tone, UnityAction action, int size, WritingIcon.Kind? icon = null, bool iconOnRight = false)
+        {
+            var shell = Rect(parent, caption, left, bottom, right, top);
+            var image = shell.gameObject.AddComponent<Image>();
+            ApplyWritingFrame(image, tone);
+            Color textColor = tone == WritingTone.Leaf ? new Color32(43, 84, 46, 255) : tone == WritingTone.Aqua
+                ? new Color32(31, 78, 99, 255) : new Color32(118, 66, 31, 255);
+            var label = Label(shell, caption, size, icon.HasValue && !iconOnRight ? .25f : .09f,
+                .16f, icon.HasValue && iconOnRight ? .75f : .92f, .92f, Color.clear);
+            label.color = textColor;
+            label.fontStyle = FontStyle.Bold;
+            var highlight = label.gameObject.AddComponent<Shadow>();
+            highlight.effectColor = new Color32(255, 250, 228, 155);
+            highlight.effectDistance = new Vector2(0, -1.6f);
+            if (icon.HasValue)
+            {
+                var slot = Rect(shell, "Control icon", iconOnRight ? .695f : .095f, .27f, iconOnRight ? .875f : .265f, .81f);
+                var symbol = slot.gameObject.AddComponent<WritingIcon>();
+                symbol.Symbol = icon.Value;
+                symbol.color = textColor;
+                symbol.raycastTarget = false;
+            }
+            var button = shell.gameObject.AddComponent<Button>();
+            button.targetGraphic = image;
+            var colors = button.colors;
+            colors.pressedColor = new Color(.92f, .89f, .84f, 1f);
+            button.colors = colors;
+            button.onClick.AddListener(action);
+            if (!ReduceMotion) shell.gameObject.AddComponent<WoodButtonFeedback>();
+            AccessibilityName(button, caption);
+            return button;
+        }
+
+        private void WritingTitle(string glyph)
+        {
+            var title = Label(page, glyph + " 따라 써 봐!", 65, .287f, .833f, .733f, .988f, Color.clear);
+            title.fontStyle = FontStyle.Bold;
+            title.color = Color.white;
+            title.gameObject.AddComponent<WritingTitleColor>().GlyphLength = glyph.Length;
+            var outline = title.gameObject.AddComponent<Outline>();
+            outline.effectDistance = new Vector2(3, -3);
+            outline.effectColor = new Color32(123, 66, 36, 255);
+            var shadow = title.gameObject.AddComponent<Shadow>();
+            shadow.effectDistance = new Vector2(2, -3);
+            shadow.effectColor = new Color32(71, 44, 30, 170);
+        }
+
+        private Text StoryPrompt(string copy)
+        {
+            var speech = Rect(page, "Companion speech", .029f, .748f, .279f, .832f);
+            var surface = speech.gameObject.AddComponent<StorySpeech>();
+            var button = speech.gameObject.AddComponent<Button>();
+            button.targetGraphic = surface;
+            button.transition = Selectable.Transition.None;
+            button.onClick.AddListener(() => { if (AcceptingAnswer) ReplayActivityInstruction(); });
+            AccessibilityName(button, "캐릭터 안내 다시 듣기");
+            var speaker = Rect(speech, "Speaker", .028f, .22f, .177f, .78f).gameObject.AddComponent<WritingIcon>();
+            speaker.Symbol = WritingIcon.Kind.Sound;
+            speaker.color = new Color32(137, 83, 44, 255);
+            speaker.raycastTarget = false;
+            var text = Label(speech, copy, 25, .171f, .025f, .982f, .975f, Color.clear);
+            text.fontStyle = FontStyle.Bold;
+            return text;
+        }
+    }
+
+    internal sealed class JourneyFrame : MaskableGraphic
+    {
+        protected override void OnPopulateMesh(VertexHelper mesh)
+        {
+            mesh.Clear();
+            Rect box = rectTransform.rect;
+            float radius = Mathf.Min(box.width, box.height) * .088f;
+            StrokePad.Box(mesh, new Rect(box.x - 6, box.y - 13, box.width + 12, box.height + 11),
+                radius + 6, new Color32(53, 36, 25, 32));
+            StrokePad.Box(mesh, new Rect(box.x - 3, box.y - 7, box.width + 6, box.height + 6),
+                radius + 2, new Color32(62, 42, 26, 56));
+            StrokePad.Box(mesh, new Rect(box.x - 2, box.y - 3, box.width + 4, box.height + 5),
+                radius + 2, new Color32(169, 114, 62, 255), new Color32(138, 86, 43, 255));
+            StrokePad.Box(mesh, box, radius, (Color32)Color.Lerp(color, Color.white, .22f), (Color32)color);
+        }
+    }
+
+    internal sealed class StorySpeech : MaskableGraphic
+    {
+        protected override void OnPopulateMesh(VertexHelper mesh)
+        {
+            mesh.Clear();
+            Rect box = rectTransform.rect;
+            float radius = Mathf.Min(box.height * .32f, box.width * .15f);
+            var border = new Color32(198, 138, 76, 255);
+            var creamTop = new Color32(255, 254, 243, 255);
+            var creamBottom = new Color32(255, 243, 207, 255);
+            // Soft drop shadow + warm wooden outer rim + creamy pillow fill + outlined pointer tail.
+            StrokePad.Box(mesh, new Rect(box.x - 2, box.y - 7, box.width + 4, box.height + 3),
+                radius + 2, new Color32(64, 41, 22, 58));
+            float x = box.xMin + box.width * .28f;
+            int shadowTip = mesh.currentVertCount;
+            mesh.AddVert(new Vector2(x - 3, box.yMin + 1), border, Vector2.zero);
+            mesh.AddVert(new Vector2(x + box.width * .16f + 3, box.yMin + 1), border, Vector2.zero);
+            mesh.AddVert(new Vector2(x + box.width * .035f, box.yMin - box.height * .26f - 2), border, Vector2.zero);
+            mesh.AddTriangle(shadowTip, shadowTip + 1, shadowTip + 2);
+            StrokePad.Box(mesh, new Rect(box.x - 2.5f, box.y - 2.5f, box.width + 5f, box.height + 5f),
+                radius + 2.5f, new Color32(220, 162, 95, 255), border);
+            StrokePad.Box(mesh, box, radius, creamTop, creamBottom);
+            StrokePad.Box(mesh, new Rect(box.x + 8, box.yMax - 6, Mathf.Max(0, box.width - 16), 3.5f),
+                1.75f, new Color32(255, 255, 255, 195));
+            int tip = mesh.currentVertCount;
+            mesh.AddVert(new Vector2(x, box.yMin + 3), creamBottom, Vector2.zero);
+            mesh.AddVert(new Vector2(x + box.width * .16f, box.yMin + 3), creamBottom, Vector2.zero);
+            mesh.AddVert(new Vector2(x + box.width * .035f, box.yMin - box.height * .23f), creamBottom, Vector2.zero);
+            mesh.AddTriangle(tip, tip + 1, tip + 2);
+        }
+    }
+
+    internal sealed class WritingStatusPlate : MaskableGraphic
+    {
+        protected override void OnPopulateMesh(VertexHelper mesh)
+        {
+            mesh.Clear();
+            Rect panel = rectTransform.rect;
+            float radius = Mathf.Min(26, panel.height * .29f);
+            StrokePad.Box(mesh, new Rect(panel.x - 3, panel.y - 7, panel.width + 6, panel.height + 3), radius + 3,
+                new Color32(78, 54, 34, 46));
+            StrokePad.Box(mesh, new Rect(panel.x - 2, panel.y - 2, panel.width + 4, panel.height + 4), radius + 2,
+                new Color32(215, 165, 102, 255), new Color32(186, 132, 74, 255));
+            StrokePad.Box(mesh, panel, radius, new Color32(255, 253, 238, 255), new Color32(252, 241, 211, 255));
+        }
+    }
+
+    internal sealed class WoodButtonFeedback : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
+    {
+        private bool pressed, active;
+        private float current = 1f;
+
+        public void OnPointerDown(PointerEventData data)
+        {
+            pressed = true;
+            active = true;
+        }
+
+        public void OnPointerUp(PointerEventData data) => pressed = false;
+        public void OnPointerExit(PointerEventData data) => pressed = false;
+
+        private void LateUpdate()
+        {
+            if (!active) return;
+            float target = pressed ? .935f : 1f;
+            float speed = pressed ? 28f : 18f;
+            current = Mathf.Lerp(current, target, 1 - Mathf.Exp(-speed * Mathf.Min(Time.unscaledDeltaTime, .05f)));
+            if (!pressed && Mathf.Abs(current - 1f) < .002f)
+            {
+                current = 1f;
+                active = false;
+            }
+            transform.localScale = Vector3.one * current;
+        }
+    }
+
+    internal sealed class WritingTitleColor : BaseMeshEffect
+    {
+        internal int GlyphLength;
+        internal bool Portal;
+
+        public override void ModifyMesh(VertexHelper mesh)
+        {
+            var vertex = default(UIVertex);
+            for (int i = 0; i + 3 < mesh.currentVertCount; i += 4)
+            {
+                mesh.PopulateUIVertex(ref vertex, i);
+                float top = vertex.position.y;
+                mesh.PopulateUIVertex(ref vertex, i + 2);
+                float bottom = vertex.position.y;
+                float lo = Mathf.Min(top, bottom), hi = Mathf.Max(top, bottom);
+                int index = i / 4;
+                bool lessonGlyph = index < GlyphLength || Portal && index < 4;
+                Color low = lessonGlyph ? new Color32(244, 116, 101, 255) : new Color32(254, 190, 68, 255);
+                Color high = lessonGlyph ? new Color32(255, 183, 159, 255) : new Color32(255, 231, 153, 255);
+                if (Portal && index >= 8)
+                {
+                    low = new Color32(91, 194, 217, 255);
+                    high = new Color32(193, 244, 239, 255);
+                }
+                for (int j = i; j < i + 4; j++)
+                {
+                    mesh.PopulateUIVertex(ref vertex, j);
+                    vertex.color = Color.Lerp(low, high, Mathf.InverseLerp(lo, hi, vertex.position.y));
+                    mesh.SetUIVertex(vertex, j);
+                }
+            }
+        }
+    }
+
+    internal sealed class WritingIcon : MaskableGraphic
+    {
+        internal enum Kind { List, Back, Next, Sound, Play, Pencil, Reset, Book, Number, Star, Home, Pause }
+        internal Kind Symbol;
+        private Vector2 center;
+        private float size;
+
+        protected override void OnPopulateMesh(VertexHelper mesh)
+        {
+            mesh.Clear();
+            var box = rectTransform.rect;
+            center = box.center;
+            size = Mathf.Min(box.width, box.height);
+            switch (Symbol)
+            {
+                case Kind.List:
+                    for (int i = -1; i <= 1; i++)
+                    {
+                        float y = i * .22f;
+                        Line(mesh, -.34f, y, -.3f, y, .1f);
+                        Line(mesh, -.13f, y, .35f, y, .088f);
+                    }
+                    break;
+                case Kind.Back: Arrow(mesh, -1); break;
+                case Kind.Next: Arrow(mesh, 1); break;
+                case Kind.Sound:
+                    Triangle(mesh, new Vector2(-.03f, -.32f), new Vector2(-.39f, 0), new Vector2(-.03f, .32f));
+                    Line(mesh, -.4f, 0, -.061f, 0, .32f);
+                    Arc(mesh, .24f, -45, 45, .07f);
+                    Arc(mesh, .4f, -48, 48, .07f);
+                    break;
+                case Kind.Play:
+                    Triangle(mesh, new Vector2(-.24f, -.34f), new Vector2(-.24f, .34f), new Vector2(.34f, 0));
+                    break;
+                case Kind.Pencil:
+                    Line(mesh, -.205f, -.22f, .25f, .24f, .20f);
+                    Triangle(mesh, new Vector2(-.40f, -.40f), new Vector2(-.21f, -.115f), new Vector2(-.115f, -.22f));
+                    break;
+                case Kind.Reset:
+                    Arc(mesh, .31f, 32, 350, .093f);
+                    Triangle(mesh, new Vector2(.36f, .35f), new Vector2(.075f, .17f), new Vector2(.39f, .075f));
+                    break;
+                case Kind.Book:
+                    Line(mesh, 0, -.31f, 0, .25f, .065f);
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        Line(mesh, 0, .23f, side * .31f, .34f, .065f);
+                        Line(mesh, side * .31f, .34f, side * .31f, -.18f, .065f);
+                        Line(mesh, side * .31f, -.18f, 0, -.30f, .065f);
+                    }
+                    break;
+                case Kind.Number:
+                    Line(mesh, -.32f, .12f, -.20f, .24f, .075f);
+                    Line(mesh, -.20f, .24f, -.20f, -.25f, .075f);
+                    Line(mesh, .06f, .25f, .31f, .25f, .075f);
+                    Line(mesh, .31f, .25f, .31f, .09f, .075f);
+                    Line(mesh, .31f, .09f, .05f, -.24f, .075f);
+                    Line(mesh, .05f, -.24f, .32f, -.24f, .075f);
+                    break;
+                case Kind.Star:
+                    for (int i = 0; i < 10; i++)
+                    {
+                        float angle = Mathf.PI / 2 + i * Mathf.PI / 5;
+                        float next = angle + Mathf.PI / 5;
+                        float a = i % 2 == 0 ? .48f : .23f;
+                        float b = i % 2 == 0 ? .23f : .48f;
+                        Triangle(mesh, Vector2.zero, a * new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)),
+                            b * new Vector2(Mathf.Cos(next), Mathf.Sin(next)));
+                    }
+                    break;
+                case Kind.Home:
+                    // Cozy little roof + house body.
+                    Triangle(mesh, new Vector2(-.44f, .02f), new Vector2(0, .44f), new Vector2(.44f, .02f));
+                    Line(mesh, -.27f, -.14f, .27f, -.14f, .40f);
+                    break;
+                case Kind.Pause:
+                    Line(mesh, -.18f, -.32f, -.18f, .32f, .18f);
+                    Line(mesh, .18f, -.32f, .18f, .32f, .18f);
+                    break;
+            }
+        }
+
+        private void Arrow(VertexHelper mesh, int direction)
+        {
+            Line(mesh, -.36f * direction, 0, .29f * direction, 0, .09f);
+            Line(mesh, .05f * direction, .22f, .29f * direction, 0, .09f);
+            Line(mesh, .05f * direction, -.22f, .29f * direction, 0, .09f);
+        }
+
+        private void Arc(VertexHelper mesh, float radius, float from, float to, float width)
+        {
+            Vector2 last = new Vector2(Mathf.Cos(from * Mathf.Deg2Rad), Mathf.Sin(from * Mathf.Deg2Rad)) * radius;
+            for (int i = 1; i <= 16; i++)
+            {
+                float angle = Mathf.Lerp(from, to, i / 16f) * Mathf.Deg2Rad;
+                var point = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+                Line(mesh, last.x, last.y, point.x, point.y, width);
+                last = point;
+            }
+        }
+
+        private void Line(VertexHelper mesh, float x, float y, float toX, float toY, float width)
+        {
+            var a = new Vector2(x, y);
+            var b = new Vector2(toX, toY);
+            var side = Vector2.Perpendicular(b - a).normalized * width / 2;
+            Triangle(mesh, a - side, a + side, b + side);
+            Triangle(mesh, a - side, b + side, b - side);
+        }
+
+        private void Triangle(VertexHelper mesh, Vector2 a, Vector2 b, Vector2 c)
+        {
+            int index = mesh.currentVertCount;
+            mesh.AddVert(center + a * size, color, Vector2.zero);
+            mesh.AddVert(center + b * size, color, Vector2.zero);
+            mesh.AddVert(center + c * size, color, Vector2.zero);
+            mesh.AddTriangle(index, index + 1, index + 2);
+        }
+    }
+}

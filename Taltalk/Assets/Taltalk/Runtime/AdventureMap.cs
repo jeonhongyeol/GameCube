@@ -1,0 +1,226 @@
+using System;
+using Taltalk.Core;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Taltalk
+{
+    public sealed partial class PracticeApp
+    {
+        private const string AwardsKey = "Taltalk.adventure.awards";
+        private static readonly LessonMode[] StickerWorlds =
+        {
+            LessonMode.HangulSounds, LessonMode.HangulWords, LessonMode.HangulWriting,
+            LessonMode.Counting, LessonMode.Operations, LessonMode.Comparing
+        };
+
+        private static string WorldTitle(LessonMode mode)
+        {
+            switch (mode)
+            {
+                case LessonMode.HangulSounds: return "반딧불 초원";
+                case LessonMode.HangulPictures: return "그림 방울";
+                case LessonMode.HangulWordToPicture: return "그림 찾기";
+                case LessonMode.HangulInitialSound: return "첫소리 퀴즈";
+                case LessonMode.HangulWordBuild: return "낱말 조립";
+                case LessonMode.EnglishLowercase: return "소문자 짝 찾기";
+                case LessonMode.EnglishUppercase: return "대문자 짝 찾기";
+                case LessonMode.EnglishPictures: return "그림 영어 단어";
+                case LessonMode.HangulWords: return "장난감 기차 마을";
+                case LessonMode.HangulWriting: return "구름 정원";
+                case LessonMode.Counting: return "과일 숲";
+                case LessonMode.Operations: return "블록 우주";
+                case LessonMode.Comparing: return "시소 계곡";
+                case LessonMode.BigCounting: return "큰 수 세기";
+                case LessonMode.Sequences: return "빈 숫자 찾기";
+                case LessonMode.Equations: return "덧셈·뺄셈 식";
+                case LessonMode.Review: return "복습";
+                default: return "모험";
+            }
+        }
+
+        private static string WorldArt(LessonMode mode)
+        {
+            switch (mode)
+            {
+                case LessonMode.HangulSounds: return "Meadow";
+                case LessonMode.EnglishLowercase:
+                case LessonMode.EnglishUppercase:
+                case LessonMode.EnglishPictures:
+                case LessonMode.HangulPictures:
+                case LessonMode.HangulWordToPicture:
+                case LessonMode.HangulInitialSound: return "Meadow";
+                case LessonMode.HangulWords:
+                case LessonMode.HangulWordBuild: return "TrainClean";
+                case LessonMode.HangulWriting: return "Garden";
+                case LessonMode.Operations:
+                case LessonMode.Equations: return "SpaceClean";
+                case LessonMode.Comparing:
+                case LessonMode.Sequences: return "CreekClean";
+                default: return "Orchard";
+            }
+        }
+
+        private static string StickerArt(LessonMode world)
+        {
+            switch (world)
+            {
+                case LessonMode.HangulSounds: return "StickerLantern";
+                case LessonMode.HangulWords: return "StickerTrain";
+                case LessonMode.HangulWriting: return "StickerBridge";
+                case LessonMode.Counting: return "StickerFruit";
+                case LessonMode.Operations: return "StickerRocket";
+                default: return "StickerSeesaw";
+            }
+        }
+
+        private Checkpoint ReadLegacyHangulWorld(LessonMode mode)
+        {
+            int offset = LessonPlan.LegacyHangulOffset(mode);
+            if (offset < 0) return null;
+            var previous = ReadCheckpoint(LessonMode.Hangul);
+            if (previous == null || previous.Index < offset) return null;
+            int length = LessonPlan.Build(mode).Count;
+            int index = Mathf.Clamp(previous.Index - offset, 0, length);
+            return new Checkpoint
+            {
+                Version = SaveVersion,
+                Day = previous.Day,
+                Minutes = previous.Minutes,
+                Skill = previous.Skill,
+                Index = index
+            };
+        }
+
+        private bool HasAward(LessonMode mode)
+        {
+            if (Array.IndexOf(StickerWorlds, mode) < 0) return false;
+            if ((PlayerPrefs.GetInt(AwardsKey, 0) & (1 << (int)mode)) != 0) return true;
+            if ((mode == LessonMode.Counting && MathSkill >= 1) || (mode == LessonMode.Operations && MathSkill >= 2))
+                return true;
+            return ReadCheckpoint(mode)?.Index == LessonPlan.Build(mode).Count;
+        }
+
+        private static void RecordAward(LessonMode mode)
+        {
+            if (Array.IndexOf(StickerWorlds, mode) < 0) return;
+            PlayerPrefs.SetInt(AwardsKey, PlayerPrefs.GetInt(AwardsKey, 0) | (1 << (int)mode));
+        }
+
+        private void StartWorld(LessonMode world) =>
+            OpenLesson(world, ReadCheckpoint(world)?.Index == LessonPlan.Build(world).Count);
+
+        private void ShowHangulMap()
+        {
+            LeaveLesson();
+            NewPage();
+            SetBackdrop("Meadow");
+            ReadMenu(HasAward(LessonMode.HangulSounds) ? "GuideHangulNext" : "GuidePictureMap");
+            AnimateScenery("Meadow");
+            Heading("한글 모험", .21f, .78f, .88f, .96f);
+            WritingButton(page, "홈", .024f, .86f, .142f, .975f, WritingTone.Ivory, ShowHome, 24, WritingIcon.Kind.Home);
+            WritingButton(page, "도감", .846f, .86f, .976f, .975f, WritingTone.Ivory, ShowGallery, 24, WritingIcon.Kind.Book);
+            Text hint = Plaque("반딧불을 만나고, 낱말을 싣고, 글자를 써 봐!", 24, .19f, .115f, .82f, .232f);
+            ApplyWoodSurface(hint.transform.parent.GetComponent<Image>(), Cream);
+            bool unlocked = true;
+            Button first = null, recommended = null;
+            for (int i = 0; i < LessonPlan.HangulWorlds.Count; i++)
+            {
+                LessonMode world = LessonPlan.HangulWorlds[i];
+                float left = .055f + .308f * i;
+                bool canEnter = unlocked;
+                bool cleared = HasAward(world);
+                var panel = Rect(page, WorldTitle(world), left, .343f, left + .275f, .733f);
+                var surface = panel.gameObject.AddComponent<JourneyFrame>();
+                surface.color = cleared ? new Color32(177, 221, 169, 255)
+                    : canEnter ? new Color32(255, 228, 170, 255) : new Color32(236, 228, 210, 255);
+                surface.raycastTarget = false;
+                var art = Rect(panel, "World", .026f, .042f, .974f, .958f).gameObject.AddComponent<FittedArtwork>();
+                art.texture = Resources.Load<Texture2D>("Taltalk/" + WorldArt(world));
+                art.Fill = true;
+                art.Rounded = true;
+                art.color = canEnter ? Color.white : new Color(.62f, .65f, .63f);
+                var artButton = art.gameObject.AddComponent<Button>();
+                artButton.targetGraphic = art;
+                artButton.onClick.AddListener(EnterWorld);
+                var enter = WritingButton(page, WorldTitle(world), left, .25f, left + .275f, .395f,
+                    cleared ? WritingTone.Leaf : canEnter ? WritingTone.Honey : WritingTone.Ivory, EnterWorld, 26,
+                    canEnter ? WritingIcon.Kind.Next : (WritingIcon.Kind?)null, iconOnRight: true);
+
+                void EnterWorld()
+                {
+                    if (!canEnter)
+                    {
+                        hint.text = "앞에 있는 모험부터 끝내 봐!";
+                        ChildCueNow("GuideUnlockHangul");
+                        PointChildGuide();
+                        return;
+                    }
+                    StartWorld(world);
+                }
+                var status = Plaque(cleared ? "완료" : canEnter ? "열림" : "잠김", 21,
+                    left + .068f, .655f, left + .208f, .755f);
+                status.fontStyle = FontStyle.Bold;
+                ApplyWoodSurface(status.transform.parent.GetComponent<Image>(), cleared ? Green : canEnter ? Gold : Cream);
+                if (first == null) first = enter;
+                if (recommended == null && canEnter && !cleared) recommended = enter;
+                unlocked &= cleared;
+            }
+            var next = recommended ?? first;
+            if (next != null)
+            {
+                GuideToward((RectTransform)next.transform);
+                HighlightContinue(next);
+            }
+            WritingButton(page, "그림 방울", .068f, .013f, .276f, .103f, WritingTone.Aqua,
+                () => StartWorld(LessonMode.HangulPictures), 23, WritingIcon.Kind.Book);
+            WritingButton(page, "그림 찾기", .292f, .013f, .500f, .103f, WritingTone.Honey,
+                () => StartWorld(LessonMode.HangulWordToPicture), 23, WritingIcon.Kind.Star);
+            WritingButton(page, "첫소리 퀴즈", .516f, .013f, .724f, .103f, WritingTone.Leaf,
+                () => StartWorld(LessonMode.HangulInitialSound), 23, WritingIcon.Kind.Sound);
+            WritingButton(page, "낱말 조립", .740f, .013f, .948f, .103f, WritingTone.Ivory,
+                () => StartWorld(LessonMode.HangulWordBuild), 23, WritingIcon.Kind.Play);
+        }
+
+        private void ShowGallery()
+        {
+            LeaveLesson();
+            NewPage();
+            SetBackdrop("Meadow");
+            ReadMenu("GalleryGuide");
+            var title = Plaque(WithPanda ? "판다의 도감" : "모리의 도감", 40, .32f, .841f, .90f, .97f);
+            title.fontStyle = FontStyle.Bold;
+            ApplyWoodSurface(title.transform.parent.GetComponent<Image>(), Gold);
+            WritingButton(page, "홈", .024f, .86f, .142f, .975f, WritingTone.Ivory, ShowHome, 24, WritingIcon.Kind.Home);
+            stage = ToyStage.Attach(page, sound, renderQuality, sceneryOnly: true);
+            stage?.Decorate("Meadow", !ReduceMotion);
+            ShowStoryPortrait(.022f, .115f, .282f, .705f);
+
+            int collected = 0;
+            for (int i = 0; i < StickerWorlds.Length; i++)
+            {
+                LessonMode world = StickerWorlds[i];
+                float left = .29f + .226f * (i % 3);
+                float bottom = .475f - .346f * (i / 3);
+                bool earned = HasAward(world);
+                if (earned) collected++;
+
+                string name = WorldTitle(world);
+                var card = Rect(page, name + " 카드", left, bottom, left + .207f, bottom + .324f);
+                var surface = card.gameObject.AddComponent<Image>();
+                ApplyWoodSurface(surface, earned ? Gold : Cream);
+                surface.raycastTarget = false;
+                var picture = Rect(card, name + " 스티커", .105f, .355f, .895f, .943f).gameObject.AddComponent<FittedArtwork>();
+                picture.texture = Resources.Load<Texture2D>("Taltalk/" + StickerArt(world));
+                picture.color = earned ? Color.white : new Color(.78f, .80f, .83f);
+                picture.raycastTarget = false;
+                var destination = Label(card, name, 24, .065f, .188f, .935f, .378f, Color.clear);
+                destination.fontStyle = FontStyle.Bold;
+                var status = Label(card, earned ? "스티커를 모았어!" : "아직 탐험 중", 17, .083f, .038f, .917f, .204f, Color.clear);
+                status.color = earned ? new Color32(80, 68, 36, 255) : new Color32(91, 75, 65, 255);
+            }
+            var easyProgress = Plaque($"스티커 {collected} / {StickerWorlds.Length}", 23, .036f, .143f, .276f, .245f);
+            ApplyWoodSurface(easyProgress.transform.parent.GetComponent<Image>(), Cream);
+        }
+    }
+}
