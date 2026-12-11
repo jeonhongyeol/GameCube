@@ -59,8 +59,8 @@ namespace Taltalk
             {
                 stage?.AddLantern(.341f, .568f, 1.68f, animate: false);
                 string art = exercise.Artwork ?? exercise.Cue;
-                var card = englishPictures ? PictureCard(art, .286f, .452f, .425f, .690f)
-                    : PictureCard(art, .287f, .476f, .395f, .650f);
+                var card = englishPictures ? PictureCard(art, .286f, .452f, .425f, .690f, exercise.Meaning)
+                    : PictureCard(art, .287f, .476f, .395f, .650f, target);
                 if (englishPictures) EnglishReplayCard(card, "그림 단어 듣기와 뜻 보기", exercise.Cue, $"{target} · {exercise.Meaning}");
                 if (!ReduceMotion && art == "Butterfly")
                     stage?.Butterfly(.423f, .657f, .42f, new Color32(219, 145, 209, 255));
@@ -181,7 +181,7 @@ namespace Taltalk
             var train = stage?.WordTrain(!ReduceMotion);
             stage?.LetterTray();
             Text hint = StoryPrompt("알맞은 글자 블록을 톡 눌러 봐!");
-            var picture = PictureCard(exercise.Cue, .365f, .479f, .525f, .73f);
+            var picture = PictureCard(exercise.Cue, .365f, .479f, .525f, .73f, word);
             var prefix = WordLetter(exercise.Prefix, new Vector2(.585f, .544f), -1, out var prefixBlock);
             var socket = Rect(page, "Word socket", .675f, .442f, .781f, .646f);
             socket.gameObject.AddComponent<WordSocket>().raycastTarget = false;
@@ -322,14 +322,22 @@ namespace Taltalk
             landed();
         }
 
-        private RectTransform PictureCard(string cue, float l, float b, float r, float t)
+        private RectTransform PictureCard(string cue, float l, float b, float r, float t, string caption)
         {
             var card = Rect(page, "Word picture", l, b, r, t);
             ApplyWritingFrame(card.gameObject.AddComponent<Image>(), WritingTone.Ivory);
             card.GetComponent<Image>().raycastTarget = false;
-            var image = Rect(card, "Picture", .10f, .13f, .90f, .91f).gameObject.AddComponent<FittedArtwork>();
-            image.texture = Resources.Load<Texture2D>("Taltalk/" + cue);
-            image.raycastTarget = false;
+            var texture = Resources.Load<Texture2D>("Taltalk/Pictures/" + cue)
+                ?? Resources.Load<Texture2D>("Taltalk/" + cue);
+            if (texture == null && cue == "Train") texture = Resources.Load<Texture2D>("Taltalk/StickerTrain");
+            if (texture == null)
+                Label(card, caption, 37, .10f, .13f, .90f, .91f, Color.clear);
+            else
+            {
+                var image = Rect(card, "Picture", .10f, .13f, .90f, .91f).gameObject.AddComponent<FittedArtwork>();
+                image.texture = texture;
+                image.raycastTarget = false;
+            }
             return card;
         }
 

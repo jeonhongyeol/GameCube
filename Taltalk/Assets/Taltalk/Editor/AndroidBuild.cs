@@ -125,7 +125,7 @@ namespace Taltalk.Editor
 
     internal sealed class ToyAssetImport : AssetPostprocessor
     {
-        public override uint GetVersion() => 3;
+        public override uint GetVersion() => 4;
 
         private void OnPreprocessTexture()
         {
@@ -153,6 +153,8 @@ namespace Taltalk.Editor
             string name = Path.GetFileNameWithoutExtension(assetPath);
             bool portrait = name.EndsWith("Portrait", StringComparison.Ordinal);
             bool uiSkin = name == "ButtonFrame" || name == "NumberBlock" || name == "WritingFrame";
+            bool picture = assetPath.StartsWith(folder + "Pictures/", StringComparison.Ordinal);
+            if (picture) importer.textureCompression = TextureImporterCompression.Uncompressed;
             if (!jpeg)
             {
                 importer.alphaSource = TextureImporterAlphaSource.FromInput;
@@ -162,7 +164,7 @@ namespace Taltalk.Editor
             platform.overridden = true;
             platform.maxTextureSize = jpeg ? 2048 : portrait ? 1024 : 512;
             platform.format = jpeg ? TextureImporterFormat.ETC2_RGB4 :
-                uiSkin ? TextureImporterFormat.RGBA32 :
+                uiSkin || picture ? TextureImporterFormat.RGBA32 :
                 portrait ? TextureImporterFormat.ETC2_RGBA8Crunched : TextureImporterFormat.ETC2_RGBA8;
             platform.crunchedCompression = portrait;
             platform.compressionQuality = 100;

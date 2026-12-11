@@ -26,7 +26,7 @@ namespace Taltalk
         private static readonly Color32 Cocoa = new Color32(69, 40, 28, 255);
         private static readonly Color32 Satchel = new Color32(174, 108, 58, 255);
         private readonly List<CompanionActor> companions = new List<CompanionActor>(2);
-        private Mesh foxHead, foxEar, foxTail, littleLeaf, headRibbon, brow;
+        private Mesh foxHead, foxEar, foxTail, littleLeaf, headRibbon, brow, smileMesh;
 
         private static Transform Joint(string name, Transform parent, Vector3 position)
         {
@@ -104,11 +104,12 @@ namespace Taltalk
                 arch.localPosition = new Vector3(side * .206f, .334f, -.321f);
                 arch.localRotation = Quaternion.Euler(0, side * -19f, side * -4f);
             }
-            actor.Jaw = Joint("Speech jaw", head.Root, new Vector3(0, -.034f, -.444f));
-            var jaw = new Toy { Root = actor.Jaw };
-            Piece(jaw, PrimitiveType.Sphere, 0, -.046f, -.007f, .236f, .169f, .094f, Cocoa);
-            Piece(jaw, PrimitiveType.Sphere, 0, -.083f, -.049f, .130f, .057f, .032f, new Color32(234, 117, 113, 255));
-            actor.Jaw.localScale = new Vector3(1, .54f, 1);
+            // One curved opening sits on the cream muzzle and keeps the same smile at rest.
+            Piece(head, PrimitiveType.Sphere, 0, -.066f, -.398f, .279f, .165f, .174f, PlushCream);
+            actor.Jaw = Joint("Speech smile", head.Root, new Vector3(0, -.041f, -.487f));
+            smileMesh ??= BuildSmile();
+            Model(new Toy { Root = actor.Jaw }, "Mouth opening", smileMesh, new Color32(87, 42, 44, 255));
+            actor.Jaw.localScale = new Vector3(1, .36f, 1);
             Piece(head, PrimitiveType.Sphere, -.076f, .030f, -.407f, .218f, .137f, .162f, PlushCream, -10);
             Piece(head, PrimitiveType.Sphere, .076f, .030f, -.407f, .218f, .137f, .162f, PlushCream, 10);
             Piece(head, PrimitiveType.Sphere, 0, .071f, -.489f, .163f, .096f, .097f, Cocoa);
@@ -120,6 +121,27 @@ namespace Taltalk
             leaf.localPosition = panda ? new Vector3(-.29f, .464f, -.204f) : new Vector3(.268f, .438f, -.302f);
             leaf.localRotation = Quaternion.Euler(12, -9, panda ? 46 : -31);
             BakeRigidPieces(body.Root);
+        }
+
+        private static Mesh BuildSmile()
+        {
+            const int outline = 32;
+            var vertices = new Vector3[outline + 1];
+            var triangles = new int[outline * 3];
+            vertices[0] = new Vector3(0, -.034f, 0);
+            for (int i = 0; i < outline; i++)
+            {
+                float angle = i * 2 * Mathf.PI / outline;
+                float x = Mathf.Cos(angle);
+                float y = Mathf.Sin(angle);
+                vertices[i + 1] = new Vector3(.104f * x, y * (y > 0 ? .018f : .087f), .032f * x * x);
+                triangles[i * 3] = 0;
+                triangles[i * 3 + 1] = (i + 1) % outline + 1;
+                triangles[i * 3 + 2] = i + 1;
+            }
+            var mesh = new Mesh { name = "Curved smile", vertices = vertices, triangles = triangles };
+            mesh.RecalculateNormals();
+            return mesh;
         }
 
         private void AddArm(CompanionActor actor, int side, Color32 coat, Color32 paws)
@@ -334,7 +356,7 @@ namespace Taltalk
                     3 * breath - 12 * cheer + 4 * enterStep);
                 actor.Head.localRotation = Quaternion.Euler(2 * breath + 14 * nod - 7 * cheer,
                     -8 * nod - turn * .68f, 5 * breath - 7 * cheer);
-                actor.Jaw.localScale = new Vector3(1 - .045f * speech, .54f + .78f * speech + .25f * cheer, 1);
+                actor.Jaw.localScale = new Vector3(1 - .035f * speech, .36f + .55f * speech + .12f * cheer, 1);
                 actor.Eyes[0].localScale = actor.Eyes[1].localScale = new Vector3(1, eyes, 1);
                 actor.Arms[0].localRotation = Quaternion.Euler(0, -16 * cheer - leftReach * .38f,
                     -welcome - 6 * breath - 67 * cheer - leftReach);
@@ -362,7 +384,7 @@ namespace Taltalk
 
         private void ReleaseCompanionMeshes()
         {
-            foreach (Mesh mesh in new[] { foxHead, foxEar, foxTail, littleLeaf, headRibbon, brow })
+            foreach (Mesh mesh in new[] { foxHead, foxEar, foxTail, littleLeaf, headRibbon, brow, smileMesh })
                 if (mesh != null) Destroy(mesh);
         }
     }

@@ -691,8 +691,11 @@ namespace Taltalk.Tests
             Assert.That(GameObject.Find("Word socket"), Is.Not.Null);
             string[] syllables = { "비", "과", "차" };
             string[] words = { "나비", "사과", "기차" };
+            string[] pictures = { "Butterfly", "Apple", "Train" };
             for (int i = 0; i < syllables.Length; i++)
             {
+                var picture = GameObject.Find("Picture").GetComponent<RawImage>();
+                Assert.That(picture.texture.name, Is.EqualTo(pictures[i]));
                 var tile = FindButton(syllables[i]).transform;
                 var slot = GameObject.Find("Word socket").transform;
                 float origin = tile.position.y;
@@ -757,9 +760,11 @@ namespace Taltalk.Tests
                 Assert.That(clip.channels, Is.EqualTo(1), cue);
             }
             foreach (string art in new[] { "Launch", "Meadow", "OrchardClean", "FruitForest", "RailwayMeadow", "TrainClean", "SpaceClean", "CreekClean",
-                "Butterfly", "Train", "MoriPortrait", "PandaPortrait", "Rest", "StickerLantern", "StickerTrain",
+                "Apple", "MoriPortrait", "PandaPortrait", "Rest", "StickerLantern", "StickerTrain",
                 "StickerBridge", "StickerFruit", "StickerRocket", "StickerSeesaw" })
                 Assert.That(Resources.Load<Texture2D>("Taltalk/" + art), Is.Not.Null, art);
+            foreach (string art in new[] { "Butterfly", "Train" })
+                Assert.That(Resources.Load<Texture2D>("Taltalk/Pictures/" + art), Is.Not.Null, art);
             yield return null;
         }
 
