@@ -346,7 +346,7 @@ Check(dailyWords.Any(w => w.WordText.Length == 2) && dailyWords.Any(w => w.WordT
     "Daily word lessons include both 2-syllable and 3-syllable words");
 Check(fullDaily.Select(i => i.Activity).Distinct().Count() >= 12,
     "Daily route includes at least 12 distinct game types");
-var first100 = fullDaily.Concat(Enumerable.Range(1, 4).SelectMany(r => LessonPlan.Build(LessonMode.Today, 15, 0, dailyRound: r))).ToArray();
+var first100 = Enumerable.Range(0, 5).SelectMany(r => LessonPlan.Build(LessonMode.Today, 15, 2, dailyRound: r)).ToArray();
 var first100Listens = first100.Where(i => i.Activity == Activity.Listen).Select(i => i.Options[i.Answer]).ToArray();
 Check(first100Listens.Distinct().Count() >= 20 && first100Listens[14] == "거",
     "Continuation rounds advance into 거~허 instead of looping 가~바 after 70+ problems");
@@ -357,6 +357,33 @@ Check(eqAdds.Length >= 4 && eqSubs.Length >= 4 &&
     eqAdds.Last().Left + eqAdds.Last().Right >= 10 &&
     eqSubs.First().Left <= 5 && eqSubs.Last().Left >= 10,
     "Equations (+ = and - =) appear progressively and scale up in difficulty");
+var tierStarts = new List<int>();
+for (int skill = 0; skill < 3; skill++)
+{
+    var route = Enumerable.Range(0, 81).SelectMany(r => LessonPlan.Build(LessonMode.Today, 15, skill, dailyRound: r)).ToArray();
+    var continuation = route.Skip(56).ToArray();
+    var equations = route.Where(i => i.Activity is Activity.EquationAdd or Activity.EquationSub).ToArray();
+    tierStarts.Add(Array.FindIndex(equations, i => i.Difficulty == 3));
+    Check(equations.Select(i => i.Difficulty).Distinct().SequenceEqual(new[] {1, 2, 3}) &&
+        equations.Select(i => i.Difficulty).SequenceEqual(equations.Select(i => i.Difficulty).OrderBy(d => d)),
+        "Equation stages advance in order");
+    foreach (var eq in equations)
+    {
+        int limit = eq.Difficulty == 1 ? 5 : eq.Difficulty == 2 ? 10 : 20;
+        int solution = eq.Activity == Activity.EquationAdd ? eq.Left + eq.Right : eq.Left - eq.Right;
+        Check(eq.Left <= limit && eq.Right <= limit && eq.Options.Distinct().Count() == 3 &&
+            int.Parse(eq.Options[eq.Answer]) == solution && eq.Options.All(o => int.Parse(o) >= 0 && int.Parse(o) <= limit),
+            "Equation answers and distractors stay within the child's current number range");
+    }
+    foreach (var mode in new[] { LessonMode.Operations, LessonMode.Comparing, LessonMode.BigCounting, LessonMode.Sequences })
+        Check(LessonPlan.Build(mode).All(i => continuation.Contains(i)), $"Cycle through every {mode} exercise");
+    Check(continuation.Where(i => i.Activity == Activity.InitialSound).Select(i => i.Options[i.Answer]).Distinct().Count() == 14,
+        "Cover every initial sound in continuation lessons");
+    for (int tab = 0; tab < 4; tab++)
+        Check(GlyphCatalog.For(tab).Take(tab == 3 ? 30 : int.MaxValue).All(g => continuation.Any(i => i.Glyph == g)),
+            $"Cycle through the daily writing items in tab {tab}");
+}
+Check(tierStarts[0] > tierStarts[1] && tierStarts[1] > tierStarts[2], "Unlocked math skills shorten the introductory practice");
 var items = LessonPlan.Build(LessonMode.Today);
 var cursor = new LessonProgress(items);
 Check(!cursor.TryCommit(1), "Ignore stale callbacks");

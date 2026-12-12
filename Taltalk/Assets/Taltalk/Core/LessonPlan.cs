@@ -153,10 +153,9 @@ namespace Taltalk.Core
         internal static LessonItem Equation(bool subtract, int left, int right, int seed, int difficulty = 1)
         {
             int answer = subtract ? left - right : left + right;
-            int d1 = answer > 0 ? answer - 1 : answer + 2;
-            int d2 = answer + 1;
-            if (d1 == answer) d1 = answer + 3;
-            if (d2 == answer || d2 == d1) d2 = answer + 2;
+            int limit = difficulty == 1 ? 5 : difficulty == 2 ? 10 : 20;
+            int d1 = answer > 0 ? answer - 1 : 2;
+            int d2 = answer < limit ? answer + 1 : answer - 2;
             var item = new LessonItem(subtract ? Activity.EquationSub : Activity.EquationAdd,
                 options: new[] { answer.ToString(CultureInfo.InvariantCulture), d1.ToString(CultureInfo.InvariantCulture), d2.ToString(CultureInfo.InvariantCulture) },
                 answer: 0, left: left, right: right, difficulty: difficulty);
@@ -555,14 +554,14 @@ namespace Taltalk.Core
                 // Cycle 9: 차
                 case 38: return ListenForSyllable(9);                    // 차
                 case 39: return PairedWordForSyllable(9);                // 소방차/구급차 (차 끝, 3글자)
-                case 40: return EquationWorld[5];                        // 중급 덧셈 식: 4 + 3 = ? (tier 2)
+                case 40: return EquationWorld[skill == 0 ? 1 : 5];
                 case 41: return PictureWordAt(1);                        // 그림 보고 낱말 찾기
 
                 // Cycle 10: 카
                 case 42: return ListenForSyllable(10);                   // 카
                 case 43: return PairedWordForSyllable(10);               // 카메라/카카오 (카 시작, 3글자)
                 case 44: return InitialSoundAt(1);                       // 첫소리 초성 맞히기
-                case 45: return EquationWorld[8];                        // 중급 뺄셈 식: 7 - 3 = ? (tier 2)
+                case 45: return EquationWorld[skill == 0 ? 4 : 8];
 
                 // Cycle 11: 타
                 case 46: return ListenForSyllable(11);                   // 타
@@ -573,7 +572,7 @@ namespace Taltalk.Core
                 // Cycle 12: 파
                 case 50: return ListenForSyllable(12);                   // 파
                 case 51: return PairedWordForSyllable(12);               // 파우치/파슬리 (파 시작, 3글자)
-                case 52: return EquationWorld[6];                        // 중급 덧셈 식: 5 + 4 = ? (tier 2)
+                case 52: return EquationWorld[skill == 0 ? 2 : 6];
 
                 // Cycle 13: 하
                 case 53: return ListenForSyllable(13);                   // 하
@@ -604,49 +603,58 @@ namespace Taltalk.Core
 
         private static LessonItem ProgressiveChallenge(long step, int skill)
         {
-            int tier = step >= 22 ? 3 : 2;
+            // Count occurrences of each activity, not global steps: e.g. step % 10 == 4
+            // would otherwise sample only even consonants and skip half the alphabet.
+            long cycle = (step - 14) / 10;
+            int tier = step >= 30 - 4 * skill ? 3 : 2;
             switch ((int)(step % 10))
             {
                 case 0: return BuildProgressiveEquation(false, step, tier);
-                case 1: return WordToPictureAt(step);
+                case 1: return WordToPictureAt(cycle + 2);
                 case 2: return BuildProgressiveEquation(true, step, tier);
-                case 3: return SequenceWorld[(int)(step % SequenceWorld.Length)];
-                case 4: return InitialSoundAt(step);
+                case 3: return SequenceWorld[(int)((cycle + 5) % SequenceWorld.Length)];
+                case 4: return InitialSoundAt(cycle + 2);
                 case 5: return BuildProgressiveEquation(false, step + 3, tier);
-                case 6: return WordBuildAt(step);
+                case 6: return WordBuildAt(cycle + 7);
                 case 7: return BuildProgressiveEquation(true, step + 3, tier);
-                case 8: return PictureWordAt(step);
-                default: return LargeCounting[(int)(step % LargeCounting.Length)];
+                case 8: return PictureWordAt(cycle + 2);
+                default: return LargeCounting[(int)(cycle % LargeCounting.Length)];
             }
         }
 
         private static LessonItem ProgressiveSideActivity(long step)
         {
+            long cycle = (step - 14) / 6;
             switch ((int)(step % 6))
             {
-                case 0: return LessonItem.Trace(0, (int)(step % 14));
-                case 1: return Operations[(int)(step % Operations.Length)];
-                case 2: return LessonItem.Trace(1, (int)(step % GlyphCatalog.For(1).Count));
-                case 3: return Comparing[(int)(step % Comparing.Length)];
-                case 4: return LessonItem.Trace(3, (int)((step * 3) % 30));
-                default: return LessonItem.Trace(2, (int)(step % GlyphCatalog.For(2).Count));
+                case 0: return LessonItem.Trace(0, (int)(cycle % GlyphCatalog.For(0).Count));
+                case 1: return Operations[(int)(cycle % Operations.Length)];
+                case 2: return LessonItem.Trace(1, (int)(cycle % GlyphCatalog.For(1).Count));
+                case 3: return Comparing[(int)(cycle % Comparing.Length)];
+                case 4: return LessonItem.Trace(3, (int)(cycle % 30)); // 0–29; larger numbers stay in free practice.
+                default: return LessonItem.Trace(2, (int)(cycle % GlyphCatalog.For(2).Count));
             }
         }
 
         private static LessonItem BuildProgressiveEquation(bool subtract, long step, int tier)
         {
+            if (tier == 2)
+            {
+                int offset = (int)((step / 5) % 3);
+                return EquationWorld[(subtract ? 8 : 5) + offset].RotateChoices(step / 10);
+            }
+            int variation = (int)(step / 10 % 6);
             if (!subtract)
             {
-                int left = tier == 3 ? 6 + (int)(step % 7) : 3 + (int)(step % 5);
-                int right = tier == 3 ? 4 + (int)((step * 3) % 6) : 2 + (int)((step * 2) % 4);
+                int left = 6 + (int)(step % 7);
+                int right = 4 + variation;
                 if (left + right > 20) right = 20 - left;
                 return LessonItem.Equation(false, left, right, (int)step + 11, tier);
             }
             else
             {
-                int left = tier == 3 ? 11 + (int)(step % 9) : 6 + (int)(step % 5);
-                int right = tier == 3 ? 3 + (int)((step * 3) % 6) : 2 + (int)((step * 2) % 4);
-                if (right >= left) right = Math.Max(1, left - 2);
+                int left = 11 + (int)(step % 9);
+                int right = 3 + variation;
                 return LessonItem.Equation(true, left, right, (int)step + 17, tier);
             }
         }
