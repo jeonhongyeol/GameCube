@@ -31,8 +31,9 @@ namespace Taltalk
                 return;
             }
             stage.BuildLandscape(cleanBackground, landscapeMeshes, !ReduceMotion, painted && !finale);
-            stage.Companion(WithPanda, !ReduceMotion, x: .154f, y: aboveHint ? .387f : .35f,
-                size: aboveHint ? 1.66f : 1.82f, cheerHeight: aboveHint ? .53f : .68f);
+            stage.FramePainting(backdrop);
+            stage.Companion(WithPanda, !ReduceMotion, x: .154f, y: aboveHint ? .377f : .35f,
+                size: aboveHint ? 1.58f : 1.70f, cheerHeight: aboveHint ? .43f : .49f);
             stage.Decorate(cleanBackground, !ReduceMotion);
             if (!finale)
             {

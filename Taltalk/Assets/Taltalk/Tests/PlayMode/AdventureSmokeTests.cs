@@ -786,8 +786,12 @@ namespace Taltalk.Tests
             Tap("도감");
             See("스티커 1 / 16");
             Tap("다음 쪽");
+            foreach (string world in new[] { "그림 방울", "그림 찾기", "첫소리 퀴즈", "낱말 조립", "큰 수 세기", "빈 숫자 찾기" })
+                Assert.That(GameObject.Find(world + " 스티커").GetComponent<RawImage>().texture, Is.Not.Null, world);
             Tap("다음 쪽");
             See("3 / 3");
+            foreach (string world in new[] { "소문자 짝 찾기", "대문자 짝 찾기", "그림 영어 단어", "덧셈·뺄셈 식" })
+                Assert.That(GameObject.Find(world + " 스티커").GetComponent<RawImage>().texture, Is.Not.Null, world);
             Tap("덧셈·뺄셈 식");
             See("계산을 마치고 로켓 출발!");
             var launch = GameObject.Find("Block rocket");

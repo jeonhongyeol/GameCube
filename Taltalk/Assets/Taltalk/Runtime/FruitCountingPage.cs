@@ -38,6 +38,7 @@ namespace Taltalk
             // Keep the table, tracks and trays under their 3D pieces as the aspect changes.
             FitArtwork(backdrop, .5f, writingScene ? .32f : .39f,
                 minimumVisible: backdropHasPlaySurface ? .92f : 0);
+            stage?.FramePainting(backdrop);
         }
 
         private static void FitArtwork(RawImage image, float horizontalFocus, float verticalFocus,

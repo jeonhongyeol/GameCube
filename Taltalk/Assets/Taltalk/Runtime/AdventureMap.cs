@@ -236,9 +236,18 @@ namespace Taltalk
                     play.onClick.AddListener(() => ReplaySticker(world, sheet));
                 }
                 var picture = Rect(card, name + " 스티커", .105f, .355f, .895f, .943f).gameObject.AddComponent<FittedArtwork>();
-                picture.texture = Resources.Load<Texture2D>("Taltalk/" + StickerArt(world));
+                picture.texture = PictureArt.Load(StickerArt(world));
                 picture.color = earned ? Color.white : new Color(.78f, .80f, .83f);
                 picture.raycastTarget = false;
+                if (earned)
+                {
+                    var badge = Rect(card, "Replay sticker", .727f, .676f, .936f, .92f)
+                        .gameObject.AddComponent<WritingIcon>();
+                    badge.Symbol = WritingIcon.Kind.Play;
+                    badge.color = new Color32(70, 121, 63, 255);
+                    badge.raycastTarget = false;
+                    if (!ReduceMotion) StartCoroutine(UnfoldSticker(picture.rectTransform, i * .065f));
+                }
                 var destination = Label(card, name, 24, .065f, .188f, .935f, .378f, Color.clear);
                 destination.fontStyle = FontStyle.Bold;
                 var status = Label(card, earned ? "눌러서 다시 보기" : "아직 탐험 중", 17, .083f, .038f, .917f, .204f, Color.clear);
@@ -251,6 +260,22 @@ namespace Taltalk
             Plaque($"{sheet + 1} / {pages}", 22, .519f, .014f, .678f, .115f);
             if (sheet + 1 < pages) WritingButton(page, "다음 쪽", .712f, .014f, .947f, .115f,
                 WritingTone.Leaf, () => OpenAlbum(sheet + 1), 23, WritingIcon.Kind.Next, true);
+        }
+
+        private static System.Collections.IEnumerator UnfoldSticker(RectTransform picture, float delay)
+        {
+            for (float age = -delay; age < .56f; age += Time.unscaledDeltaTime)
+            {
+                if (picture == null || !picture.gameObject.activeInHierarchy) yield break;
+                float t = Mathf.Clamp01(age / .56f);
+                float fold = (1 - t) * (1 - t);
+                picture.localScale = Vector3.one * (1 - .42f * fold + .115f * Mathf.Sin(t * Mathf.PI));
+                picture.localRotation = Quaternion.Euler(0, -72 * fold, -12 * fold + 6 * Mathf.Sin(t * Mathf.PI));
+                yield return null;
+            }
+            if (picture == null) yield break;
+            picture.localScale = Vector3.one;
+            picture.localRotation = Quaternion.identity;
         }
 
         // Recreate only the film set. Replays must not touch the lesson, awards, or review scores.

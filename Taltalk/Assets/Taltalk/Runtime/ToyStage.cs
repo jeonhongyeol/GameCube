@@ -167,6 +167,7 @@ namespace Taltalk
             stageCamera.aspect = Mathf.Max(1, view.width) / Mathf.Max(1, view.height);
             if (landscapes != null) ApplyLandscapeCamera();
             foreach (Toy toy in toys) Position(toy);
+            foreach (var actor in companions) FitCompanion(actor);
             return true;
         }
 

@@ -8,7 +8,7 @@ namespace Taltalk
     {
         private sealed class CompanionActor
         {
-            internal Toy Body;
+            internal Toy Body, Pedestal;
             internal Transform Head, Tail, Jaw;
             internal Vector3 MouthRest;
             internal readonly Transform[] Eyes = new Transform[2];
@@ -16,7 +16,7 @@ namespace Taltalk
             internal readonly Transform[] Arms = new Transform[2];
             internal readonly Transform[] Feet = new Transform[2];
             internal readonly Transform[] Ears = new Transform[2];
-            internal float Age, Phase, Size, CheerHeight;
+            internal float Age, Phase, Size, DesignSize, CheerHeight;
             internal float Nod = -1, Cheer = -1, Guide = -1, Thinking = -1;
             internal Vector2 Look, Gaze;
             internal bool Motion, Welcome;
@@ -50,15 +50,15 @@ namespace Taltalk
             body.BaseSize = size;
             Position(body);
             var actor = new CompanionActor
-                { Body = body, Size = size, CheerHeight = cheerHeight, Motion = animate, Welcome = welcome, Phase = companions.Count * 1.7f };
+                { Body = body, DesignSize = size, CheerHeight = cheerHeight, Motion = animate, Welcome = welcome, Phase = companions.Count * 1.7f };
             if (welcome && !animate)
                 actor.Body.Root.localRotation = Quaternion.Euler(-2, 0, 0);
             companions.Add(actor);
             var pedestal = Root("Companion pedestal", x, y, size);
             pedestal.KeepOnRefresh = true;
             pedestal.StageDepth = StageLandscape.CompanionDepth;
-            pedestal.BaseSize = size;
-            Position(pedestal);
+            actor.Pedestal = pedestal;
+            FitCompanion(actor);
             if (skyShape != null)
             {
                 var baseColor = landscape == Landscape.Clouds ? new Color32(181, 213, 230, 255) : new Color32(145, 165, 84, 255);
@@ -146,6 +146,15 @@ namespace Taltalk
             leaf.localRotation = Quaternion.Euler(12, -9, panda ? 46 : -31);
             BakeRigidPieces(body.Root);
             PoseMouth(actor, 0f);
+        }
+
+        private void FitCompanion(CompanionActor actor)
+        {
+            // Reserve the picture/answer lane to the right, including on 4:3 tablets.
+            actor.Size = landscapes == null ? actor.DesignSize : Mathf.Min(actor.DesignSize, 1.10f * lastAspect);
+            actor.Body.BaseSize = actor.Pedestal.BaseSize = actor.Size;
+            Position(actor.Body);
+            Position(actor.Pedestal);
         }
 
         private void AddMouth(CompanionActor actor, Toy head, bool panda)

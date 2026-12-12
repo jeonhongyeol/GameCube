@@ -9,14 +9,35 @@ namespace Taltalk
     internal static class PictureArt
     {
         private static readonly Dictionary<string, Texture2D> decoded = new Dictionary<string, Texture2D>();
+        // The largest page has six cards. Keep recent pages, not the entire picture bank.
+        private const int Capacity = 18;
+        private static readonly List<string> recent = new List<string>(Capacity);
+
+        internal static void Release()
+        {
+            foreach (var texture in decoded.Values)
+                if (texture != null) Object.Destroy(texture);
+            decoded.Clear();
+            recent.Clear();
+        }
 
         internal static Texture2D Load(string cue)
         {
             if (string.IsNullOrEmpty(cue)) return null;
-            if (decoded.TryGetValue(cue, out Texture2D cached) && cached != null) return cached;
+            if (decoded.TryGetValue(cue, out Texture2D cached))
+            {
+                recent.Remove(cue);
+                if (cached != null)
+                {
+                    recent.Add(cue);
+                    return cached;
+                }
+                decoded.Remove(cue);
+            }
 
-            var bytes = Resources.Load<TextAsset>("Taltalk/PictureBytes/" + cue);
-            if (bytes != null && bytes.bytes != null && bytes.bytes.Length > 32)
+            var asset = Resources.Load<TextAsset>("Taltalk/PictureBytes/" + cue);
+            var bytes = asset == null ? null : asset.bytes;
+            if (bytes != null && bytes.Length > 32)
             {
                 var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false)
                 {
@@ -24,8 +45,16 @@ namespace Taltalk
                     filterMode = FilterMode.Bilinear,
                     wrapMode = TextureWrapMode.Clamp
                 };
-                if (texture.LoadImage(bytes.bytes, markNonReadable: true) && texture.width > 8)
+                if (texture.LoadImage(bytes, markNonReadable: true) && texture.width > 8 && texture.height > 8)
                 {
+                    if (recent.Count == Capacity)
+                    {
+                        string old = recent[0];
+                        Object.Destroy(decoded[old]);
+                        decoded.Remove(old);
+                        recent.RemoveAt(0);
+                    }
+                    recent.Add(cue);
                     decoded[cue] = texture;
                     return texture;
                 }

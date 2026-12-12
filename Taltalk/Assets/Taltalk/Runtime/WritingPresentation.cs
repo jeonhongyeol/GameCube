@@ -44,7 +44,8 @@ namespace Taltalk
             if (stage != null)
             {
                 stage.BuildLandscape("WritingGarden", landscapeMeshes, !ReduceMotion, backdrop.texture != null);
-                stage.Companion(WithPanda, !ReduceMotion, .175f, .36f, 1.90f, cheerHeight: .53f);
+                stage.FramePainting(backdrop);
+                stage.Companion(WithPanda, !ReduceMotion, .175f, .36f, 1.70f, cheerHeight: .38f);
                 stage.Decorate("WritingGarden", !ReduceMotion);
                 return;
             }

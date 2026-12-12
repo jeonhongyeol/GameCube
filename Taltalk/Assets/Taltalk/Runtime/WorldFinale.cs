@@ -35,6 +35,14 @@ namespace Taltalk
             bool animate = firstArrival && !ReduceMotion;
             if (storyEffects != null && !ReduceMotion) storyEffects.Festive = true;
             stage?.PresentFinale(mode, animate);
+            if (stage == null)
+            {
+                var prize = Rect(page, "Illustrated finale", .393f, .259f, .747f, .681f)
+                    .gameObject.AddComponent<FittedArtwork>();
+                prize.texture = PictureArt.Load(mode == LessonMode.Review ? "StickerLantern" : StickerArt(mode));
+                prize.raycastTarget = false;
+                if (animate) StartCoroutine(UnfoldSticker(prize.rectTransform, .08f));
+            }
             if (animate)
             {
                 stage?.BeginFinaleCamera();

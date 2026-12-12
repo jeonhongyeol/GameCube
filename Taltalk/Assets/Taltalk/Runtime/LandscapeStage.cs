@@ -76,6 +76,8 @@ namespace Taltalk
         private Material groundPaint, skyPaint, shadowPaint;
         private float landscapeTime;
         private bool landscapeMotion;
+        private UnityEngine.UI.RawImage painting;
+        private Rect paintingWindow;
         private Rect canvasSize, designSize, canvasSafeArea;
         private Vector4 sceneryWindow = new Vector4(-6.4f, 6.4f, -3.6f, 3.6f);
 
@@ -188,10 +190,29 @@ namespace Taltalk
             ApplyLandscapeCamera();
         }
 
+        internal void FramePainting(UnityEngine.UI.RawImage background)
+        {
+            if (!landscapeMotion || skyShape != null || background.texture == null) return;
+            painting = background;
+            paintingWindow = background.uvRect;
+        }
+
         private void ApplyLandscapeCamera()
         {
             float sway = landscapeMotion ? .43f * Mathf.Sin(landscapeTime * .81f) : 0;
             float rise = landscapeMotion ? .12f * Mathf.Sin(landscapeTime * .67f) : 0;
+            if (painting != null)
+            {
+                // Drift only the distant layer; the off-axis camera keeps the touch plane fixed.
+                // Stay inside the crop to avoid sampling the opposite edge of a repeating texture.
+                float catchBeat = catcher != null ? Gesture(catcher.Cheer, 1.05f) : 0;
+                float margin = .011f + .008f * catchBeat;
+                var crop = paintingWindow;
+                crop.x += crop.width * (margin - .019f * sway);
+                crop.y += crop.height * (margin - .045f * rise);
+                crop.size *= 1 - 2 * margin;
+                painting.uvRect = crop;
+            }
             float introduction = 1 - Mathf.SmoothStep(0, 1, finaleCameraTime);
             stageCamera.transform.localPosition = new Vector3(sway, rise, -CameraDistance - 1.1f * introduction);
             // Offset the projection by the camera translation to keep the touch plane

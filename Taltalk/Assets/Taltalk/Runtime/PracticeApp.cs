@@ -105,6 +105,7 @@ namespace Taltalk
             if (woodFrame != null) Destroy(woodFrame);
             ReleaseWritingSkin();
             landscapeMeshes.Release();
+            PictureArt.Release();
         }
 
         private void UpdateSafeArea()
