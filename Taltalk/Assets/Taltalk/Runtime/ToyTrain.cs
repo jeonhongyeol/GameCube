@@ -89,10 +89,12 @@ namespace Taltalk
             return train;
         }
 
-        internal Toy LetterBlock(Vector2 position, int palette)
+        internal const float LetterSize = 1.39f, CompactLetterSize = 1.16f;
+        internal Toy LetterBlock(Vector2 position, int palette, bool compact)
         {
-            var block = Root("Raised wood letter block", position.x, position.y, 1.39f);
-            block.FitWidth = 1.39f;
+            float size = compact ? CompactLetterSize : LetterSize;
+            var block = Root("Raised wood letter block", position.x, position.y, size);
+            block.FitWidth = size;
             block.IsChoiceBlock = true;
             Position(block);
             Color32 paint = palette switch
@@ -169,7 +171,7 @@ namespace Taltalk
                 if (puff == null) continue;
                 float t = Mathf.Repeat(steamAge * .74f + i * .19f, 1);
                 float size = (.18f + t * .22f) * Mathf.Sin(t * Mathf.PI);
-                puff.localPosition = new Vector3(.43f - t * t * .76f, .813f + .89f * t, .085f + .183f * t);
+                puff.localPosition = new Vector3(.43f - t * t * .90f + .068f * Mathf.Sin(9 * t), .813f + .89f * t, .085f + .183f * t);
                 puff.localScale = new Vector3(size, size * .69f, size * .75f);
             }
         }
@@ -194,7 +196,7 @@ namespace Taltalk
         {
             yield return new WaitForSecondsRealtime(.22f);
             float start = train.Position.x;
-            float previous = start;
+            Vector2 previous = train.Position;
             for (float elapsed = 0; elapsed < .91f;)
             {
                 if (!world.activeSelf || (Application.isMobilePlatform && !Application.isFocused))
@@ -203,17 +205,20 @@ namespace Taltalk
                     continue;
                 }
                 elapsed += Mathf.Min(.10f, Time.unscaledDeltaTime);
-                float next = start + .257f * Mathf.SmoothStep(0, 1, Mathf.Clamp01(elapsed / .91f));
-                float shift = next - previous;
-                ShiftToy(train, new Vector2(next, train.Position.y));
+                float t = Mathf.Clamp01(elapsed / .91f);
+                float roll = Mathf.SmoothStep(0, 1, t);
+                var next = new Vector2(start + .257f * roll - .018f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t * 5)),
+                    .468f + .006f * Mathf.Sin(roll * 8 * Mathf.PI) * Mathf.Sin(t * Mathf.PI));
+                Vector2 shift = next - previous;
+                ShiftToy(train, next);
                 if (blocks != null)
                 {
                     for (int i = 0; i < blocks.Length; i++)
-                        if (blocks[i] != null) ShiftToy(blocks[i], blocks[i].Position + Vector2.right * shift);
+                        if (blocks[i] != null) ShiftToy(blocks[i], blocks[i].Position + shift);
                 }
-                float panelWidth = pageSpace.rect.width;
+                Vector2 panelShift = Vector2.Scale(shift, pageSpace.rect.size);
                 foreach (RectTransform placard in cargo)
-                    if (placard != null) placard.anchoredPosition += Vector2.right * (shift * panelWidth);
+                    if (placard != null) placard.anchoredPosition += panelShift;
                 previous = next;
                 yield return null;
             }

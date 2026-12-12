@@ -5,7 +5,7 @@ and distinct Mori & Panda character voices.
 - Language, counting, writing, and instructional prompts use Microsoft ``ko-KR-SunHiNeural``
   mastered as a warm, kind Korean female kindergarten teacher.
 - English letters and picture words use Microsoft ``en-US-AvaNeural`` (warm native female teacher).
-- Companion cheers, greetings, and buddy hints use distinct character voices:
+- Greetings and buddy hints use distinct character voices; praise stays with the teacher:
   - Mori (base ``Taltalk/Audio/{cue}.ogg``): bright, energetic young fox friend.
   - Panda (``Taltalk/Audio/Panda/{cue}.ogg``): cozy, gentle panda friend.
 - The chime stays untouched. Output is 24 kHz mono Vorbis, matching the app.
@@ -44,11 +44,9 @@ COUNTER = [
     "열한", "열두", "열세", "열네", "열다섯", "열여섯", "열일곱", "열여덟", "열아홉", "스무",
 ]
 
-# Companion-spoken cues: greetings, cheers, praise, playful reactions, and speech-bubble hints.
+# Companion-spoken cues: greetings, playful reactions, and speech-bubble hints.
 # Base clips use Mori's cheerful voice; matching Panda variants are generated under Audio/Panda/.
 CHARACTER_CUES = {
-    "Good", "Nice", "Excellent", "WritingPraise", "WritingDone",
-    "ChapterDone", "ChapterContinue", "ChapterStop", "DailyDone", "ReviewDone", "EnglishFinish",
     "GuideHome", "GuideCompanion", "GalleryGuide", "Rest", "GuideRest", "CompanionJoin",
     "CountAgain", "CountEmpty",
     "GuideWordHint", "GuideWordRetry", "GuideListenHint", "GuideListenRetry",
@@ -61,10 +59,6 @@ CHARACTER_CUES = {
 
 PANDA_CUSTOM_TEXT = {
     "CompanionJoin": "안녕! 나 판다야! 우리 천천히 재미있게 떠나자!",
-    "Good": "우와, 맞았어! 정말 잘 찾았네!",
-    "Nice": "우와, 네가 해냈어! 참 잘했어!",
-    "Excellent": "끝까지 해냈구나! 정말 대단해!",
-    "WritingPraise": "끝까지 차분하게 잘 썼어! 최고야!",
     "GuideHome": "안녕, 반가워! 오늘은 어디로 떠나 볼까? 초록색 버튼을 누르면 같이 놀 수 있어!",
     "Rest": "잠깐 쉬어 가도 괜찮아. 준비되면 초록색 버튼을 눌러 줘!",
 }
@@ -180,14 +174,10 @@ def sentences() -> dict[str, tuple[str, str]]:
         "SequenceGuide": "숫자가 순서대로 놓여 있어요! 빈자리에 들어갈 숫자를 골라 볼까요?",
         "EquationAddGuide": "더하기 식을 함께 풀어 볼까요? 두 수를 더하면 얼마가 될까요?",
         "EquationSubGuide": "빼기 식을 함께 풀어 볼까요? 앞에서 뒤를 빼면 얼마가 남을까요?",
-    }
-
-    ko_character = {
-        "CompanionJoin": "안녕! 나 모리야! 우리 같이 신나게 탐험하자!",
-        "Good": "와아, 맞았어! 정말 잘 찾았네!",
-        "Nice": "우와, 네가 해냈어! 정말 멋져!",
-        "Excellent": "끝까지 해냈구나! 참 잘했어!",
-        "WritingPraise": "끝까지 정말 잘 따라 썼어! 최고야!",
+        "Good": "맞았어! 참 잘했어!",
+        "Nice": "네가 해냈네! 정말 멋져!",
+        "Excellent": "끝까지 해냈네! 참 잘했어!",
+        "WritingPraise": "또박또박 잘 썼네! 참 잘했어!",
         "WritingDone": "마지막까지 정말 잘 썼어! 다른 글자도 써 볼까?",
         "ChapterContinue": "모험을 끝까지 해냈어! 또 가고 싶으면 초록색 다음 탐험을 눌러 봐!",
         "ChapterDone": "우와, 스티커를 받았어! 도감을 열면 우리가 모은 스티커를 볼 수 있어!",
@@ -195,6 +185,10 @@ def sentences() -> dict[str, tuple[str, str]]:
         "DailyDone": "오늘도 끝까지 해냈어! 더 하고 싶으면 복습을 눌러 봐!",
         "ReviewDone": "아까 배운 걸 또 해냈어! 정말 대단해!",
         "EnglishFinish": "우와, 영어 모험을 끝냈어! 다른 영어 놀이도 해 볼까?",
+    }
+
+    ko_character = {
+        "CompanionJoin": "안녕! 나 모리야! 우리 같이 신나게 탐험하자!",
         "GuideHome": "안녕, 반가워! 오늘은 어디로 모험을 떠나 볼까? 초록색 버튼을 눌러 봐!",
         "GuideCompanion": "함께 모험할 친구를 골라 봐! 모리와 판다가 기다리고 있어!",
         "GalleryGuide": "짜잔! 여기 우리가 모은 스티커가 있어! 어떤 모험을 했는지 볼까?",

@@ -145,6 +145,7 @@ namespace Taltalk
             daylight.enabled = false;
             activityReplay = null;
             completedQuestionCue = null;
+            completedPraiseCue = null;
             stage = null;
             stageCompanion = null;
             storyEffects = null;
@@ -372,7 +373,7 @@ namespace Taltalk
                 if (session.IsComplete)
                 {
                     EndChildGuide();
-                    sound.Answer(true, 0, session.Glyph.NameCue, "WritingPraise");
+                    sound.Answer(session.Glyph.NameCue, "WritingPraise");
                     CelebrateStage();
                     HighlightContinue(writingForward);
                     if (hasNextGlyph)

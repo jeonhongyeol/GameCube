@@ -13,7 +13,7 @@ namespace Taltalk
         private RectTransform pauseOverlay, pauseDim;
         private CanvasGroup suspendedPage;
         private Button activityReplay;
-        private string completedQuestionCue;
+        private string completedQuestionCue, completedPraiseCue;
 
         private readonly struct PracticeReturn
         {
@@ -83,8 +83,8 @@ namespace Taltalk
                 studyClock.ObserveInput();
                 ReplayActivityInstruction();
             }
-            else if (completedQuestionCue != null)
-                sound.Prompt(completedQuestionCue);
+            else if (completedPraiseCue != null)
+                sound.Prompt(completedQuestionCue, completedPraiseCue);
             backAction = PauseLesson;
         }
 

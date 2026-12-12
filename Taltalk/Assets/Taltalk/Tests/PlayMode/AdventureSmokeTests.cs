@@ -95,12 +95,37 @@ namespace Taltalk.Tests
         }
 
         [UnityTest]
+        public IEnumerator CompanionMovesInsidePortraitAndCelebratesTheAnswer()
+        {
+            yield return WaitForHome();
+            Tap("한글 모험");
+            Tap("반딧불 초원");
+            var body = GameObject.Find("Mori").transform.Find("Portrait art");
+            var renderer = body.GetComponent<CanvasRenderer>();
+            Canvas.ForceUpdateCanvases();
+            var before = renderer.GetMesh().vertices;
+            Assert.That(before.Length, Is.GreaterThan(4), "Portrait should be articulated");
+            yield return new WaitForSecondsRealtime(.2f);
+            Canvas.ForceUpdateCanvases();
+            var after = renderer.GetMesh().vertices;
+            Assert.That(after.SequenceEqual(before), Is.False, "Movement must change the portrait, not just its transform");
+            float resting = body.localPosition.y;
+            Tap("가");
+            yield return new WaitForSecondsRealtime(.4f);
+            Assert.That(body.localPosition.y, Is.GreaterThan(resting));
+        }
+
+        [UnityTest]
         public IEnumerator ACorrectBubbleLightsOneLanternWithMotionReduced()
         {
             yield return WaitForHome();
             PlayerPrefs.SetInt(ReduceMotion, 1);
             Tap("한글 모험");
             Tap("반딧불 초원");
+            Assert.That(GameObject.Find("Story motion"), Is.Null);
+            var portrait = GameObject.Find("Mori").transform.Find("Portrait art");
+            Canvas.ForceUpdateCanvases();
+            Assert.That(portrait.GetComponent<CanvasRenderer>().GetMesh().vertexCount, Is.EqualTo(4));
             var world = GameObject.Find("Toy render stage");
             if (world == null) Assert.Ignore("Realtime toy render targets need a graphics device.");
             var camera = GameObject.Find("Toy camera").GetComponent<Camera>();
@@ -693,6 +718,7 @@ namespace Taltalk.Tests
         [UnityTest]
         public IEnumerator RewardsAndBackdropsImportFromResources()
         {
+            Assert.That(Resources.Load<Texture2D>("Taltalk/LetterVarnish"), Is.Not.Null);
             var korean = Resources.Load<Font>("Taltalk/NotoSansKR");
             Assert.That(korean, Is.Not.Null);
             foreach (char glyph in "·‘’ㅂ비읍".Distinct()) Assert.That(korean.HasCharacter(glyph), Is.True, glyph.ToString());

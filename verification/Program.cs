@@ -699,8 +699,14 @@ Check(.330f > wagonLeft3 && .446f < .458f && .694f + .044f < wagonRight,
 string audioRoot = Path.Combine(RepoRoot(), "Taltalk", "Assets", "Taltalk", "Resources", "Taltalk", "Audio");
 Check(File.Exists(Path.Combine(audioRoot, "CompanionJoin.ogg")), "Include Mori join voice clip");
 Check(File.Exists(Path.Combine(audioRoot, "Panda", "CompanionJoin.ogg")), "Include Panda join voice clip");
-foreach (string cue in new[] { "Good", "Nice", "Excellent", "GuideHome", "Rest", "WritingPraise", "GuideWordRetry" })
+foreach (string cue in new[] { "GuideHome", "Rest", "GuideWordRetry" })
     Check(File.Exists(Path.Combine(audioRoot, "Panda", cue + ".ogg")), "Include Panda character variant for " + cue);
+foreach (string cue in new[] { "Good", "Nice", "Excellent", "WritingPraise", "WritingDone",
+    "ChapterDone", "ChapterContinue", "ChapterStop", "DailyDone", "ReviewDone", "EnglishFinish" })
+{
+    Check(File.Exists(Path.Combine(audioRoot, cue + ".ogg")), "Include shared teacher feedback for " + cue);
+    Check(!File.Exists(Path.Combine(audioRoot, "Panda", cue + ".ogg")), "Do not override teacher feedback for " + cue);
+}
 
 // Verify all 10 Hangul vowel writing guides use compact textbook tick proportions (<= 0.25) rather than stretched 0.40 ticks.
 foreach (var vowelItem in GlyphCatalog.For(1))

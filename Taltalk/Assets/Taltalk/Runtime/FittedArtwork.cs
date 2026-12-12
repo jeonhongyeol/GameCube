@@ -9,6 +9,7 @@ namespace Taltalk
         internal float VerticalAlignment = .5f;
         internal bool Fill;
         internal bool Rounded;
+        internal CompanionReaction Puppet;
 
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
@@ -34,6 +35,11 @@ namespace Taltalk
                 var center = new Vector2(box.center.x, Mathf.Lerp(box.yMin + half.y, box.yMax - half.y, VerticalAlignment));
                 min = center - half;
                 max = center + half;
+            }
+            if (Puppet != null)
+            {
+                Puppet.Draw(mesh, min, max - min, color);
+                return;
             }
             if (!Rounded)
             {

@@ -121,7 +121,9 @@ namespace Taltalk
 
         internal static string TotalCue(int count) => "CountTotal" + count.ToString("00", CultureInfo.InvariantCulture);
 
-        public void Answer(bool last, int index, string solvedCue = null, string praiseCue = null)
+        internal static string PraiseCue(bool last, int index) => last ? "Excellent" : index % 2 == 0 ? "Good" : "Nice";
+
+        public void Answer(string solvedCue, string praiseCue)
         {
             if (Muted) return;
             // Finish the numbers already tapped before the praise, even after a quick answer.
@@ -133,7 +135,7 @@ namespace Taltalk
                 effects.PlayOneShot(chime);
             }
             Enqueue(solvedCue);
-            Enqueue(praiseCue ?? (last ? "Excellent" : index % 2 == 0 ? "Good" : "Nice"));
+            Enqueue(praiseCue);
             PlayNext();
         }
 

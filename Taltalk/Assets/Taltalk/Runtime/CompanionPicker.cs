@@ -88,9 +88,10 @@ namespace Taltalk
 
         private CompanionReaction stageCompanion;
 
-        private void ShowStageCompanion()
+        private void ShowStageCompanion(bool aboveHint)
         {
-            var portrait = CompanionFullPortrait(page, WithPanda, .016f, .085f, .302f, .705f, WithPanda ? "Panda" : "Mori");
+            var portrait = CompanionFullPortrait(page, WithPanda, .016f, aboveHint ? .185f : .085f,
+                .302f, .674f, WithPanda ? "Panda" : "Mori");
             stageCompanion = AnimatePortrait(portrait);
         }
 
@@ -105,6 +106,9 @@ namespace Taltalk
             if (portrait == null || ReduceMotion) return null;
             var reaction = portrait.gameObject.AddComponent<CompanionReaction>();
             reaction.Voice = sound;
+            var art = portrait.GetComponent<FittedArtwork>();
+            if (art.texture.name.EndsWith("WritingPortrait"))
+                reaction.Bind(art, art.texture.name == "PandaWritingPortrait");
             if (portrait.parent != null)
                 reaction.Shadow = portrait.parent.Find("Companion shadow") as RectTransform;
             return reaction;

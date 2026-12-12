@@ -130,7 +130,7 @@ namespace Taltalk
 
         private Text StoryPrompt(string copy)
         {
-            var speech = Rect(page, "Companion speech", .029f, .748f, .279f, .832f);
+            var speech = Rect(page, "Companion speech", .023f, .706f, .276f, .827f);
             var surface = speech.gameObject.AddComponent<StorySpeech>();
             var button = speech.gameObject.AddComponent<Button>();
             button.targetGraphic = surface;
@@ -141,7 +141,7 @@ namespace Taltalk
             speaker.Symbol = WritingIcon.Kind.Sound;
             speaker.color = new Color32(137, 83, 44, 255);
             speaker.raycastTarget = false;
-            var text = Label(speech, copy, 25, .171f, .025f, .982f, .975f, Color.clear);
+            var text = Label(speech, copy, 28, .171f, .025f, .982f, .975f, Color.clear);
             text.fontStyle = FontStyle.Bold;
             return text;
         }

@@ -10,12 +10,7 @@ namespace Taltalk
     {
         private static readonly Color[] BubbleColors =
         {
-            new Color32(255, 168, 198, 255), new Color32(154, 218, 255, 255), new Color32(214, 178, 252, 255)
-        };
-
-        private static readonly Color32[] BubbleGlyphColors =
-        {
-            new Color32(255, 126, 148, 255), new Color32(255, 192, 86, 255), new Color32(118, 206, 255, 255)
+            new Color32(255, 151, 187, 255), new Color32(255, 213, 104, 255), new Color32(105, 220, 253, 255)
         };
 
         private static void VibrateWrong()
@@ -25,11 +20,11 @@ namespace Taltalk
 #endif
         }
 
-        private void CreateStage(string cleanBackground)
+        private void CreateStage(string cleanBackground, bool aboveHint = false)
         {
             if (Resources.Load<Texture2D>("Taltalk/" + cleanBackground) != null) SetBackdrop(cleanBackground);
             stage = ToyStage.Attach(page, sound, renderQuality);
-            ShowStageCompanion();
+            ShowStageCompanion(aboveHint);
             stage?.Decorate(cleanBackground, !ReduceMotion);
         }
 
@@ -65,7 +60,7 @@ namespace Taltalk
             string repeat = english || pictures ? instruction : "GuideListenTap";
             string target = exercise.Options[exercise.Answer];
             BeginActivity("Meadow", title, instruction, exercise.Cue, woodenSign: true);
-            CreateStage("Meadow");
+            CreateStage("Meadow", aboveHint: true);
             if (pictures)
             {
                 stage?.AddLantern(.341f, .568f, 1.68f, animate: false);
@@ -115,17 +110,19 @@ namespace Taltalk
             }
 
             Vector2[] formation = pictures || letters
-                ? new[] { new Vector2(.541f, .438f), new Vector2(.699f, .616f), new Vector2(.865f, .413f) }
-                : new[] { new Vector2(.526f, .557f), new Vector2(.728f, .615f), new Vector2(.857f, .398f) };
+                ? new[] { new Vector2(.536f, .451f), new Vector2(.699f, .588f), new Vector2(.865f, .451f) }
+                : new[] { new Vector2(.448f, .555f), new Vector2(.651f, .448f), new Vector2(.854f, .555f) };
             for (int i = 0; i < exercise.Options.Length; i++)
             {
                 int option = i;
                 var center = formation[i];
-                float radius = pictures ? .144f : .126f;
+                float radius = Mathf.Min(.14f, .086f * (float)Screen.width / Mathf.Max(1, Screen.height));
                 var bubble = stage?.Bubble(center.x, center.y, radius * 14.4f, BubbleColors[i]);
-                var choice = Label(page, exercise.Options[i], englishPictures ? 44 : pictures ? 58 : 78,
+                var choice = Label(page, exercise.Options[i], englishPictures ? 46 : pictures ? 62 : 94,
                     center.x - .088f, center.y - radius, center.x + .088f, center.y + radius, Color.clear);
                 choice.fontStyle = FontStyle.Bold;
+                choice.alignByGeometry = true;
+                choice.horizontalOverflow = HorizontalWrapMode.Wrap;
                 choice.color = Color.white;
                 var glyphGrad = choice.gameObject.AddComponent<BubbleGlyphGradient>();
                 if (i == 0)
@@ -144,8 +141,9 @@ namespace Taltalk
                     glyphGrad.BottomColor = new Color32(68, 152, 245, 255);
                 }
                 var outline = choice.gameObject.AddComponent<Outline>();
-                outline.effectColor = new Color32(84, 42, 34, 255);
-                outline.effectDistance = new Vector2(3.0f, -3.0f);
+                outline.effectColor = i == 2 ? new Color32(28, 68, 109, 255) :
+                    i == 1 ? new Color32(129, 62, 18, 255) : new Color32(122, 42, 69, 255);
+                outline.effectDistance = new Vector2(2.3f, -2.3f);
                 var drop = choice.gameObject.AddComponent<Shadow>();
                 drop.effectColor = new Color32(62, 32, 24, 145);
                 drop.effectDistance = new Vector2(0, -4.0f);
@@ -199,6 +197,7 @@ namespace Taltalk
                     string answer = englishPictures ? $"{target} · {exercise.Meaning}" :
                         letters ? $"{exercise.CardText} · {target}! 맞았어!" : $"{target}! 맞았어!";
                     CompleteQuestion(answer, hint, exercise.Cue, feedbackTime: 1.25f);
+                    storyEffects?.Burst(motion == null ? center : motion.Center);
                 });
             }
 
@@ -228,7 +227,8 @@ namespace Taltalk
                 : exercise.Prefix + exercise.Options[exercise.Answer];
             int blankIndex = Mathf.Clamp(exercise.BlankIndex, 0, word.Length - 1);
             bool three = word.Length >= 3;
-            BeginActivity("RailwayMeadow", $"{word}를 완성해 봐!", "WordInstruction", exercise.Cue, word.Length);
+            string suffix = LessonSound.HasKoreanBatchim(word) ? "을" : "를";
+            BeginActivity("RailwayMeadow", $"{word}{suffix} 완성해 봐!", "WordInstruction", exercise.Cue, word.Length);
             CreateStage("RailwayMeadow");
             if (stage == null) SetBackdrop("TrainClean");
             var train = stage?.WordTrain(!ReduceMotion, word.Length);
@@ -328,7 +328,7 @@ namespace Taltalk
                     tile.GetComponent<Button>().interactable = false;
                 }
                 moving.SetAsLastSibling();
-                StartCoroutine(SeatWordTile(page, moving, socket, blocks[index], () =>
+                StartCoroutine(SeatWordTile(page, moving, socket, blocks[index], three, () =>
                 {
                     socket.gameObject.SetActive(false);
                     CompleteQuestion($"낱말 완성! {word}", hint, exercise.Cue,
@@ -363,34 +363,41 @@ namespace Taltalk
         private Text WordLetter(string glyph, Vector2 center, int palette, out ToyStage.Toy block,
             float halfWidth = .053f, float halfHeight = .091f, int fontSize = 66)
         {
-            block = stage?.LetterBlock(center, palette);
-            if (block != null && halfWidth < .050f) block.FitWidth = 1.16f;
+            block = stage?.LetterBlock(center, palette, halfWidth < .050f);
             var text = Label(page, glyph, fontSize, center.x - halfWidth, center.y - halfHeight,
                 center.x + halfWidth, center.y + halfHeight, Color.clear);
             if (block == null)
                 ApplyWoodSurface(text.transform.parent.GetComponent<Image>(), palette == 1 ? Green : palette == 2 ? Sky : Gold);
-            else
-            {
-                text.rectTransform.anchorMin = new Vector2(.14f, .14f);
-                text.rectTransform.anchorMax = new Vector2(.86f, .86f);
-            }
+            var varnish = Rect(text.transform.parent, "Polished grain", .045f, .045f, .955f, .955f)
+                .gameObject.AddComponent<RawImage>();
+            varnish.texture = Resources.Load<Texture2D>("Taltalk/LetterVarnish");
+            varnish.raycastTarget = false;
+            varnish.transform.SetAsFirstSibling();
+            text.rectTransform.anchorMin = new Vector2(.12f, .065f);
+            text.rectTransform.anchorMax = new Vector2(.88f, .935f);
+            text.resizeTextMaxSize = text.fontSize = fontSize + 14;
+            text.alignByGeometry = true;
             text.fontStyle = FontStyle.Bold;
-            text.color = palette switch
+            text.color = Color.white;
+            var cut = text.gameObject.AddComponent<BubbleGlyphGradient>();
+            cut.TopColor = palette switch
             {
-                1 => new Color32(49, 95, 50, 255),
-                2 => new Color32(36, 87, 121, 255),
-                _ => new Color32(125, 70, 26, 255)
+                1 => new Color32(23, 65, 35, 255),
+                2 => new Color32(17, 50, 97, 255),
+                _ => new Color32(86, 37, 15, 255)
             };
+            cut.BottomColor = Color.Lerp(cut.TopColor, Color.white, .19f);
             var innerEdge = text.gameObject.AddComponent<Shadow>();
-            innerEdge.effectColor = new Color32(255, 248, 214, 170);
-            innerEdge.effectDistance = new Vector2(1.7f, -1.9f);
+            innerEdge.effectColor = new Color32(255, 252, 223, 225);
+            innerEdge.effectDistance = new Vector2(0, -2.4f);
             return text;
         }
 
         private IEnumerator SeatWordTile(RectTransform board, RectTransform tile, RectTransform socket, ToyStage.Toy block,
-            System.Action landed)
+            bool compact, System.Action landed)
         {
             Vector2 start = tile.anchoredPosition;
+            float seatedScale = compact ? ToyStage.CompactLetterSize / ToyStage.LetterSize : 1;
             if (!ReduceMotion)
             {
                 const float duration = .45f;
@@ -406,7 +413,9 @@ namespace Taltalk
                         tile.anchoredPosition = Vector2.LerpUnclamped(start, offset, Mathf.SmoothStep(0, 1, t))
                             + Vector2.up * (board.rect.height * .105f * arc);
                         float tip = -19f * arc;
-                        tile.localScale = Vector3.one * (1 + .16f * arc);
+                        float size = Mathf.SmoothStep(1, seatedScale, t);
+                        tile.localScale = Vector3.one * (size * (1 + .16f * arc));
+                        if (block != null) block.FitWidth = ToyStage.LetterSize * size;
                         tile.localRotation = Quaternion.Euler(0, 0, tip);
                         stage?.FollowTile(block, tile, tip, arc);
                     }
@@ -416,7 +425,8 @@ namespace Taltalk
             if (page != board || !board.gameObject.activeInHierarchy) yield break;
             tile.anchoredPosition += (Vector2)(socket.localPosition - tile.localPosition);
             tile.localRotation = Quaternion.identity;
-            tile.localScale = Vector3.one;
+            tile.localScale = Vector3.one * seatedScale;
+            if (block != null) block.FitWidth = ToyStage.LetterSize * seatedScale;
             stage?.FollowTile(block, tile);
             landed();
         }

@@ -497,7 +497,9 @@ namespace Taltalk
             PersistLesson();
             feedback.text = message;
             completedQuestionCue = solvedCue;
-            sound.Answer(lesson.Finished && (lessonMode != LessonMode.Today || checkpoint.DailyRound == 0), displayedIndex, solvedCue, praiseCue);
+            bool last = lesson.Finished && (lessonMode != LessonMode.Today || checkpoint.DailyRound == 0);
+            completedPraiseCue = praiseCue ?? LessonSound.PraiseCue(last, displayedIndex);
+            sound.Answer(solvedCue, completedPraiseCue);
             if (dailyRecommendation) sound.Then("GuideDailyMore");
             if (lessonMode == LessonMode.HangulWriting) stage?.PlaceBridgeStep(displayedIndex, !ReduceMotion);
             CelebrateStage();

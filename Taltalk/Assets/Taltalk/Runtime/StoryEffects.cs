@@ -53,6 +53,29 @@ namespace Taltalk
             if (view.width <= 0 || view.height <= 0) return;
             float unit = Mathf.Min(view.width, view.height);
 
+            if (Night)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    float phase = age * (.70f + i * .11f) + i * 2.7f;
+                    var home = EdgeLights[i * 3];
+                    var point = Rect.NormalizedToPoint(view, home + new Vector2(
+                        .071f * Mathf.Sin(phase), .069f * Mathf.Sin(phase * 2)));
+                    float size = unit * (.009f + .002f * (i % 2));
+                    float flutter = .6f + .37f * Mathf.Sin(age * 31 + i);
+                    float pulse = .74f + .26f * Mathf.Sin(phase * 4);
+                    Disc(mesh, point, size * 5 * pulse, new Color32(255, 208, 60, 140));
+                    foreach (int side in WingSides)
+                    {
+                        var wing = point + size * new Vector2(side * .84f, 1.24f * flutter);
+                        Ribbon(mesh, wing, size * .42f, size * flutter, -.59f * side, new Color32(255, 253, 229, 175));
+                    }
+                    Disc(mesh, point + Vector2.up * size * .53f, size, new Color32(73, 34, 18, 255));
+                    Disc(mesh, point, size * 1.45f, new Color32(255, 246, 123, 255));
+                    Disc(mesh, point, size * .88f, new Color32(255, 255, 241, 255));
+                }
+            }
+
             // Warm glowing fireflies / fairy dust glints
             for (int i = 0; i < EdgeLights.Length; i++)
             {
@@ -71,7 +94,7 @@ namespace Taltalk
             // Festive floating confetti ribbons on chapter completion
             if (Festive)
             {
-                for (int i = 0; i < 18; i++)
+                for (int i = 0; i < 32; i++)
                 {
                     float speed = .11f + (i % 5) * .026f;
                     float nx = (.06f + i * .053f + .025f * Mathf.Sin(age * 1.4f + i * 1.9f)) % 1f;
@@ -91,17 +114,21 @@ namespace Taltalk
             float t = burstAge / duration;
             float ease = 1 - (1 - t) * (1 - t);
             var origin = Rect.NormalizedToPoint(view, burstOrigin);
-            for (int i = 0; i < 12; i++)
+            for (int i = 0; i < 18; i++)
             {
-                float angle = i * Mathf.PI * 2 / 12 + .28f;
+                float angle = i * Mathf.PI * 2 / 18 + .28f;
                 var direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
                 var point = origin + unit * (.028f + ease * (.105f + .028f * (i % 3))) * direction;
                 point.y -= unit * .042f * t * t;
                 var tint = CelebrationColors[i % CelebrationColors.Length];
                 tint.a = (byte)(255 * Mathf.Clamp01((1 - t) * 2.15f));
-                Star(mesh, point, unit * .021f * (1 - .52f * t), angle + 3.4f * t, tint);
+                Disc(mesh, point, unit * .041f * (1 - t), new Color32(255, 231, 107, (byte)(140 * (1 - t))));
+                Star(mesh, point, unit * .029f * (1 - .52f * t), angle + 3.4f * t, tint);
+                Star(mesh, point, unit * .014f * (1 - t), angle + 3.4f * t, new Color32(255, 255, 241, tint.a));
             }
         }
+
+        private static readonly int[] WingSides = { -1, 1 };
 
         private static void Disc(VertexHelper mesh, Vector2 at, float radius, Color32 tint)
         {
