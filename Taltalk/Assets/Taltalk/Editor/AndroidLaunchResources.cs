@@ -40,6 +40,14 @@ namespace Taltalk.Editor
             ReplaceIcon(libraryApp, "roundIcon", RoundIcon);
             launcherApp.SetAttributeValue(Android + "icon", Icon);
             launcherApp.SetAttributeValue(Android + "roundIcon", RoundIcon);
+            // Progress and caregiver settings are local to this offline game. Keep the
+            // generated library and launcher consistent on repeat Gradle exports.
+            foreach (var app in new[] { launcherApp, libraryApp })
+            {
+                if (app == null) continue;
+                app.SetAttributeValue(Android + "allowBackup", "false");
+                app.SetAttributeValue(Android + "usesCleartextTraffic", "false");
+            }
             ReplaceIcon(activity, "icon", Icon);
             ReplaceIcon(activity, "roundIcon", RoundIcon);
 
