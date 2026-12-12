@@ -18,7 +18,9 @@ namespace Taltalk
         private void RecordReview(Activity activity)
         {
             var profile = ReviewProfile();
-            profile.Record(ReviewHistory.FromActivity(activity), checkpoint.Retries, checkpoint.RequestedHelp);
+            if (lessonMode == LessonMode.HangulPictures && activity == Activity.Listen)
+                activity = Activity.PictureWord;
+            profile.Record(activity, checkpoint.Retries, checkpoint.RequestedHelp);
             PlayerPrefs.SetString(ReviewKey, profile.Encode());
             checkpoint.Retries = 0;
             checkpoint.RequestedHelp = false;
@@ -28,7 +30,8 @@ namespace Taltalk
         {
             var saved = ReadCheckpoint(LessonMode.Review);
             bool continueReview = saved != null &&
-                saved.Index >= 0 && saved.Index < LessonPlan.Build(LessonMode.Review, saved.Minutes, saved.Skill, saved.ReviewFocus).Count;
+                saved.Index >= 0 && saved.Index < LessonPlan.Build(LessonMode.Review, saved.Minutes, saved.Skill,
+                    saved.ReviewFocus, challenge: saved.ReviewChallenge).Count;
             ReviewSkill? recommended = continueReview ? saved.ReviewFocus : ReviewProfile().Recommend(MathSkill);
             if (!recommended.HasValue) return null;
 
@@ -39,6 +42,16 @@ namespace Taltalk
 
         private static string ReviewName(ReviewSkill skill)
         {
+            switch (ReviewProfile().LastChallenge(skill))
+            {
+                case Activity.Sequence: return "숫자 순서";
+                case Activity.InitialSound: return "첫소리";
+                case Activity.WordBuild: return "낱말 조립";
+                case Activity.PictureWord: return "그림 보고 낱말 찾기";
+                case Activity.WordToPicture: return "낱말 보고 그림 찾기";
+                case Activity.EquationAdd: return "덧셈식";
+                case Activity.EquationSub: return "뺄셈식";
+            }
             switch (skill)
             {
                 case ReviewSkill.Words: return "낱말";

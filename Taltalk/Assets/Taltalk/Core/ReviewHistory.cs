@@ -10,16 +10,33 @@ namespace Taltalk.Core
     {
         private const int MaximumNeed = 8;
         private readonly int[] scores = new int[6];
+        private readonly Activity[] activities = new Activity[6];
 
         public ReviewHistory(string saved = "")
         {
-            string[] values = (saved ?? "").Split(',');
+            // Older saves contain just the six scores.
+            string[] parts = (saved ?? "").Split('|');
+            string[] values = parts[0].Split(',');
+            string[] kinds = parts.Length > 1 ? parts[1].Split(',') : Array.Empty<string>();
             if (values.Length != scores.Length) return;
             for (int i = 0; i < values.Length; i++)
             {
                 if (int.TryParse(values[i], NumberStyles.None, CultureInfo.InvariantCulture, out int score))
                     scores[i] = Math.Min(MaximumNeed, score);
+                if (i < kinds.Length && Enum.TryParse(kinds[i], out Activity kind) &&
+                    Enum.IsDefined(typeof(Activity), kind) && (int)FromActivity(kind) == i)
+                    activities[i] = kind;
             }
+        }
+
+        public Activity LastChallenge(ReviewSkill skill) =>
+            (uint)skill < activities.Length ? activities[(int)skill] : Activity.Listen;
+
+        public void Record(Activity activity, int retries, bool requestedHelp)
+        {
+            var skill = FromActivity(activity);
+            if (retries > 0 || requestedHelp) activities[(int)skill] = activity;
+            Record(skill, retries, requestedHelp);
         }
 
         public void Record(ReviewSkill skill, int retries, bool requestedHelp)
@@ -75,6 +92,7 @@ namespace Taltalk.Core
             }
         }
 
-        public string Encode() => string.Join(",", scores.Select(score => score.ToString(CultureInfo.InvariantCulture)));
+        public string Encode() => string.Join(",", scores.Select(score => score.ToString(CultureInfo.InvariantCulture)))
+            + "|" + string.Join(",", activities);
     }
 }

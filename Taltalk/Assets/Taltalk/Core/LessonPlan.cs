@@ -377,7 +377,7 @@ namespace Taltalk.Core
         };
 
         public static IReadOnlyList<LessonItem> Build(LessonMode mode, int minutes = 15, int skill = 0,
-            ReviewSkill focus = ReviewSkill.Sounds, int dailyRound = 0)
+            ReviewSkill focus = ReviewSkill.Sounds, int dailyRound = 0, Activity challenge = Activity.Listen)
         {
             switch (mode)
             {
@@ -398,7 +398,7 @@ namespace Taltalk.Core
                 case LessonMode.Comparing: return Comparing;
                 case LessonMode.Sequences: return SequenceWorld;
                 case LessonMode.Equations: return EquationWorld;
-                case LessonMode.Review: return BuildReview(focus, skill);
+                case LessonMode.Review: return BuildReview(focus, skill, challenge);
                 case LessonMode.Today: return BuildDaily(minutes, skill, dailyRound);
                 default: throw new ArgumentOutOfRangeException(nameof(mode));
             }
@@ -659,9 +659,23 @@ namespace Taltalk.Core
             }
         }
 
-        private static IReadOnlyList<LessonItem> BuildReview(ReviewSkill focus, int mathSkill)
+        private static IReadOnlyList<LessonItem> BuildReview(ReviewSkill focus, int mathSkill, Activity challenge)
         {
-            if (!ReviewHistory.Available(focus, mathSkill)) focus = ReviewSkill.Counting;
+            if (!ReviewHistory.Available(focus, mathSkill)) return Counting.Take(3).ToArray();
+            if (ReviewHistory.FromActivity(challenge) == focus)
+            {
+                switch (challenge)
+                {
+                    case Activity.Sequence: return SequenceWorld.Take(3).ToArray();
+                    case Activity.InitialSound: return InitialSoundWorld.Take(3).ToArray();
+                    case Activity.PictureWord: return PictureListening.Where(i => i.Activity == Activity.PictureWord).Take(6).ToArray();
+                    case Activity.WordToPicture: return WordToPictureWorld.Take(6).ToArray();
+                    case Activity.WordBuild: return WordBuildWorld.Take(6).ToArray();
+                    case Activity.EquationAdd:
+                    case Activity.EquationSub:
+                        return EquationWorld.Where(i => i.Activity == challenge).Take(4).ToArray();
+                }
+            }
             switch (focus)
             {
                 case ReviewSkill.Words: return Words.Take(6).ToArray();

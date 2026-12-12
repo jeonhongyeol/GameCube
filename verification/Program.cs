@@ -445,6 +445,21 @@ history.Record(ReviewSkill.Counting, 2, true);
 history.Record(ReviewSkill.Words, 0, true);
 Check(history.Recommend(0) == ReviewSkill.Counting, "Prefer the skill with stronger evidence");
 var restoredHistory = new ReviewHistory(history.Encode());
+Check(new ReviewHistory("0,2,0,0,0,0").Recommend(0) == ReviewSkill.Words,
+    "Read scores saved before activity-specific review");
+foreach (Activity activity in new[] { Activity.Sequence, Activity.InitialSound, Activity.WordBuild, Activity.PictureWord,
+    Activity.WordToPicture, Activity.EquationAdd, Activity.EquationSub })
+{
+    var needs = new ReviewHistory();
+    needs.Record(activity, 2, false);
+    var reloaded = new ReviewHistory(needs.Encode());
+    var skill = ReviewHistory.FromActivity(activity);
+    Check(reloaded.Recommend(2) == skill && reloaded.LastChallenge(skill) == activity,
+        $"Remember the challenging activity: {activity}");
+    var focused = LessonPlan.Build(LessonMode.Review, 15, 2, skill, challenge: reloaded.LastChallenge(skill));
+    Check(focused.Count == LessonPlan.Build(LessonMode.Review, 15, 2, skill).Count &&
+        focused.All(i => i.Activity == activity), $"Keep {activity} review focused across restarts");
+}
 Check(restoredHistory.Recommend(0) == ReviewSkill.Counting, "Restore the same recommendation from local data");
 for (int i = 0; i < 3; i++) restoredHistory.Record(ReviewSkill.Counting, 0, false);
 Check(restoredHistory.Recommend(0) == ReviewSkill.Words, "Independent success reduces repeat recommendations");

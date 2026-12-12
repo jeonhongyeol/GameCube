@@ -21,6 +21,7 @@ namespace Taltalk
             public int Version, Index, Minutes, Skill, Helped, Attempts, Retries;
             public int DailyRound, Skipped;
             public ReviewSkill ReviewFocus;
+            public Activity ReviewChallenge;
             public float Seconds;
             public string Day;
             public bool CurrentHelp, RequestedHelp, DailyRecommendationSpoken;
@@ -243,20 +244,25 @@ namespace Taltalk
             if (restart && HasAward(mode)) RecordAward(mode);
             lessonMode = mode;
             checkpoint = LoadCheckpoint(mode, restart, focus);
-            var items = LessonPlan.Build(mode, checkpoint.Minutes, checkpoint.Skill, checkpoint.ReviewFocus, checkpoint.DailyRound);
+            var items = LessonPlan.Build(mode, checkpoint.Minutes, checkpoint.Skill, checkpoint.ReviewFocus,
+                checkpoint.DailyRound, checkpoint.ReviewChallenge);
             lesson = new LessonProgress(items, checkpoint.Index);
             PersistLesson();
             ShowCurrentLesson(returning);
         }
 
         private Checkpoint LoadCheckpoint(LessonMode mode, bool restart, ReviewSkill? focus)
-            => (!restart ? ReadCheckpoint(mode) : null)
-                ?? new Checkpoint
-                {
-                    Version = SaveVersion, Minutes = DailyMinutes, Skill = MathSkill, Day = Day,
-                    ReviewFocus = mode == LessonMode.Review ?
-                        (focus ?? ReviewProfile().Recommend(MathSkill) ?? ReviewSkill.Sounds) : ReviewSkill.Sounds
-                };
+        {
+            if (!restart && ReadCheckpoint(mode) is Checkpoint saved) return saved;
+            var fresh = new Checkpoint { Version = SaveVersion, Minutes = DailyMinutes, Skill = MathSkill, Day = Day };
+            if (mode == LessonMode.Review)
+            {
+                var profile = ReviewProfile();
+                fresh.ReviewFocus = focus ?? profile.Recommend(MathSkill) ?? ReviewSkill.Sounds;
+                fresh.ReviewChallenge = profile.LastChallenge(fresh.ReviewFocus);
+            }
+            return fresh;
+        }
 
         private Checkpoint ReadCheckpoint(LessonMode mode, bool includePast = false)
         {
@@ -434,6 +440,8 @@ namespace Taltalk
             if (lessonMode != LessonMode.Today || lesson == null || !AcceptingAnswer || !lesson.TryCommit(displayedIndex)) return;
             questionActive = false;
             checkpoint.Skipped++;
+            if (checkpoint.Retries > 0 || checkpoint.RequestedHelp)
+                RecordReview(lesson.Items[displayedIndex].Activity);
             checkpoint.Retries = 0;
             checkpoint.CurrentHelp = checkpoint.RequestedHelp = false;
             PersistLesson();
