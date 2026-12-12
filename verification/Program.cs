@@ -720,13 +720,32 @@ foreach (float aspect in new[] { 4f / 3, 16f / 9, 22f / 9 })
     Check(companionBackExtent < railwayFrontZ,
         $"Keep companion and pedestal ({companionBackExtent:F2}) strictly ahead of railway track ({railwayFrontZ:F2}) at {aspect:F2}");
     var camera = new System.Numerics.Vector3(motion.X, motion.Y, -StageLandscape.InteractionDistance);
-    var anchor = new System.Numerics.Vector2((.164f - .5f) * StageLandscape.FrameHeight * aspect, (.35f - .5f) * StageLandscape.FrameHeight);
+    var anchor = new System.Numerics.Vector2((.154f - .5f) * StageLandscape.FrameHeight * aspect, (.35f - .5f) * StageLandscape.FrameHeight);
     var placed = StageLandscape.PlaceAtDepth(anchor, camera, StageLandscape.CompanionDepth, out float scale);
     var projected = new System.Numerics.Vector2(placed.X - camera.X, placed.Y - camera.Y)
         * (StageLandscape.InteractionDistance / (placed.Z - camera.Z)) + motion;
     Check(System.Numerics.Vector2.Distance(anchor, projected) < 1e-5f && scale > 0,
         $"Keep foreground companion locked to its screen anchor at {aspect:F2}");
+    var paw = placed + new System.Numerics.Vector3(.56f, .92f, -.34f) * scale;
+    foreach (float originX in new[] { .448f, .651f, .854f })
+    {
+        var from = new System.Numerics.Vector3((originX - .5f) * StageLandscape.FrameHeight * aspect, .24f, 0);
+        Check(StageLandscape.RewardArc(from, paw, -.02f) == from &&
+              StageLandscape.RewardArc(from, paw, StageLandscape.CatchTime) == paw &&
+              StageLandscape.RewardArc(from, paw, 1f) == paw, "Star starts at the answer and stays attached after the catch");
+        float lastX = from.X;
+        for (int frame = 0; frame <= 60; frame++)
+        {
+            var p = StageLandscape.RewardArc(from, paw, frame / 60f);
+            float depth = p.Z - camera.Z;
+            float y = (p.Y - camera.Y) * StageLandscape.InteractionDistance / depth + motion.Y;
+            Check(p.X <= lastX && depth > .3f && Math.Abs(y) < StageLandscape.FrameHeight * .32f,
+                "Star moves toward the paw without crossing the camera or the lesson header");
+            lastX = p.X;
+        }
+    }
 }
+Console.WriteLine("Verified reward flight from all three answers to the companion's paw across three aspect ratios.");
 
 // Verify 2-syllable AND 3-syllable word train cargo (picture, fixed blocks, socket) sit inside the flatbed wagon and clear of the locomotive cab.
 float trainUnitX = 1.54f / (16f / 9f) / StageLandscape.FrameHeight;

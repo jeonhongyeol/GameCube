@@ -146,6 +146,15 @@ namespace Taltalk.Core
         public static Vector3 PlaceChoiceBlock(Vector2 anchor, Vector3 camera, float lift, out float scale) =>
             PlaceAtDepth(anchor, camera, ChoiceBlockDepth - .2f * lift, out scale);
 
+        // The reward meets the raised paw at the apex of the companion's jump.
+        public const float CatchTime = .545f;
+        public static Vector3 RewardArc(Vector3 origin, Vector3 hand, float time)
+        {
+            float t = Math.Clamp(time / CatchTime, 0f, 1f);
+            float arch = 4f * t * (1f - t);
+            return Vector3.Lerp(origin, hand, t * t * (3f - 2f * t)) + new Vector3(0, .86f, -1.15f) * arch;
+        }
+
         public static Vector4 NearPlane(Vector4 window, Vector2 lateralCameraOffset, float nearDistance)
         {
             float scale = nearDistance / InteractionDistance;

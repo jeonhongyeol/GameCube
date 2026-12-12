@@ -11,7 +11,11 @@ namespace Taltalk
         private static readonly LessonMode[] StickerWorlds =
         {
             LessonMode.HangulSounds, LessonMode.HangulWords, LessonMode.HangulWriting,
-            LessonMode.Counting, LessonMode.Operations, LessonMode.Comparing
+            LessonMode.Counting, LessonMode.Operations, LessonMode.Comparing,
+            LessonMode.HangulPictures, LessonMode.HangulWordToPicture, LessonMode.HangulInitialSound,
+            LessonMode.HangulWordBuild, LessonMode.BigCounting, LessonMode.Sequences,
+            LessonMode.EnglishLowercase, LessonMode.EnglishUppercase, LessonMode.EnglishPictures,
+            LessonMode.Equations
         };
 
         private static string WorldTitle(LessonMode mode)
@@ -70,6 +74,16 @@ namespace Taltalk
                 case LessonMode.HangulWriting: return "StickerBridge";
                 case LessonMode.Counting: return "StickerFruit";
                 case LessonMode.Operations: return "StickerRocket";
+                case LessonMode.HangulPictures: return "Butterfly";
+                case LessonMode.HangulWordToPicture: return "Apple";
+                case LessonMode.HangulInitialSound: return "MoriPortrait";
+                case LessonMode.HangulWordBuild: return "Train";
+                case LessonMode.BigCounting: return "Pear";
+                case LessonMode.Sequences: return "StickerBridge";
+                case LessonMode.EnglishLowercase: return "PandaPortrait";
+                case LessonMode.EnglishUppercase: return "MoriPortrait";
+                case LessonMode.EnglishPictures: return "Strawberry";
+                case LessonMode.Equations: return "StickerRocket";
                 default: return "StickerSeesaw";
             }
         }
@@ -182,7 +196,10 @@ namespace Taltalk
                 () => StartWorld(LessonMode.HangulWordBuild), 23, WritingIcon.Kind.Play);
         }
 
-        private void ShowGallery()
+        private const int AlbumSize = 6;
+        private void ShowGallery() => OpenAlbum(0);
+
+        private void OpenAlbum(int sheet)
         {
             LeaveLesson();
             NewPage();
@@ -192,35 +209,62 @@ namespace Taltalk
             title.fontStyle = FontStyle.Bold;
             ApplyWoodSurface(title.transform.parent.GetComponent<Image>(), Gold);
             WritingButton(page, "홈", .024f, .86f, .142f, .975f, WritingTone.Ivory, ShowHome, 24, WritingIcon.Kind.Home);
-            stage = ToyStage.Attach(page, sound, renderQuality, sceneryOnly: true);
+            stage = ToyStage.Attach(page, sound, renderQuality);
             stage?.Decorate("Meadow", !ReduceMotion);
-            ShowStoryPortrait(.022f, .115f, .282f, .705f);
+            if (stage != null) stage.Companion(WithPanda, !ReduceMotion, .153f, .464f, 1.54f, welcome: true);
+            else ShowStoryPortrait(.022f, .25f, .282f, .705f);
 
-            int collected = 0;
-            for (int i = 0; i < StickerWorlds.Length; i++)
+            int pages = (StickerWorlds.Length + AlbumSize - 1) / AlbumSize;
+            int start = sheet * AlbumSize;
+            for (int i = 0; i < AlbumSize && start + i < StickerWorlds.Length; i++)
             {
-                LessonMode world = StickerWorlds[i];
+                LessonMode world = StickerWorlds[start + i];
                 float left = .29f + .226f * (i % 3);
                 float bottom = .475f - .346f * (i / 3);
                 bool earned = HasAward(world);
-                if (earned) collected++;
 
                 string name = WorldTitle(world);
                 var card = Rect(page, name + " 카드", left, bottom, left + .207f, bottom + .324f);
                 var surface = card.gameObject.AddComponent<Image>();
                 ApplyWoodSurface(surface, earned ? Gold : Cream);
-                surface.raycastTarget = false;
+                surface.raycastTarget = earned;
+                if (earned)
+                {
+                    var play = card.gameObject.AddComponent<Button>();
+                    play.targetGraphic = surface;
+                    AccessibilityName(play, name + " 축하 장면 다시 보기");
+                    play.onClick.AddListener(() => ReplaySticker(world, sheet));
+                }
                 var picture = Rect(card, name + " 스티커", .105f, .355f, .895f, .943f).gameObject.AddComponent<FittedArtwork>();
                 picture.texture = Resources.Load<Texture2D>("Taltalk/" + StickerArt(world));
                 picture.color = earned ? Color.white : new Color(.78f, .80f, .83f);
                 picture.raycastTarget = false;
                 var destination = Label(card, name, 24, .065f, .188f, .935f, .378f, Color.clear);
                 destination.fontStyle = FontStyle.Bold;
-                var status = Label(card, earned ? "스티커를 모았어!" : "아직 탐험 중", 17, .083f, .038f, .917f, .204f, Color.clear);
+                var status = Label(card, earned ? "눌러서 다시 보기" : "아직 탐험 중", 17, .083f, .038f, .917f, .204f, Color.clear);
                 status.color = earned ? new Color32(80, 68, 36, 255) : new Color32(91, 75, 65, 255);
             }
-            var easyProgress = Plaque($"스티커 {collected} / {StickerWorlds.Length}", 23, .036f, .143f, .276f, .245f);
+            var easyProgress = Plaque($"스티커 {EarnedStars() / 3} / {StickerWorlds.Length}", 23, .036f, .143f, .276f, .245f);
             ApplyWoodSurface(easyProgress.transform.parent.GetComponent<Image>(), Cream);
+            if (sheet > 0) WritingButton(page, "이전 쪽", .29f, .014f, .482f, .115f,
+                WritingTone.Ivory, () => OpenAlbum(sheet - 1), 23, WritingIcon.Kind.Back);
+            Plaque($"{sheet + 1} / {pages}", 22, .519f, .014f, .678f, .115f);
+            if (sheet + 1 < pages) WritingButton(page, "다음 쪽", .712f, .014f, .947f, .115f,
+                WritingTone.Leaf, () => OpenAlbum(sheet + 1), 23, WritingIcon.Kind.Next, true);
+        }
+
+        // Recreate only the film set. Replays must not touch the lesson, awards, or review scores.
+        private void ReplaySticker(LessonMode mode, int sheet)
+        {
+            NewPage();
+            ShowWorldFinale(mode, true);
+            backAction = () => OpenAlbum(sheet);
+            StoryHeading(WorldTitle(mode), .23f, .805f, .8f, .974f);
+            WritingButton(page, "도감", .029f, .846f, .196f, .972f, WritingTone.Ivory,
+                () => OpenAlbum(sheet), 25, WritingIcon.Kind.Back);
+            WritingButton(page, "한 번 더", .378f, .02f, .651f, .135f, WritingTone.Honey,
+                () => ReplaySticker(mode, sheet), 29, WritingIcon.Kind.Reset);
+            sound.Prompt("Excellent");
         }
     }
 }

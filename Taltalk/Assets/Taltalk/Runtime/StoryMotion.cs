@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Taltalk.Core;
 using UnityEngine;
 
 namespace Taltalk
@@ -29,6 +30,12 @@ namespace Taltalk
         private readonly List<(Toy Insect, Transform Left, Transform Right)> butterflies = new List<(Toy, Transform, Transform)>();
         private float flightAge;
         private Mesh starMesh;
+        private Vector2 sparkOrigin;
+        private float sparkTime = float.NegativeInfinity;
+        private CompanionActor catcher;
+        internal bool CatchInProgress => catcher != null && catcher.Cheer < .94f;
+        private Transform[] rewardTrail;
+        private bool caught;
 
         internal void Decorate(string theme, bool animate)
         {
@@ -89,7 +96,10 @@ namespace Taltalk
 
         internal void SparkleAt(Vector2 point, bool animate)
         {
-            if (!animate || drifting.Count >= 24) return;
+            if (!animate) return;
+            sparkOrigin = point;
+            sparkTime = flightAge;
+            if (drifting.Count >= 24) return;
             for (int i = 0; i < 5; i++)
             {
                 float angle = i * 2 * Mathf.PI / 5 + .24f;
@@ -97,6 +107,58 @@ namespace Taltalk
                 var toy = Root("Success spark", point.x, point.y, .18f);
                 Model(toy, "Spark mesh", StoryStar(), i % 2 == 0 ? new Color32(255, 206, 75, 255) : new Color32(255, 248, 196, 255));
                 drifting.Add(new DriftingToy { Toy = toy, Drift = direction, Phase = i, Size = .18f, Life = .55f });
+            }
+        }
+
+        private void SendReward(CompanionActor actor)
+        {
+            catcher = actor;
+            caught = false;
+            if (flightAge - sparkTime > .1f) sparkOrigin = new Vector2(.61f, .46f);
+            if (rewardTrail == null)
+            {
+                rewardTrail = new Transform[6];
+                for (int i = 0; i < rewardTrail.Length; i++)
+                {
+                    var bead = Model(new Toy { Root = world.transform }, i == 0 ? "Friendship star" : "Star trail",
+                        StoryStar(), i % 2 == 0 ? new Color32(255, 192, 42, 255) : Glow);
+                    bead.localScale = Vector3.zero;
+                    rewardTrail[i] = bead;
+                }
+            }
+            else foreach (Transform bead in rewardTrail) bead.gameObject.SetActive(true);
+        }
+
+        private void AnimateReward()
+        {
+            if (catcher == null) return;
+            float age = catcher.Cheer;
+            var paw = world.transform.InverseTransformPoint(catcher.Arms[1].TransformPoint(new Vector3(.38f, -.275f, -.28f)));
+            if (!caught && age >= StageLandscape.CatchTime)
+            {
+                caught = true;
+                CheerConfetti(catcher.Body.Position + new Vector2(.072f, .15f));
+            }
+            if (age >= 1.05f)
+            {
+                foreach (var bead in rewardTrail) bead.gameObject.SetActive(false);
+                catcher = null;
+                return;
+            }
+            var from = new System.Numerics.Vector3((sparkOrigin.x - .5f) * StageHeight * lastAspect,
+                (sparkOrigin.y - .5f) * StageHeight, 0);
+            var to = new System.Numerics.Vector3(paw.x, paw.y, paw.z);
+            for (int i = 0; i < rewardTrail.Length; i++)
+            {
+                float time = age - i * .028f;
+                var bead = rewardTrail[i];
+                var p = StageLandscape.RewardArc(from, to, time);
+                bead.localPosition = new Vector3(p.X, p.Y, p.Z);
+                float spin = Mathf.Clamp01(time / StageLandscape.CatchTime);
+                bead.localRotation = Quaternion.Euler(0, 360 * spin, 72 * spin - 14);
+                float size = i == 0 ? .49f + .17f * Gesture(age - .44f, .25f) : .25f - .036f * i;
+                float fade = i == 0 ? Mathf.InverseLerp(1.05f, .80f, time) : Mathf.InverseLerp(.51f, .32f, time);
+                bead.localScale = Vector3.one * (size * fade * Mathf.Clamp01(time / .09f));
             }
         }
 

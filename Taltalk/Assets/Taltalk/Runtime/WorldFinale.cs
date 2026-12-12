@@ -22,13 +22,14 @@ namespace Taltalk
             string backdrop = mode switch
             {
                 LessonMode.HangulSounds or LessonMode.HangulPictures or LessonMode.EnglishLowercase or LessonMode.EnglishUppercase or LessonMode.EnglishPictures => "Meadow",
-                LessonMode.HangulWords => "RailwayMeadow",
+                LessonMode.HangulWordToPicture or LessonMode.HangulInitialSound => "Meadow",
+                LessonMode.HangulWords or LessonMode.HangulWordBuild => "RailwayMeadow",
                 LessonMode.HangulWriting => "WritingGarden",
-                LessonMode.Operations => "SpaceClean",
-                LessonMode.Comparing => "CreekClean",
+                LessonMode.Operations or LessonMode.Equations => "SpaceClean",
+                LessonMode.Comparing or LessonMode.Sequences => "CreekClean",
                 _ => "OrchardClean"
             };
-            CreateStage(backdrop);
+            CreateStage(backdrop, finale: true);
             if (mode == LessonMode.HangulWords && stage == null) SetBackdrop("TrainClean");
 
             bool animate = firstArrival && !ReduceMotion;
@@ -44,6 +45,12 @@ namespace Taltalk
             {
                 LessonMode.HangulSounds => "초원의 등불이 모두 켜졌어!",
                 LessonMode.HangulPictures => "그림에 맞는 낱말을 모두 찾았어!",
+                LessonMode.HangulWordToPicture => "그림을 찾아 등불을 밝혔어!",
+                LessonMode.HangulInitialSound => "첫소리로 초원을 밝혔어!",
+                LessonMode.HangulWordBuild => "조립한 낱말을 기차에 실었어!",
+                LessonMode.Sequences => "순서대로 다리를 놓았어!",
+                LessonMode.Equations => "계산을 마치고 로켓 출발!",
+                LessonMode.Review => "다시 도전해서 별을 모았어!",
                 LessonMode.EnglishLowercase or LessonMode.EnglishUppercase => "알파벳 짝을 모두 찾았어!",
                 LessonMode.EnglishPictures => "그림 속 영어 단어를 모두 찾았어!",
                 LessonMode.HangulWords => "기차가 화물을 배달했어!",
@@ -68,19 +75,34 @@ namespace Taltalk
             switch (mode)
             {
                 case LessonMode.HangulSounds:
+                case LessonMode.HangulWordToPicture:
+                case LessonMode.HangulInitialSound:
                 case LessonMode.EnglishLowercase:
                 case LessonMode.EnglishUppercase:
                 case LessonMode.EnglishPictures:
                 case LessonMode.HangulPictures: LightMeadow(animate); break;
+                case LessonMode.HangulWordBuild:
                 case LessonMode.HangulWords: DeliverCargo(animate); break;
+                case LessonMode.Sequences:
                 case LessonMode.HangulWriting: BuildBridge(animate); break;
+                case LessonMode.Equations:
                 case LessonMode.Operations: LaunchRocket(animate); break;
                 case LessonMode.Counting:
                 case LessonMode.BigCounting:
                     CelebrateHarvest(animate);
                     break;
                 case LessonMode.Comparing:
-                    Seesaw(.62f, .237f, 1.48f);
+                    Seesaw(.576f, .302f, 1.48f);
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        var rider = new Toy { Root = Joint("Seesaw rider", scaleBeam.Root, new Vector3(side * 1.02f, .444f, 0)) };
+                        Piece(rider, PrimitiveType.Sphere, 0, 0, 0, .48f, .48f, .48f, side < 0 ? TrainGold : TrainTeal);
+                        for (int eye = -1; eye <= 1; eye += 2)
+                            Piece(rider, PrimitiveType.Sphere, eye * .079f, .025f, -.224f, .044f, .064f, .041f, Walnut);
+                        Piece(rider, PrimitiveType.Sphere, 0, -.062f, -.229f, .068f, .036f, .038f, Walnut);
+                    }
+                    BakeRigidPieces(scaleBeam.Root);
+                    if (animate) StartCoroutine(RideSeesaw());
                     break;
             }
             RewardStars(animate);
@@ -89,6 +111,15 @@ namespace Taltalk
                 SparkleAt(new Vector2(.465f, .52f), true);
                 SparkleAt(new Vector2(.725f, .57f), true);
                 SparkleAt(new Vector2(.39f, .74f), true);
+            }
+        }
+
+        private IEnumerator RideSeesaw()
+        {
+            for (float age = 0; scaleBeam != null; age += Mathf.Min(.05f, Time.unscaledDeltaTime))
+            {
+                scaleBeam.Root.localRotation = Quaternion.Euler(0, 0, 12f * Mathf.Sin(age * 2.7f));
+                yield return null;
             }
         }
 
@@ -124,16 +155,27 @@ namespace Taltalk
             Piece(basket, PrimitiveType.Cube, 0, .17f, -.37f, 2.64f, .11f, .16f, Walnut);
             for (int i = 0; i < 3; i++)
             {
-                var fruit = Fruit(FruitKind.Apple, .54f + i * .083f, .292f, .63f);
-                if (animate) StartCoroutine(Travel(fruit, fruit.Position, .55f + i * .13f, .028f));
+                var destination = new Vector2(.54f + i * .083f, .314f);
+                var fruit = Fruit((FruitKind)i, animate ? .319f : destination.x, animate ? .411f : destination.y, .63f);
+                if (animate) StartCoroutine(TossFruit(fruit, destination, i));
             }
+        }
+
+        private IEnumerator TossFruit(Toy fruit, Vector2 destination, int order)
+        {
+            fruit.Root.gameObject.SetActive(false);
+            yield return new WaitForSecondsRealtime(.58f + order * .33f);
+            fruit.Root.gameObject.SetActive(true);
+            yield return Travel(fruit, destination, .62f, .115f);
+            SparkleAt(destination, true);
+            ReactToProgress();
         }
 
         private void RewardStars(bool animate)
         {
             for (int i = 0; i < 3; i++)
             {
-                var star = Root("Chapter reward star", .399f + i * .148f, .626f + (i == 1 ? .021f : 0), i == 1 ? .91f : .78f);
+                var star = Root("Chapter reward star", .399f + i * .148f, .602f + (i == 1 ? .021f : 0), i == 1 ? .91f : .78f);
                 Model(star, "Gold reward mesh", StoryStar(), Glow);
                 for (int side = -1; side <= 1; side += 2)
                     Piece(star, PrimitiveType.Sphere, side * .095f, .057f, -.145f, .049f, .074f, .035f, Walnut);
@@ -144,7 +186,7 @@ namespace Taltalk
             }
         }
 
-        private static IEnumerator RevealReward(Toy star, float delay)
+        private IEnumerator RevealReward(Toy star, float delay)
         {
             Vector3 full = star.Root.localScale;
             star.Root.localScale = Vector3.zero;
@@ -157,7 +199,14 @@ namespace Taltalk
                 yield return null;
             }
             star.Root.localScale = full;
-            star.Root.localRotation = Quaternion.identity;
+            for (float age = 0; star.Root != null; age += Time.unscaledDeltaTime)
+            {
+                Position(star);
+                float bounce = Mathf.Sin(age * 3.8f);
+                star.Root.localPosition += new Vector3(0, .065f * bounce, -.12f * (1 - bounce));
+                star.Root.localRotation = Quaternion.Euler(0, 15 * Mathf.Sin(age * 2), 7 * bounce);
+                yield return null;
+            }
         }
 
         private void BuildBridge(bool animate)
@@ -189,8 +238,28 @@ namespace Taltalk
             Piece(rocket, PrimitiveType.Cube, -.28f, -.19f, .03f, .20f, .41f, .24f, red, -30);
             Piece(rocket, PrimitiveType.Cube, .28f, -.19f, .03f, .20f, .41f, .24f, red, 30);
             Piece(rocket, PrimitiveType.Sphere, 0, .24f, -.28f, .27f, .27f, .10f, window);
-            Piece(rocket, PrimitiveType.Sphere, 0, -.42f, .05f, .22f, .35f, .23f, Glow);
-            if (animate) StartCoroutine(Travel(rocket, new Vector2(.56f, .44f), .95f, 0));
+            var exhaust = Joint("Rocket exhaust", rocket.Root, new Vector3(0, -.32f, .05f));
+            var flame = new Toy { Root = exhaust };
+            Piece(flame, PrimitiveType.Sphere, 0, -.18f, 0, .26f, .49f, .23f, new Color32(255, 136, 56, 255));
+            Piece(flame, PrimitiveType.Sphere, 0, -.12f, -.065f, .17f, .31f, .18f, Glow);
+            BakeRigidPieces(rocket.Root);
+            if (animate) StartCoroutine(LiftOff(rocket, exhaust));
+        }
+
+        private IEnumerator LiftOff(Toy rocket, Transform exhaust)
+        {
+            for (float age = 0; rocket.Root != null; age += Mathf.Min(.05f, Time.unscaledDeltaTime))
+            {
+                float launch = Mathf.SmoothStep(0, 1, (age - .35f) / .85f);
+                float hover = Mathf.Sin(age * 3.6f);
+                float shake = Mathf.Sin(age * 51) * (1 - launch);
+                rocket.Position = new Vector2(.56f + .003f * shake + .012f * launch * Mathf.Sin(age * 2),
+                    .272f + .168f * launch + .009f * hover);
+                Position(rocket);
+                rocket.Root.localRotation = Quaternion.Euler(0, 12 * hover, 3 * shake - 5 * launch * hover);
+                exhaust.localScale = new Vector3(1, .94f + .25f * Mathf.Sin(age * 29) + .54f * (1 - launch), 1);
+                yield return null;
+            }
         }
 
         private void RevealAfter(Transform piece, float seconds)
@@ -203,7 +272,20 @@ namespace Taltalk
         private static IEnumerator RevealPiece(Transform piece, float seconds)
         {
             yield return new WaitForSecondsRealtime(seconds);
-            if (piece != null) piece.gameObject.SetActive(true);
+            if (piece == null) yield break;
+            Vector3 size = piece.localScale;
+            Vector3 rest = piece.localPosition;
+            piece.gameObject.SetActive(true);
+            for (float elapsed = 0; elapsed < .35f; elapsed += Time.unscaledDeltaTime)
+            {
+                float t = elapsed / .35f;
+                float settle = (1 - t) * (1 - t);
+                piece.localScale = size * (1 - settle + .18f * Mathf.Sin(t * Mathf.PI));
+                piece.localPosition = rest + Vector3.up * (.48f * settle);
+                yield return null;
+            }
+            piece.localScale = size;
+            piece.localPosition = rest;
         }
     }
 }

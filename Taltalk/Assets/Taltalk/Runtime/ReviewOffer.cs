@@ -12,7 +12,9 @@ namespace Taltalk
 
         private void CountRetry()
         {
-            if (lesson != null && AcceptingAnswer && checkpoint.Retries < 3) checkpoint.Retries++;
+            if (lesson == null || !AcceptingAnswer) return;
+            stage?.Encourage();
+            if (checkpoint.Retries < 3) checkpoint.Retries++;
         }
 
         private void RecordReview(Activity activity)

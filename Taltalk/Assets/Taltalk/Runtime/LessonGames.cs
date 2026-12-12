@@ -20,12 +20,37 @@ namespace Taltalk
 #endif
         }
 
-        private void CreateStage(string cleanBackground, bool aboveHint = false)
+        private void CreateStage(string cleanBackground, bool aboveHint = false, bool finale = false)
         {
-            if (Resources.Load<Texture2D>("Taltalk/" + cleanBackground) != null) SetBackdrop(cleanBackground);
+            bool painted = Resources.Load<Texture2D>("Taltalk/" + cleanBackground) != null;
+            if (painted) SetBackdrop(cleanBackground);
             stage = ToyStage.Attach(page, sound, renderQuality);
-            ShowStageCompanion(aboveHint);
-            stage?.Decorate(cleanBackground, !ReduceMotion);
+            if (stage == null)
+            {
+                ShowStageCompanion(aboveHint);
+                return;
+            }
+            stage.BuildLandscape(cleanBackground, landscapeMeshes, !ReduceMotion, painted && !finale);
+            stage.Companion(WithPanda, !ReduceMotion, x: .154f, y: aboveHint ? .387f : .35f,
+                size: aboveHint ? 1.66f : 1.82f, cheerHeight: aboveHint ? .53f : .68f);
+            stage.Decorate(cleanBackground, !ReduceMotion);
+            if (!finale)
+            {
+                var friend = Rect(page, "Ask companion", .069f, .219f, .245f, .608f);
+                var area = friend.gameObject.AddComponent<Image>();
+                area.color = Color.clear;
+                area.canvasRenderer.cullTransparentMesh = false;
+                var ask = friend.gameObject.AddComponent<Button>();
+                ask.targetGraphic = area;
+                ask.transition = Selectable.Transition.None;
+                AccessibilityName(ask, WithPanda ? "판다에게 다시 묻기" : "모리에게 다시 묻기");
+                ask.onClick.AddListener(() =>
+                {
+                    if (!AcceptingAnswer) return;
+                    stage?.ReactToProgress();
+                    ReplayActivityInstruction();
+                });
+            }
         }
 
         private void AnimateScenery(string theme)
@@ -333,10 +358,10 @@ namespace Taltalk
                 StartCoroutine(SeatWordTile(page, moving, socket, blocks[index], three, () =>
                 {
                     socket.gameObject.SetActive(false);
+                    stage?.SparkleAt(new Vector2(slotX[blankIndex], .550f), !ReduceMotion);
                     CompleteQuestion($"낱말 완성! {word}", hint, exercise.Cue,
                         feedbackTime: ReduceMotion ? 1.15f : 1.43f);
                     if (ReduceMotion || stage == null) return;
-                    stage.SparkleAt(new Vector2(slotX[blankIndex], .550f), true);
                     fixedBlocks.Add(blocks[index]);
                     cargoFrames.Add(moving);
                     stage.DeliverWord(train, fixedBlocks.ToArray(), cargoFrames.ToArray());
@@ -519,6 +544,12 @@ namespace Taltalk
                 moving = false;
                 hint.text = round.Ready ? (remove ? "남은 블록만 세어 봐." : "모두 몇 개일까?") : "한 개씩 더 옮겨 봐.";
                 Draw();
+                if (!ReduceMotion)
+                {
+                    stage?.ReactToProgress();
+                    stage?.SparkleAt(remove ? BlockPosition(round.Moved - 1, .76f) :
+                        BlockPosition(round.Remaining - 1, .46f), true);
+                }
                 ChangeChildGuide(round.Ready ? answerCue : "GuideMoveOne", speakWhenQuiet: round.Ready, plan: transferGuide);
             }
 
@@ -545,6 +576,7 @@ namespace Taltalk
                         ChangeChildGuide(answerCue);
                         return;
                     }
+                    stage?.SparkleAt(new Vector2(.4865f + answer * .14f, .181f), !ReduceMotion);
                     CompleteQuestion(remove ? $"{round.Remaining}개가 남았어!" : $"모두 {round.Remaining}개야!",
                         hint, LessonSound.TotalCue(round.Remaining));
                 });
@@ -644,6 +676,7 @@ namespace Taltalk
                     for (int index = paired; index < maximum; index++)
                         stage.SparkleAt(BlockPosition(index, leftHasMore ? .465f : .761f), !ReduceMotion);
                 }
+                stage?.SparkleAt(new Vector2(side == 0 ? .465f : .761f, numerals ? .492f : .36f), !ReduceMotion);
                 bool greater = exercise.Activity == Activity.More || exercise.Activity == Activity.Larger;
                 string relation = numerals ? (greater ? "더 커!" : "더 작아!") : (greater ? "더 많아!" : "더 적어!");
                 string solvedCue = (side == 0 ? "CompareLeft" : "CompareRight") + exercise.Activity;

@@ -40,8 +40,14 @@ namespace Taltalk
 
         private void ShowWritingCompanion()
         {
-            stage = ToyStage.Attach(page, sound, renderQuality, sceneryOnly: true);
-            stage?.Decorate("WritingGarden", !ReduceMotion);
+            stage = ToyStage.Attach(page, sound, renderQuality);
+            if (stage != null)
+            {
+                stage.BuildLandscape("WritingGarden", landscapeMeshes, !ReduceMotion, backdrop.texture != null);
+                stage.Companion(WithPanda, !ReduceMotion, .175f, .36f, 1.90f, cheerHeight: .53f);
+                stage.Decorate("WritingGarden", !ReduceMotion);
+                return;
+            }
             var portrait = CompanionFullPortrait(page, WithPanda, .013f, .055f, .348f, .790f, "Writing companion");
             if (portrait == null)
             {
@@ -130,7 +136,7 @@ namespace Taltalk
 
         private Text StoryPrompt(string copy)
         {
-            var speech = Rect(page, "Companion speech", .023f, .706f, .276f, .827f);
+            var speech = Rect(page, "Companion speech", .023f, .735f, .276f, .835f);
             var surface = speech.gameObject.AddComponent<StorySpeech>();
             var button = speech.gameObject.AddComponent<Button>();
             button.targetGraphic = surface;

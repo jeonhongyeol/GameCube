@@ -92,7 +92,7 @@ namespace Taltalk
             {
                 stage.BuildPortalToys(!ReduceMotion);
                 stage.Decorate("Hub", !ReduceMotion);
-                ShowStoryPortrait(.385f, .225f, .615f, .685f);
+                stage.Companion(WithPanda, !ReduceMotion, .5f, .427f, 1.55f, welcome: true);
             }
             StoryHeading(title, .253f, .839f, .824f, .989f, portalPalette: true);
             JourneyBadge();
@@ -537,7 +537,8 @@ namespace Taltalk
                 yield return null;
                 if (pauseOverlay != null || guideAppPaused || (!Application.isBatchMode && !appHasFocus)) continue;
                 visibleTime += Mathf.Min(Time.unscaledDeltaTime, .1f);
-                if (visibleTime >= minimumTime && !sound.HasNarration) break;
+                if (visibleTime < minimumTime || sound.HasNarration) continue;
+                if (stage == null || !stage.CatchInProgress || visibleTime >= 2f) break;
             }
             pendingAdvance = null;
             if (page == activity) advance();
@@ -558,8 +559,9 @@ namespace Taltalk
             var bunting = Rect(panel, "Celebration bunting", .03f, .79f, .97f, 1.03f).gameObject.AddComponent<BuntingFlags>();
             bunting.raycastTarget = false;
             JourneyBadge(.022f, .855f, .128f, .968f);
+            void OpenCollection() => OpenAlbum(Mathf.Max(0, Array.IndexOf(StickerWorlds, lessonMode)) / AlbumSize);
             if (NextChapter().HasValue || LessonPlan.IsEnglish(lessonMode))
-                WritingButton(page, "도감", .136f, .855f, .240f, .968f, WritingTone.Ivory, ShowGallery, 23, WritingIcon.Kind.Book);
+                WritingButton(page, "도감", .136f, .855f, .240f, .968f, WritingTone.Ivory, OpenCollection, 23, WritingIcon.Kind.Book);
             if (firstArrival && !ReduceMotion) StartCoroutine(LowerChapterSign(panel));
             string title = WorldTitle(lessonMode) + " 완료!";
             var headline = Label(panel, title, 47, .06f, .57f, .94f, .939f, Color.clear);
@@ -599,7 +601,7 @@ namespace Taltalk
             }
             else
             {
-                primary = WoodButton("도감", .551f, .018f, .762f, .129f, Green, ShowGallery, 28);
+                primary = WoodButton("도감", .551f, .018f, .762f, .129f, Green, OpenCollection, 28);
                 voiceCue = "ChapterDone";
             }
             if (nextMode.HasValue)

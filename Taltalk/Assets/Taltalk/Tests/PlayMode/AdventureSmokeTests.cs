@@ -29,6 +29,8 @@ namespace Taltalk.Tests
         {
             Daily, Counting, Hangul, Operations, Comparing, "Taltalk.lesson.HangulSounds",
             "Taltalk.lesson.HangulWords", "Taltalk.lesson.HangulWriting",
+            "Taltalk.lesson.HangulWordToPicture", "Taltalk.lesson.HangulInitialSound", "Taltalk.lesson.HangulWordBuild",
+            "Taltalk.lesson.BigCounting", "Taltalk.lesson.Sequences", "Taltalk.lesson.Equations",
             "Taltalk.lesson.Review", "Taltalk.learning.reviewNeeds", "Taltalk.lesson.HangulPictures",
             "Taltalk.lesson.EnglishLowercase", "Taltalk.lesson.EnglishUppercase", "Taltalk.lesson.EnglishPictures"
         };
@@ -95,24 +97,48 @@ namespace Taltalk.Tests
         }
 
         [UnityTest]
-        public IEnumerator CompanionMovesInsidePortraitAndCelebratesTheAnswer()
+        public IEnumerator CompanionLooksAtLessonAndCatchesAStarAfterTheAnswer()
         {
             yield return WaitForHome();
             Tap("한글 모험");
             Tap("반딧불 초원");
-            var body = GameObject.Find("Mori").transform.Find("Portrait art");
-            var renderer = body.GetComponent<CanvasRenderer>();
-            Canvas.ForceUpdateCanvases();
-            var before = renderer.GetMesh().vertices;
-            Assert.That(before.Length, Is.GreaterThan(4), "Portrait should be articulated");
-            yield return new WaitForSecondsRealtime(.2f);
-            Canvas.ForceUpdateCanvases();
-            var after = renderer.GetMesh().vertices;
-            Assert.That(after.SequenceEqual(before), Is.False, "Movement must change the portrait, not just its transform");
+            var body = GameObject.Find("Mori").transform;
+            if (GameObject.Find("Toy render stage") == null)
+            {
+                var renderer = body.Find("Portrait art").GetComponent<CanvasRenderer>();
+                Canvas.ForceUpdateCanvases();
+                var before = renderer.GetMesh().vertices;
+                Assert.That(before.Length, Is.GreaterThan(4));
+                yield return new WaitForSecondsRealtime(.2f);
+                Canvas.ForceUpdateCanvases();
+                Assert.That(renderer.GetMesh().vertices.SequenceEqual(before), Is.False);
+                yield break;
+            }
+            var head = body.Find("Head pivot");
+            var pupil = head.Find("Blink pivot/Gaze pivot");
+            Assert.That(body.GetComponentsInChildren<MeshRenderer>().Any(r => r.enabled), Is.True);
+            var rotation = head.localRotation;
+            yield return new WaitForSecondsRealtime(.34f);
+            Assert.That(head.localRotation, Is.Not.EqualTo(rotation));
+            Assert.That(pupil.localPosition.sqrMagnitude, Is.GreaterThan(0));
+            Tap("나");
+            Assert.That(GameObject.Find("Friendship star"), Is.Null);
             float resting = body.localPosition.y;
             Tap("가");
-            yield return new WaitForSecondsRealtime(.4f);
-            Assert.That(body.localPosition.y, Is.GreaterThan(resting));
+            var reward = GameObject.Find("Friendship star").transform;
+            float timeout = Time.realtimeSinceStartup + 2;
+            float start = float.NegativeInfinity;
+            float peak = resting;
+            while (reward.gameObject.activeInHierarchy && Time.realtimeSinceStartup < timeout)
+            {
+                start = Mathf.Max(start, reward.localPosition.x);
+                peak = Mathf.Max(peak, body.localPosition.y);
+                if (GameObject.Find("Victory confetti") != null) break;
+                yield return null;
+            }
+            Assert.That(peak, Is.GreaterThan(resting + .12f));
+            Assert.That(reward.localPosition.x, Is.LessThan(start - .35f));
+            Assert.That(GameObject.Find("Victory confetti"), Is.Not.Null);
         }
 
         [UnityTest]
@@ -123,11 +149,10 @@ namespace Taltalk.Tests
             Tap("한글 모험");
             Tap("반딧불 초원");
             Assert.That(GameObject.Find("Story motion"), Is.Null);
-            var portrait = GameObject.Find("Mori").transform.Find("Portrait art");
-            Canvas.ForceUpdateCanvases();
-            Assert.That(portrait.GetComponent<CanvasRenderer>().GetMesh().vertexCount, Is.EqualTo(4));
             var world = GameObject.Find("Toy render stage");
             if (world == null) Assert.Ignore("Realtime toy render targets need a graphics device.");
+            var head = GameObject.Find("Mori").transform.Find("Head pivot");
+            Quaternion resting = head.localRotation;
             var camera = GameObject.Find("Toy camera").GetComponent<Camera>();
             Assert.That(camera.orthographic, Is.False);
             Vector3 fixedCamera = camera.transform.position;
@@ -142,6 +167,8 @@ namespace Taltalk.Tests
             Assert.That(GameObject.Find("Success spark"), Is.Null);
             yield return new WaitForSecondsRealtime(.2f);
             Assert.That(camera.transform.position, Is.EqualTo(fixedCamera));
+            Assert.That(head.localRotation, Is.EqualTo(resting));
+            Assert.That(GameObject.Find("Friendship star"), Is.Null);
         }
 
         [UnityTest]
@@ -154,7 +181,10 @@ namespace Taltalk.Tests
             var fruitButton = (RectTransform)GameObject.Find("사과 1").transform;
             var control = fruitButton.position;
             Assert.That(GameObject.Find("Mori"), Is.Not.Null);
+            var camera = GameObject.Find("Toy camera").GetComponent<Camera>();
+            Vector3 cameraStart = camera.transform.position;
             yield return new WaitForSecondsRealtime(.35f);
+            Assert.That(camera.transform.position, Is.Not.EqualTo(cameraStart));
             Assert.That(fruitButton.position, Is.EqualTo(control));
             Assert.That(GameObject.Find("Apple").transform.Find("Fruit body").GetComponent<MeshRenderer>(), Is.Not.Null);
             Tap("3");
@@ -662,6 +692,8 @@ namespace Taltalk.Tests
                 Assert.That(GameObject.Find(card).GetComponentInChildren<RawImage>().texture, Is.Not.Null, card);
             Tap("판다와 탐험");
             Assert.That(PlayerPrefs.GetInt(Companion), Is.EqualTo(1));
+            if (GameObject.Find("Toy render stage") != null)
+                Assert.That(GameObject.Find("Panda").transform.Find("Head pivot/Panda ear"), Is.Not.Null);
             Tap("도감");
             See("판다의 도감");
             foreach (string world in new[] { "반딧불 초원", "장난감 기차 마을", "구름 정원", "과일 숲", "블록 우주", "시소 계곡" })
@@ -742,6 +774,35 @@ namespace Taltalk.Tests
                 yield return WaitForLabel($"{i + 2}번째 · 전체 28");
             }
             See("가방을 완성해 봐!");
+        }
+
+        [UnityTest]
+        public IEnumerator AlbumReplaysAnEarnedRocketWithoutChangingProgress()
+        {
+            yield return WaitForHome();
+            const string equations = "Taltalk.lesson.Equations";
+            const string completed = "{\"Version\":2,\"Index\":16,\"Minutes\":15}";
+            PlayerPrefs.SetString(equations, completed);
+            Tap("도감");
+            See("스티커 1 / 16");
+            Tap("다음 쪽");
+            Tap("다음 쪽");
+            See("3 / 3");
+            Tap("덧셈·뺄셈 식");
+            See("계산을 마치고 로켓 출발!");
+            var launch = GameObject.Find("Block rocket");
+            if (launch != null)
+            {
+                float initialY = launch.transform.localPosition.y;
+                yield return new WaitForSecondsRealtime(1.3f);
+                Assert.That(launch.transform.localPosition.y, Is.GreaterThan(initialY));
+                Assert.That(launch.transform.Find("Rocket exhaust"), Is.Not.Null);
+            }
+            Tap("한 번 더");
+            Tap("도감");
+            See("3 / 3");
+            Assert.That(PlayerPrefs.GetString(equations), Is.EqualTo(completed));
+            Assert.That(PlayerPrefs.HasKey("Taltalk.adventure.awards"), Is.False);
         }
 
         [UnityTest]

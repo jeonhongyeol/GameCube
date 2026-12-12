@@ -315,18 +315,40 @@ namespace Taltalk
         }
 
         internal void MoveBlock(Toy toy, Vector2 destination, System.Action complete) =>
-            StartCoroutine(Travel(toy, destination, .23f, .09f, complete));
+            StartCoroutine(Travel(toy, destination, .37f, .112f, complete));
 
         private IEnumerator Travel(Toy toy, Vector2 destination, float duration, float arc, System.Action complete = null)
         {
             Vector2 origin = toy.Position;
-            for (float time = 0; time < duration; time += Time.unscaledDeltaTime)
+            Quaternion rest = toy.Root.localRotation;
+            Vector3 size = toy.Root.localScale;
+            for (float time = 0; time < duration;)
             {
+                if (renderPaused || (Application.isMobilePlatform && !Application.isFocused))
+                {
+                    yield return null;
+                    continue;
+                }
+                time = Mathf.Min(duration, time + Mathf.Min(Time.unscaledDeltaTime, .05f));
                 float phase = time / duration;
                 Vector2 next = Vector2.Lerp(origin, destination, Mathf.SmoothStep(0, 1, phase));
-                next += Vector2.up * (Mathf.Sin(Mathf.PI * phase) * arc);
+                float lift = Mathf.Sin(Mathf.PI * phase);
+                next += Vector2.up * (lift * arc);
                 ShiftToy(toy, next);
-                yield return null;
+                if (arc > 0)
+                {
+                    float direction = Mathf.Sign(destination.x - origin.x);
+                    toy.Root.localRotation = rest * Quaternion.Euler(-19 * lift, direction * 28 * lift,
+                        direction * 16 * Mathf.Sin(phase * 2 * Mathf.PI));
+                    toy.Root.localScale = size * (1 + .16f * lift);
+                    toy.Root.localPosition += Vector3.back * (.58f * lift);
+                }
+                if (time < duration) yield return null;
+            }
+            if (arc > 0)
+            {
+                toy.Root.localRotation = rest;
+                toy.Root.localScale = size;
             }
             ShiftToy(toy, destination);
             complete?.Invoke();

@@ -79,10 +79,10 @@ namespace Taltalk
         private Rect canvasSize, designSize, canvasSafeArea;
         private Vector4 sceneryWindow = new Vector4(-6.4f, 6.4f, -3.6f, 3.6f);
 
-        internal bool BuildLandscape(string theme, LandscapeMeshes assets, bool animate)
+        // Keep the detailed storybook painting behind the play plane during exercises.
+        // Chapter finales open out into the full 3D set, including ground and skyline.
+        internal void BuildLandscape(string theme, LandscapeMeshes assets, bool animate, bool illustrated)
         {
-            var worldShader = Resources.Load<Shader>("Taltalk/StageLandscape");
-            if (worldShader == null || !worldShader.isSupported) return false;
             landscape = theme switch
             {
                 "OrchardClean" => Landscape.Orchard,
@@ -94,6 +94,16 @@ namespace Taltalk
             };
             landscapes = assets;
             landscapeMotion = animate;
+            stageCamera.orthographic = false;
+            stageCamera.farClipPlane = 86;
+            var worldShader = illustrated ? null : Resources.Load<Shader>("Taltalk/StageLandscape");
+            if (worldShader != null && worldShader.isSupported) BuildScenery(worldShader);
+            requestedSize = default;
+            Resize();
+        }
+
+        private void BuildScenery(Shader worldShader)
+        {
             groundPaint = new Material(worldShader);
             groundPaint.SetFloat("_Night", landscape == Landscape.Meadow ? 1 : 0);
             skyPaint = new Material(worldShader);
@@ -113,11 +123,6 @@ namespace Taltalk
                 shadowShape = RenderRegion(root, "3D ground shadows", shadowPaint);
             }
             if (landscape == Landscape.Railway) BuildRotor(root);
-            stageCamera.orthographic = false;
-            stageCamera.farClipPlane = 86;
-            requestedSize = default;
-            Resize();
-            return true;
         }
 
         private MeshFilter RenderRegion(Transform root, string title, Material paint)
@@ -165,13 +170,14 @@ namespace Taltalk
             float unit = StageHeight / Mathf.Max(1, logical.height);
             sceneryWindow = new Vector4((min.x - logical.center.x) * unit, (max.x - logical.center.x) * unit,
                 (min.y - logical.center.y) * unit, (max.y - logical.center.y) * unit);
+            ApplyLandscapeCamera();
+            if (skyShape == null) return;
             var mesh = landscapes.For(landscape, logical.width / Mathf.Max(1, logical.height));
             skyShape.sharedMesh = mesh.Sky;
             landShape.sharedMesh = mesh.Land;
             propShape.sharedMesh = mesh.Props;
             if (shadowShape != null) shadowShape.sharedMesh = mesh.Shadows;
             groundPaint.SetColor("_Horizon", mesh.Horizon);
-            ApplyLandscapeCamera();
         }
 
         private void AnimateLandscapeCamera(float delta)
@@ -204,7 +210,7 @@ namespace Taltalk
 
         internal void CountingFurniture(FruitKind kind, int quantity)
         {
-            if (landscapes == null) return;
+            if (skyShape == null) return;
             var table = Root("Orchard counting table", .605f, .5f, 1);
             table.FitWidth = 1;
             Position(table);

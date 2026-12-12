@@ -363,6 +363,7 @@ namespace Taltalk
                     if (showGuide) UseHelp(false);
                     if (session.IsComplete)
                     {
+                        stage?.SparkleAt(new Vector2(.41f, .52f), !ReduceMotion);
                         CompleteQuestion("다 썼어요! 참 잘했어요!", status, session.Glyph.NameCue, praiseCue: "WritingPraise");
                         if (session.Glyph.NameCue != null) activityReplay.interactable = true;
                         ShowWrittenName();
@@ -374,6 +375,7 @@ namespace Taltalk
                 {
                     EndChildGuide();
                     sound.Answer(session.Glyph.NameCue, "WritingPraise");
+                    stage?.SparkleAt(new Vector2(.41f, .52f), !ReduceMotion);
                     CelebrateStage();
                     HighlightContinue(writingForward);
                     if (hasNextGlyph)
@@ -393,6 +395,7 @@ namespace Taltalk
                 return;
             }
             if (guideInLesson) CountRetry();
+            else stage?.Encourage();
             bool roundRetry = showGuide && session.Glyph.Name == "ㅇ" && result == StrokeResult.End;
             writingFeedback.text = !showGuide ? "글자 모양을 떠올리고 다시 써 봐!"
                 : roundRetry ? "둥글게 돌아 처음 그은 곳 가까이 가 봐!"
