@@ -105,6 +105,8 @@ namespace Taltalk
             if (portrait == null || ReduceMotion) return null;
             var reaction = portrait.gameObject.AddComponent<CompanionReaction>();
             reaction.Voice = sound;
+            if (portrait.parent != null)
+                reaction.Shadow = portrait.parent.Find("Companion shadow") as RectTransform;
             return reaction;
         }
 

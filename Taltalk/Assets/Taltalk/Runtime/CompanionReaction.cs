@@ -9,6 +9,7 @@ namespace Taltalk
         private float nodAt = float.NegativeInfinity;
         private float enteredAt;
         internal LessonSound Voice;
+        internal RectTransform Shadow;
 
         private void OnEnable() => enteredAt = Time.unscaledTime;
 
@@ -23,22 +24,37 @@ namespace Taltalk
         {
             float elapsed = Time.unscaledTime - enteredAt;
             float age = Time.unscaledTime - cheerAt;
-            float cheer = age < .85f ? Mathf.Sin(age * Mathf.PI / .85f) : 0;
+            float cheer = age < .88f ? Mathf.Sin(age * Mathf.PI / .88f) : 0;
             float nodAge = Time.unscaledTime - nodAt;
             float nod = nodAge < .36f ? Mathf.Sin(nodAge * Mathf.PI / .36f) : 0;
+
+            // Periodic friendly greeting bob every ~3.4s so Mori/Panda always feels warmly alive.
+            float waveCycle = Mathf.Repeat(elapsed + .8f, 3.4f);
+            float wave = waveCycle < .85f ? Mathf.Sin(waveCycle * Mathf.PI / .85f) : 0;
+            float waveTilt = waveCycle < .85f ? Mathf.Sin(waveCycle * Mathf.PI * 2f / .85f) * wave : 0;
+
             float speech = Voice != null ? Voice.SpeechLevel : 0;
-            float talkBounce = speech * (.5f + .5f * Mathf.Sin(elapsed * 18f));
-            float breath = Mathf.Sin(elapsed * 1.95f);
-            float sway = Mathf.Sin(elapsed * 1.15f);
+            float talkBounce = speech * (.45f + .55f * Mathf.Sin(elapsed * 19f));
+            float breath = Mathf.Sin(elapsed * 2.15f);
+            float sway = Mathf.Sin(elapsed * 1.25f);
+
+            float lift = .018f * breath + .026f * wave + .135f * cheer + .024f * talkBounce;
             var rect = (RectTransform)transform;
             rect.anchoredPosition = new Vector2(
-                rect.rect.width * (.006f * sway),
-                rect.rect.height * (.011f * breath + .125f * cheer + .018f * talkBounce));
+                rect.rect.width * (.010f * sway),
+                rect.rect.height * lift);
             transform.localScale = new Vector3(
-                1 + cheer * .065f - .012f * talkBounce,
-                1 + breath * .016f + cheer * .105f - .042f * nod + .024f * talkBounce,
+                1 - .014f * breath + .075f * cheer - .016f * talkBounce + .018f * wave,
+                1 + .024f * breath + .115f * cheer - .048f * nod + .032f * talkBounce + .022f * wave,
                 1);
-            transform.localRotation = Quaternion.Euler(0, 0, sway * 1.6f + 6.5f * cheer - 5f * nod + talkBounce * 1.8f);
+            transform.localRotation = Quaternion.Euler(
+                0, 0, sway * 2.8f + waveTilt * 4.5f + 7.2f * cheer - 5.5f * nod + talkBounce * 2.4f);
+
+            if (Shadow != null)
+            {
+                float shadowScale = Mathf.Clamp(1f - lift * 1.6f, .68f, 1.08f);
+                Shadow.localScale = new Vector3(shadowScale, shadowScale, 1);
+            }
         }
     }
 
