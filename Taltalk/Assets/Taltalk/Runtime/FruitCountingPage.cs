@@ -227,7 +227,7 @@ namespace Taltalk
             return label;
         }
 
-        private void NumberBlock(int number, float x, UnityEngine.Events.UnityAction select,
+        private RectTransform NumberBlock(int number, float x, UnityEngine.Events.UnityAction select,
             float bottom = .106f, float top = .256f, int palette = 0)
         {
             Color tint = palette == 1 ? Green : palette == 2 ? Sky : Gold;
@@ -242,12 +242,11 @@ namespace Taltalk
                 selectNumber.targetGraphic = target;
                 selectNumber.transition = Selectable.Transition.None;
                 selectNumber.onClick.AddListener(select);
-                return;
+                return target.rectTransform;
             }
             if (woodFrame == null)
             {
-                WoodButton(number.ToString(), x, bottom, x + .117f, top, tint, select, 51);
-                return;
+                return (RectTransform)WoodButton(number.ToString(), x, bottom, x + .117f, top, tint, select, 51).transform;
             }
 
             var tile = Rect(page, number.ToString(), x, bottom, x + .117f, top);
@@ -260,6 +259,7 @@ namespace Taltalk
             var button = tile.gameObject.AddComponent<Button>();
             button.targetGraphic = face;
             button.onClick.AddListener(select);
+            return tile;
         }
 
         private void ApplyWoodSurface(Image image, Color tint)

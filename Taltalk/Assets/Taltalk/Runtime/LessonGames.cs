@@ -177,7 +177,6 @@ namespace Taltalk
                         string tapped = exercise.Options[option];
                         string particle = LessonSound.HasKoreanBatchim(target) ? "을" : "를";
                         motion?.Flutter();
-                        if (motion == null) WrongShakeEffect.Trigger(frame);
                         VibrateWrong();
                         CountRetry();
                         hint.text = $"방금 누른 건 ‘{tapped}’! ‘{target}’{particle} 다시 찾아 봐!";
@@ -185,7 +184,7 @@ namespace Taltalk
                         ChangeChildGuide(repeat, exercise.Cue);
                         if (sound.Muted || ++retries >= 2)
                         {
-                            UseHelp();
+                            UseHelp(false);
                             GuideToward(answerBubble);
                             PointChildGuide();
                         }
@@ -301,14 +300,17 @@ namespace Taltalk
                     string particle = LessonSound.HasKoreanBatchim(expectedChar) ? "을" : "를";
                     CountRetry();
                     VibrateWrong();
-                    if (!ReduceMotion) stage?.Tap(blocks[index]);
-                    WrongShakeEffect.Trigger(tiles[index], () => stage?.FollowTile(blocks[index], tiles[index]));
+                    if (!ReduceMotion)
+                    {
+                        stage?.Tap(blocks[index]);
+                        WrongShakeEffect.Trigger(tiles[index], () => stage?.FollowTile(blocks[index], tiles[index]));
+                    }
                     hint.text = $"방금 누른 건 ‘{tapped}’! ‘{expectedChar}’{particle} 다시 찾아 봐!";
                     sound.SpeakWrong(tapped, expectedChar, LessonSound.OptionSpeechCue(expectedChar), isWord: false);
                     ChangeChildGuide("GuideWordPick", exercise.Cue);
                     if (++retries >= 2)
                     {
-                        UseHelp();
+                        UseHelp(false);
                         GuideToward(answerTile);
                         PointChildGuide();
                     }

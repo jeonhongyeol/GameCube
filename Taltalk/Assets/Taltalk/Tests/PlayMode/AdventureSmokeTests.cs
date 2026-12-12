@@ -321,6 +321,50 @@ namespace Taltalk.Tests
         }
 
         [UnityTest]
+        public IEnumerator SkippedSequenceWithMistakesOffersSequencePractice()
+        {
+            yield return WaitForHome();
+            string today = System.DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            PlayerPrefs.SetString(Daily, $"{{\"Version\":2,\"Index\":7,\"Minutes\":15,\"Day\":\"{today}\"}}");
+            Tap("오늘의 학습");
+            Tap("이어 하기");
+            Tap("2");
+            See("앞 숫자에서 1을 더해 봐!");
+            Tap("2");
+            Assert.That(FindButton("3").transform.Find("Child guide pointer"), Is.Not.Null);
+            Tap("건너뛰기");
+            Tap("홈");
+            Tap("오늘의 학습");
+            Tap("숫자 순서 복습");
+            Assert.That(GameObject.Find("Sequence blank"), Is.Not.Null);
+            Tap("3");
+            yield return WaitForLabel("2번째 · 전체 3");
+            Tap("홈");
+            Tap("오늘의 학습");
+            Tap("복습 이어 하기");
+            See("2번째 · 전체 3");
+            Assert.That(GameObject.Find("Sequence blank"), Is.Not.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator EquationMistakesRevealCountersThenPointAtAnswer()
+        {
+            yield return WaitForHome();
+            string today = System.DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            PlayerPrefs.SetString(Daily, $"{{\"Version\":2,\"Index\":40,\"Skill\":1,\"Minutes\":15,\"Day\":\"{today}\"}}");
+            Tap("오늘의 학습");
+            Tap("이어 하기");
+            Assert.That(GameObject.Find("Equation counters"), Is.Null);
+            Tap("6");
+            See("두 색 구슬을 모두 세어 봐!");
+            Assert.That(GameObject.Find("Equation counters"), Is.Not.Null);
+            Tap("8");
+            Assert.That(FindButton("7").transform.Find("Child guide pointer"), Is.Not.Null);
+            Tap("7");
+            yield return WaitForLabel("42번째 · 추천 15분");
+        }
+
+        [UnityTest]
         public IEnumerator DailyTargetTimeDoesNotInterruptTheNextQuestion()
         {
             yield return WaitForHome();

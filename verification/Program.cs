@@ -638,7 +638,9 @@ foreach (char syl in LessonPlan.SyllableOrder)
 }
 foreach (string newCue in new[] { "WordToPictureGuide", "InitialSoundGuide", "WordBuildGuide", "SequenceGuide",
     "EquationAddGuide", "EquationSubGuide", "GuideWordToPictureRetry", "GuideInitialSoundRetry",
-    "GuideWordBuildRetry", "GuideSequenceRetry", "GuideEquationRetry" })
+    "GuideWordBuildRetry", "GuideSequenceRetry", "GuideEquationRetry",
+    "BuildNext", "HintDifference", "HintSum", "SequencePairs" }
+    .Concat(Enumerable.Range(0, 21).Select(n => $"MathAnswer{n:00}")))
 {
     Check(File.Exists(Path.Combine(audioDir, newCue + ".ogg")), "Missing new game audio clip: " + newCue);
 }

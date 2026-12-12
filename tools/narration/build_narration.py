@@ -235,6 +235,13 @@ def sentences() -> dict[str, tuple[str, str]]:
     for amount in range(1, 21):
         lines[f"Count{amount:02d}"] = (NATIVE[amount] + ".", "teacher_short")
     lines["CountTotal00"] = ("하나도 없어요. 숫자로는 영이에요.", "teacher")
+    for amount in range(21):
+        reading = sino(amount)
+        lines[f"MathAnswer{amount:02d}"] = (f"정답은 {reading}{'이에요' if has_batchim(reading) else '예요'}!", "teacher")
+    lines["SequencePairs"] = ("숫자가 둘씩 커져요. 두 칸씩 뛰어 세어 볼까요?", "teacher")
+    lines["HintSum"] = ("노란 구슬과 파란 구슬을 모두 세어 봐요.", "teacher")
+    lines["HintDifference"] = ("흐려진 구슬은 빼고, 남은 노란 구슬만 세어 봐요.", "teacher")
+    lines["BuildNext"] = ("잘했어요! 다음 글자도 이어서 눌러 봐요.", "teacher")
     for amount in range(1, 21):
         lines[f"CountTotal{amount:02d}"] = (f"모두 {COUNTER[amount]} 개예요!", "teacher")
 
