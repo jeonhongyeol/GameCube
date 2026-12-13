@@ -424,19 +424,28 @@ namespace Taltalk
             if (world != null) world.SetActive(!paused && isActiveAndEnabled);
         }
 
-        private void LateUpdate()
+        // Driven by PracticeApp, even when the off-screen camera lost its surface.
+        // A hidden lesson behind the rest card must never wake itself.
+        internal void AdvanceFrame(float dt)
         {
-            if (stageCamera == null || !stageCamera.isActiveAndEnabled) return;
+            if (renderPaused || world == null || stageCamera == null || !gameObject.activeInHierarchy) return;
+            if (!world.activeSelf) world.SetActive(true);
             if (!sceneryOnly && Application.isMobilePlatform && Application.isFocused)
                 renderQuality.Advance(Time.unscaledDeltaTime);
-            Resize();
-            // Android can release render textures while the app is in the background.
-            if (target != null && !target.IsCreated() && Time.unscaledTime >= nextTargetRecovery)
+            if (target == null || !target.IsCreated())
             {
-                nextTargetRecovery = Time.unscaledTime + 1f;
-                if (target.Create()) stageCamera.targetTexture = target;
+                if (Time.unscaledTime < nextTargetRecovery) return;
+                nextTargetRecovery = Time.unscaledTime + .5f;
+                ReleaseTarget();
             }
-            float dt = Time.unscaledDeltaTime;
+            if (!Resize() || target == null)
+            {
+                stageCamera.enabled = false;
+                return;
+            }
+            if (stageCamera.targetTexture != target) stageCamera.targetTexture = target;
+            if (image.texture != target) image.texture = target;
+            if (!stageCamera.enabled) stageCamera.enabled = true;
             foreach (Toy toy in toys)
             {
                 UpdateArrival(toy, dt);
@@ -471,6 +480,18 @@ namespace Taltalk
                     if (toy.IsChoiceBlock || toy.StageDepth != 0) Position(toy);
             AnimateCompanion(dt);
             AnimatePortalToys(dt);
+        }
+
+        internal void ResumeSurface()
+        {
+            if (renderPaused || stageCamera == null) return;
+            nextTargetRecovery = 0;
+            // Android may retain the RenderTexture object, but drop its camera binding.
+            if (target == null || !target.IsCreated()) return;
+            stageCamera.targetTexture = null;
+            stageCamera.targetTexture = target;
+            image.texture = target;
+            image.SetMaterialDirty();
         }
 
         internal void BeginFinaleCamera()

@@ -11,6 +11,7 @@ namespace Taltalk
         private Action backAction;
         private PracticeReturn? practiceReturn;
         private RectTransform pauseOverlay, pauseDim;
+        private ToyStage restStage;
         private CanvasGroup suspendedPage;
         private Button activityReplay;
         private string completedQuestionCue, completedPraiseCue;
@@ -97,11 +98,13 @@ namespace Taltalk
             pauseOverlay.gameObject.SetActive(false);
             Destroy(pauseOverlay.gameObject);
             pauseOverlay = null;
+            restStage = null;
             pauseDim.gameObject.SetActive(false);
             Destroy(pauseDim.gameObject);
             pauseDim = null;
             sound.Stop();
             stage?.PauseRendering(false);
+            stage?.ResumeSurface();
             suspendedPage.alpha = 1;
             suspendedPage.interactable = true;
             suspendedPage.blocksRaycasts = true;
@@ -130,7 +133,7 @@ namespace Taltalk
             }
             if (!ReduceMotion)
                 Rect(page, "Rest fireflies", .107f, .12f, .893f, .903f).gameObject.AddComponent<StoryEffects>().Night = true;
-            var restStage = ToyStage.Attach(page, sound, renderQuality, false, sceneryOnly: true);
+            restStage = ToyStage.Attach(page, sound, renderQuality, false, sceneryOnly: true);
             restStage?.Decorate("Rest", !ReduceMotion);
             AnimatePortrait(CompanionFullPortrait(page, WithPanda, .675f, .165f, .885f, .605f, "Rest companion"));
 

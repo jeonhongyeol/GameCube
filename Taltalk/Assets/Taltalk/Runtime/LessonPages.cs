@@ -68,6 +68,17 @@ namespace Taltalk
             WritingButton(page, "자유 따라쓰기", .082f, .015f, .323f, .117f, WritingTone.Ivory, ShowCatalog, 25, WritingIcon.Kind.Pencil);
             WritingButton(page, "영어 모험", .677f, .015f, .918f, .117f, WritingTone.Aqua, ShowEnglishMap, 25, WritingIcon.Kind.Book);
             WritingButton(page, "친구 변경", .422f, .134f, .578f, .23f, WritingTone.Ivory, () => ShowCompanionPicker(), 24, WritingIcon.Kind.Reset);
+            WritingButton(page, ReduceMotion ? "움직임 켜기" : "같이 점프!", .412f, .738f, .588f, .835f,
+                WritingTone.Honey, () =>
+                {
+                    if (ReduceMotion)
+                    {
+                        SetMotionEnabled(true);
+                        // Rebuild all controls created in static mode, not just the actor.
+                        ShowHome();
+                    }
+                    CelebrateStage();
+                }, 23, WritingIcon.Kind.Star);
             WritingButton(page, "도감", .145f, .867f, .247f, .978f, WritingTone.Ivory, ShowGallery, 24, WritingIcon.Kind.Book);
         }
 
@@ -92,7 +103,7 @@ namespace Taltalk
             {
                 stage.BuildPortalToys(!ReduceMotion);
                 stage.Decorate("Hub", !ReduceMotion);
-                stage.Companion(WithPanda, !ReduceMotion, .5f, .427f, 1.55f, welcome: true);
+                stage.Companion(WithPanda, !ReduceMotion, .5f, .415f, 1.42f, welcome: true, cheerHeight: .58f);
             }
             StoryHeading(title, .253f, .839f, .824f, .989f, portalPalette: true);
             JourneyBadge();

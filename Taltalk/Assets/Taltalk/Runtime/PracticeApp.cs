@@ -32,6 +32,19 @@ namespace Taltalk
         private readonly StageRenderQuality renderQuality = new StageRenderQuality();
         private readonly LandscapeMeshes landscapeMeshes = new LandscapeMeshes();
         private bool appHasFocus = true;
+        private double lastAnimationTime;
+
+        private ToyStage VisibleStage => pauseOverlay != null ? restStage : stage;
+
+        private void LateUpdate()
+        {
+            // One clock for the currently visible page, independent of timeScale and audio focus.
+            double now = Time.realtimeSinceStartupAsDouble;
+            float elapsed = lastAnimationTime > 0 ? (float)(now - lastAnimationTime) : Time.unscaledDeltaTime;
+            lastAnimationTime = now;
+            var visible = VisibleStage;
+            if (visible != null) visible.AdvanceFrame(Mathf.Clamp(elapsed, 0, .075f));
+        }
 
         private void Awake()
         {
@@ -516,7 +529,12 @@ namespace Taltalk
             guideAppPaused = paused;
             sound?.Suspend(paused || !appHasFocus);
             if (paused) SuspendInput();
-            else if (status != null && pad != null && !session.IsComplete) RefreshStatus();
+            else
+            {
+                lastAnimationTime = 0;
+                VisibleStage?.ResumeSurface();
+                if (status != null && pad != null && !session.IsComplete) RefreshStatus();
+            }
         }
 
         private void OnApplicationFocus(bool focused)
@@ -525,6 +543,7 @@ namespace Taltalk
             appHasFocus = focused;
             sound?.Suspend(guideAppPaused || !focused);
             if (!focused) SuspendInput();
+            else if (!guideAppPaused) VisibleStage?.ResumeSurface();
         }
 
         private void SuspendInput()

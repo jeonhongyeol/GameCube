@@ -97,6 +97,57 @@ namespace Taltalk.Tests
         }
 
         [UnityTest]
+        public IEnumerator HomeRestoresMotionAndTheRenderedFriendChangesEvenWhenMuted()
+        {
+            yield return WaitForHome();
+            Tap("설정");
+            Tap("움직임 줄이기");
+            See("움직임 꺼짐");
+            Tap("홈");
+            Tap("움직임 켜기");
+            Assert.That(PlayerPrefs.GetInt(ReduceMotion), Is.Zero);
+            See("같이 점프!");
+            Assert.That(GameObject.Find("Story motion"), Is.Not.Null);
+            if (GameObject.Find("Toy render stage") == null) yield break;
+            yield return new WaitForSecondsRealtime(1.2f);
+            var camera = GameObject.Find("Toy camera").GetComponent<Camera>();
+            var view = GameObject.Find("Live toys").GetComponent<RawImage>();
+            var before = FriendPixels(camera.targetTexture);
+            camera.enabled = false;
+            camera.targetTexture = null;
+            view.texture = null;
+            Tap("같이 점프!");
+            yield return new WaitForSecondsRealtime(.55f);
+            Assert.That(camera.enabled, Is.True);
+            Assert.That(view.texture, Is.Not.Null);
+            Assert.That(camera.targetTexture, Is.SameAs(view.texture));
+            var after = FriendPixels(camera.targetTexture);
+            int changed = before.Zip(after, (a, b) => Mathf.Abs(a.a - b.a) + Mathf.Abs(a.r - b.r)
+                + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b)).Count(diff => diff > 25);
+            Assert.That(changed, Is.GreaterThan(before.Length / 20), "The displayed texture, not only the rig, must move");
+            Tap("설정");
+            See("움직임 켜짐");
+        }
+
+        private static Color32[] FriendPixels(RenderTexture surface)
+        {
+            var previous = RenderTexture.active;
+            int size = Mathf.Max(8, surface.height / 5);
+            var sample = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            try
+            {
+                RenderTexture.active = surface;
+                sample.ReadPixels(new Rect((surface.width - size) / 2, surface.height * 2 / 5, size, size), 0, 0);
+                return sample.GetPixels32();
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                Object.Destroy(sample);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator CompanionLooksAtLessonAndCatchesAStarAfterTheAnswer()
         {
             yield return WaitForHome();

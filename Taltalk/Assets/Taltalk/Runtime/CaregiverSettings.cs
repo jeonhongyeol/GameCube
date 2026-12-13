@@ -16,14 +16,28 @@ namespace Taltalk
             ("아흔여섯", 96, 86, 76)
         };
 
+        private static void SetMotionEnabled(bool enabled)
+        {
+            PlayerPrefs.SetInt(MotionKey, enabled ? 0 : 1);
+            PlayerPrefs.Save();
+        }
+
         private void ShowSettings()
         {
             caregiverGate.Lock();
             caregiverRelocked = false;
             NewPage();
             SetBackdrop("Garden");
+            stage = ToyStage.Attach(page, sound, renderQuality);
+            if (stage == null) ShowStoryPortrait(.015f, .19f, .267f, .683f);
+            else
+            {
+                stage.Companion(WithPanda, !ReduceMotion, .148f, .395f, 1.47f, welcome: true, cheerHeight: .58f);
+                stage.Decorate("Garden", !ReduceMotion);
+            }
             WoodButton("홈", .025f, .86f, .13f, .97f, Cream, ShowHome, 23);
             Heading("설정", .25f, .75f, .93f, .92f);
+            Plaque(ReduceMotion ? "움직임 꺼짐" : "움직임 켜짐", 23, .025f, .096f, .259f, .205f);
             WoodButton(sound.Muted ? "소리 켜기" : "소리 끄기", .28f, .50f, .59f, .65f, Cream, () =>
             {
                 sound.ToggleMute();
@@ -31,9 +45,9 @@ namespace Taltalk
             });
             WoodButton(ReduceMotion ? "움직임 켜기" : "움직임 줄이기", .63f, .50f, .94f, .65f, Cream, () =>
             {
-                PlayerPrefs.SetInt(MotionKey, ReduceMotion ? 0 : 1);
-                PlayerPrefs.Save();
+                SetMotionEnabled(ReduceMotion);
                 ShowSettings();
+                if (!ReduceMotion) CelebrateStage();
             }, 26);
             WoodButton("보호자 설정", .40f, .23f, .84f, .39f, Gold, () => ShowCaregiverGate());
         }
