@@ -764,7 +764,17 @@ Check(File.Exists(Path.Combine(audioRoot, "CompanionJoin.ogg")), "Include Mori j
 Check(File.Exists(Path.Combine(audioRoot, "Panda", "CompanionJoin.ogg")), "Include Panda join voice clip");
 foreach (string cue in new[] { "GuideHome", "Rest", "GuideWordRetry" })
     Check(File.Exists(Path.Combine(audioRoot, "Panda", cue + ".ogg")), "Include Panda character variant for " + cue);
-foreach (string cue in new[] { "Good", "Nice", "Excellent", "WritingPraise", "WritingDone",
+var praise = new PraiseSequence();
+Check(Enumerable.Range(0, 4).Select(_ => praise.Next(Activity.Listen)).Distinct().Count() == 4,
+    "Rotate four teacher reactions even when repeating a short lesson");
+Check(Enumerable.Range(0, 3).Select(_ => praise.Next(Activity.Trace)).Distinct().Count() == 3,
+    "Vary writing feedback independently");
+Check(praise.Next(Activity.Word) == "PraiseWord" && praise.Next(Activity.WordBuild) == "PraiseWordAgain",
+    "Celebrate completed words");
+Check(praise.Next(Activity.Count, true) == "PraiseRetry" && praise.Next(Activity.Trace, true) == "PraiseRetryAgain"
+    && praise.Next(Activity.Add, last: true) == "Excellent", "Recognize retries and final answers");
+foreach (string cue in new[] { "Good", "Nice", "Excellent", "WritingPraise", "WritingDone", "WritingShape", "WritingFinish",
+    "PraiseFound", "PraiseGreat", "PraiseRetry", "PraiseRetryAgain", "PraiseWord", "PraiseWordAgain",
     "ChapterDone", "ChapterContinue", "ChapterStop", "DailyDone", "ReviewDone", "EnglishFinish" })
 {
     Check(File.Exists(Path.Combine(audioRoot, cue + ".ogg")), "Include shared teacher feedback for " + cue);
@@ -784,8 +794,8 @@ foreach (var vowelItem in GlyphCatalog.For(1))
     }
 }
 
-// Verify wrong-choice spoken feedback glue clips, consonant readings, and every syllable clip across all 279 words exist.
-foreach (string cue in new[] { "WrongLetterPicked", "WrongWordPicked", "WrongFindAgainNoBatchim", "WrongFindAgainBatchim" })
+// Complete sentences between the tapped and target readings; no isolated particles.
+foreach (string cue in new[] { "WrongLetterPicked", "WrongWordPicked" })
     Check(File.Exists(Path.Combine(audioRoot, cue + ".ogg")), "Missing wrong-choice audio cue " + cue);
 foreach (char consonant in HangulPhonetics.Consonants)
     Check(File.Exists(Path.Combine(audioRoot, $"ConsonantU{(int)consonant:X4}.ogg")), "Missing consonant audio cue for " + consonant);

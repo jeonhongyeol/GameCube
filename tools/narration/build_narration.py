@@ -66,14 +66,40 @@ PANDA_CUSTOM_TEXT = {
 VOICE_PROFILES = {
     "teacher_short": ("ko-KR-SunHiNeural", "+0%", "+5Hz",
                       "highpass=f=85,equalizer=f=240:width_type=q:w=1.2:g=1.2,equalizer=f=3200:width_type=q:w=1.4:g=1.5,acompressor=threshold=-18dB:ratio=2.4:attack=12:release=120"),
-    "teacher":       ("ko-KR-SunHiNeural", "+5%", "+5Hz",
-                      "highpass=f=85,equalizer=f=240:width_type=q:w=1.2:g=1.2,equalizer=f=3200:width_type=q:w=1.4:g=1.5,acompressor=threshold=-18dB:ratio=2.4:attack=12:release=120"),
+    "teacher":       ("ko-KR-SunHiNeural", "+0%", "+5Hz",
+                      "highpass=f=80,equalizer=f=240:width_type=q:w=1.2:g=1,acompressor=threshold=-17dB:ratio=1.5:attack=20:release=160"),
     "en":            ("en-US-AvaNeural", "-4%", "+2Hz",
                       "highpass=f=85,equalizer=f=240:width_type=q:w=1.2:g=1.0,equalizer=f=3400:width_type=q:w=1.4:g=1.2,acompressor=threshold=-18dB:ratio=2.4:attack=12:release=120"),
-    "mori":          ("ko-KR-SunHiNeural", "+10%", "+18Hz",
-                      "rubberband=pitch=1.08:formant=shifted,highpass=f=110,equalizer=f=3600:width_type=q:w=1.4:g=1.8,acompressor=threshold=-18dB:ratio=2.5:attack=10:release=100"),
-    "panda":         ("ko-KR-SunHiNeural", "+4%", "+10Hz",
-                      "rubberband=pitch=1.04:formant=shifted,highpass=f=95,equalizer=f=280:width_type=q:w=1.1:g=2.2,lowpass=f=6800,acompressor=threshold=-18dB:ratio=2.4:attack=12:release=120"),
+    "mori":          ("ko-KR-SunHiNeural", "+6%", "+20Hz", "highpass=f=100"),
+    "panda":         ("ko-KR-SunHiNeural", "-3%", "-6Hz", "highpass=f=85,equalizer=f=280:width_type=q:w=1.1:g=1.5"),
+}
+
+# One continuous reading per reaction. Keep the question speaker's timbre;
+# vary delivery at synthesis time, never by speeding up the recorded audio.
+REACTIONS = {
+    "Good": ("우와, 딱 맞혔어요!", "+2%", "+9Hz"),
+    "Nice": ("와, 어떻게 알았어요?", "-3%", "+8Hz"),
+    "PraiseFound": ("어머, 딱 찾았네요!", "+1%", "+12Hz"),
+    "PraiseGreat": ("이야, 정말 멋진데요?", "-2%", "+7Hz"),
+    "PraiseRetry": ("다시 해 보더니, 해냈네요!", "-3%", "+6Hz"),
+    "PraiseRetryAgain": ("우와, 끝까지 해냈어요!", "+1%", "+10Hz"),
+    "PraiseWord": ("짠, 낱말이 완성됐어요!", "+2%", "+10Hz"),
+    "PraiseWordAgain": ("와, 글자가 딱 맞네요!", "-1%", "+7Hz"),
+    "Excellent": ("우와, 마지막까지 해냈네요!", "-2%", "+11Hz"),
+    "WritingPraise": ("와, 또박또박 잘 썼어요!", "-1%", "+9Hz"),
+    "WritingShape": ("어머, 모양이 참 예뻐요!", "+1%", "+7Hz"),
+    "WritingFinish": ("짜잔, 다 썼네요!", "-4%", "+11Hz"),
+    "WritingDone": ("마지막까지 잘 썼어요. 또 써 볼까요?", "+0%", "+6Hz"),
+    "ChapterContinue": ("와, 다 해냈어요! 더 놀고 싶으면 다음 탐험을 눌러 봐요.", "+0%", "+8Hz"),
+    "ChapterDone": ("어머, 스티커가 생겼어요! 도감에서 같이 볼까요?", "+1%", "+9Hz"),
+    "ChapterStop": ("오늘 참 잘했어요. 이제 그만을 눌러 쉬어도 돼요.", "-4%", "+3Hz"),
+    "DailyDone": ("오늘도 해냈네요! 한 번 더 해 볼까요? 복습을 눌러 봐요.", "+0%", "+7Hz"),
+    "ReviewDone": ("와, 아까 배운 걸 기억했네요!", "-2%", "+10Hz"),
+    "EnglishFinish": ("이야, 영어 모험을 다 했어요! 또 놀아 볼까요?", "+1%", "+8Hz"),
+    "BuildNext": ("그렇죠, 다음 글자도 찾아볼까요?", "+2%", "+7Hz"),
+    "GuideWriteNextStroke": ("좋아요, 다음 동그라미에서 시작해 볼까요?", "+0%", "+5Hz"),
+    "WrongLetterPicked": ("이번엔 이 소리를 찾아볼까요?", "-3%", "+3Hz"),
+    "WrongWordPicked": ("우리, 이 낱말을 다시 들어 봐요.", "-4%", "+3Hz"),
 }
 
 
@@ -146,7 +172,6 @@ def sentences() -> dict[str, tuple[str, str]]:
         "GuideWordPick": "아래 글자 블록 중에서 어울리는 글자를 톡 눌러 볼까요?",
         "GuideWordPlace": "알맞은 글자 블록을 톡 눌러 볼까요?",
         "GuideWriteLeft": "먼저 왼쪽 칸에 있는 글자부터 써 볼까요?",
-        "GuideWriteNextStroke": "잘했어요! 다음 동그라미에서 시작해 볼까요?",
         "GuideWriteRight": "좋아요! 이제 오른쪽 칸도 써 볼까요?",
         "GuideWriteRound": "동그랗게 돌아서 처음 그은 곳 가까이 가 볼까요?",
         "GuideWriteSolo": "기억나는 대로 천천히 써 보세요. 필요하면 시범도 다시 볼 수 있어요!",
@@ -174,17 +199,6 @@ def sentences() -> dict[str, tuple[str, str]]:
         "SequenceGuide": "숫자가 순서대로 놓여 있어요! 빈자리에 들어갈 숫자를 골라 볼까요?",
         "EquationAddGuide": "더하기 식을 함께 풀어 볼까요? 두 수를 더하면 얼마가 될까요?",
         "EquationSubGuide": "빼기 식을 함께 풀어 볼까요? 앞에서 뒤를 빼면 얼마가 남을까요?",
-        "Good": "맞았어! 참 잘했어!",
-        "Nice": "네가 해냈네! 정말 멋져!",
-        "Excellent": "끝까지 해냈네! 참 잘했어!",
-        "WritingPraise": "또박또박 잘 썼네! 참 잘했어!",
-        "WritingDone": "마지막까지 정말 잘 썼어! 다른 글자도 써 볼까?",
-        "ChapterContinue": "모험을 끝까지 해냈어! 또 가고 싶으면 초록색 다음 탐험을 눌러 봐!",
-        "ChapterDone": "우와, 스티커를 받았어! 도감을 열면 우리가 모은 스티커를 볼 수 있어!",
-        "ChapterStop": "여기까지 정말 잘했어! 그만을 눌러 쉬어도 좋아.",
-        "DailyDone": "오늘도 끝까지 해냈어! 더 하고 싶으면 복습을 눌러 봐!",
-        "ReviewDone": "아까 배운 걸 또 해냈어! 정말 대단해!",
-        "EnglishFinish": "우와, 영어 모험을 끝냈어! 다른 영어 놀이도 해 볼까?",
     }
 
     ko_character = {
@@ -224,12 +238,7 @@ def sentences() -> dict[str, tuple[str, str]]:
         lines[key] = (text, "teacher_short" if syllables <= 3 else "teacher")
     for key, text in ko_character.items():
         lines[key] = (text, "mori")
-    for cue, text in {
-        "WrongLetterPicked": "잘못 눌렀어요! 원래 글자",
-        "WrongWordPicked": "잘못 눌렀어요! 원래 낱말",
-        "WrongFindAgainNoBatchim": "를 다시 찾아 주세요!",
-        "WrongFindAgainBatchim": "을 다시 찾아 주세요!",
-    }.items():
+    for cue, (text, _, _) in REACTIONS.items():
         lines[cue] = (text, "teacher")
 
     for amount in range(1, 21):
@@ -241,7 +250,6 @@ def sentences() -> dict[str, tuple[str, str]]:
     lines["SequencePairs"] = ("숫자가 둘씩 커져요. 두 칸씩 뛰어 세어 볼까요?", "teacher")
     lines["HintSum"] = ("노란 구슬과 파란 구슬을 모두 세어 봐요.", "teacher")
     lines["HintDifference"] = ("흐려진 구슬은 빼고, 남은 노란 구슬만 세어 봐요.", "teacher")
-    lines["BuildNext"] = ("잘했어요! 다음 글자도 이어서 눌러 봐요.", "teacher")
     for amount in range(1, 21):
         lines[f"CountTotal{amount:02d}"] = (f"모두 {COUNTER[amount]} 개예요!", "teacher")
 
@@ -346,7 +354,7 @@ def coverage(lines: dict[str, tuple[str, str]]) -> None:
         raise SystemExit(f"untracked audio files: {missing}")
 
 
-def tighten_pauses(audio: np.ndarray, max_pause_sec: float = 0.25, target_pause_sec: float = 0.20) -> np.ndarray:
+def tighten_pauses(audio: np.ndarray, max_pause_sec: float = 0.48, target_pause_sec: float = 0.36) -> np.ndarray:
     """Shorten overly long synthetic sentence gaps from TTS without clipping speech tails."""
     win = int(0.01 * SR)
     n_frames = len(audio) // win
@@ -400,8 +408,8 @@ def shape(audio: np.ndarray) -> np.ndarray:
         return np.zeros(int(SR * 0.35), dtype=np.float32)
     loud = np.flatnonzero(np.abs(audio) > 0.008)
     if loud.size:
-        start = max(0, int(loud[0]) - int(0.018 * SR))
-        end = min(audio.size, int(loud[-1]) + int(0.038 * SR))
+        start = max(0, int(loud[0]) - int(0.055 * SR))
+        end = min(audio.size, int(loud[-1]) + int(0.095 * SR))
         audio = audio[start:end]
     audio = tighten_pauses(audio)
     speech = audio[np.abs(audio) > 0.012]
@@ -441,6 +449,8 @@ def master_and_write_ogg(mp3_path: Path, ogg_path: Path, af: str) -> None:
 
 async def synth_one(sem: asyncio.Semaphore, text: str, profile: str, target: Path, tmp_dir: Path, tag: str) -> None:
     voice, rate, pitch, af = VOICE_PROFILES[profile]
+    if tag in REACTIONS:
+        _, rate, pitch = REACTIONS[tag]
     mp3_path = tmp_dir / f"{tag}.mp3"
     async with sem:
         for attempt in range(4):
@@ -477,6 +487,7 @@ def main() -> None:
     parser.add_argument("--plan", action="store_true", help="check that every clip has a line")
     parser.add_argument("--limit", type=int, default=0, help="render only the first N clips")
     parser.add_argument("--only-missing", action="store_true", help="render only clips not yet on disk")
+    parser.add_argument("--dialogue", action="store_true", help="render Korean sentences, keeping isolated sounds and English unchanged")
     args = parser.parse_args()
     lines = sentences()
     coverage(lines)
@@ -496,6 +507,8 @@ def main() -> None:
         items = items[:args.limit]
     for cue in items:
         text, profile = lines[cue]
+        if args.dialogue and profile not in ("teacher", "mori"):
+            continue
         if not args.only_missing or not (AUDIO / f"{cue}.ogg").exists():
             jobs.append((text, profile, out_base / f"{cue}.ogg", cue))
         if cue in CHARACTER_CUES:

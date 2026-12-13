@@ -892,6 +892,8 @@ namespace Taltalk.Tests
             var comparison = new[] { "Left", "Right" }.SelectMany(side => new[] { "More", "Fewer", "Larger", "Smaller" }
                 .Select(relation => "Compare" + side + relation));
             string[] sharedCues = { "Good", "Nice", "Excellent", "Chime", "Ga", "CountAgain", "CountEmpty", "Rest", "HangulMapGuide",
+                "PraiseFound", "PraiseGreat", "PraiseRetry", "PraiseRetryAgain", "PraiseWord", "PraiseWordAgain",
+                "WritingShape", "WritingFinish", "WrongLetterPicked", "WrongWordPicked",
                 "ListenInstruction", "WordInstruction", "CountApple", "CountPear", "CountStrawberry", "ChapterContinue",
                 "ChapterDone", "ChapterStop", "DailyDone", "ReviewDone", "WritingSecondNumber", "WritingSecondLetter", "WritingDone",
                 "GuideHomePaths", "GuideDailyPlan", "GuideDailyMore", "GuideHangulNext", "GuidePictureMap", "GuideMathNext",

@@ -64,8 +64,7 @@ namespace Taltalk
                 ? OptionSpeechCue(targetText, englishPictures)
                 : targetCue;
             string middle = isWord ? "WrongWordPicked" : "WrongLetterPicked";
-            string tail = HasKoreanBatchim(targetText) ? "WrongFindAgainBatchim" : "WrongFindAgainNoBatchim";
-            PromptChain(tappedCue, middle, resolvedTarget, tail);
+            PromptChain(tappedCue, middle, resolvedTarget);
         }
 
         internal static bool HasKoreanBatchim(string text)
@@ -120,8 +119,6 @@ namespace Taltalk
         }
 
         internal static string TotalCue(int count) => "CountTotal" + count.ToString("00", CultureInfo.InvariantCulture);
-
-        internal static string PraiseCue(bool last, int index) => last ? "Excellent" : index % 2 == 0 ? "Good" : "Nice";
 
         public void Answer(string solvedCue, string praiseCue)
         {

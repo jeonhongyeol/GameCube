@@ -487,14 +487,16 @@ namespace Taltalk
             shadow.effectDistance = new Vector2(0, -3);
         }
 
-        private void CompleteQuestion(string message, Text feedback, string solvedCue = null, float feedbackTime = 1.15f,
-            string praiseCue = null)
+        private readonly PraiseSequence praise = new PraiseSequence();
+
+        private void CompleteQuestion(string message, Text feedback, string solvedCue = null, float feedbackTime = 1.15f)
         {
             if (lesson == null || !AcceptingAnswer || !lesson.TryCommit(displayedIndex)) return;
             questionActive = false;
             EndChildGuide();
             if (activityReplay != null) activityReplay.interactable = false;
             checkpoint.Attempts++;
+            bool retried = checkpoint.Retries > 0;
             if (checkpoint.CurrentHelp) checkpoint.Helped++;
             checkpoint.CurrentHelp = false;
             if (!LessonPlan.IsEnglish(lessonMode)) RecordReview(lesson.Items[displayedIndex].Activity);
@@ -517,7 +519,7 @@ namespace Taltalk
             feedback.text = message;
             completedQuestionCue = solvedCue;
             bool last = lesson.Finished && (lessonMode != LessonMode.Today || checkpoint.DailyRound == 0);
-            completedPraiseCue = praiseCue ?? LessonSound.PraiseCue(last, displayedIndex);
+            completedPraiseCue = praise.Next(lesson.Items[displayedIndex].Activity, retried, last);
             sound.Answer(solvedCue, completedPraiseCue);
             if (dailyRecommendation) sound.Then("GuideDailyMore");
             if (lessonMode == LessonMode.HangulWriting) stage?.PlaceBridgeStep(displayedIndex, !ReduceMotion);

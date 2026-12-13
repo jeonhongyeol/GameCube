@@ -378,7 +378,7 @@ namespace Taltalk
                     if (session.IsComplete)
                     {
                         stage?.SparkleAt(new Vector2(.41f, .52f), !ReduceMotion);
-                        CompleteQuestion("다 썼어요! 참 잘했어요!", status, session.Glyph.NameCue, praiseCue: "WritingPraise");
+                        CompleteQuestion("다 썼어요! 참 잘했어요!", status, session.Glyph.NameCue);
                         if (session.Glyph.NameCue != null) activityReplay.interactable = true;
                         ShowWrittenName();
                     }
@@ -388,7 +388,7 @@ namespace Taltalk
                 if (session.IsComplete)
                 {
                     EndChildGuide();
-                    sound.Answer(session.Glyph.NameCue, "WritingPraise");
+                    sound.Answer(session.Glyph.NameCue, praise.Next(Activity.Trace));
                     stage?.SparkleAt(new Vector2(.41f, .52f), !ReduceMotion);
                     CelebrateStage();
                     HighlightContinue(writingForward);
