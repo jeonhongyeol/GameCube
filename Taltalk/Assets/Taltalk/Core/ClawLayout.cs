@@ -49,13 +49,25 @@ namespace Taltalk.Core
             new UiBox("제목", .28f, .842f, .62f, .989f),
             new UiBox("개수", .64f, .86f, .78f, .975f),
             new UiBox("뽑기", .80f, .86f, .96f, .975f),
-            new UiBox("모두", .24f, .74f, .37f, .83f),
-            new UiBox("모은 인형", .38f, .74f, .51f, .83f),
-            new UiBox("요정", .52f, .74f, .65f, .83f),
-            new UiBox("동물", .66f, .74f, .79f, .83f),
+            new UiBox("모두", .24f, .74f, .35f, .83f),
+            new UiBox("모은 인형", .36f, .74f, .48f, .83f),
+            new UiBox("등급순", .49f, .74f, .60f, .83f),
+            new UiBox("E·D·C", .61f, .74f, .72f, .83f),
+            new UiBox("B·A", .73f, .74f, .83f, .83f),
+            new UiBox("S·SS", .84f, .74f, .96f, .83f),
             new UiBox("이전 쪽", .24f, .02f, .42f, .12f),
             new UiBox("쪽", .44f, .02f, .62f, .12f),
             new UiBox("다음 쪽", .64f, .02f, .84f, .12f)
+        };
+
+        public static readonly UiBox[] PrizeCard =
+        {
+            new UiBox("홈", .024f, .86f, .142f, .975f),
+            new UiBox("제목", .28f, .842f, .72f, .989f),
+            new UiBox("카드", .27f, .20f, .73f, .82f),
+            new UiBox("돌려 보기", .18f, .03f, .40f, .14f),
+            new UiBox("인형 도감", .42f, .03f, .64f, .14f),
+            new UiBox("그만", .66f, .03f, .88f, .14f)
         };
 
         public static readonly UiBox[] Detail =

@@ -33,9 +33,10 @@ namespace Taltalk.Core
             AccentR = accentR; AccentG = accentG; AccentB = accentB;
         }
 
-        public string RarityName => Rarity == 3 ? "반짝" : Rarity == 2 ? "귀함" : Rarity == 1 ? "예쁨" : "보통";
+        public string RarityName => DollCards.Grades[Math.Max(0, Math.Min(Rarity, DollCards.Grades.Length - 1))] + "등급";
         public string KindName => Fairy ? "요정" : "동물";
         public string IconCue => "Doll" + Id.ToString("00");
+        public DollCard Card => DollCards.Get(Id);
     }
 
     public static class DollCatalog
@@ -49,13 +50,16 @@ namespace Taltalk.Core
         // hat: 0 none, 1 crown, 2 witch, 3 star, 4 flower, 5 mushroom, 6 berry, 7 beret, 8 bee, 9 apple, 10 leaf, 11 cloud
         // prop: 0 none, 1 wand, 2 star wand, 3 basket
         // form: 0 chibi, 1 star, 2 bee, 3 chick, 4 sun, 5 panda, 6 overalls
-        private static readonly DollLook[] Looks = Build();
+        private static DollLook[] looks;
 
         public static DollLook Get(int id)
         {
             if ((uint)id >= Count) throw new ArgumentOutOfRangeException(nameof(id));
-            return Looks[id];
+            looks ??= Build();
+            return looks[id];
         }
+
+        public static void Reload() => looks = null;
 
         public static int RarityOf(int id) => Get(id).Rarity;
 
@@ -171,12 +175,13 @@ namespace Taltalk.Core
             for (int id = 0; id < Count; id++)
             {
                 var row = rows[id];
-                if (!names.Add(row.name) || row.name.Contains("핑") || row.name.Contains("티니"))
-                    throw new InvalidOperationException("Doll name is not original: " + row.name);
-                int rarity = id % 20 == 0 ? 3 : id % 10 == 0 ? 2 : id % 3 == 0 ? 1 : 0;
+                var card = DollCards.Get(id);
+                if (!names.Add(card.Name) || card.Name.Contains("핑") || card.Name.Contains("티니"))
+                    throw new InvalidOperationException("Doll name is not original: " + card.Name);
+                int rarity = card.Rank;
                 int form = id == 11 ? 1 : id == 28 || id == 68 ? 2 : id == 43 || id == 53 ? 3 : id == 57 ? 4 : id == 78 ? 5 : id == 76 ? 6 : 0;
                 int hairStyle = id == 76 ? 3 : row.hair;
-                looks[id] = new DollLook(id, row.name, rarity, row.fairy, row.ears, hairStyle, row.hat, row.prop, row.wings, form,
+                looks[id] = new DollLook(id, card.Name, rarity, row.fairy, row.ears, hairStyle, row.hat, row.prop, row.wings, form,
                     (byte)row.br, (byte)row.bg, (byte)row.bb, (byte)row.cr, (byte)row.cg, (byte)row.cb,
                     (byte)row.hr, (byte)row.hg, (byte)row.hb, (byte)row.ar, (byte)row.ag, (byte)row.ab);
             }
@@ -252,12 +257,16 @@ namespace Taltalk.Core
                 if ((bytes[i >> 3] & (1 << (i & 7))) != 0) Award(i);
         }
 
+        // Higher grades stay rare. E is the common pull, SS is the rarest.
         private static int RollRarity(int roll)
         {
-            int n = Math.Abs(roll) % 100;
-            if (n < 4) return 3;
-            if (n < 14) return 2;
-            if (n < 40) return 1;
+            int n = Math.Abs(roll) % 1000;
+            if (n < 8) return 6;
+            if (n < 30) return 5;
+            if (n < 80) return 4;
+            if (n < 170) return 3;
+            if (n < 320) return 2;
+            if (n < 560) return 1;
             return 0;
         }
 

@@ -875,16 +875,25 @@ foreach (var entry in WordCatalog.All)
                 $"Missing syllable audio clip for '{ch}' in word '{entry.Word}'");
 Console.WriteLine("Verified companion foreground depth, train cargo clearance, Hangul vowel guides, and wrong-choice teacher + character voices.");
 
+string cardPath = Path.Combine(RepoRoot(), "Taltalk", "Assets", "Taltalk", "Resources", "Taltalk", "DollCards.txt");
+Check(File.Exists(cardPath), "Keep doll names and stories in DollCards.txt");
+DollCards.Load(File.ReadAllText(cardPath));
+DollCatalog.Reload();
 var dollNames = new HashSet<string>();
 int fairies = 0, animals = 0;
+int[] gradeCounts = new int[DollCards.Grades.Length];
 string dollRoot = Path.Combine(RepoRoot(), "Taltalk", "Assets", "Taltalk", "Resources", "Taltalk", "DollBytes");
 for (int id = 0; id < DollCatalog.Count; id++)
 {
     var look = DollCatalog.Get(id);
+    var card = look.Card;
     Check(dollNames.Add(look.Name), "Keep doll names unique: " + look.Name);
-    Check(!look.Name.Contains("핑") && !look.Name.Contains("티니") && !look.Name.Contains("캐치") && !look.Name.Contains("하츄"),
+    Check(look.Name.EndsWith("콩") && !look.Name.Contains("핑") && !look.Name.Contains("티니") && !look.Name.Contains("캐치") && !look.Name.Contains("하츄"),
         "Keep doll names original: " + look.Name);
-    Check(look.Rarity is >= 0 and <= 3, "Keep doll rarity in range");
+    Check(look.Rarity is >= 0 and <= 6 && look.RarityName == card.Grade + "등급", "Keep doll grade on the card for " + look.Name);
+    Check(card.Likes.Length > 0 && card.Skill.Length > 0 && card.Personality.Length > 0 && card.Intro.Length > 12,
+        "Write likes, skill, personality, and intro for " + look.Name);
+    gradeCounts[look.Rarity]++;
     Check(look.IconCue == "Doll" + id.ToString("00"), "Keep the sheet icon beside doll " + id);
     string icon = Path.Combine(dollRoot, look.IconCue + ".bytes");
     Check(File.Exists(icon) && new FileInfo(icon).Length > 1000, "Include the cropped sheet icon for " + look.Name);
@@ -894,6 +903,15 @@ for (int id = 0; id < DollCatalog.Count; id++)
     if (look.Fairy) fairies++; else animals++;
 }
 Check(DollCatalog.Count == 100 && fairies + animals == 100 && fairies > 0 && animals > 0, "Build the 100 sheet dolls");
+Check(gradeCounts[0] > gradeCounts[1] && gradeCounts[1] > gradeCounts[2] && gradeCounts[2] > gradeCounts[3]
+    && gradeCounts[3] > gradeCounts[4] && gradeCounts[4] > gradeCounts[5] && gradeCounts[5] > gradeCounts[6]
+    && gradeCounts[6] <= 2 && gradeCounts[0] >= 30, "Give common dolls E and keep SS rare");
+int[] pulledGrades = new int[DollCards.Grades.Length];
+for (int roll = 1; roll <= 20000; roll++)
+    pulledGrades[DollCatalog.RarityOf(new DollBook().Choose(roll))]++;
+Check(pulledGrades[0] > pulledGrades[1] && pulledGrades[1] > pulledGrades[2] && pulledGrades[2] > pulledGrades[3]
+    && pulledGrades[3] > pulledGrades[4] && pulledGrades[4] > pulledGrades[5] && pulledGrades[5] > pulledGrades[6]
+    && pulledGrades[6] < 400, "Pull common grades more often than SS");
 var book = new DollBook();
 Check(book.AvailableStars(3) == 3 && book.TrySpend(3) && book.AvailableStars(3) == 2, "Spend one star for one claw pull");
 int pulled = book.Choose(17);
@@ -916,5 +934,6 @@ foreach (var screen in ClawLayout.Screens())
     ClawLayout.Check("reveal", ClawLayout.Reveal, screen.Width, screen.Height);
     ClawLayout.Check("collection", ClawLayout.CollectionWithCards(), screen.Width, screen.Height);
     ClawLayout.Check("detail", ClawLayout.Detail, screen.Width, screen.Height);
+    ClawLayout.Check("prize card", ClawLayout.PrizeCard, screen.Width, screen.Height);
 }
 Console.WriteLine("Verified 100 sheet dolls, save migration, star spending, and claw screen layout.");

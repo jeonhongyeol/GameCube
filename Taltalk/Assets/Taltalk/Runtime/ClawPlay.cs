@@ -17,10 +17,19 @@ namespace Taltalk
 
         private DollBook Dolls()
         {
+            EnsureDollCards();
             if (dollBook != null) return dollBook;
             dollBook = new DollBook();
             dollBook.Load(PlayerPrefs.GetString(DollOwnedKey, ""), PlayerPrefs.GetInt(DollSpentKey, 0));
             return dollBook;
+        }
+
+        private static void EnsureDollCards()
+        {
+            if (DollCards.Ready) return;
+            var asset = Resources.Load<TextAsset>("Taltalk/DollCards");
+            DollCards.Load(asset != null ? asset.text : "");
+            DollCatalog.Reload();
         }
 
         private void SaveDolls()
@@ -186,20 +195,85 @@ namespace Taltalk
 
         private void RevealDoll(int prize, bool fresh)
         {
-            var look = DollCatalog.Get(prize);
+            ShowPrizeCard(prize, fresh, true, 0, 0);
+        }
+
+        private void ShowPrizeCard(int id, bool fresh, bool fromPull, int pageIndex, int filter)
+        {
+            EnsureDollCards();
+            var look = DollCatalog.Get(id);
+            var card = look.Card;
+            NewPage();
+            SetBackdrop("Garden");
+            StoryHeading(fromPull ? (fresh ? "새 인형 카드!" : "또 만난 카드!") : "인형 카드", .28f, .842f, .72f, .989f);
+            Place(ClawLayout.PrizeCard[0], "홈", WritingTone.Ivory, ShowHome, 24, WritingIcon.Kind.Home);
+
+            var frame = Rect(page, "Prize card", ClawLayout.PrizeCard[2].Left, ClawLayout.PrizeCard[2].Bottom,
+                ClawLayout.PrizeCard[2].Right, ClawLayout.PrizeCard[2].Top);
+            var border = frame.gameObject.AddComponent<Image>();
+            border.color = GradeColor(look.Rarity);
+            var face = Rect(frame, "Card face", .03f, .03f, .97f, .97f);
+            var paper = face.gameObject.AddComponent<Image>();
+            paper.color = new Color32(255, 248, 232, 255);
+            paper.raycastTarget = false;
+
+            var back = Rect(frame, "Card back", .03f, .03f, .97f, .97f);
+            var backImage = back.gameObject.AddComponent<Image>();
+            backImage.color = GradeColor(look.Rarity);
+            backImage.raycastTarget = false;
+            Label(back, "인형 카드", 28, .10f, .42f, .90f, .62f, Color.clear).fontStyle = FontStyle.Bold;
+
+            Label(face, "No. " + (id + 1).ToString("000"), 18, .06f, .88f, .40f, .97f, Color.clear);
+            var badge = Label(face, look.RarityName, 20, .62f, .88f, .94f, .97f, Color.clear);
+            badge.fontStyle = FontStyle.Bold;
+            var icon = Rect(face, "Card icon", .28f, .52f, .72f, .86f).gameObject.AddComponent<RawImage>();
+            icon.texture = DollArt.Load(id);
+            icon.raycastTarget = false;
+            var name = Label(face, card.Name, 28, .08f, .42f, .92f, .52f, Color.clear);
+            name.fontStyle = FontStyle.Bold;
+            Label(face, "좋아하는 것  " + card.Likes, 16, .08f, .34f, .92f, .42f, Color.clear);
+            Label(face, "특기  " + card.Skill, 16, .08f, .27f, .92f, .34f, Color.clear);
+            Label(face, "성격  " + card.Personality, 16, .08f, .20f, .92f, .27f, Color.clear);
+            Label(face, card.Intro, 15, .08f, .04f, .92f, .20f, Color.clear);
+
+            if (look.Rarity >= 4)
+            {
+                Label(face, "★", 22, .04f, .70f, .16f, .82f, Color.clear);
+                Label(face, "★", 20, .84f, .62f, .96f, .74f, Color.clear);
+            }
+
+            var flip = frame.gameObject.AddComponent<DollCardFlip>();
+            flip.Face = face.gameObject;
+            flip.Back = back.gameObject;
+            flip.Play = fromPull && !ReduceMotion;
+            if (!flip.Play)
+            {
+                face.gameObject.SetActive(true);
+                back.gameObject.SetActive(false);
+            }
+
+            sound.Prompt(fromPull ? (fresh ? "ClawWon" : "ClawAgain") : "DollBookGuide");
+            Place(ClawLayout.PrizeCard[3], "돌려 보기", WritingTone.Leaf,
+                () => ShowDollTurn(id, fromPull, pageIndex, filter), 22, WritingIcon.Kind.Star);
+            Place(ClawLayout.PrizeCard[4], "인형 도감", WritingTone.Aqua, () => ShowDollBook(pageIndex, filter), 22, WritingIcon.Kind.Book);
+            Place(ClawLayout.PrizeCard[5], fromPull ? "한 번 더" : "그만", WritingTone.Ivory,
+                fromPull ? () => ShowClawMachine(clawAfterStage) : ShowHome, 22);
+        }
+
+        private void ShowDollTurn(int id, bool fromPull, int pageIndex, int filter)
+        {
+            var look = DollCatalog.Get(id);
             NewPage();
             SetBackdrop("Garden");
             stage = ToyStage.Attach(page, sound, renderQuality, behindArtwork: false);
-            StoryHeading(fresh ? "새 인형!" : "또 만났어요!", .28f, .842f, .72f, .989f);
+            StoryHeading(look.Name, .28f, .842f, .72f, .989f);
             Place(ClawLayout.Reveal[0], "홈", WritingTone.Ivory, ShowHome, 24, WritingIcon.Kind.Home);
-            var name = PlacePlaque(ClawLayout.Reveal[2], look.Name, 32, Gold);
-            name.fontStyle = FontStyle.Bold;
-            PlacePlaque(ClawLayout.Reveal[3], $"{look.KindName} · {look.RarityName}", 22, Cream);
+            PlacePlaque(ClawLayout.Reveal[2], look.Name, 32, Gold).fontStyle = FontStyle.Bold;
+            PlacePlaque(ClawLayout.Reveal[3], look.RarityName, 22, Cream);
             PlacePlaque(ClawLayout.Reveal[4], "손가락으로 돌려 보세요", 20, Cream);
-
             if (stage != null)
             {
-                var doll = stage.ShowDoll(prize, .50f, .46f, 1.55f);
+                var doll = stage.ShowDoll(id, .50f, .46f, 1.55f);
                 stage.Companion(WithPanda, !ReduceMotion, .14f, .38f, 1.05f, welcome: true);
                 stage.SparkleAt(new Vector2(.50f, .56f), !ReduceMotion);
                 var pad = Rect(page, "Doll turn pad", .28f, .26f, .72f, .62f);
@@ -213,14 +287,26 @@ namespace Taltalk
             else
             {
                 var icon = Rect(page, "Won doll icon", .36f, .28f, .64f, .62f).gameObject.AddComponent<RawImage>();
-                icon.texture = DollArt.Load(prize);
+                icon.texture = DollArt.Load(id);
                 icon.raycastTarget = false;
             }
-            sound.Prompt(fresh ? "ClawWon" : "ClawAgain");
-            Place(ClawLayout.Reveal[5], "인형 도감", WritingTone.Aqua, () => ShowDollBook(0, 0), 24, WritingIcon.Kind.Book);
-            Place(ClawLayout.Reveal[6], "한 번 더", WritingTone.Leaf, () => ShowClawMachine(clawAfterStage), 24, WritingIcon.Kind.Star);
+            Place(ClawLayout.Reveal[5], "카드 보기", WritingTone.Aqua,
+                () => ShowPrizeCard(id, false, fromPull, pageIndex, filter), 22, WritingIcon.Kind.Book);
+            Place(ClawLayout.Reveal[6], fromPull ? "한 번 더" : "인형 도감", WritingTone.Leaf,
+                fromPull ? () => ShowClawMachine(clawAfterStage) : () => ShowDollBook(pageIndex, filter), 22, WritingIcon.Kind.Star);
             Place(ClawLayout.Reveal[7], "그만", WritingTone.Ivory, ShowHome, 24);
         }
+
+        private static Color32 GradeColor(int rank) => rank switch
+        {
+            6 => new Color32(255, 120, 176, 255),
+            5 => new Color32(255, 176, 64, 255),
+            4 => new Color32(255, 206, 80, 255),
+            3 => new Color32(176, 132, 220, 255),
+            2 => new Color32(96, 168, 220, 255),
+            1 => new Color32(120, 186, 120, 255),
+            _ => new Color32(176, 168, 156, 255)
+        };
 
         private void ShowDollBook(int pageIndex, int filter)
         {
@@ -238,12 +324,12 @@ namespace Taltalk
             if (stage != null) stage.Companion(WithPanda, !ReduceMotion, .12f, .42f, 1.15f, welcome: true);
             else ShowStoryPortrait(.02f, .22f, .22f, .62f);
 
-            string[] filters = { "모두", "모은 인형", "요정", "동물" };
+            string[] filters = { "모두", "모은 인형", "등급순", "E·D·C", "B·A", "S·SS" };
             for (int i = 0; i < filters.Length; i++)
             {
                 int next = i;
                 Place(ClawLayout.Collection[4 + i], filters[i], filter == i ? WritingTone.Honey : WritingTone.Ivory,
-                    () => ShowDollBook(0, next), 20);
+                    () => ShowDollBook(0, next), 18);
             }
 
             var ids = FilteredDolls(filter);
@@ -274,15 +360,15 @@ namespace Taltalk
                 int chosen = id;
                 int keepPage = pageIndex;
                 int keepFilter = filter;
-                button.onClick.AddListener(() => ShowDollDetail(chosen, keepPage, keepFilter));
+                button.onClick.AddListener(() => ShowPrizeCard(chosen, false, false, keepPage, keepFilter));
                 AccessibilityName(button, look.Name);
             }
 
             if (pageIndex > 0)
-                Place(ClawLayout.Collection[8], "이전 쪽", WritingTone.Ivory, () => ShowDollBook(pageIndex - 1, filter), 22, WritingIcon.Kind.Back);
+                Place(ClawLayout.Collection[10], "이전 쪽", WritingTone.Ivory, () => ShowDollBook(pageIndex - 1, filter), 22, WritingIcon.Kind.Back);
             Plaque($"{pageIndex + 1} / {pages}", 20, .44f, .02f, .62f, .12f);
             if (pageIndex + 1 < pages)
-                Place(ClawLayout.Collection[10], "다음 쪽", WritingTone.Leaf, () => ShowDollBook(pageIndex + 1, filter), 22, WritingIcon.Kind.Next, true);
+                Place(ClawLayout.Collection[12], "다음 쪽", WritingTone.Leaf, () => ShowDollBook(pageIndex + 1, filter), 22, WritingIcon.Kind.Next, true);
         }
 
         private List<int> FilteredDolls(int filter)
@@ -292,42 +378,20 @@ namespace Taltalk
             {
                 var look = DollCatalog.Get(id);
                 if (filter == 1 && !Dolls().Owns(id)) continue;
-                if (filter == 2 && !look.Fairy) continue;
-                if (filter == 3 && look.Fairy) continue;
+                if (filter == 3 && look.Rarity > 2) continue;
+                if (filter == 4 && (look.Rarity < 3 || look.Rarity > 4)) continue;
+                if (filter == 5 && look.Rarity < 5) continue;
                 ids.Add(id);
             }
+            if (filter == 2)
+                ids.Sort((a, b) =>
+                {
+                    int grade = DollCatalog.Get(b).Rarity.CompareTo(DollCatalog.Get(a).Rarity);
+                    return grade != 0 ? grade : a.CompareTo(b);
+                });
             return ids;
         }
 
-        private void ShowDollDetail(int id, int pageIndex, int filter)
-        {
-            var look = DollCatalog.Get(id);
-            NewPage();
-            SetBackdrop("Garden");
-            stage = ToyStage.Attach(page, sound, renderQuality, behindArtwork: false);
-            StoryHeading(look.Name, .28f, .842f, .78f, .989f);
-            Place(ClawLayout.Detail[0], "도감", WritingTone.Ivory, () => ShowDollBook(pageIndex, filter), 24, WritingIcon.Kind.Back);
-            PlacePlaque(ClawLayout.Detail[2], $"{look.KindName} · {look.RarityName}", 24, Gold);
-            PlacePlaque(ClawLayout.Detail[3], "손가락으로 인형을 돌려 보세요", 22, Cream);
-            if (stage != null)
-            {
-                stage.Companion(WithPanda, !ReduceMotion, .16f, .40f, 1.20f, welcome: true);
-                var doll = stage.ShowDoll(id, .52f, .46f, 1.70f);
-                stage.SparkleAt(new Vector2(.52f, .58f), !ReduceMotion);
-                var pad = Rect(page, "Doll turn pad", .28f, .20f, .78f, .72f);
-                var hit = pad.gameObject.AddComponent<Image>();
-                hit.color = Color.clear;
-                hit.canvasRenderer.cullTransparentMesh = false;
-                var spin = pad.gameObject.AddComponent<DollSpin>();
-                spin.Stage = stage;
-                spin.Doll = doll;
-            }
-            else
-            {
-                var icon = Rect(page, "Doll portrait", .36f, .24f, .68f, .70f).gameObject.AddComponent<RawImage>();
-                icon.texture = DollArt.Load(id);
-                icon.raycastTarget = false;
-            }
-        }
+        private void ShowDollDetail(int id, int pageIndex, int filter) => ShowDollTurn(id, false, pageIndex, filter);
     }
 }
