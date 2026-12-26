@@ -9,6 +9,7 @@ namespace Taltalk
     {
         private float time;
         private string scene;
+        internal StoryPainting Painting;
         private static readonly Color32[] Paper =
         {
             new Color32(251, 135, 95, 205), new Color32(255, 203, 69, 218),
@@ -29,6 +30,14 @@ namespace Taltalk
             bool rain = scene == "Rain", party = scene == "Birthday";
             var box = rectTransform.rect;
             float unit = box.height;
+            if (Painting != null && Painting.ObjectShine > 0)
+            {
+                var center = Rect.NormalizedToPoint(box, Painting.ObjectCenter);
+                float radius = unit * .10f;
+                float size = unit * .04f * Painting.ObjectShine;
+                StoryMarker.Glint(mesh, center + new Vector2(-radius, radius * .44f), size);
+                StoryMarker.Glint(mesh, center + new Vector2(radius, -.28f * radius), size * .8f);
+            }
             int count = rain ? 70 : party ? 25 : 12;
             for (int i = 0; i < count; i++)
             {

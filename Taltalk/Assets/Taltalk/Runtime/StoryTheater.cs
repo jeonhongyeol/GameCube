@@ -8,6 +8,7 @@ namespace Taltalk
     public sealed partial class PracticeApp
     {
         private const string LastStoryKey = "Taltalk.theater.book";
+        private const string ParentTipsKey = "Taltalk.theater.parentTips";
         private const string BookFolder = "Taltalk/Books/";
         private enum Playback { Once, Repeat, Continuous }
         private static readonly string[] PlayNames = { "한 편만", "한 편 반복", "연속 재생" };
@@ -94,19 +95,31 @@ namespace Taltalk
             var heading = Plaque(book.English, 29, .25f, .889f, .75f, .995f);
             heading.fontStyle = FontStyle.Bold;
             var script = Resources.Load<TextAsset>(BookFolder + book.Key);
-            if (script == null)
+            var translation = Resources.Load<TextAsset>(BookFolder + "ko/" + book.Key);
+            var timing = Resources.Load<TextAsset>(BookFolder + "timing/" + book.Key);
+            if (script == null || translation == null || timing == null)
             {
                 Plaque("동화책을 열지 못했어요.", 32, .2f, .4f, .8f, .6f);
                 return;
             }
-            string[] lines = ListeningStory.Parse(script.text);
+            var lines = ListeningStory.Parse(script.text, timing.text);
+            var korean = ListeningStory.Parse(translation.text, timing.text);
+            bool tips = PlayerPrefs.GetInt(ParentTipsKey, 0) == 1;
+            bool isolated = false;
+            int spoken = current;
+            float reviewTime = 0;
             Button mute = null;
             string SoundLabel() => sound.Muted ? "소리 켜기" : "소리 끄기";
             mute = WritingButton(page, SoundLabel(), .825f, .879f, .982f, .988f, WritingTone.Aqua, () =>
             {
                 sound.ToggleMute();
                 sound.SetStoryPaused(paused);
-                if (!sound.Muted && !finished) sound.Prompt(book.Cue(current));
+                if (!sound.Muted && !finished)
+                {
+                    isolated = false;
+                    spoken = current;
+                    sound.Prompt(book.Cue(current));
+                }
                 SetStoryLabel(mute, SoundLabel());
             }, 22, WritingIcon.Kind.Sound);
 
@@ -121,6 +134,7 @@ namespace Taltalk
             spread.gameObject.AddComponent<RectMask2D>();
             var painting = Rect(spread, "Story picture", 0, 0, 1, 1).gameObject.AddComponent<StoryPainting>();
             var atmosphere = Rect(spread, "Page effects", 0, 0, 1, 1).gameObject.AddComponent<BookAtmosphere>();
+            atmosphere.Painting = painting;
             atmosphere.raycastTarget = false;
             var counter = Plaque("", 22, .014f, .616f, .146f, .709f);
             var previous = WritingButton(page, "이전 쪽", .014f, .461f, .146f, .578f, WritingTone.Ivory,
@@ -129,22 +143,79 @@ namespace Taltalk
                 () => PlayStory(index, resumeLesson, mode, pageNumber + 1), 22, WritingIcon.Kind.Next, true);
             WritingButton(page, "다시 듣기", .854f, .616f, .986f, .709f, WritingTone.Aqua, () =>
             {
-                if (!finished) sound.Prompt(book.Cue(current));
-                else PlayStory(index, resumeLesson, mode, pageNumber);
+                if (!paused)
+                {
+                    isolated = false;
+                    spoken = current;
+                }
+                sound.ReplayStory(book.Cue(current));
             }, 21, WritingIcon.Kind.Sound);
             var panel = Rect(page, "Listening caption", .064f, .132f, .936f, .274f);
             ApplyWritingFrame(panel.gameObject.AddComponent<Image>(), WritingTone.Ivory);
-            var subtitle = Label(panel, "", 38, .03f, .216f, .97f, .943f, Color.clear);
-            subtitle.fontStyle = FontStyle.Bold;
+            var subtitle = Label(panel, "", 38, .03f, .22f, .97f, .95f, Color.clear);
             subtitle.supportRichText = true;
             subtitle.color = new Color32(84, 47, 28, 255);
+            var englishMark = StoryMarker.Attach(subtitle, false);
+            var note = Label(panel, "", 22, .03f, .17f, .97f, .483f, Color.clear);
+            note.transform.parent.name = "Parent translation";
+            note.color = new Color32(95, 63, 42, 255);
+            note.supportRichText = true;
+            var koreanMark = StoryMarker.Attach(note, true);
+            var englishRow = (RectTransform)subtitle.transform.parent;
+            var review = Rect(page, "Page vocabulary", .065f, .32f, .935f, .422f);
+            void ArrangeCaptions()
+            {
+                note.transform.parent.gameObject.SetActive(tips);
+                panel.anchorMax = new Vector2(.936f, tips ? .316f : .274f);
+                canvas.anchorMin = new Vector2(.128f, tips ? .314f : .268f);
+                englishRow.anchorMin = new Vector2(.03f, tips ? .44f : .22f);
+                float bottom = tips ? .317f : .277f;
+                review.anchorMin = new Vector2(.065f, bottom);
+                review.anchorMax = new Vector2(.935f, bottom + .102f);
+            }
+            ArrangeCaptions();
+            Button tip = null;
+            string TipLabel() => tips ? "팁 숨기기" : "부모 팁";
+            tip = WritingButton(page, TipLabel(), .014f, .745f, .146f, .854f, WritingTone.Leaf, () =>
+            {
+                tips = !tips;
+                PlayerPrefs.SetInt(ParentTipsKey, tips ? 1 : 0);
+                PlayerPrefs.Save();
+                SetStoryLabel(tip, TipLabel());
+                ArrangeCaptions();
+            }, 21, WritingIcon.Kind.Book);
+
+            void Pronounce(int line)
+            {
+                if (!paused)
+                {
+                    spoken = line;
+                    isolated = true;
+                }
+                sound.ReplayStory(book.Cue(line) + "Key");
+            }
             var repeatExpression = panel.gameObject.AddComponent<Button>();
             repeatExpression.targetGraphic = panel.GetComponent<Image>();
-            repeatExpression.onClick.AddListener(() => sound.Prompt(book.Cue(current) + "Key"));
+            repeatExpression.onClick.AddListener(() => Pronounce(current));
             AccessibilityName(repeatExpression, "강조된 표현 듣기");
-            var progress = Rect(panel, "Listening progress", .25f, .147f, .75f, .22f)
+            var progress = Rect(panel, "Listening progress", .25f, .113f, .75f, .164f)
                 .gameObject.AddComponent<ProgressRail>();
             progress.raycastTarget = false;
+            var headingChip = Rect(review, "Vocabulary title", 0, 0, .17f, 1);
+            ApplyWritingFrame(headingChip.gameObject.AddComponent<Image>(), WritingTone.Honey);
+            Label(headingChip, "오늘의 단어", 21, .03f, .095f, .97f, .94f, Color.clear).fontStyle = FontStyle.Bold;
+            var chips = new Button[ListeningStory.LinesPerPage];
+            for (int n = 0; n < chips.Length; n++)
+            {
+                int slot = n;
+                float x = .174f + .207f * slot;
+                chips[n] = WritingButton(review, "표현", x, 0, x + .202f, 1, WritingTone.Aqua, () =>
+                {
+                    reviewTime = 2.5f;
+                    Pronounce(pageNumber * ListeningStory.LinesPerPage + slot);
+                }, 23, WritingIcon.Kind.Sound);
+            }
+            review.gameObject.SetActive(false);
             Button toggle = null, repeat = null;
             void ShowToggle(string text, WritingIcon.Kind symbol)
             {
@@ -177,6 +248,9 @@ namespace Taltalk
                 {
                     if (page != screen) yield break;
                     current = i;
+                    spoken = i;
+                    isolated = false;
+                    string cue = book.Cue(i);
                     int beat = i % ListeningStory.LinesPerPage;
                     if (beat == 0)
                     {
@@ -185,11 +259,15 @@ namespace Taltalk
                         previous.gameObject.SetActive(pageNumber > 0);
                         next.gameObject.SetActive(pageNumber + 1 < ListeningStory.Pages);
                         painting.Open(Resources.Load<Texture2D>(BookFolder + book.Art(pageNumber)), book.Key, pageNumber);
+                        review.gameObject.SetActive(false);
+                        for (int slot = 0; slot < chips.Length; slot++)
+                            SetStoryLabel(chips[slot], lines[i + slot].Expression);
                     }
-                    subtitle.text = lines[i];
+                    englishMark.SetLine(lines[i].Caption);
+                    koreanMark.SetLine(korean[i].Caption);
                     progress.FillFraction = (i + 1f) / lines.Length;
                     progress.SetVerticesDirty();
-                    sound.Prompt(book.Cue(i));
+                    sound.Prompt(cue);
                     float age = 0;
                     bool echoed = false;
                     do
@@ -198,15 +276,25 @@ namespace Taltalk
                         if (!paused && !guideAppPaused && appHasFocus)
                         {
                             age += Mathf.Min(Time.unscaledDeltaTime, .1f);
+                            reviewTime = Mathf.Max(0, reviewTime - Mathf.Min(Time.unscaledDeltaTime, .1f));
+                            if (beat == chips.Length - 1 && age >= 1.7f && !review.gameObject.activeSelf)
+                                review.gameObject.SetActive(true);
                             // First hear the sentence in context, then isolate the marked expression.
-                            if (!echoed && age >= 3.25f && age < 4.25f && !sound.HasNarration)
+                            if (!echoed && age >= 3.25f && age < 4.25f && !sound.HasNarration && reviewTime == 0)
                             {
                                 echoed = true;
-                                sound.Prompt(book.Cue(i) + "Key");
-                                subtitle.text = lines[i].Replace("#007977", "#BC4518");
+                                Pronounce(i);
                             }
                             if (!ReduceMotion)
                             {
+                                float position = sound.StoryVoiceProgress;
+                                bool active = spoken == i && position >= 0 && (isolated ||
+                                    (position >= lines[i].Start && position <= lines[i].End));
+                                float shine = active ? .68f + .31f * Mathf.Sin(age * 18) : 0;
+                                float bounce = age < .36f ? Mathf.Sin(age * Mathf.PI / .36f) : 0;
+                                englishMark.Animate(bounce, shine);
+                                koreanMark.Animate(bounce, shine);
+                                painting.Highlight(cue, shine);
                                 painting.Animate(beat, age, sound.SpeechLevel);
                                 string effect = book.Key switch
                                 {
@@ -218,7 +306,8 @@ namespace Taltalk
                             }
                         }
                         yield return null;
-                    } while (age < ListeningStory.SecondsPerLine || sound.HasNarration || paused || guideAppPaused || !appHasFocus);
+                    } while (age < ListeningStory.SecondsPerLine || reviewTime > 0 ||
+                        sound.HasNarration || paused || guideAppPaused || !appHasFocus);
                 }
                 if (page != screen) yield break;
                 if (mode == Playback.Repeat) PlayStory(index, resumeLesson, mode);
@@ -235,7 +324,7 @@ namespace Taltalk
 
         private void SetStoryLabel(Button button, string text)
         {
-            button.GetComponentInChildren<Text>().text = text;
+            button.GetComponentInChildren<Text>(true).text = text;
             AccessibilityName(button, text);
         }
     }

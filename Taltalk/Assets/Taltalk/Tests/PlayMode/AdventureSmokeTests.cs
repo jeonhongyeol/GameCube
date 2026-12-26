@@ -38,7 +38,8 @@ namespace Taltalk.Tests
         private readonly string[] integerKeys =
         {
             Skill, Minutes, Mute, ReduceMotion, LegacyFifteen, LegacyGa,
-            "Taltalk.adventure.awards", Companion, "Taltalk.dolls.spent", "Taltalk.theater.book"
+            "Taltalk.adventure.awards", Companion, "Taltalk.dolls.spent", "Taltalk.theater.book",
+            "Taltalk.theater.parentTips"
         };
         private string[] oldStrings;
         private int[] oldIntegers;
@@ -331,10 +332,19 @@ namespace Taltalk.Tests
             var first = GameObject.Find("Story picture").GetComponent<RawImage>().texture;
             Assert.That(first.name, Is.EqualTo("Morning0"));
             Assert.That(GameObject.Find("Listening caption").GetComponentInChildren<Text>().text, Does.Contain("<color="));
+            Assert.That(GameObject.Find("Parent translation"), Is.Null);
+            Tap("부모 팁");
+            Assert.That(GameObject.Find("Parent translation").GetComponentInChildren<Text>().text, Does.Contain("<b>커튼</b>"));
+            yield return null;
+            Assert.That(GameObject.Find("Expression marker").GetComponent<Graphic>().canvasRenderer.materialCount,
+                Is.GreaterThan(0));
             Tap("다음 쪽");
             See("2 / 8쪽");
+            Assert.That(GameObject.Find("Parent translation").GetComponentInChildren<Text>().text, Does.Contain("<b>일으켜</b>"));
+            Tap("팁 숨기기");
             Assert.That(GameObject.Find("Story picture").GetComponent<RawImage>().texture.name, Is.EqualTo("Morning1"));
             Tap("이전 쪽");
+            Assert.That(GameObject.Find("Parent translation"), Is.Null);
             var caption = GameObject.Find("Listening caption").GetComponentInChildren<Text>();
             string opening = caption.text;
             Tap("일시정지");
@@ -345,6 +355,11 @@ namespace Taltalk.Tests
             See("한 편 반복");
             yield return new WaitForSecondsRealtime(6.4f);
             Assert.That(caption.text, Is.Not.EqualTo(opening));
+            yield return WaitForLabel("오늘의 단어", 18);
+            Tap("일시정지");
+            Tap("curtains");
+            See("morning");
+            Tap("재생");
             Tap("한 편 반복");
             See("연속 재생");
             Tap("다음 편");

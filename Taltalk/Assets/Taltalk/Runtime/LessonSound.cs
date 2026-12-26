@@ -9,7 +9,7 @@ namespace Taltalk
         private const string MuteKey = "Taltalk.settings.mute";
         private readonly Queue<AudioClip> narration = new Queue<AudioClip>();
         private readonly float[] speechSamples = new float[1024];
-        private AudioSource voice, effects;
+        private AudioSource voice, effects, pausedPreview;
         private AudioClip chime;
         private bool readingCount, suspended, suspendedVoice, withPanda;
         private bool appPaused, storyPaused;
@@ -17,6 +17,27 @@ namespace Taltalk
         public bool Muted => PlayerPrefs.GetInt(MuteKey, 0) != 0;
         public bool HasNarration => !Muted && (narration.Count > 0 || suspendedVoice || voice.isPlaying);
         internal float SpeechLevel { get; private set; }
+        internal float StoryVoiceProgress => voice.isPlaying && voice.clip != null && voice.clip.length > 0
+            ? voice.time / voice.clip.length : -1;
+
+        internal void ReplayStory(string cue)
+        {
+            if (Muted || appPaused) return;
+            if (!storyPaused)
+            {
+                Prompt(cue);
+                return;
+            }
+            // Let parents review a word without losing the paused sentence or starting the clock.
+            if (pausedPreview == null)
+            {
+                pausedPreview = gameObject.AddComponent<AudioSource>();
+                pausedPreview.playOnAwake = false;
+                pausedPreview.volume = voice.volume;
+            }
+            pausedPreview.clip = Load(cue);
+            if (pausedPreview.clip != null) pausedPreview.Play();
+        }
 
         internal void SetCompanion(bool panda) => withPanda = panda;
 
@@ -148,12 +169,14 @@ namespace Taltalk
 
         internal void Suspend(bool paused)
         {
+            if (paused && pausedPreview != null) pausedPreview.Stop();
             appPaused = paused;
             ApplyPause(appPaused || storyPaused);
         }
 
         internal void SetStoryPaused(bool paused)
         {
+            if (!paused && pausedPreview != null) pausedPreview.Stop();
             storyPaused = paused;
             ApplyPause(appPaused || storyPaused);
         }

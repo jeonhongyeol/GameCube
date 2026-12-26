@@ -625,7 +625,10 @@ var bookDir = Path.Combine(repo, "Taltalk", "Assets", "Taltalk", "Resources", "T
 var bookCues = new HashSet<string>();
 foreach (var episode in stories)
 {
-    var lines = ListeningStory.Parse(File.ReadAllText(Path.Combine(bookDir, episode.Key + ".txt")));
+    string timing = File.ReadAllText(Path.Combine(bookDir, "timing", episode.Key + ".txt"));
+    var lines = ListeningStory.Parse(File.ReadAllText(Path.Combine(bookDir, episode.Key + ".txt")), timing);
+    var translations = ListeningStory.Parse(File.ReadAllText(Path.Combine(bookDir, "ko", episode.Key + ".txt")), timing);
+    Check(lines.Length == translations.Length, "Every caption has a parent tip");
     Check(episode.Cover >= 0 && episode.Cover < ListeningStory.Pages, "Valid book cover");
     for (int page = 0; page < ListeningStory.Pages; page++)
     {
@@ -635,7 +638,12 @@ foreach (var episode in stories)
     for (int i = 0; i < lines.Length; i++)
     {
         string cue = episode.Cue(i);
-        Check(lines[i].Contains("<color=") && lines[i].Contains("</color>"), "Vocabulary emphasis: " + cue);
+        foreach (var line in new[] { lines[i], translations[i] })
+        {
+            Check(line.Caption.Contains("<b>" + line.Expression + "</b></color>"), "Vocabulary emphasis: " + cue);
+            Check(line.Start >= 0 && line.Start < line.End && line.End <= 1, "Narration window: " + cue);
+        }
+        Check(translations[i].Expression.Any(ch => ch >= '가' && ch <= '힣'), "Korean expression: " + cue);
         Check(bookCues.Add(cue) && File.Exists(Path.Combine(audioDir, cue + ".ogg")), "Episode audio: " + cue);
         Check(File.Exists(Path.Combine(audioDir, cue + "Key.ogg")), "Situation vocabulary: " + cue);
     }

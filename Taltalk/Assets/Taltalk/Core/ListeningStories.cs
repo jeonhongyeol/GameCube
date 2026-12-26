@@ -4,6 +4,23 @@ using System.Globalization;
 
 namespace Taltalk.Core
 {
+    public readonly struct StoryLine
+    {
+        public readonly string Caption, Expression;
+        public readonly float Start, End;
+
+        internal StoryLine(string before, string expression, string after, string timing)
+        {
+            Expression = expression;
+            Caption = before + "<color=#00665F><b>" + expression + "</b></color>" + after;
+            var span = timing.Split(':');
+            if (span.Length != 2) throw new FormatException("Missing expression timing.");
+            Start = int.Parse(span[0], CultureInfo.InvariantCulture) / 1000f;
+            End = int.Parse(span[1], CultureInfo.InvariantCulture) / 1000f;
+            if (Start < 0 || Start >= End || End > 1) throw new FormatException("Invalid expression timing.");
+        }
+    }
+
     public sealed class ListeningStory
     {
         public const int Pages = 8, LinesPerPage = 4, Lines = Pages * LinesPerPage;
@@ -23,15 +40,18 @@ namespace Taltalk.Core
         public string Cue(int line) => "Book" + Art(line / LinesPerPage) +
             (line % LinesPerPage).ToString(CultureInfo.InvariantCulture);
 
-        public static string[] Parse(string script)
+        public static StoryLine[] Parse(string script, string timing)
         {
             var pages = script.Trim().Split('\n');
-            if (pages.Length != Pages) throw new FormatException("A story needs eight pages.");
-            var result = new string[Lines];
+            var windows = timing.Trim().Split('\n');
+            if (pages.Length != Pages || windows.Length != Pages) throw new FormatException("A story needs eight pages.");
+            var result = new StoryLine[Lines];
             for (int page = 0; page < Pages; page++)
             {
                 var lines = pages[page].Split('|');
-                if (lines.Length != LinesPerPage) throw new FormatException("Expected four lines per page.");
+                var spans = windows[page].Split('|');
+                if (lines.Length != LinesPerPage || spans.Length != LinesPerPage)
+                    throw new FormatException("Expected four lines per page.");
                 for (int beat = 0; beat < LinesPerPage; beat++)
                 {
                     string marked = lines[beat].Trim();
@@ -39,7 +59,7 @@ namespace Taltalk.Core
                     if (words.Length != 3 || string.IsNullOrWhiteSpace(words[1]) ||
                         marked.Contains("<") || marked.Contains(">"))
                         throw new FormatException("Mark one key expression: " + marked);
-                    result[page * LinesPerPage + beat] = words[0] + "<color=#007977>" + words[1] + "</color>" + words[2];
+                    result[page * LinesPerPage + beat] = new StoryLine(words[0], words[1], words[2], spans[beat]);
                 }
             }
             return result;

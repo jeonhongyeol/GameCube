@@ -11,6 +11,45 @@ namespace Taltalk
         private const int Columns = 40, Rows = 24;
         private float turn, time, voice, zoom;
         private Vector2 focus, actor, prop;
+        private Vector2 objectPoint;
+        private float glint;
+
+        // Only cue concrete objects with a known location, never a guessed position for an abstract verb.
+        internal void Highlight(string cue, float strength)
+        {
+            objectPoint = cue switch
+            {
+                "BookMorning21" => new Vector2(.39f, .56f),
+                "BookMorning51" => new Vector2(.44f, .25f),
+                "BookMorning61" => new Vector2(.55f, .52f),
+                "BookRain20" => new Vector2(.39f, .8f),
+                "BookRain30" => new Vector2(.41f, .12f),
+                "BookRain51" => new Vector2(.44f, .26f),
+                "BookRain71" => new Vector2(.54f, .82f),
+                "BookPark40" => new Vector2(.55f, .32f),
+                "BookPark52" => new Vector2(.43f, .24f),
+                "BookMarket20" => new Vector2(.54f, .36f),
+                "BookMarket32" => new Vector2(.31f, .44f),
+                "BookBirthday02" => new Vector2(.25f, .8f),
+                "BookBirthday30" => new Vector2(.43f, .43f),
+                "BookBirthday71" => new Vector2(.44f, .41f),
+                "BookBedtime01" => new Vector2(.68f, .67f),
+                "BookBedtime50" => new Vector2(.37f, .39f),
+                "BookTrain01" => new Vector2(.29f, .73f),
+                "BookTrain22" => new Vector2(.67f, .61f),
+                "BookTrain51" => new Vector2(.69f, .57f),
+                "BookBeach02" => new Vector2(.59f, .27f),
+                "BookBeach62" => new Vector2(.48f, .39f),
+                "BookGarden01" => new Vector2(.73f, .34f),
+                "BookGarden42" => new Vector2(.69f, .41f),
+                "BookLibrary31" => new Vector2(.49f, .39f),
+                "BookBaking23" => new Vector2(.44f, .18f),
+                "BookCamping51" => new Vector2(.52f, .36f),
+                "BookCamping62" => new Vector2(.64f, .8f),
+                _ => Vector2.zero
+            };
+            glint = objectPoint == Vector2.zero ? 0 : strength;
+        }
 
         // Each page has its own camera marks: actor and action (x,y in percent
         // from top left). They double as soft anchors for the moving illustration.
@@ -54,6 +93,7 @@ namespace Taltalk
             actor = new Vector2(shot.x, shot.y);
             prop = new Vector2(shot.z, shot.w);
             turn = time = voice = zoom = 0;
+            glint = 0;
             SetVerticesDirty();
         }
 
@@ -115,5 +155,8 @@ namespace Taltalk
                 mesh.AddTriangle(i, below, below - 1);
             }
         }
+
+        internal Vector2 ObjectCenter => objectPoint + (objectPoint - focus) * zoom;
+        internal float ObjectShine => glint;
     }
 }
