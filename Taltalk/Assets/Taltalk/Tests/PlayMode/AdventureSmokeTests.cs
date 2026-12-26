@@ -33,13 +33,13 @@ namespace Taltalk.Tests
             "Taltalk.lesson.BigCounting", "Taltalk.lesson.Sequences", "Taltalk.lesson.Equations",
             "Taltalk.lesson.Review", "Taltalk.learning.reviewNeeds", "Taltalk.lesson.HangulPictures",
             "Taltalk.lesson.EnglishLowercase", "Taltalk.lesson.EnglishUppercase", "Taltalk.lesson.EnglishPictures",
-            "Taltalk.dolls.owned"
+            "Taltalk.dolls.owned", "Taltalk.theater.book.key"
         };
         private readonly string[] integerKeys =
         {
             Skill, Minutes, Mute, ReduceMotion, LegacyFifteen, LegacyGa,
             "Taltalk.adventure.awards", Companion, "Taltalk.dolls.spent", "Taltalk.theater.book",
-            "Taltalk.theater.parentTips"
+            "Taltalk.theater.parentTips", "Taltalk.theater.star.Morning"
         };
         private string[] oldStrings;
         private int[] oldIntegers;
@@ -323,10 +323,16 @@ namespace Taltalk.Tests
             Tap("영어 모험");
             Tap("영어 듣기 극장");
             See("한 편 약 3분");
-            Tap("다음 책장");
+            Tap("동물 친구");
+            See("알에서 나온 공룡");
+            Tap("마음·놀이");
+            See("깜짝 할로윈");
+            Tap("탈것·직업");
             See("기차 타고 산으로");
+            See("달나라 대모험");
+            Tap("자연·계절");
             See("별빛 캠핑");
-            Tap("이전 책장");
+            Tap("우리 하루");
             Tap("좋은 아침, 보리야");
             See("1 / 8쪽");
             var first = GameObject.Find("Story picture").GetComponent<RawImage>().texture;
@@ -340,7 +346,7 @@ namespace Taltalk.Tests
                 Is.GreaterThan(0));
             Tap("다음 쪽");
             See("2 / 8쪽");
-            Assert.That(GameObject.Find("Parent translation").GetComponentInChildren<Text>().text, Does.Contain("<b>일으켜</b>"));
+            Assert.That(GameObject.Find("Parent translation").GetComponentInChildren<Text>().text, Does.Contain("<b>팔</b>"));
             Tap("팁 숨기기");
             Assert.That(GameObject.Find("Story picture").GetComponent<RawImage>().texture.name, Is.EqualTo("Morning1"));
             Tap("이전 쪽");
@@ -355,15 +361,19 @@ namespace Taltalk.Tests
             See("한 편 반복");
             yield return new WaitForSecondsRealtime(6.4f);
             Assert.That(caption.text, Is.Not.EqualTo(opening));
+            yield return WaitForLabel("Can you find the curtains?", 5);
+            GameObject.Find("Find the picture").GetComponent<Button>().onClick.Invoke();
+            Assert.That(caption.text, Does.StartWith("Yes!"));
             yield return WaitForLabel("오늘의 단어", 18);
             Tap("일시정지");
             Tap("curtains");
-            See("morning");
+            See("asleep");
+            Assert.That(PlayerPrefs.HasKey("Taltalk.theater.star.Morning"), Is.False);
             Tap("재생");
             Tap("한 편 반복");
             See("연속 재생");
             Tap("다음 편");
-            See("At the Park");
+            See("Let's Go Shopping");
             See("연속 재생");
             Tap("목록");
             See("한 편 약 3분");

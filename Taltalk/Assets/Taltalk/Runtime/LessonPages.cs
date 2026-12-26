@@ -128,6 +128,14 @@ namespace Taltalk
 
         private int EarnedStars()
         {
+            int stars = StickerStars();
+            foreach (var book in ListeningStories.All)
+                if (PlayerPrefs.GetInt(book.AwardKey, 0) == 1) stars++;
+            return stars;
+        }
+
+        private int StickerStars()
+        {
             int stars = 0;
             foreach (var world in StickerWorlds)
                 if (HasAward(world)) stars += 3;

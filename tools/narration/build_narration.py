@@ -127,6 +127,14 @@ def decode_stem(stem: str) -> str:
     return "".join(chr(int(stem[i:i + 4], 16)) for i in range(0, len(stem), 4))
 
 
+VOICE_PROFILES["storybook"] = ("en-US-AvaNeural", "-13%", "+2Hz", VOICE_PROFILES["en"][3])
+
+
+def find_prompt(word: str) -> str:
+    bare = {"Bori", "Dad", "Grandma", "Teddy", "Earth", "red", "blue", "yellow", "green", "orange", "purple"}
+    return f"Can you find {'' if word in bare else 'the '}{word}?"
+
+
 def sentences() -> dict[str, tuple[str, str]]:
     """cue -> (text, profile)."""
     ko_teacher = {
@@ -328,11 +336,15 @@ def sentences() -> dict[str, tuple[str, str]]:
             if len(sentences_on_page) != 4:
                 raise ValueError(f"{book}:{page + 1}: expected four sentences")
             for beat, marked in enumerate(sentences_on_page):
-                if marked.count("*") != 2 or not marked.split("*")[1].strip():
-                    raise ValueError(f"{book}:{page + 1}: mark one key expression")
+                if marked.count("*") != (2 if beat % 2 == 0 else 0) or not 3 <= len(marked.split()) <= 6:
+                    raise ValueError(f"{book}:{page + 1}: use 3–6 words and mark beats 1 and 3")
                 cue = f"Book{book.stem}{page}{beat}"
-                lines[cue] = (marked.replace("*", "").strip(), "en")
-                lines[cue + "Key"] = (marked.split("*")[1].strip() + ".", "en")
+                lines[cue] = (marked.replace("*", "").strip(), "storybook")
+                if beat % 2 == 0:
+                    word = marked.split("*")[1].strip()
+                    lines[cue + "Key"] = (word + ".", "storybook")
+                    if beat == 0:
+                        lines[cue + "Find"] = (find_prompt(word), "storybook")
 
     # All 56 progressive Hangul syllables + all distractor & word syllables for wrong-choice reading
     named_syllables = {

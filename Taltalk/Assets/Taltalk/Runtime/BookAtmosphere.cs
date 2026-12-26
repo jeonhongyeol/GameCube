@@ -30,6 +30,18 @@ namespace Taltalk
             bool rain = scene == "Rain", party = scene == "Birthday";
             var box = rectTransform.rect;
             float unit = box.height;
+            if (Painting != null && Painting.Cheer > 0)
+            {
+                float cheer = Painting.Cheer;
+                var head = Rect.NormalizedToPoint(box, Painting.FaceCenter);
+                for (int i = 0; i < 5; i++)
+                {
+                    float angle = Mathf.PI * (.09f + .205f * i);
+                    var direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                    var position = head + direction * unit * (.16f + .106f * cheer);
+                    StoryMarker.Glint(mesh, position, unit * .045f * cheer);
+                }
+            }
             if (Painting != null && Painting.ObjectShine > 0)
             {
                 var center = Rect.NormalizedToPoint(box, Painting.ObjectCenter);

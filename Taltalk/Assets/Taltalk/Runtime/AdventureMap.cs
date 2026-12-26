@@ -268,7 +268,7 @@ namespace Taltalk
                 var status = Label(card, earned ? "눌러서 다시 보기" : "아직 탐험 중", 17, .083f, .038f, .917f, .204f, Color.clear);
                 status.color = earned ? new Color32(80, 68, 36, 255) : new Color32(91, 75, 65, 255);
             }
-            var easyProgress = Plaque($"스티커 {EarnedStars() / 3} / {StickerWorlds.Length}", 23, .036f, .143f, .276f, .245f);
+            var easyProgress = Plaque($"스티커 {StickerStars() / 3} / {StickerWorlds.Length}", 23, .036f, .143f, .276f, .245f);
             ApplyWoodSurface(easyProgress.transform.parent.GetComponent<Image>(), Cream);
             if (sheet > 0) WritingButton(page, "이전 쪽", .29f, .014f, .482f, .115f,
                 WritingTone.Ivory, () => OpenAlbum(sheet - 1), 23, WritingIcon.Kind.Back);

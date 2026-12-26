@@ -53,6 +53,21 @@ namespace Taltalk
         private static float Weight(float v, float inner, float outer) =>
             Mathf.SmoothStep(1, 0, Mathf.InverseLerp(inner, outer, Mathf.Abs(v)));
 
+        // The small guide beside the book shares the narration clock instead of the menu clock.
+        internal void React(float time, float cheer, float speech)
+        {
+            float wave = Mathf.Sin(13 * time);
+            blink = Mathf.Max(.92f * Weight(Mathf.Repeat(time, 3.7f) - 2.1f, .02f, .13f),
+                cheer * (.64f + .25f * wave));
+            close = .64f * (1 - Mathf.Clamp01(speech * 1.5f + cheer));
+            lift = .10f * cheer + .012f * speech;
+            gesture = .024f * (1 + wave) * cheer;
+            breath = Mathf.Sin(time * 3);
+            ears = .04f * cheer * wave;
+            tilt = .065f * breath + .09f * cheer;
+            SetVerticesDirty();
+        }
+
         private void LateUpdate()
         {
             if (!animate) return;

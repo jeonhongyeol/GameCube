@@ -1,12 +1,16 @@
-"""Align story vocabulary to Ava word boundaries after rendering the English story audio."""
+"""Render storybook audio and timing from the same speech stream, with a local retry cache."""
 import asyncio
+import hashlib
+import json
+from pathlib import Path
 import re
 import sys
+import tempfile
 
 import edge_tts
 import soundfile as sf
 
-from build_narration import AUDIO, VOICE_PROFILES
+from build_narration import AUDIO, VOICE_PROFILES, sentences, master_and_write_ogg
 
 BOOKS = AUDIO.parent / "Books"
 
@@ -15,25 +19,46 @@ def letters(text: str) -> str:
     return re.sub("[^a-z]", "", text.lower())
 
 
-async def align(marked: str, cue: str, limit: asyncio.Semaphore) -> str:
-    voice, rate, pitch, _ = VOICE_PROFILES["en"]
+async def render(text: str, limit: asyncio.Semaphore):
+    voice, rate, pitch, filters = VOICE_PROFILES["storybook"]
+    cache = Path(tempfile.gettempdir()) / "bori-storybook-voice"
+    cache.mkdir(exist_ok=True)
+    name = hashlib.sha256(repr((voice, rate, pitch, filters, text)).encode()).hexdigest()
+    ogg, meta = cache / (name + ".ogg"), cache / (name + ".json")
+    if ogg.exists() and meta.exists():
+        return ogg, json.loads(meta.read_text())
+    async with limit:
+        for attempt in range(5):
+            try:
+                request = edge_tts.Communicate(text, voice=voice, rate=rate, pitch=pitch, boundary="WordBoundary")
+                with tempfile.TemporaryDirectory() as temp:
+                    mp3 = Path(temp) / "voice.mp3"
+                    words = []
+                    with mp3.open("wb") as audio:
+                        async for part in request.stream():
+                            if part["type"] == "WordBoundary":
+                                words.append(part)
+                            elif part["type"] == "audio":
+                                audio.write(part["data"])
+                    if not words:
+                        raise ValueError(f"No word boundaries: {text}")
+                    await asyncio.to_thread(master_and_write_ogg, mp3, ogg, filters)
+                    meta.write_text(json.dumps(words))
+                    return ogg, words
+            except Exception:
+                if attempt == 4:
+                    raise
+                await asyncio.sleep(1 + attempt)
+
+
+def align(marked, cue, source):
+    if "*" not in marked:
+        return "-"
+    words = [w.copy() for w in source]
     before, target, after = marked.strip().split("*")
     text = before + target + after
     start = len(letters(before))
     end = start + len(letters(target))
-    async with limit:
-        for attempt in range(4):
-            try:
-                request = edge_tts.Communicate(text, voice=voice, rate=rate, pitch=pitch, boundary="WordBoundary")
-                words = [part async for part in request.stream() if part["type"] == "WordBoundary"]
-                if words:
-                    break
-                raise ValueError(f"No word boundaries: {cue}")
-            except Exception:
-                if attempt == 3:
-                    raise
-                await asyncio.sleep(1 + attempt)
-
     all_letters = ""
     selected = []
     for word in words:
@@ -58,6 +83,13 @@ async def align(marked: str, cue: str, limit: asyncio.Semaphore) -> str:
         span -= cut
         for word in words[split:]:
             word["offset"] -= cut
+    # The master trims very soft trailing consonants (especially "th" in
+    # "breath"/"mouth"). Keep earlier word onsets fixed when only the tail shrinks.
+    voiced_ticks = round((duration - .15) * 10_000_000)
+    last_start = words[-1]["offset"] - first
+    if 2_500_000 < span - voiced_ticks < 4_000_000 and voiced_ticks - last_start > 1_200_000:
+        words[-1]["duration"] = voiced_ticks - last_start
+        span = voiced_ticks
     if abs(duration - .15 - span / 10_000_000) > .25:
         raise ValueError(f"Recheck audio for {cue}: {duration} vs {span / 10_000_000}")
 
@@ -68,20 +100,31 @@ async def align(marked: str, cue: str, limit: asyncio.Semaphore) -> str:
 
 
 async def main() -> None:
-    limit = asyncio.Semaphore(5)
+    limit = asyncio.Semaphore(8)
     out = BOOKS / "timing"
     out.mkdir(exist_ok=True)
+    clips = sentences()
     failed = []
     for book in sorted(BOOKS.glob("*.txt")):
         if sys.argv[1:] and book.stem not in sys.argv[1:]:
             continue
-        tasks = [align(line, f"Book{book.stem}{page}{beat}", limit)
+        lines = {f"Book{book.stem}{page}{beat}": line
                  for page, row in enumerate(book.read_text(encoding="utf-8").strip().splitlines())
-                 for beat, line in enumerate(row.split("|"))]
-        times = await asyncio.gather(*tasks, return_exceptions=True)
-        failures = [str(result) for result in times if isinstance(result, Exception)]
-        if failures:
-            print(book.stem, failures, flush=True)
+                 for beat, line in enumerate(row.split("|"))}
+        cues = {key + suffix: clips[key + suffix][0] for key in lines
+                for suffix in ("", "Key", "Find") if key + suffix in clips}
+        texts = sorted(set(cues.values()))
+        results = await asyncio.gather(*(render(t, limit) for t in texts), return_exceptions=True)
+        rendered = dict(zip(texts, results))
+        try:
+            for cue,text in cues.items():
+                item = rendered[text]
+                if isinstance(item, Exception):
+                    raise item
+                (AUDIO / f"{cue}.ogg").write_bytes(item[0].read_bytes())
+            times = [align(sentence, cue, rendered[cues[cue]][1]) for cue,sentence in lines.items()]
+        except Exception as error:
+            print(book.stem, repr(error), flush=True)
             failed.append(book.stem)
             continue
         (out / book.name).write_text("".join("|".join(times[i:i + 4]) + "\n" for i in range(0, 32, 4)),

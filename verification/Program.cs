@@ -619,7 +619,10 @@ Check(WordCatalog.All.Count >= 200, $"WordCatalog should have 200+ illustrated w
 string pictureBytesDir = Path.Combine(repo, "Taltalk", "Assets", "Taltalk", "Resources", "Taltalk", "PictureBytes");
 string audioDir = Path.Combine(repo, "Taltalk", "Assets", "Taltalk", "Resources", "Taltalk", "Audio");
 var stories = ListeningStories.All;
-Check(stories.Count == 12 && stories.Select(s => s.Key).Distinct().Count() == stories.Count, "Two shelves of situation stories");
+Check(stories.Count >= 30 && stories.Count == ListeningStories.Shelves.Count * ListeningStories.PerShelf &&
+      stories.Select(s => s.AwardKey).Distinct().Count() == stories.Count, "Full shelves and distinct story rewards");
+Check(stories[ListeningStories.Resume("", 1)].Key == "Park" && stories[ListeningStories.Resume("Space", 2)].Key == "Space",
+    "Keep last book through shelf changes");
 Check(ListeningStory.Lines * ListeningStory.SecondsPerLine == 180, "Three minutes per story");
 var bookDir = Path.Combine(repo, "Taltalk", "Assets", "Taltalk", "Resources", "Taltalk", "Books");
 var bookCues = new HashSet<string>();
@@ -628,23 +631,37 @@ foreach (var episode in stories)
     string timing = File.ReadAllText(Path.Combine(bookDir, "timing", episode.Key + ".txt"));
     var lines = ListeningStory.Parse(File.ReadAllText(Path.Combine(bookDir, episode.Key + ".txt")), timing);
     var translations = ListeningStory.Parse(File.ReadAllText(Path.Combine(bookDir, "ko", episode.Key + ".txt")), timing);
+    var scenes = ListeningStory.ParseScenes(File.ReadAllText(Path.Combine(bookDir, "marks", episode.Key + ".txt")));
+    Check(episode.Level is 1 or 2, "Reading level: " + episode.Key);
     Check(lines.Length == translations.Length, "Every caption has a parent tip");
     Check(episode.Cover >= 0 && episode.Cover < ListeningStory.Pages, "Valid book cover");
     for (int page = 0; page < ListeningStory.Pages; page++)
     {
         var jpeg = File.ReadAllBytes(Path.Combine(bookDir, episode.Art(page) + ".jpg"));
         Check(jpeg.Length > 4096 && jpeg[0] == 255 && jpeg[1] == 216, "Valid page: " + episode.Art(page));
+        Check(File.Exists(Path.Combine(bookDir, "Effects", scenes[page].Effect + ".ogg")), "Story effect");
+        var shot = scenes[page];
+        float screenX = shot.ObjectX + (shot.ObjectX - shot.FaceX) * shot.FaceZoom;
+        float screenY = shot.ObjectY + (shot.ObjectY - shot.FaceY) * shot.FaceZoom;
+        Check(screenX > 0 && screenX < 1 && screenY > 0 && screenY < 1, "Object in view: " + episode.Art(page));
+        var focus = page * ListeningStory.LinesPerPage;
+        Check(lines[focus].Expression != lines[focus + 2].Expression, "Two different words: " + episode.Art(page));
+        Check(File.Exists(Path.Combine(audioDir, episode.Cue(focus) + "Find.ogg")), "Question: " + episode.Art(page));
     }
     for (int i = 0; i < lines.Length; i++)
     {
         string cue = episode.Cue(i);
+        Check(lines[i].Caption.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length is >= 3 and <= 6,
+            "Short sentences: " + cue);
+        Check(bookCues.Add(cue) && File.Exists(Path.Combine(audioDir, cue + ".ogg")), "Episode audio: " + cue);
+        Check(lines[i].IsFocus == (i % 2 == 0) && translations[i].IsFocus == lines[i].IsFocus, "Focus pair: " + cue);
+        if (!lines[i].IsFocus) continue;
         foreach (var line in new[] { lines[i], translations[i] })
         {
             Check(line.Caption.Contains("<b>" + line.Expression + "</b></color>"), "Vocabulary emphasis: " + cue);
             Check(line.Start >= 0 && line.Start < line.End && line.End <= 1, "Narration window: " + cue);
         }
         Check(translations[i].Expression.Any(ch => ch >= '가' && ch <= '힣'), "Korean expression: " + cue);
-        Check(bookCues.Add(cue) && File.Exists(Path.Combine(audioDir, cue + ".ogg")), "Episode audio: " + cue);
         Check(File.Exists(Path.Combine(audioDir, cue + "Key.ogg")), "Situation vocabulary: " + cue);
     }
 }

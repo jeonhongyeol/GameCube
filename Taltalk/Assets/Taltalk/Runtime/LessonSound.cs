@@ -20,6 +20,13 @@ namespace Taltalk
         internal float StoryVoiceProgress => voice.isPlaying && voice.clip != null && voice.clip.length > 0
             ? voice.time / voice.clip.length : -1;
 
+        internal void StoryEffect(Core.BookEffect effect)
+        {
+            if (Muted || suspended || effects.isPlaying) return;
+            var clip = Resources.Load<AudioClip>("Taltalk/Books/Effects/" + effect);
+            if (clip != null) effects.PlayOneShot(clip);
+        }
+
         internal void ReplayStory(string cue)
         {
             if (Muted || appPaused) return;
