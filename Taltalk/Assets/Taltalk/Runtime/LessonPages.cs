@@ -19,7 +19,7 @@ namespace Taltalk
         private sealed class Checkpoint
         {
             public int Version, Index, Minutes, Skill, Helped, Attempts, Retries;
-            public int DailyRound, Skipped;
+            public int DailyRound, Skipped, DeckSeed;
             public ReviewSkill ReviewFocus;
             public Activity ReviewChallenge;
             public float Seconds;
@@ -61,14 +61,14 @@ namespace Taltalk
             backAction = null;
             ReadMenu("EnglishHomeGuide");
             AdventureOverview("어디로 모험을 떠날까?");
-            WritingButton(page, "한글 모험", .086f, .133f, .392f, .274f, WritingTone.Honey, ShowHangulMap, 37, WritingIcon.Kind.Book, true);
-            WritingButton(page, "수학 탐험", .608f, .133f, .914f, .274f, WritingTone.Aqua, ShowMath, 37, WritingIcon.Kind.Number, true);
+            WritingButton(page, "한글 모험", .055f, .133f, .302f, .274f, WritingTone.Honey, ShowHangulMap, 33, WritingIcon.Kind.Book, true);
+            WritingButton(page, "수학 탐험", .377f, .133f, .623f, .274f, WritingTone.Aqua, ShowMath, 33, WritingIcon.Kind.Number, true);
+            WritingButton(page, "영어 모험", .698f, .133f, .945f, .274f, WritingTone.Leaf, ShowEnglishMap, 33, WritingIcon.Kind.Book, true);
             var daily = WritingButton(page, "오늘의 학습", .346f, .015f, .654f, .117f, WritingTone.Leaf, ShowToday, 31, WritingIcon.Kind.Play, true);
             GuideToward((RectTransform)daily.transform);
             WritingButton(page, "자유 따라쓰기", .082f, .015f, .323f, .117f, WritingTone.Ivory, ShowCatalog, 25, WritingIcon.Kind.Pencil);
-            WritingButton(page, "영어 모험", .677f, .015f, .918f, .117f, WritingTone.Aqua, ShowEnglishMap, 25, WritingIcon.Kind.Book);
-            WritingButton(page, "친구 변경", .422f, .134f, .578f, .23f, WritingTone.Ivory, () => ShowCompanionPicker(), 24, WritingIcon.Kind.Reset);
-            WritingButton(page, ReduceMotion ? "움직임 켜기" : "같이 점프!", .412f, .738f, .588f, .835f,
+            WritingButton(page, "친구 변경", .677f, .015f, .918f, .117f, WritingTone.Ivory, () => ShowCompanionPicker(), 24, WritingIcon.Kind.Reset);
+            WritingButton(page, ReduceMotion ? "움직임 켜기" : "같이 점프!", .268f, .285f, .412f, .371f,
                 WritingTone.Honey, () =>
                 {
                     if (ReduceMotion)
@@ -85,25 +85,40 @@ namespace Taltalk
         private void AdventureOverview(string title, bool navigable = true)
         {
             SetBackdrop("Meadow");
-            daylight.enabled = true;
-            AdventureCard("반딧불 초원", "Meadow", .035f, .464f, new Color32(177, 221, 169, 255), navigable ? ShowHangulMap : null);
-            AdventureCard("과일 숲", "FruitForest", .536f, .965f, new Color32(255, 231, 184, 255), navigable ? ShowMath : null);
+            daylight.enabled = !navigable;
+            AdventureCard("반딧불 초원", "Meadow", .035f, navigable ? .323f : .464f, new Color32(177, 221, 169, 255), navigable ? ShowHangulMap : null);
+            AdventureCard("과일 숲", "FruitForest", navigable ? .356f : .536f, navigable ? .644f : .965f, new Color32(255, 231, 184, 255), navigable ? ShowMath : null);
+            if (navigable)
+            {
+                AdventureCard("알파벳 정원", "Garden", .677f, .965f, new Color32(170, 221, 250, 255), ShowEnglishMap);
+                StoryHeading("A B C", .71f, .457f, .933f, .642f, portalPalette: true);
+            }
             stage = ToyStage.Attach(page, sound, renderQuality, behindArtwork: false);
             if (stage == null)
             {
-                ShowStoryPortrait(.385f, .225f, .615f, .675f);
-                StoryHeading("ㄱ", .107f, .512f, .201f, .683f);
-                StoryHeading("ㄴ", .231f, .388f, .330f, .559f);
-                StoryHeading("ㅏ", .314f, .499f, .407f, .666f);
-                StoryHeading("1", .609f, .459f, .701f, .636f, 1);
-                StoryHeading("2", .702f, .578f, .794f, .758f);
-                StoryHeading("3", .797f, .480f, .889f, .657f);
+                if (navigable)
+                {
+                    ShowStoryPortrait(.267f, .367f, .413f, .677f);
+                    StoryHeading("ㄱ ㄴ ㄷ", .065f, .457f, .272f, .642f);
+                    StoryHeading("1 2 3", .408f, .457f, .611f, .642f);
+                }
+                else
+                {
+                    ShowStoryPortrait(.385f, .225f, .615f, .675f);
+                    StoryHeading("ㄱ", .107f, .512f, .201f, .683f);
+                    StoryHeading("ㄴ", .231f, .388f, .330f, .559f);
+                    StoryHeading("ㅏ", .314f, .499f, .407f, .666f);
+                    StoryHeading("1", .609f, .459f, .701f, .636f, 1);
+                    StoryHeading("2", .702f, .578f, .794f, .758f);
+                    StoryHeading("3", .797f, .480f, .889f, .657f);
+                }
             }
             else
             {
-                stage.BuildPortalToys(!ReduceMotion);
+                stage.BuildPortalToys(!ReduceMotion, navigable);
                 stage.Decorate("Hub", !ReduceMotion);
-                stage.Companion(WithPanda, !ReduceMotion, .5f, .415f, 1.42f, welcome: true, cheerHeight: .58f);
+                stage.Companion(WithPanda, !ReduceMotion, navigable ? .34f : .5f, navigable ? .49f : .415f,
+                    navigable ? 1.04f : 1.42f, welcome: true, cheerHeight: .58f);
             }
             StoryHeading(title, .253f, .839f, .824f, .989f, portalPalette: true);
             JourneyBadge();
@@ -255,7 +270,7 @@ namespace Taltalk
             if (restart && HasAward(mode)) RecordAward(mode);
             lessonMode = mode;
             checkpoint = LoadCheckpoint(mode, restart, focus);
-            var items = LessonPlan.Build(mode, checkpoint.Minutes, checkpoint.Skill, checkpoint.ReviewFocus,
+            var items = LessonDeck.Deal(mode, checkpoint.DeckSeed, checkpoint.Minutes, checkpoint.Skill, checkpoint.ReviewFocus,
                 checkpoint.DailyRound, checkpoint.ReviewChallenge);
             lesson = new LessonProgress(items, checkpoint.Index);
             PersistLesson();
@@ -265,7 +280,8 @@ namespace Taltalk
         private Checkpoint LoadCheckpoint(LessonMode mode, bool restart, ReviewSkill? focus)
         {
             if (!restart && ReadCheckpoint(mode) is Checkpoint saved) return saved;
-            var fresh = new Checkpoint { Version = SaveVersion, Minutes = DailyMinutes, Skill = MathSkill, Day = Day };
+            var fresh = new Checkpoint { Version = SaveVersion, Minutes = DailyMinutes, Skill = MathSkill, Day = Day,
+                DeckSeed = UnityEngine.Random.Range(1, int.MaxValue) };
             if (mode == LessonMode.Review)
             {
                 var profile = ReviewProfile();
@@ -322,7 +338,8 @@ namespace Taltalk
                     return;
                 }
                 checkpoint.DailyRound = checkpoint.DailyRound == int.MaxValue ? 1 : checkpoint.DailyRound + 1;
-                lesson = new LessonProgress(LessonPlan.Build(LessonMode.Today, checkpoint.Minutes, checkpoint.Skill,
+                if (checkpoint.DeckSeed == 0) checkpoint.DeckSeed = UnityEngine.Random.Range(1, int.MaxValue);
+                lesson = new LessonProgress(LessonDeck.Deal(LessonMode.Today, checkpoint.DeckSeed, checkpoint.Minutes, checkpoint.Skill,
                     dailyRound: checkpoint.DailyRound));
                 PersistLesson();
             }

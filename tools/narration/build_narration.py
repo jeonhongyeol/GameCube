@@ -5,7 +5,7 @@ and distinct Mori & Panda character voices.
 - Language, counting, writing, and instructional prompts use Microsoft ``ko-KR-SunHiNeural``
   mastered as a warm, kind Korean female kindergarten teacher.
 - English letters and picture words use Microsoft ``en-US-AvaNeural`` (warm native female teacher).
-- Greetings and buddy hints use distinct character voices; praise stays with the teacher:
+- Greetings and menu invitations use character voices; questions, hints and reactions share the teacher:
   - Mori (base ``Taltalk/Audio/{cue}.ogg``): bright, energetic young fox friend.
   - Panda (``Taltalk/Audio/Panda/{cue}.ogg``): cozy, gentle panda friend.
 - The chime stays untouched. Output is 24 kHz mono Vorbis, matching the app.
@@ -44,17 +44,10 @@ COUNTER = [
     "열한", "열두", "열세", "열네", "열다섯", "열여섯", "열일곱", "열여덟", "열아홉", "스무",
 ]
 
-# Companion-spoken cues: greetings, playful reactions, and speech-bubble hints.
+# Only greetings and menu invitations are companion-specific.
 # Base clips use Mori's cheerful voice; matching Panda variants are generated under Audio/Panda/.
 CHARACTER_CUES = {
     "GuideHome", "GuideCompanion", "GalleryGuide", "Rest", "GuideRest", "CompanionJoin",
-    "CountAgain", "CountEmpty",
-    "GuideWordHint", "GuideWordRetry", "GuideListenHint", "GuideListenRetry",
-    "GuideCountRetry", "GuideCountNoTapRetry", "GuideCompareRetry", "GuideCompareDigitsRetry",
-    "GuideBlocksRetry", "GuideUnlockHangul", "GuideUnlockFruit", "GuideUnlockBlocks",
-    "WritingRetry", "WritingStart", "WritingDirection",
-    "GuideWordToPictureRetry", "GuideInitialSoundRetry", "GuideWordBuildRetry",
-    "GuideSequenceRetry", "GuideEquationRetry",
 }
 
 PANDA_CUSTOM_TEXT = {
@@ -74,32 +67,31 @@ VOICE_PROFILES = {
     "panda":         ("ko-KR-SunHiNeural", "-3%", "-6Hz", "highpass=f=85,equalizer=f=280:width_type=q:w=1.1:g=1.5"),
 }
 
-# One continuous reading per reaction. Keep the question speaker's timbre;
-# vary delivery at synthesis time, never by speeding up the recorded audio.
+# One continuous reading with exactly the same profile as the questions.
 REACTIONS = {
-    "Good": ("우와, 딱 맞혔어요!", "+2%", "+9Hz"),
-    "Nice": ("와, 어떻게 알았어요?", "-3%", "+8Hz"),
-    "PraiseFound": ("어머, 딱 찾았네요!", "+1%", "+12Hz"),
-    "PraiseGreat": ("이야, 정말 멋진데요?", "-2%", "+7Hz"),
-    "PraiseRetry": ("다시 해 보더니, 해냈네요!", "-3%", "+6Hz"),
-    "PraiseRetryAgain": ("우와, 끝까지 해냈어요!", "+1%", "+10Hz"),
-    "PraiseWord": ("짠, 낱말이 완성됐어요!", "+2%", "+10Hz"),
-    "PraiseWordAgain": ("와, 글자가 딱 맞네요!", "-1%", "+7Hz"),
-    "Excellent": ("우와, 마지막까지 해냈네요!", "-2%", "+11Hz"),
-    "WritingPraise": ("와, 또박또박 잘 썼어요!", "-1%", "+9Hz"),
-    "WritingShape": ("어머, 모양이 참 예뻐요!", "+1%", "+7Hz"),
-    "WritingFinish": ("짜잔, 다 썼네요!", "-4%", "+11Hz"),
-    "WritingDone": ("마지막까지 잘 썼어요. 또 써 볼까요?", "+0%", "+6Hz"),
-    "ChapterContinue": ("와, 다 해냈어요! 더 놀고 싶으면 다음 탐험을 눌러 봐요.", "+0%", "+8Hz"),
-    "ChapterDone": ("어머, 스티커가 생겼어요! 도감에서 같이 볼까요?", "+1%", "+9Hz"),
-    "ChapterStop": ("오늘 참 잘했어요. 이제 그만을 눌러 쉬어도 돼요.", "-4%", "+3Hz"),
-    "DailyDone": ("오늘도 해냈네요! 한 번 더 해 볼까요? 복습을 눌러 봐요.", "+0%", "+7Hz"),
-    "ReviewDone": ("와, 아까 배운 걸 기억했네요!", "-2%", "+10Hz"),
-    "EnglishFinish": ("이야, 영어 모험을 다 했어요! 또 놀아 볼까요?", "+1%", "+8Hz"),
-    "BuildNext": ("그렇죠, 다음 글자도 찾아볼까요?", "+2%", "+7Hz"),
-    "GuideWriteNextStroke": ("좋아요, 다음 동그라미에서 시작해 볼까요?", "+0%", "+5Hz"),
-    "WrongLetterPicked": ("이번엔 이 소리를 찾아볼까요?", "-3%", "+3Hz"),
-    "WrongWordPicked": ("우리, 이 낱말을 다시 들어 봐요.", "-4%", "+3Hz"),
+    "Good": "우와, 딱 맞혔어요!",
+    "Nice": "와, 어떻게 알았어요?",
+    "PraiseFound": "어머, 딱 찾았네요!",
+    "PraiseGreat": "이야, 정말 멋진데요?",
+    "PraiseRetry": "다시 해 보더니, 해냈네요!",
+    "PraiseRetryAgain": "우와, 끝까지 해냈어요!",
+    "PraiseWord": "짠, 낱말이 완성됐어요!",
+    "PraiseWordAgain": "와, 글자가 딱 맞네요!",
+    "Excellent": "우와, 마지막까지 해냈네요!",
+    "WritingPraise": "와, 또박또박 잘 썼어요!",
+    "WritingShape": "어머, 모양이 참 예뻐요!",
+    "WritingFinish": "짜잔, 다 썼네요!",
+    "WritingDone": "마지막까지 잘 썼어요. 또 써 볼까요?",
+    "ChapterContinue": "와, 다 해냈어요! 더 놀고 싶으면 다음 탐험을 눌러 봐요.",
+    "ChapterDone": "어머, 스티커가 생겼어요! 도감에서 같이 볼까요?",
+    "ChapterStop": "오늘 참 잘했어요. 이제 그만을 눌러 쉬어도 돼요.",
+    "DailyDone": "오늘도 해냈네요! 한 번 더 해 볼까요? 복습을 눌러 봐요.",
+    "ReviewDone": "와, 아까 배운 걸 기억했네요!",
+    "EnglishFinish": "이야, 영어 모험을 다 했어요! 또 놀아 볼까요?",
+    "BuildNext": "그렇죠, 다음 글자도 찾아볼까요?",
+    "GuideWriteNextStroke": "좋아요, 다음 동그라미에서 시작해 볼까요?",
+    "WrongLetterPicked": "이번엔 이 소리를 찾아볼까요?",
+    "WrongWordPicked": "우리, 이 낱말을 다시 들어 봐요.",
 }
 
 
@@ -160,13 +152,13 @@ def sentences() -> dict[str, tuple[str, str]]:
         "GuideDailyPlan": "한글 놀이와 수학 놀이를 하고 글자도 써 볼까요? 초록색 버튼을 눌러 보세요!",
         "GuideDailyRepeat": "함께 출발해 볼까요? 초록색 버튼을 톡 눌러 보세요!",
         "GuideEndWorld": "스티커를 보고 싶으면 도감을 눌러 보세요. 쉬고 싶으면 그만을 누르면 돼요.",
-        "GuideHangulNext": "다음 마을로 떠나 볼까요? 아래 파란색 버튼에서는 그림 방울을 만날 수 있어요!",
+        "GuideHangulNext": "다음 마을로 떠나 볼까요? 카드를 옆으로 밀면 다른 놀이도 있어요!",
         "GuideHomePaths": "안녕하세요! 초록색은 오늘의 학습이에요. 그 옆에서 글자와 숫자를 따라 써 보세요!",
         "GuideListenTap": "선생님 목소리를 한 번 더 들어 볼까요? 같은 글자 방울을 톡 눌러 주세요!",
         "GuideMathNext": "블록을 모으거나 덜어 보고, 시소에서는 어느 쪽이 더 많은지 살펴봐요!",
         "GuideMoveOne": "반짝이는 블록이 보이죠? 하나씩 눌러서 옮겨 볼까요?",
         "GuideNextWorld": "다음 모험도 떠나 볼까요? 초록색 다음 탐험을 눌러 보세요!",
-        "GuidePictureMap": "초원에서 소리를 찾아 볼까요? 아래 파란 버튼은 그림 방울이에요!",
+        "GuidePictureMap": "초원에서 소리를 찾아볼까요? 카드를 옆으로 밀어서 다른 놀이도 만나 봐요!",
         "GuideRemoved": "잘했어요! 이번엔 남아 있는 블록만 세어 볼까요?",
         "GuideStartOver": "하던 곳에서 이어 할까요? 그러면 왼쪽을, 처음부터 하려면 오른쪽을 눌러 주세요!",
         "GuideWordPick": "아래 글자 블록 중에서 어울리는 글자를 톡 눌러 볼까요?",
@@ -190,7 +182,7 @@ def sentences() -> dict[str, tuple[str, str]]:
         "WritingSecondNumber": "왼쪽 숫자를 잘 썼어요! 이제 오른쪽 칸도 써 볼까요?",
         "EnglishFindLower": "카드와 짝이 되는 소문자 방울을 찾아 보세요!",
         "EnglishFindUpper": "카드와 짝이 되는 대문자 방울을 찾아 보세요!",
-        "EnglishHomeGuide": "안녕하세요! 오늘의 학습, 자유 따라쓰기, 영어 모험 중에서 골라 보세요!",
+        "EnglishHomeGuide": "한글, 수학, 영어 중에 어디로 떠나 볼까요? 초록색 버튼은 오늘의 학습이에요!",
         "EnglishMapGuide": "영어 모험에 온 걸 환영해요! 알파벳 짝을 찾거나 그림 속 영어 단어를 골라 볼까요?",
         "EnglishPictureGuide": "그림을 보고 영어 단어를 잘 들어 보세요! 같은 단어 방울을 톡 눌러 주세요!",
         "WordToPictureGuide": "낱말을 잘 들어 볼까요? 알맞은 그림 카드를 톡 눌러 주세요!",
@@ -208,28 +200,28 @@ def sentences() -> dict[str, tuple[str, str]]:
         "GalleryGuide": "짜잔! 여기 우리가 모은 스티커가 있어! 어떤 모험을 했는지 볼까?",
         "Rest": "잠깐 쉬어도 좋아! 준비되면 초록색 버튼을 눌러 줘!",
         "GuideRest": "준비됐니? 초록색 이어 하기를 누르면 다시 같이 놀 수 있어!",
-        "CountAgain": "좋아! 이번엔 처음부터 다시 같이 세어 볼까?",
-        "CountEmpty": "어라, 접시에 아무것도 없네! 그럼 몇 개일까?",
-        "GuideWordHint": "여기 반짝이는 블록을 톡 눌러 봐! 기차에 쏙 들어갈 거야!",
-        "GuideWordRetry": "괜찮아! 그림을 다시 보고 천천히 골라 볼까?",
-        "GuideListenHint": "반짝이는 글자 방울이 보이지? 같이 눌러 볼까?",
-        "GuideListenRetry": "괜찮아! 이번엔 소리를 한 번 더 들어 보자!",
-        "GuideCountRetry": "괜찮아! 나랑 같이 하나씩 다시 세어 볼까?",
-        "GuideCountNoTapRetry": "괜찮아! 먼저 과일부터 하나씩 눌러 봐! 같이 세어 줄게!",
-        "GuideCompareRetry": "괜찮아! 왼쪽부터 하나씩 같이 세어 볼까?",
-        "GuideCompareDigitsRetry": "괜찮아! 양쪽 숫자를 다시 천천히 볼까?",
-        "GuideBlocksRetry": "천천히 해도 괜찮아! 블록을 한 번 더 같이 세어 보자!",
-        "GuideUnlockHangul": "먼저 반짝이는 곳부터 가 볼까? 그럼 새 모험이 열릴 거야!",
-        "GuideUnlockFruit": "먼저 과일 숲으로 가 보자! 초록색 과일 세기를 눌러 줘!",
-        "GuideUnlockBlocks": "그 전에 블록을 더하고 빼는 놀이부터 해 볼까?",
-        "WritingRetry": "괜찮아! 같은 자리에서 시작해서 선 끝까지 같이 가 보자!",
-        "WritingStart": "동그란 시작점에 손가락을 올려 볼까?",
-        "WritingDirection": "화살표가 어디를 보고 있지? 그쪽으로 천천히 가 볼까?",
-        "GuideWordToPictureRetry": "괜찮아! 낱말을 한 번 더 듣고 알맞은 그림을 골라 볼까?",
-        "GuideInitialSoundRetry": "괜찮아! 첫 글자 소리를 천천히 들어 볼까?",
-        "GuideWordBuildRetry": "괜찮아! 첫 글자부터 차례대로 눌러 보자!",
-        "GuideSequenceRetry": "괜찮아! 앞뒤 숫자를 차례대로 세어 볼까?",
-        "GuideEquationRetry": "괜찮아! 천천히 다시 계산해 볼까?",
+        "CountAgain": "좋아요, 우리 처음부터 다시 세어 봐요.",
+        "CountEmpty": "어라, 접시가 비었네요. 그럼 몇 개일까요?",
+        "GuideWordHint": "반짝이는 블록을 눌러 봐요. 기차에 쏙 들어가요!",
+        "GuideWordRetry": "그림을 한 번 더 보고 골라 볼까요?",
+        "GuideListenHint": "반짝이는 글자 방울이 보이죠? 같이 눌러 봐요.",
+        "GuideListenRetry": "이번엔 소리를 한 번 더 들어 봐요.",
+        "GuideCountRetry": "우리 하나씩 다시 세어 볼까요?",
+        "GuideCountNoTapRetry": "먼저 과일을 하나씩 눌러 봐요. 같이 세어 줄게요.",
+        "GuideCompareRetry": "왼쪽부터 하나씩 같이 세어 볼까요?",
+        "GuideCompareDigitsRetry": "양쪽 숫자를 천천히 살펴봐요.",
+        "GuideBlocksRetry": "괜찮아요, 블록을 한 번 더 같이 세어 봐요.",
+        "GuideUnlockHangul": "반짝이는 곳부터 가 볼까요? 그러면 새 모험이 열려요.",
+        "GuideUnlockFruit": "먼저 과일 숲으로 가 볼까요? 과일 세기를 눌러 봐요.",
+        "GuideUnlockBlocks": "블록을 더하고 빼는 놀이부터 해 볼까요?",
+        "WritingRetry": "같은 자리에서 시작해서 선 끝까지 같이 가 봐요.",
+        "WritingStart": "동그란 시작점에 손가락을 올려 볼까요?",
+        "WritingDirection": "화살표가 어디를 보고 있죠? 그쪽으로 천천히 가 봐요.",
+        "GuideWordToPictureRetry": "낱말을 한 번 더 듣고 그림을 골라 볼까요?",
+        "GuideInitialSoundRetry": "첫 글자 소리를 천천히 들어 봐요.",
+        "GuideWordBuildRetry": "첫 글자부터 차례대로 눌러 볼까요?",
+        "GuideSequenceRetry": "앞뒤 숫자를 차례대로 세어 볼까요?",
+        "GuideEquationRetry": "괜찮아요, 천천히 다시 계산해 봐요.",
     }
 
     lines: dict[str, tuple[str, str]] = {}
@@ -237,8 +229,8 @@ def sentences() -> dict[str, tuple[str, str]]:
         syllables = sum(1 for ch in text if "가" <= ch <= "힣")
         lines[key] = (text, "teacher_short" if syllables <= 3 else "teacher")
     for key, text in ko_character.items():
-        lines[key] = (text, "mori")
-    for cue, (text, _, _) in REACTIONS.items():
+        lines[key] = (text, "mori" if key in CHARACTER_CUES else "teacher")
+    for cue, text in REACTIONS.items():
         lines[cue] = (text, "teacher")
 
     for amount in range(1, 21):
@@ -313,6 +305,9 @@ def sentences() -> dict[str, tuple[str, str]]:
         "Apple": "apple", "Butterfly": "butterfly", "Fox": "fox", "Panda": "panda",
         "Pear": "pear", "Rocket": "rocket", "Strawberry": "strawberry", "Train": "train",
     }
+    english = CATALOG.with_name("EnglishLessons.cs").read_text(encoding="utf-8")
+    for word in re.findall(r'\("([a-z]+)", "[가-힣]+"\)', english):
+        words[word.capitalize()] = word
     for key, word in words.items():
         lines[f"EnglishWord{key}"] = (word, "en")
 
@@ -348,6 +343,10 @@ def sentences() -> dict[str, tuple[str, str]]:
 
 
 def coverage(lines: dict[str, tuple[str, str]]) -> None:
+    assert all(lines[key][1] == lines["ListenInstruction"][1] == "teacher" for key in REACTIONS)
+    stale = {p.stem for p in PANDA_AUDIO.glob("*.ogg")} - CHARACTER_CUES
+    if stale:
+        raise SystemExit(f"obsolete companion overrides: {sorted(stale)}")
     files = {path.stem for path in AUDIO.glob("*.ogg") if path.stem != "Chime"}
     missing = sorted(files - lines.keys())
     if missing:
@@ -439,18 +438,22 @@ def master_and_write_ogg(mp3_path: Path, ogg_path: Path, af: str) -> None:
     )
     audio, _ = sf.read(wav_path, dtype="float32")
     shaped = shape(audio)
-    subprocess.run(
-        ["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "pipe:0",
-         "-c:a", "libvorbis", "-ar", str(SR), "-ac", "1", "-q:a", "5", str(ogg_path)],
-        input=np.ascontiguousarray(shaped, dtype=np.float32).tobytes(),
-        check=True,
-    )
+    # Vorbis can overshoot even a peak-limited input. Retry from the original PCM.
+    for gain in (1.0, .85, .7):
+        subprocess.run(
+            ["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "pipe:0",
+             "-c:a", "libvorbis", "-ar", str(SR), "-ac", "1", "-q:a", "5", str(ogg_path)],
+            input=np.ascontiguousarray(shaped * gain, dtype=np.float32).tobytes(),
+            check=True,
+        )
+        decoded, _ = sf.read(ogg_path, dtype="float32")
+        if .05 < np.max(np.abs(decoded)) < 1:
+            return
+    raise ValueError(f"invalid decoded level: {ogg_path}")
 
 
 async def synth_one(sem: asyncio.Semaphore, text: str, profile: str, target: Path, tmp_dir: Path, tag: str) -> None:
     voice, rate, pitch, af = VOICE_PROFILES[profile]
-    if tag in REACTIONS:
-        _, rate, pitch = REACTIONS[tag]
     mp3_path = tmp_dir / f"{tag}.mp3"
     async with sem:
         for attempt in range(4):

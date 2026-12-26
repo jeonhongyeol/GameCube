@@ -81,16 +81,20 @@ namespace Taltalk
                         break;
                 }
 
-                float size = .08f + (i % 3) * .023f;
+                // Keep the play area clear; vary the lights within the scenery margins.
+                at += Random.insideUnitCircle * .014f;
+                float size = Random.Range(.073f, .136f);
                 var toy = Root(name, at.x, at.y, size);
                 toy.KeepOnRefresh = true;
                 Model(toy, name + " mesh", StoryStar(), color);
-                drifting.Add(new DriftingToy { Toy = toy, Drift = drift, Size = size, Phase = i * 1.7f, Speed = .58f + i * .095f });
+                drifting.Add(new DriftingToy { Toy = toy, Drift = drift * Random.Range(.7f, 1.15f),
+                    Size = size, Phase = Random.Range(0f, 2 * Mathf.PI), Speed = Random.Range(.55f, 1.3f) });
             }
-            if (theme is "OrchardClean" or "RailwayMeadow" or "Hub")
+            if (theme is "OrchardClean" or "RailwayMeadow" or "Hub" || (theme == "Meadow" && Random.value < .5f))
             {
-                Butterfly(theme == "Hub" ? .714f : .064f, theme == "Hub" ? .59f : .385f, .40f, new Color32(255, 188, 92, 255));
-                Butterfly(theme == "RailwayMeadow" ? .948f : .925f, .629f, .32f, new Color32(219, 145, 209, 255));
+                Butterfly(.064f, Random.Range(.37f, .61f), .40f, ConfettiColors[Random.Range(0, ConfettiColors.Length)]);
+                if (theme != "Meadow")
+                    Butterfly(.948f, Random.Range(.55f, .68f), .32f, new Color32(219, 145, 209, 255));
             }
         }
 

@@ -50,6 +50,9 @@ namespace Taltalk.Tests
             foreach (string key in stringKeys.Concat(integerKeys)) PlayerPrefs.DeleteKey(key);
             PlayerPrefs.SetInt(Mute, 1);
             PlayerPrefs.SetInt(Companion, 0);
+            // These geometry tests need the same starter fruit, syllables and bubble art.
+            foreach (string key in new[] { Counting, "Taltalk.lesson.HangulSounds", "Taltalk.lesson.HangulPictures" })
+                PlayerPrefs.SetString(key, "{\"Version\":2,\"Index\":0,\"Minutes\":15}");
             yield return SceneManager.LoadSceneAsync("Game");
         }
 
@@ -85,13 +88,15 @@ namespace Taltalk.Tests
         }
 
         [UnityTest]
-        public IEnumerator HubKeepsBothWorldsAndBothLearningRoutesVisible()
+        public IEnumerator HubKeepsThreeWorldsAndBothLearningRoutesVisible()
         {
             yield return WaitForHome();
             See("어디로 모험을 떠날까?");
             See("반딧불 초원");
             See("과일 숲");
-            Assert.That(GameObject.Find("Fruit forest daylight"), Is.Not.Null);
+            See("알파벳 정원");
+            Assert.That(GameObject.Find("알파벳 정원/World").GetComponent<Button>(), Is.Not.Null);
+            Assert.That(FindButton("영어 모험"), Is.Not.Null);
             Assert.That(FindButton("오늘의 학습"), Is.Not.Null);
             Assert.That(FindButton("자유 따라쓰기"), Is.Not.Null);
         }
@@ -137,7 +142,7 @@ namespace Taltalk.Tests
             try
             {
                 RenderTexture.active = surface;
-                sample.ReadPixels(new Rect((surface.width - size) / 2, surface.height * 2 / 5, size, size), 0, 0);
+                sample.ReadPixels(new Rect(surface.width * .34f - size / 2, surface.height * .49f, size, size), 0, 0);
                 return sample.GetPixels32();
             }
             finally
@@ -247,6 +252,11 @@ namespace Taltalk.Tests
         {
             yield return WaitForHome();
             Tap("한글 모험");
+            var scroll = GameObject.Find("Hangul adventures").GetComponent<ScrollRect>();
+            Assert.That(scroll.content.childCount, Is.EqualTo(7));
+            Canvas.ForceUpdateCanvases();
+            Tap("다음");
+            Assert.That(scroll.horizontalNormalizedPosition, Is.EqualTo(.5f).Within(.01f));
             Tap("그림 방울");
             See("그림과 같은 낱말을 찾아 봐!");
             var speech = (RectTransform)GameObject.Find("Companion speech").transform;
@@ -279,28 +289,57 @@ namespace Taltalk.Tests
             yield return WaitForHome();
             Tap("영어 모험");
             Tap("소문자 짝 찾기");
-            Assert.That(GameObject.Find("English letter card").GetComponentInChildren<Text>().text, Is.EqualTo("A"));
-            See("A · a");
-            Tap("a");
-            See("A · a! 맞았어!");
+            string upper = GameObject.Find("English letter card").GetComponentInChildren<Text>().text;
+            See($"{upper} · {upper.ToLowerInvariant()}");
+            Tap(upper.ToLowerInvariant());
+            See($"{upper} · {upper.ToLowerInvariant()}! 맞았어!");
             Tap("홈");
             Tap("영어 모험");
             Tap("대문자 짝 찾기");
-            Assert.That(GameObject.Find("English letter card").GetComponentInChildren<Text>().text, Is.EqualTo("a"));
-            Tap("A");
-            See("a · A! 맞았어!");
+            string lower = GameObject.Find("English letter card").GetComponentInChildren<Text>().text;
+            Tap(lower.ToUpperInvariant());
+            See($"{lower} · {lower.ToUpperInvariant()}! 맞았어!");
             Tap("홈");
             Tap("영어 모험");
             Tap("그림 영어 단어");
-            Assert.That(GameObject.Find("Picture").GetComponent<RawImage>().texture.name, Is.EqualTo("Apple"));
-            Tap("apple");
-            See("apple · 사과");
+            var firstPicture = GameObject.Find("Picture").GetComponent<RawImage>().texture.name;
+            string target = BubbleAnswer();
+            Tap(target);
+            Assert.That(FindTextLabels().Any(t => t.text.StartsWith(target + " · ")), Is.True);
             yield return WaitForLabel("2번째 · 전체 8");
+            var secondPicture = GameObject.Find("Picture").GetComponent<RawImage>().texture.name;
+            Assert.That(secondPicture, Is.Not.EqualTo(firstPicture));
             Tap("홈");
             Tap("영어 모험");
             Tap("그림 영어 단어");
-            Assert.That(GameObject.Find("Picture").GetComponent<RawImage>().texture.name, Is.EqualTo("Train"));
+            Assert.That(GameObject.Find("Picture").GetComponent<RawImage>().texture.name, Is.EqualTo(secondPicture));
             Assert.That(PlayerPrefs.HasKey("Taltalk.learning.reviewNeeds"), Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator OnlyMovableBlocksSparkleAndTheyStackOnTheirTray()
+        {
+            yield return WaitForHome();
+            PlayerPrefs.SetInt(Skill, 1);
+            PlayerPrefs.SetInt(ReduceMotion, 1);
+            PlayerPrefs.SetString(Operations, "{\"Version\":2,\"Index\":0,\"Minutes\":15}");
+            Tap("수학 탐험");
+            Tap("더하고 빼기");
+            for (int remaining = 3; remaining >= 0; remaining--)
+            {
+                var tokens = GameObject.Find("Blocks").transform;
+                var sources = tokens.GetComponentsInChildren<Button>();
+                Assert.That(tokens.childCount, Is.EqualTo(5));
+                Assert.That(sources.Length, Is.EqualTo(remaining));
+                Assert.That(sources.All(b => b.transform.Find("Continue glow") != null), Is.True);
+                if (remaining > 0) sources[0].onClick.Invoke();
+            }
+            var seated = GameObject.Find("Blocks").GetComponentsInChildren<RectTransform>()
+                .Where(t => t.name == "Block").ToArray();
+            Assert.That(seated.Count(t => t.anchorMin.y < .4f), Is.EqualTo(3));
+            Assert.That(seated.All(t => t.anchorMax.x < .6f), Is.True);
+            Tap("5");
+            See("모두 5개야!");
         }
 
         [UnityTest]
@@ -373,7 +412,7 @@ namespace Taltalk.Tests
             Assert.That(GameObject.Find("Artwork stage"), Is.Null);
             Tap("시작하기");
             See("들은 글자 방울을 찾아 봐!");
-            Tap("가");
+            Tap(BubbleAnswer());
             Tap("잠깐 쉬기");
             yield return new WaitForSecondsRealtime(1.3f);
             See("완료 1개 · 건너뛰기 0개");
@@ -386,7 +425,6 @@ namespace Taltalk.Tests
             Assert.That(GameObject.Find("Rest glade").GetComponent<RawImage>().texture, Is.Not.Null);
             Assert.That(GameObject.Find("Practice").GetComponent<CanvasGroup>().alpha, Is.Zero);
             See("완료 1개 · 건너뛰기 0개");
-            Tap("나");
             Tap("자유 따라쓰기");
             Tap("숫자");
             Tap("0");
@@ -418,7 +456,9 @@ namespace Taltalk.Tests
             Tap("오늘의 학습");
             Tap("숫자 순서 복습");
             Assert.That(GameObject.Find("Sequence blank"), Is.Not.Null);
-            Tap("3");
+            var blank = GameObject.Find("Sequence blank").transform;
+            var previous = blank.parent.GetChild(blank.GetSiblingIndex() - 2);
+            Tap((int.Parse(previous.GetComponentInChildren<Text>().text) + 1).ToString());
             yield return WaitForLabel("2번째 · 전체 3");
             Tap("홈");
             Tap("오늘의 학습");
@@ -775,13 +815,15 @@ namespace Taltalk.Tests
             yield return WaitForHome();
             Tap("오늘의 학습");
             Tap("시작하기");
-            Tap("나");
-            Tap("가");
+            var answer = BubbleAnswer();
+            Tap(FindTextLabels().First(t => t.text.Length == 1 && "가나다라마바사아자차카타파하".Contains(t.text)
+                && t.text != answer && t.GetComponentInParent<Button>() != null).text);
+            Tap(answer);
             Tap("홈");
             Tap("오늘의 학습");
             Tap("소리 방울 복습");
             See("1번째 · 전체 3");
-            Tap("가");
+            Tap(BubbleAnswer());
             yield return WaitForLabel("2번째 · 전체 3");
             Tap("홈");
             Tap("오늘의 학습");
@@ -1004,6 +1046,9 @@ namespace Taltalk.Tests
             if (prompt.Contains("일흔다섯")) return ("75", "65");
             return ("96", "86");
         }
+
+        private static string BubbleAnswer() => FindTextLabels().First(t => t.text.StartsWith("‘") &&
+            t.text.Contains("방울을 찾아 봐!")).text.Split('’')[0].Substring(1);
 
         private static Button FindButton(string caption) => FindTextLabels()
                 .Where(label => label.text == caption)

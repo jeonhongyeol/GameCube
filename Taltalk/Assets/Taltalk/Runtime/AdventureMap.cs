@@ -134,30 +134,51 @@ namespace Taltalk
             Heading("한글 모험", .21f, .78f, .88f, .96f);
             WritingButton(page, "홈", .024f, .86f, .142f, .975f, WritingTone.Ivory, ShowHome, 24, WritingIcon.Kind.Home);
             WritingButton(page, "도감", .846f, .86f, .976f, .975f, WritingTone.Ivory, ShowGallery, 24, WritingIcon.Kind.Book);
-            Text hint = Plaque("반딧불을 만나고, 낱말을 싣고, 글자를 써 봐!", 24, .19f, .115f, .82f, .232f);
+            Text hint = Plaque("카드를 옆으로 밀어 다른 놀이도 찾아봐!", 24, .215f, .05f, .785f, .176f);
             ApplyWoodSurface(hint.transform.parent.GetComponent<Image>(), Cream);
+            var worlds = new[] { LessonMode.HangulSounds, LessonMode.HangulWords, LessonMode.HangulWriting,
+                LessonMode.HangulPictures, LessonMode.HangulWordToPicture, LessonMode.HangulInitialSound, LessonMode.HangulWordBuild };
+            var artKeys = new[] { "Meadow", "TrainClean", "Garden", "FruitForest", "OrchardClean", "CreekClean", "RailwayMeadow" };
+            var viewport = Rect(page, "Hangul adventures", .033f, .197f, .967f, .825f);
+            viewport.gameObject.AddComponent<Image>().color = Color.clear;
+            viewport.gameObject.AddComponent<RectMask2D>();
+            var scroll = viewport.gameObject.AddComponent<ScrollRect>();
+            scroll.viewport = viewport;
+            scroll.vertical = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            var content = Rect(viewport, "Adventure cards", 0, 0, worlds.Length / 3f, 1);
+            content.pivot = new Vector2(0, .5f);
+            scroll.content = content;
+            void Slide(int direction)
+            {
+                scroll.StopMovement();
+                scroll.horizontalNormalizedPosition = Mathf.Clamp01(scroll.horizontalNormalizedPosition + direction * .5f);
+            }
+            WritingButton(page, "이전", .055f, .05f, .19f, .176f, WritingTone.Ivory, () => Slide(-1), 24, WritingIcon.Kind.Back);
+            WritingButton(page, "다음", .81f, .05f, .945f, .176f, WritingTone.Aqua, () => Slide(1), 24, WritingIcon.Kind.Next);
             bool unlocked = true;
             Button first = null, recommended = null;
-            for (int i = 0; i < LessonPlan.HangulWorlds.Count; i++)
+            for (int i = 0; i < worlds.Length; i++)
             {
-                LessonMode world = LessonPlan.HangulWorlds[i];
-                float left = .055f + .308f * i;
-                bool canEnter = unlocked;
+                LessonMode world = worlds[i];
+                bool canEnter = i >= LessonPlan.HangulWorlds.Count || unlocked;
                 bool cleared = HasAward(world);
-                var panel = Rect(page, WorldTitle(world), left, .343f, left + .275f, .733f);
+                var card = Rect(content, WorldTitle(world) + " 카드", (i + .055f) / worlds.Length, .07f,
+                    (i + .945f) / worlds.Length, .934f);
+                var panel = Rect(card, WorldTitle(world), 0, .17f, 1, .935f);
                 var surface = panel.gameObject.AddComponent<JourneyFrame>();
                 surface.color = cleared ? new Color32(177, 221, 169, 255)
                     : canEnter ? new Color32(255, 228, 170, 255) : new Color32(236, 228, 210, 255);
                 surface.raycastTarget = false;
                 var art = Rect(panel, "World", .026f, .042f, .974f, .958f).gameObject.AddComponent<FittedArtwork>();
-                art.texture = Resources.Load<Texture2D>("Taltalk/" + WorldArt(world));
+                art.texture = Resources.Load<Texture2D>("Taltalk/" + artKeys[i]);
                 art.Fill = true;
                 art.Rounded = true;
                 art.color = canEnter ? Color.white : new Color(.62f, .65f, .63f);
                 var artButton = art.gameObject.AddComponent<Button>();
                 artButton.targetGraphic = art;
                 artButton.onClick.AddListener(EnterWorld);
-                var enter = WritingButton(page, WorldTitle(world), left, .25f, left + .275f, .395f,
+                var enter = WritingButton(card, WorldTitle(world), 0, 0, 1, .265f,
                     cleared ? WritingTone.Leaf : canEnter ? WritingTone.Honey : WritingTone.Ivory, EnterWorld, 26,
                     canEnter ? WritingIcon.Kind.Next : (WritingIcon.Kind?)null, iconOnRight: true);
 
@@ -172,12 +193,12 @@ namespace Taltalk
                     }
                     StartWorld(world);
                 }
-                var status = Plaque(cleared ? "완료" : canEnter ? "열림" : "잠김", 21,
-                    left + .068f, .655f, left + .208f, .755f);
+                var status = Label(card, cleared ? "완료" : canEnter ? "열림" : "잠김", 21,
+                    .25f, .79f, .75f, 1, Cream);
                 status.fontStyle = FontStyle.Bold;
                 ApplyWoodSurface(status.transform.parent.GetComponent<Image>(), cleared ? Green : canEnter ? Gold : Cream);
                 if (first == null) first = enter;
-                if (recommended == null && canEnter && !cleared) recommended = enter;
+                if (i < 3 && recommended == null && canEnter && !cleared) recommended = enter;
                 unlocked &= cleared;
             }
             var next = recommended ?? first;
@@ -186,14 +207,6 @@ namespace Taltalk
                 GuideToward((RectTransform)next.transform);
                 HighlightContinue(next);
             }
-            WritingButton(page, "그림 방울", .068f, .013f, .276f, .103f, WritingTone.Aqua,
-                () => StartWorld(LessonMode.HangulPictures), 23, WritingIcon.Kind.Book);
-            WritingButton(page, "그림 찾기", .292f, .013f, .500f, .103f, WritingTone.Honey,
-                () => StartWorld(LessonMode.HangulWordToPicture), 23, WritingIcon.Kind.Star);
-            WritingButton(page, "첫소리 퀴즈", .516f, .013f, .724f, .103f, WritingTone.Leaf,
-                () => StartWorld(LessonMode.HangulInitialSound), 23, WritingIcon.Kind.Sound);
-            WritingButton(page, "낱말 조립", .740f, .013f, .948f, .103f, WritingTone.Ivory,
-                () => StartWorld(LessonMode.HangulWordBuild), 23, WritingIcon.Kind.Play);
         }
 
         private const int AlbumSize = 6;

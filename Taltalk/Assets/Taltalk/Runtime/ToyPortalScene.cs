@@ -9,11 +9,24 @@ namespace Taltalk
         private readonly List<Toy> portalToys = new List<Toy>(8);
         private float portalAge;
 
-        internal void BuildPortalToys(bool animate)
+        internal void BuildPortalToys(bool animate, bool threeCards)
         {
             var gold = new Color32(250, 186, 69, 255);
             var warm = new Color32(255, 222, 127, 255);
             var green = new Color32(140, 208, 126, 255);
+            if (threeCards)
+            {
+                AddRune(GlyphCatalog.For(0)[0], new Vector2(.091f, .588f), .91f, gold, animate);
+                AddRune(GlyphCatalog.For(0)[1], new Vector2(.165f, .483f), .87f, warm, animate);
+                AddRune(GlyphCatalog.For(1)[0], new Vector2(.242f, .595f), .88f, gold, animate);
+                AddRune(GlyphCatalog.For(3)[1], new Vector2(.439f, .55f), .93f, new Color32(246, 123, 98, 255), animate);
+                AddRune(GlyphCatalog.For(3)[2], new Vector2(.51f, .652f), .93f, warm, animate);
+                AddRune(GlyphCatalog.For(3)[3], new Vector2(.584f, .56f), .93f, green, animate);
+                AddLantern(.087f, .395f, .53f, animate);
+                var apple = Fruit(FruitKind.Apple, .575f, .408f, .48f);
+                if (animate) portalToys.Add(apple);
+                return;
+            }
             AddRune(GlyphCatalog.For(0)[0], new Vector2(.138f, .593f), 1.04f, gold, animate);
             AddRune(GlyphCatalog.For(0)[1], new Vector2(.270f, .469f), 1.00f, warm, animate);
             AddRune(GlyphCatalog.For(1)[0], new Vector2(.359f, .584f), .99f, gold, animate);

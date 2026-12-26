@@ -85,8 +85,12 @@ namespace Taltalk
             };
             string repeat = english || pictures ? instruction : "GuideListenTap";
             string target = exercise.Options[exercise.Answer];
-            BeginActivity("Meadow", title, instruction, exercise.Cue, woodenSign: true);
-            CreateStage("Meadow", aboveHint: true);
+            // Move between sets every three cards without changing scenery on resume.
+            int scene = checkpoint.DeckSeed == 0 ? 0 :
+                (checkpoint.DeckSeed % 3 + displayedIndex / 3 + checkpoint.DailyRound % 3) % 3;
+            string backdropKey = scene == 1 ? "Garden" : scene == 2 ? "CreekClean" : "Meadow";
+            BeginActivity(backdropKey, title, instruction, exercise.Cue, woodenSign: true);
+            CreateStage(backdropKey, aboveHint: true);
             if (pictures)
             {
                 stage?.AddLantern(.341f, .568f, 1.68f, animate: false);
@@ -149,6 +153,12 @@ namespace Taltalk
                 choice.fontStyle = FontStyle.Bold;
                 choice.alignByGeometry = true;
                 choice.horizontalOverflow = HorizontalWrapMode.Wrap;
+                if (englishPictures)
+                {
+                    choice.resizeTextMinSize = 10;
+                    choice.rectTransform.anchorMin = new Vector2(.155f, .37f);
+                    choice.rectTransform.anchorMax = new Vector2(.845f, .63f);
+                }
                 choice.color = Color.white;
                 var glyphGrad = choice.gameObject.AddComponent<BubbleGlyphGradient>();
                 if (i == 0)
@@ -490,6 +500,12 @@ namespace Taltalk
             BeginActivity("Orchard", remove ? "몇 개가 남을까?" : "모두 몇 개가 될까?", goalCue);
             CreateStage("SpaceClean");
             stage?.SetOutBlockTrays();
+            if (stage == null)
+                foreach (float x in new[] { .46f, .76f })
+                {
+                    var tray = Rect(page, "Block sorting tray", x - .11f, .33f, x + .11f, .37f);
+                    ApplyWoodSurface(tray.gameObject.AddComponent<Image>(), Cream);
+                }
             var round = new TransferRound(exercise);
             string initial = remove ? $"블록 {exercise.Right}개를 덜어 봐!" : $"블록 {exercise.Right}개를 더 담아 봐!";
             Text hint = StoryPrompt(initial);
@@ -518,16 +534,20 @@ namespace Taltalk
                 for (int i = 0; i < round.Sources; i++)
                 {
                     int index = i;
-                    if (round.HasSource(i))
+                    if (!round.Ready && round.HasSource(i))
                     {
                         ToyStage.Toy source = null;
-                        source = DrawBlock(tokens, remove ? i - UnavailableBefore(round, i) : i, remove ? .46f : .76f, !remove, () =>
+                        source = DrawBlock(tokens, i - UnavailableBefore(round, i), remove ? .46f : .76f, !remove, () =>
                         {
                             if (!AcceptingAnswer || moving || !round.TryMove(index)) return;
                             if (source == null || ReduceMotion) FinishMove();
                             else
                             {
                                 moving = true;
+                                RemoveGuidePointer(transferGuide);
+                                // The hit areas stay at the source until the flight finishes.
+                                foreach (var glow in tokens.GetComponentsInChildren<GuideButtonGlow>())
+                                    glow.gameObject.SetActive(false);
                                 Vector2 destination = remove ? BlockPosition(round.Moved - 1, .76f) :
                                     BlockPosition(round.Remaining - 1, .46f);
                                 stage.MoveBlock(source, destination, FinishMove);
@@ -536,7 +556,11 @@ namespace Taltalk
                     }
                 }
                 if (remove)
+                {
+                    if (round.Ready)
+                        for (int i = 0; i < round.Remaining; i++) DrawBlock(tokens, i, .46f, false);
                     for (int i = 0; i < round.Moved; i++) DrawBlock(tokens, i, .76f, true);
+                }
                 GuideToward(firstMovable != null ? firstMovable : choiceCue, transferGuide);
             }
 
@@ -592,8 +616,9 @@ namespace Taltalk
             return count;
         }
 
+        // Seat the first three blocks on the tray; stack the next two above them.
         private static Vector2 BlockPosition(int i, float center) =>
-            new Vector2(center + (i % 3 - 1) * .066f, .511f - i / 3 * .126f);
+            new Vector2(center + (i % 3 - 1) * .066f, .409f + i / 3 * .099f);
 
         private ToyStage.Toy DrawBlock(Transform panel, int i, float center, bool blue, UnityEngine.Events.UnityAction touch = null,
             System.Action<RectTransform> onCreated = null)
@@ -601,13 +626,14 @@ namespace Taltalk
             Vector2 position = BlockPosition(i, center);
             float x = position.x, y = position.y;
             ToyStage.Toy block = stage?.Block(x, y, .60f, blue);
-            var area = Rect(panel, "Block", x - .032f, y - .052f, x + .032f, y + .052f);
+            var area = Rect(panel, "Block", x - .031f, y - .046f, x + .031f, y + .046f);
             var image = area.gameObject.AddComponent<Image>();
             image.color = stage == null ? (blue ? Sky : Gold) : Color.clear;
             image.raycastTarget = touch != null;
             image.canvasRenderer.cullTransparentMesh = false;
             if (touch == null) return block;
             var button = area.gameObject.AddComponent<Button>();
+            HighlightContinue(button);
             button.transition = Selectable.Transition.None;
             button.targetGraphic = image;
             button.onClick.AddListener(touch);

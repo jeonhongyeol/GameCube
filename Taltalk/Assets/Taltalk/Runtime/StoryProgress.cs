@@ -31,8 +31,10 @@ namespace Taltalk
         {
             foreach (float x in new[] { .46f, .76f })
             {
-                var tray = Root("Block sorting tray", x, .345f, 1.12f);
+                var tray = Root("Block sorting tray", x, .348f, 1.12f);
                 tray.KeepOnRefresh = true;
+                tray.FitWidth = 1.12f;
+                Position(tray);
                 Piece(tray, PrimitiveType.Cube, 0, 0, .05f, 2.5f, .18f, .76f, TrainWood);
                 Piece(tray, PrimitiveType.Cube, 0, .095f, -.31f, 2.5f, .16f, .13f, Walnut);
                 foreach (int side in new[] { -1, 1 })

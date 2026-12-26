@@ -645,7 +645,53 @@ foreach (string newCue in new[] { "WordToPictureGuide", "InitialSoundGuide", "Wo
     Check(File.Exists(Path.Combine(audioDir, newCue + ".ogg")), "Missing new game audio clip: " + newCue);
 }
 Check(LessonPlan.Build(LessonMode.Today).All(q => q.CardText == null), "Keep English letter cards separate from Korean daily route");
-Console.WriteLine($"Verified all 52 alphabet matches, 8 English words, {WordCatalog.All.Count} Korean illustrated words, and 56 Hangul syllables.");
+var englishDeckWords = new HashSet<string>();
+var trainWords = new HashSet<string>();
+for (int sample = 1; sample <= 512; sample++)
+{
+    int seed = unchecked(sample * 15485863);
+    var cards = LessonDeck.Deal(LessonMode.EnglishPictures, seed);
+    Check(cards.Count == 8 && cards.SelectMany(q => q.Options).Distinct().Count() == 24, "Fresh English choices");
+    foreach (var card in cards)
+    {
+        string word = card.Options[card.Answer];
+        if (!englishDeckWords.Add(word)) continue;
+        Check(card.Cue == "EnglishWord" + char.ToUpperInvariant(word[0]) + word.Substring(1)
+            && File.Exists(Path.Combine(audioDir, card.Cue + ".ogg"))
+            && File.Exists(Path.Combine(pictureBytesDir, card.Artwork + ".bytes")), "English art and voice: " + word);
+    }
+    var train = LessonDeck.Deal(LessonMode.HangulWords, seed);
+    Check(train.Count == 28 && train.Select(q => q.WordText).Distinct().Count() == 28, "Unique train cards");
+    for (int i = 0; i < train.Count; i++)
+    {
+        var card = train[i];
+        trainWords.Add(card.WordText);
+        Check(card.WordText.Length == 2 + i / 14 && card.WordText.Any(ch => (ch - '가') % 28 != 0) == (i / 7 % 2 == 1)
+            && card.Options[card.Answer] == card.WordText[card.BlankIndex].ToString() && card.Options.Distinct().Count() == 3,
+            "Progressive train difficulty and answer");
+    }
+    if (sample > 16) continue;
+    foreach (var mode in Enum.GetValues<LessonMode>())
+    {
+        string Signature(LessonItem q) => $"{q.Activity}/{q.Cue}/{q.Answer}/{string.Join(",", q.Options)}/{q.Fruit?.Fruit}/{q.Glyph?.Name}";
+        var deck = LessonDeck.Deal(mode, seed);
+        Check(deck.Count == LessonPlan.Build(mode).Count &&
+            deck.Select(Signature).SequenceEqual(LessonDeck.Deal(mode, seed).Select(Signature)), $"Resume {mode}");
+        foreach (var q in deck.Where(q => q.Activity == Activity.WordToPicture))
+            Check(q.Options.Select(text => WordCatalog.ByWord(text).Cue).SequenceEqual(q.OptionArtworks), "Shuffle pictures and labels together");
+    }
+    foreach (int duration in new[] { 10, 15, 20 })
+    for (int round = 0; round <= 5; round++)
+    {
+        var dailyDeck = LessonDeck.Deal(LessonMode.Today, seed, duration, 2, dailyRound: round);
+        for (int i = 0; i + 1 < dailyDeck.Count; i++)
+            if (dailyDeck[i].Activity == Activity.Listen)
+                Check(dailyDeck[i + 1].Activity == Activity.Word, "Keep daily listening and word pairs together");
+    }
+}
+Check(englishDeckWords.Count == 108 && trainWords.Count == WordCatalog.All.Count,
+    $"Reachable words: English {englishDeckWords.Count}, Korean {trainWords.Count}/{WordCatalog.All.Count}");
+Console.WriteLine($"Verified all 52 alphabet matches, {englishDeckWords.Count} English words, {trainWords.Count} Korean train words, and seeded resume.");
 
 foreach (Landscape world in Enum.GetValues<Landscape>())
 foreach (float aspect in new[] { 4f / 3, 16f / 9, 22f / 9 })
@@ -762,7 +808,7 @@ Check(.330f > wagonLeft3 && .446f < .458f && .694f + .044f < wagonRight,
 string audioRoot = Path.Combine(RepoRoot(), "Taltalk", "Assets", "Taltalk", "Resources", "Taltalk", "Audio");
 Check(File.Exists(Path.Combine(audioRoot, "CompanionJoin.ogg")), "Include Mori join voice clip");
 Check(File.Exists(Path.Combine(audioRoot, "Panda", "CompanionJoin.ogg")), "Include Panda join voice clip");
-foreach (string cue in new[] { "GuideHome", "Rest", "GuideWordRetry" })
+foreach (string cue in new[] { "GuideHome", "Rest", "GuideCompanion" })
     Check(File.Exists(Path.Combine(audioRoot, "Panda", cue + ".ogg")), "Include Panda character variant for " + cue);
 var praise = new PraiseSequence();
 Check(Enumerable.Range(0, 4).Select(_ => praise.Next(Activity.Listen)).Distinct().Count() == 4,
@@ -775,7 +821,8 @@ Check(praise.Next(Activity.Count, true) == "PraiseRetry" && praise.Next(Activity
     && praise.Next(Activity.Add, last: true) == "Excellent", "Recognize retries and final answers");
 foreach (string cue in new[] { "Good", "Nice", "Excellent", "WritingPraise", "WritingDone", "WritingShape", "WritingFinish",
     "PraiseFound", "PraiseGreat", "PraiseRetry", "PraiseRetryAgain", "PraiseWord", "PraiseWordAgain",
-    "ChapterDone", "ChapterContinue", "ChapterStop", "DailyDone", "ReviewDone", "EnglishFinish" })
+    "ChapterDone", "ChapterContinue", "ChapterStop", "DailyDone", "ReviewDone", "EnglishFinish",
+    "GuideWordRetry", "GuideBlocksRetry", "GuideCountRetry", "WritingRetry", "CountAgain" })
 {
     Check(File.Exists(Path.Combine(audioRoot, cue + ".ogg")), "Include shared teacher feedback for " + cue);
     Check(!File.Exists(Path.Combine(audioRoot, "Panda", cue + ".ogg")), "Do not override teacher feedback for " + cue);
