@@ -320,8 +320,18 @@ namespace Taltalk.Tests
             Tap("영어 듣기 극장");
             See("전체 242편");
             Tap("낱말 찾기");
+            Tap("다음 쪽");
+            See("scissors");
+            Tap("이전 쪽");
             Tap("apple");
             See("What's that over there?");
+            var stage = GameObject.Find("Story stage").transform;
+            Assert.That(stage.Find("Bori parent").GetComponent<RawImage>().texture.name, Is.EqualTo("BoriParent"));
+            Assert.That(stage.Find("Bori cub").GetComponent<RawImage>().texture.name, Is.EqualTo("BoriCub"));
+            Assert.That(stage.Find("Spotlight").GetComponent<RawImage>().texture, Is.Not.Null);
+            Assert.That(GameObject.Find("Listening progress"), Is.Not.Null);
+            for (int i = 0; i < 6; i++)
+                Assert.That(Resources.Load<Texture2D>("Taltalk/Theater/Stage" + i), Is.Not.Null);
             Tap("일시정지");
             yield return new WaitForSecondsRealtime(2.2f);
             See("What's that over there?");

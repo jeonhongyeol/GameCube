@@ -26,12 +26,11 @@ namespace Taltalk
                 PlayerPrefs.Save();
             }
             var first = EnglishPortal(LessonMode.EnglishLowercase, "Meadow", .035f, WritingTone.Honey);
-            AdventureCard("보리네 극장", "Garden", .354f, .646f, new Color32(255, 210, 154, 255), OpenTheater);
+            AdventureCard("보리네 극장", "Theater/Stage0", .354f, .646f, new Color32(255, 210, 154, 255), OpenTheater);
             var window = Rect(page, "Theater window", .364f, .306f, .636f, .751f);
             window.gameObject.AddComponent<RectMask2D>();
-            var preview = Rect(window, "Pig family preview", 0, 0, 1, 1).gameObject.AddComponent<PigFamilyScene>();
-            preview.raycastTarget = false;
-            preview.Pose(0, 1, 1, 0, false);
+            Actor(window, false, .32f, .153f, .60f, .804f, true);
+            Actor(window, true, .715f, .083f, .515f, .68f, true);
             WritingButton(page, "영어 듣기 극장", .365f, .091f, .635f, .222f, WritingTone.Leaf,
                 OpenTheater, 28, WritingIcon.Kind.Play);
             EnglishPortal(LessonMode.EnglishPictures, "FruitForest", .673f, WritingTone.Aqua);
