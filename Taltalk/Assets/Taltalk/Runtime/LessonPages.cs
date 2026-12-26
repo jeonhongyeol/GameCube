@@ -558,15 +558,11 @@ namespace Taltalk
         private void NextLesson()
         {
             if (lesson == null || questionActive || pauseOverlay != null) return;
-            if (LessonPlan.IsEnglish(lessonMode) && lesson.Index == lesson.Items.Count / 2)
+            if (lessonMode == LessonMode.EnglishPictures && lesson.Index == lesson.Items.Count / 2)
             {
-                var cue = lesson.Items[displayedIndex].Cue;
-                int story = StoryForCue(cue);
-                if (story >= 0)
-                {
-                    PlayStory(story, () => ShowCurrentLesson());
-                    return;
-                }
+                int story = (checkpoint.DeckSeed & int.MaxValue) % ListeningStories.All.Count;
+                PlayStory(story, () => ShowCurrentLesson());
+                return;
             }
             ShowCurrentLesson();
         }

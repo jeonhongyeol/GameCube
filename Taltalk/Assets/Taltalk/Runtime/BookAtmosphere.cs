@@ -1,0 +1,68 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Taltalk
+{
+    // A foreground layer inside the illustration mask. No independent clock: navigation,
+    // reduced motion and pausing apply to weather and confetti as well as the camera.
+    internal sealed class BookAtmosphere : MaskableGraphic
+    {
+        private float time;
+        private string scene;
+        private static readonly Color32[] Paper =
+        {
+            new Color32(251, 135, 95, 205), new Color32(255, 203, 69, 218),
+            new Color32(90, 212, 192, 200), new Color32(251, 135, 184, 207)
+        };
+
+        internal void Animate(string key, float seconds)
+        {
+            scene = key;
+            time = seconds;
+            SetVerticesDirty();
+        }
+
+        protected override void OnPopulateMesh(VertexHelper mesh)
+        {
+            mesh.Clear();
+            if (time < .7f || scene == null) return;
+            bool rain = scene == "Rain", party = scene == "Birthday";
+            var box = rectTransform.rect;
+            float unit = box.height;
+            int count = rain ? 70 : party ? 25 : 12;
+            for (int i = 0; i < count; i++)
+            {
+                float phase = i * 2.39f;
+                float speed = .67f + .31f * Mathf.Sin(phase);
+                float drift = time * speed;
+                float y = 1 - Mathf.Repeat(phase + drift * (rain ? 1.5f : party ? .22f : .041f), 1);
+                float x = Mathf.Repeat(i * .618f + (rain ? .13f * y : .047f * Mathf.Sin(drift + phase)), 1);
+                Vector2 point = Rect.NormalizedToPoint(box, new Vector2(x, y));
+                if (rain)
+                    Strip(mesh, point, new Vector2(.003f, .014f) * unit, .0016f * unit, new Color32(226, 248, 255, 150));
+                else if (party)
+                    Strip(mesh, point, new Vector2(Mathf.Cos(phase + drift * 6), Mathf.Sin(phase + drift * 6)) *
+                        (.009f * unit), .004f * unit, Paper[i % Paper.Length]);
+                else
+                {
+                    float size = (.006f + .005f * Mathf.Sin(phase + time * 2)) * unit;
+                    var gold = new Color32(255, 251, 186, 181);
+                    Strip(mesh, point, Vector2.up * size, size * .14f, gold);
+                    Strip(mesh, point, Vector2.right * size * .76f, size * .14f, gold);
+                }
+            }
+        }
+
+        private static void Strip(VertexHelper mesh, Vector2 point, Vector2 axis, float width, Color32 color)
+        {
+            int i = mesh.currentVertCount;
+            Vector2 edge = new Vector2(-axis.y, axis.x).normalized * width;
+            mesh.AddVert(point - axis - edge, color, Vector2.zero);
+            mesh.AddVert(point - axis + edge, color, Vector2.zero);
+            mesh.AddVert(point + axis + edge, color, Vector2.zero);
+            mesh.AddVert(point + axis - edge, color, Vector2.zero);
+            mesh.AddTriangle(i, i + 1, i + 2);
+            mesh.AddTriangle(i, i + 2, i + 3);
+        }
+    }
+}

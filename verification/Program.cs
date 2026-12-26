@@ -619,17 +619,26 @@ Check(WordCatalog.All.Count >= 200, $"WordCatalog should have 200+ illustrated w
 string pictureBytesDir = Path.Combine(repo, "Taltalk", "Assets", "Taltalk", "Resources", "Taltalk", "PictureBytes");
 string audioDir = Path.Combine(repo, "Taltalk", "Assets", "Taltalk", "Resources", "Taltalk", "Audio");
 var stories = ListeningStories.All;
-Check(stories.Count == 242 && stories.Take(26).All(s => s.Alphabet) &&
-    stories.Skip(26).Select(s => s.Sentence).Distinct().Count() == 216, "26 alphabet shorts and 216 distinct sentences");
-Check(stories.Skip(26).GroupBy(s => s.Title).All(g => g.Count() == 2 && g.Select(s => s.Scene).Distinct().Count() == 2),
-    "Each word has two different settings");
+Check(stories.Count == 12 && stories.Select(s => s.Key).Distinct().Count() == stories.Count, "Two shelves of situation stories");
+Check(ListeningStory.Lines * ListeningStory.SecondsPerLine == 180, "Three minutes per story");
+var bookDir = Path.Combine(repo, "Taltalk", "Assets", "Taltalk", "Resources", "Taltalk", "Books");
+var bookCues = new HashSet<string>();
 foreach (var episode in stories)
 {
-    if (!episode.Alphabet)
-        Check(episode.Sentence.Contains(episode.Title, StringComparison.OrdinalIgnoreCase) &&
-            File.Exists(Path.Combine(pictureBytesDir, episode.Art + ".bytes")), "Illustrated script: " + episode.Title);
-    foreach (var line in Enumerable.Range(0, 4).Select(episode.Line))
-        Check(line.Subtitle.Length > 0 && File.Exists(Path.Combine(audioDir, line.Cue + ".ogg")), "Episode audio: " + line.Cue);
+    var lines = ListeningStory.Parse(File.ReadAllText(Path.Combine(bookDir, episode.Key + ".txt")));
+    Check(episode.Cover >= 0 && episode.Cover < ListeningStory.Pages, "Valid book cover");
+    for (int page = 0; page < ListeningStory.Pages; page++)
+    {
+        var jpeg = File.ReadAllBytes(Path.Combine(bookDir, episode.Art(page) + ".jpg"));
+        Check(jpeg.Length > 4096 && jpeg[0] == 255 && jpeg[1] == 216, "Valid page: " + episode.Art(page));
+    }
+    for (int i = 0; i < lines.Length; i++)
+    {
+        string cue = episode.Cue(i);
+        Check(lines[i].Contains("<color=") && lines[i].Contains("</color>"), "Vocabulary emphasis: " + cue);
+        Check(bookCues.Add(cue) && File.Exists(Path.Combine(audioDir, cue + ".ogg")), "Episode audio: " + cue);
+        Check(File.Exists(Path.Combine(audioDir, cue + "Key.ogg")), "Situation vocabulary: " + cue);
+    }
 }
 foreach (var entry in WordCatalog.All)
 {
@@ -703,7 +712,7 @@ for (int sample = 1; sample <= 512; sample++)
 }
 Check(englishDeckWords.Count == 108 && trainWords.Count == WordCatalog.All.Count,
     $"Reachable words: English {englishDeckWords.Count}, Korean {trainWords.Count}/{WordCatalog.All.Count}");
-Console.WriteLine($"Verified 26 alphabet pairs, {stories.Count} listening shorts, {englishDeckWords.Count} English words, {trainWords.Count} Korean train words, and seeded resume.");
+Console.WriteLine($"Verified 26 alphabet pairs, {stories.Count} storybooks, {bookCues.Count} narrated lines, {englishDeckWords.Count} English words, {trainWords.Count} Korean train words, and seeded resume.");
 
 foreach (Landscape world in Enum.GetValues<Landscape>())
 foreach (float aspect in new[] { 4f / 3, 16f / 9, 22f / 9 })

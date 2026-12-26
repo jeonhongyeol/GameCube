@@ -3,8 +3,7 @@ using UnityEngine.UI;
 
 namespace Taltalk
 {
-    // UV-space rig for the two shaded portraits. The stage clock drives every joint,
-    // including blinks and speech, so pausing a story freezes the entire performance.
+    // Animated hosts on the book shelf and the English adventure entrance.
     internal sealed class TheaterPuppet : RawImage
     {
         private const int Columns = 38, Rows = 54;
@@ -15,14 +14,16 @@ namespace Taltalk
         }
         private Joint[] joints;
         private RectTransform shadow;
-        private bool child, idle;
+        private bool child, animate;
+        private float entrance;
         private float tilt, blink, close, gesture, ears, step, lift, breath, approach;
 
-        internal void Bind(bool cub, RectTransform contact, bool menu)
+        internal void Bind(bool cub, RectTransform contact, bool motion)
         {
             child = cub;
             shadow = contact;
-            idle = menu;
+            animate = motion;
+            entrance = Time.unscaledTime;
             texture = PictureArt.Load(cub ? "BoriCub" : "BoriParent");
             raycastTarget = false;
             joints = new Joint[(Columns + 1) * (Rows + 1)];
@@ -54,26 +55,22 @@ namespace Taltalk
 
         private void LateUpdate()
         {
-            if (idle) Pose(0, 2 + Time.unscaledTime, 0, false);
-        }
-
-        internal void Pose(int beat, float time, float level, bool reduced)
-        {
-            if (reduced) return;
+            if (!animate) return;
+            float time = Time.unscaledTime - entrance;
             float t = time + (child ? .53f : 0);
-            bool speaking = (beat % 2 == 1) == child;
+            bool waving = Mathf.Repeat(t, 4.8f) < 1.75f;
             float wave = Mathf.Sin(t * 6.4f);
-            float jump = beat == 3 ? Mathf.Max(0, Mathf.Sin(t * 6)) : 0;
+            float jump = child ? Mathf.Max(0, Mathf.Sin(Mathf.Min(1, Mathf.Repeat(t, 5) * 2) * Mathf.PI)) : 0;
             approach = 1 - Mathf.SmoothStep(0, 1, time / .85f);
             step = Mathf.Sin(t * 16) * approach;
             breath = Mathf.Sin(t * 2.7f);
-            lift = .012f * Mathf.Abs(step) + .082f * jump + (speaking ? .014f * level : 0);
+            lift = .012f * Mathf.Abs(step) + .082f * jump;
             blink = .90f * Weight(Mathf.Repeat(t, child ? 2.64f : 3.25f) - 1.7f, .02f, .123f);
-            close = .66f * (1 - (speaking ? Mathf.Clamp01(level * 1.6f) : jump));
+            close = .44f * (1 - jump) * (.65f + .35f * breath);
             // Keep the maximum paw displacement below the blend span to avoid folded triangles.
-            gesture = (speaking ? .025f : .014f) * (1 + wave) + .014f * jump;
+            gesture = (waving ? .025f : .014f) * (1 + wave) + .014f * jump;
             ears = .016f * Mathf.Sin(t * 4.1f) + .027f * jump;
-            tilt = .057f * Mathf.Sin(t * 2) + (child ? -1 : 1) * (speaking ? .041f * wave : .052f);
+            tilt = .057f * Mathf.Sin(t * 2) + (child ? -1 : 1) * (waving ? .041f * wave : .052f);
             shadow.localScale = Vector3.one * (1 - 2.2f * lift);
             shadow.anchoredPosition = new Vector2(rectTransform.rect.width * (child ? .21f : -.21f) * approach, 0);
             SetVerticesDirty();

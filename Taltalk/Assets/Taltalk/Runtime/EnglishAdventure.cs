@@ -29,8 +29,8 @@ namespace Taltalk
             AdventureCard("보리네 극장", "Theater/Stage0", .354f, .646f, new Color32(255, 210, 154, 255), OpenTheater);
             var window = Rect(page, "Theater window", .364f, .306f, .636f, .751f);
             window.gameObject.AddComponent<RectMask2D>();
-            Actor(window, false, .32f, .153f, .60f, .804f, true);
-            Actor(window, true, .715f, .083f, .515f, .68f, true);
+            Actor(window, false, .32f, .153f, .60f, .804f);
+            Actor(window, true, .715f, .083f, .515f, .68f);
             WritingButton(page, "영어 듣기 극장", .365f, .091f, .635f, .222f, WritingTone.Leaf,
                 OpenTheater, 28, WritingIcon.Kind.Play);
             EnglishPortal(LessonMode.EnglishPictures, "FruitForest", .673f, WritingTone.Aqua);
@@ -41,8 +41,10 @@ namespace Taltalk
         {
             const float width = .292f;
             string title = WorldTitle(mode);
-            string example = mode == LessonMode.EnglishLowercase ? "Aa Bb Cc" : "그림 카드";
+            string example = mode == LessonMode.EnglishLowercase ? "대문자 · 소문자" : "그림 카드";
             AdventureCard(example, art, left, left + width, new Color32(244, 224, 177, 255), () => StartWorld(mode));
+            if (mode == LessonMode.EnglishLowercase)
+                LetterTiles(Rect(page, "Alphabet preview", left + .022f, .359f, left + width - .022f, .704f), "Aa");
             var items = LessonPlan.Build(mode);
             var saved = ReadCheckpoint(mode);
             int answered = Mathf.Clamp(saved?.Index ?? 0, 0, items.Count);
@@ -53,16 +55,40 @@ namespace Taltalk
                 tone, () => StartWorld(mode), 28, WritingIcon.Kind.Next);
         }
 
-        private void EnglishLetterCard(string letter, string cue)
+        private static string PairName(string pair) => $"대문자 {pair[0]} · 소문자 {pair[1]}";
+
+        private void LetterTiles(RectTransform panel, string pair)
         {
-            var panel = Rect(page, "English letter card", .286f, .447f, .425f, .690f);
-            ApplyWritingFrame(panel.gameObject.AddComponent<Image>(), WritingTone.Ivory);
-            var glyph = Label(panel, sound.Muted || displayedIndex == 0 ? letter : "?", 78, .06f, .06f, .94f, .86f, Color.clear);
-            glyph.fontStyle = FontStyle.Bold;
-            EnglishReplayCard(panel, "알파벳 다시 듣기", cue, letter);
+            for (int i = 0; i < 2; i++)
+            {
+                string name = i == 0 ? "대문자" : "소문자";
+                float x = i * .526f;
+                var tile = Rect(panel, name, x, 0, x + .474f, 1);
+                var face = tile.gameObject.AddComponent<Image>();
+                ApplyWritingFrame(face, i == 0 ? WritingTone.Aqua : WritingTone.Honey);
+                face.raycastTarget = false;
+                Color ink = i == 0 ? new Color32(24, 75, 106, 255) : new Color32(128, 61, 25, 255);
+                var glyph = Label(tile, pair[i].ToString(), 92, .06f, .235f, .94f, .948f, Color.clear);
+                glyph.fontStyle = FontStyle.Bold;
+                glyph.color = ink;
+                var caption = Label(tile, name, 24, .04f, .092f, .96f, .315f, Color.clear);
+                caption.resizeTextMinSize = 11;
+                caption.color = ink;
+            }
         }
 
-        private void EnglishReplayCard(RectTransform panel, string caption, string cue, string example)
+        private void EnglishLetterCard(string letter, string cue)
+        {
+            var panel = Rect(page, "English letter card", .261f, .435f, .437f, .67f);
+            var hit = panel.gameObject.AddComponent<Image>();
+            hit.color = Color.clear;
+            bool visible = sound.Muted || displayedIndex == 0;
+            var tiles = Rect(panel, "Letter sample", 0, 0, 1, 1);
+            LetterTiles(tiles, visible ? letter : "??");
+            EnglishReplayCard(panel, "알파벳 다시 듣기", cue, PairName(letter), letterCard: true);
+        }
+
+        private void EnglishReplayCard(RectTransform panel, string caption, string cue, string example, bool letterCard = false)
         {
             // Keep the sample about as wide as its card without crossing into the first answer.
             var sample = Plaque(example, 22, .271f, .354f, .456f, .432f);
@@ -71,7 +97,8 @@ namespace Taltalk
             samplePanel.SetActive(displayedIndex == 0);
             var image = panel.GetComponent<Image>();
             image.raycastTarget = true;
-            var badge = Rect(panel, "Hear the example", .735f, .74f, .985f, .987f);
+            var badge = letterCard ? Rect(panel, "Hear the example", .75f, .862f, 1.01f, 1.16f)
+                : Rect(panel, "Hear the example", .735f, .74f, .985f, .987f);
             var badgeFrame = badge.gameObject.AddComponent<Image>();
             ApplyWritingFrame(badgeFrame, WritingTone.Honey);
             badgeFrame.raycastTarget = false;

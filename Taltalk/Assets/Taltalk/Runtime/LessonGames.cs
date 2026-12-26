@@ -131,7 +131,7 @@ namespace Taltalk
             void RevealSound()
             {
                 UseHelp();
-                hint.text = $"‘{target}’ 방울을 찾아 봐!";
+                hint.text = letters ? PairName(target) + " 방울을 찾아 봐!" : $"‘{target}’ 방울을 찾아 봐!";
                 GuideToward(answerBubble);
                 ChildCueNow(english || pictures ? instruction : "GuideListenHint", exercise.Cue);
                 PointChildGuide();
@@ -146,7 +146,7 @@ namespace Taltalk
                 var center = formation[i];
                 float radius = Mathf.Min(.14f, .086f * (float)Screen.width / Mathf.Max(1, Screen.height));
                 var bubble = stage?.Bubble(center.x, center.y, radius * 14.4f, BubbleColors[i]);
-                var choice = Label(page, exercise.Options[i], englishPictures ? 46 : pictures ? 62 : 94,
+                var choice = Label(page, letters ? "" : exercise.Options[i], englishPictures ? 46 : pictures ? 62 : 94,
                     center.x - .088f, center.y - radius, center.x + .088f, center.y + radius, Color.clear);
                 choice.fontStyle = FontStyle.Bold;
                 choice.alignByGeometry = true;
@@ -185,6 +185,8 @@ namespace Taltalk
                 hit.raycastTarget = true;
                 hit.canvasRenderer.cullTransparentMesh = false;
                 var frame = (RectTransform)hit.transform;
+                if (letters)
+                    LetterTiles(Rect(frame, "Letter choice", .057f, .157f, .943f, .846f), exercise.Options[i]);
                 if (bubble == null)
                 {
                     var illustration = Rect(frame, "Glass bubble illustration", 0, 0, 1, 1).gameObject.AddComponent<BubbleIllustration>();
@@ -201,7 +203,7 @@ namespace Taltalk
                 var button = hit.gameObject.AddComponent<Button>();
                 button.targetGraphic = hit;
                 button.transition = Selectable.Transition.None;
-                AccessibilityName(button, exercise.Options[i]);
+                AccessibilityName(button, letters ? PairName(exercise.Options[i]) : exercise.Options[i]);
                 if (option == exercise.Answer) answerBubble = frame;
                 button.onClick.AddListener(() =>
                 {
@@ -213,7 +215,8 @@ namespace Taltalk
                         motion?.Flutter();
                         VibrateWrong();
                         CountRetry();
-                        hint.text = $"방금 누른 건 ‘{tapped}’! ‘{target}’{particle} 다시 찾아 봐!";
+                        hint.text = letters ? PairName(target) + " 짝을 찾아 봐!" :
+                            $"방금 누른 건 ‘{tapped}’! ‘{target}’{particle} 다시 찾아 봐!";
                         sound.SpeakWrong(tapped, target, exercise.Cue, isWord: pictures, englishPictures: englishPictures);
                         ChangeChildGuide(repeat, exercise.Cue);
                         if (sound.Muted || ++retries >= 2)
@@ -227,7 +230,7 @@ namespace Taltalk
                     motion?.Pop();
                     stage?.LightNextLantern(lit, !ReduceMotion);
                     stage?.SparkleAt(motion == null ? center : motion.Center, !ReduceMotion);
-                    string answer = englishPictures ? $"{target} · {exercise.Meaning}" :
+                    string answer = letters ? $"{PairName(target)}! 맞았어!" : englishPictures ? $"{target} · {exercise.Meaning}" :
                         $"{target}! 맞았어!";
                     CompleteQuestion(answer, hint, exercise.Cue, feedbackTime: 1.25f);
                     storyEffects?.Burst(motion == null ? center : motion.Center);

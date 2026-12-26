@@ -318,18 +318,21 @@ def sentences() -> dict[str, tuple[str, str]]:
         words[word.capitalize()] = word
     for key, word in words.items():
         lines[f"EnglishWord{key}"] = (word, "en")
-    scripts = CATALOG.with_name("ListeningStories.cs").read_text(encoding="utf-8")
-    episodes = re.findall(r'\("([a-z]+)", "([^"]+)", "([^"]+)"\)', scripts)
-    if sorted(word for word, _, _ in episodes) != sorted(words.values()):
-        raise ValueError("Each illustrated word needs exactly one pair of stories")
-    for word, find, play in episodes:
-        lines["StoryFind" + word] = (find, "en")
-        lines["StoryPlay" + word] = (play, "en")
-    lines["StoryTogether"] = ("Can you say it with me?", "en")
-    lines["StoryLetter"] = ("Which letter is hiding?", "en")
-    lines["StoryLook"] = ("What's that over there?", "en")
-    lines["StoryGuess"] = ("Can you guess what it is?", "en")
-    lines["StoryListen"] = ("Listen carefully!", "en")
+    # The same page scripts drive the subtitles. Asterisks mark vocabulary, never speech.
+    for book in sorted((AUDIO.parent / "Books").glob("*.txt")):
+        pages = book.read_text(encoding="utf-8").strip().splitlines()
+        if len(pages) != 8:
+            raise ValueError(f"{book}: expected eight pages")
+        for page, script in enumerate(pages):
+            sentences_on_page = script.split("|")
+            if len(sentences_on_page) != 4:
+                raise ValueError(f"{book}:{page + 1}: expected four sentences")
+            for beat, marked in enumerate(sentences_on_page):
+                if marked.count("*") != 2 or not marked.split("*")[1].strip():
+                    raise ValueError(f"{book}:{page + 1}: mark one key expression")
+                cue = f"Book{book.stem}{page}{beat}"
+                lines[cue] = (marked.replace("*", "").strip(), "en")
+                lines[cue + "Key"] = (marked.split("*")[1].strip() + ".", "en")
 
     # All 56 progressive Hangul syllables + all distractor & word syllables for wrong-choice reading
     named_syllables = {
