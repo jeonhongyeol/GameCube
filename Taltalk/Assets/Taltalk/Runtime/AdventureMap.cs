@@ -27,8 +27,8 @@ namespace Taltalk
                 case LessonMode.HangulWordToPicture: return "그림 찾기";
                 case LessonMode.HangulInitialSound: return "첫소리 퀴즈";
                 case LessonMode.HangulWordBuild: return "낱말 조립";
-                case LessonMode.EnglishLowercase: return "소문자 짝 찾기";
-                case LessonMode.EnglishUppercase: return "대문자 짝 찾기";
+                case LessonMode.EnglishLowercase: return "알파벳 짝꿍";
+                case LessonMode.EnglishUppercase: return "알파벳 친구";
                 case LessonMode.EnglishPictures: return "그림 영어 단어";
                 case LessonMode.HangulWords: return "장난감 기차 마을";
                 case LessonMode.HangulWriting: return "구름 정원";
@@ -118,7 +118,9 @@ namespace Taltalk
         private static void RecordAward(LessonMode mode)
         {
             if (Array.IndexOf(StickerWorlds, mode) < 0) return;
-            PlayerPrefs.SetInt(AwardsKey, PlayerPrefs.GetInt(AwardsKey, 0) | (1 << (int)mode));
+            int awards = PlayerPrefs.GetInt(AwardsKey, 0) | (1 << (int)mode);
+            if (mode == LessonMode.EnglishLowercase) awards |= 1 << (int)LessonMode.EnglishUppercase;
+            PlayerPrefs.SetInt(AwardsKey, awards);
         }
 
         private void StartWorld(LessonMode world) =>

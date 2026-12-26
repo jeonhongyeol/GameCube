@@ -38,7 +38,7 @@ namespace Taltalk.Tests
         private readonly string[] integerKeys =
         {
             Skill, Minutes, Mute, ReduceMotion, LegacyFifteen, LegacyGa,
-            "Taltalk.adventure.awards", Companion, "Taltalk.dolls.spent"
+            "Taltalk.adventure.awards", Companion, "Taltalk.dolls.spent", "Taltalk.theater.last"
         };
         private string[] oldStrings;
         private int[] oldIntegers;
@@ -289,17 +289,12 @@ namespace Taltalk.Tests
         {
             yield return WaitForHome();
             Tap("영어 모험");
-            Tap("소문자 짝 찾기");
-            string upper = GameObject.Find("English letter card").GetComponentInChildren<Text>().text;
-            See($"{upper} · {upper.ToLowerInvariant()}");
-            Tap(upper.ToLowerInvariant());
-            See($"{upper} · {upper.ToLowerInvariant()}! 맞았어!");
-            Tap("홈");
-            Tap("영어 모험");
-            Tap("대문자 짝 찾기");
-            string lower = GameObject.Find("English letter card").GetComponentInChildren<Text>().text;
-            Tap(lower.ToUpperInvariant());
-            See($"{lower} · {lower.ToUpperInvariant()}! 맞았어!");
+            Tap("알파벳 짝꿍");
+            string pair = GameObject.Find("English letter card").GetComponentInChildren<Text>().text;
+            Assert.That(pair.Length, Is.EqualTo(2));
+            Assert.That(pair[1], Is.EqualTo(char.ToLowerInvariant(pair[0])));
+            TapPair(pair);
+            See($"{pair}! 맞았어!");
             Tap("홈");
             Tap("영어 모험");
             Tap("그림 영어 단어");
@@ -315,6 +310,48 @@ namespace Taltalk.Tests
             Tap("그림 영어 단어");
             Assert.That(GameObject.Find("Picture").GetComponent<RawImage>().texture.name, Is.EqualTo(secondPicture));
             Assert.That(PlayerPrefs.HasKey("Taltalk.learning.reviewNeeds"), Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator TheaterPlaysPausesRepeatsAndContinues()
+        {
+            yield return WaitForHome();
+            Tap("영어 모험");
+            Tap("영어 듣기 극장");
+            See("전체 242편");
+            Tap("낱말 찾기");
+            Tap("apple");
+            See("What's that over there?");
+            Tap("일시정지");
+            yield return new WaitForSecondsRealtime(2.2f);
+            See("What's that over there?");
+            Tap("재생");
+            Tap("한 편만");
+            See("한 편 반복");
+            yield return WaitForLabel("apple");
+            yield return WaitForLabel("An apple fell from the tree.");
+            yield return WaitForLabel("apple");
+            yield return WaitForLabel("What's that over there?");
+            Tap("한 편 반복");
+            See("연속 재생");
+            yield return WaitForLabel("Can you guess what it is?", 13);
+            Tap("목록");
+            See("전체 242편");
+        }
+
+        [UnityTest]
+        public IEnumerator AlphabetResumesOlderSaveAndShowsAStoryAtHalfway()
+        {
+            yield return WaitForHome();
+            PlayerPrefs.SetString("Taltalk.lesson.EnglishUppercase", "{\"Version\":2,\"Index\":12,\"Minutes\":15}");
+            Tap("영어 모험");
+            Tap("알파벳 짝꿍");
+            See("13번째 · 전체 26");
+            TapPair("Mm");
+            yield return WaitForLabel("Which letter is hiding?");
+            Tap("학습 계속");
+            See("14번째 · 전체 26");
+            See("Nn");
         }
 
         [UnityTest]
@@ -884,7 +921,7 @@ namespace Taltalk.Tests
                 Assert.That(GameObject.Find(world + " 스티커").GetComponent<RawImage>().texture, Is.Not.Null, world);
             Tap("다음 쪽");
             See("3 / 3");
-            foreach (string world in new[] { "소문자 짝 찾기", "대문자 짝 찾기", "그림 영어 단어", "덧셈·뺄셈 식" })
+            foreach (string world in new[] { "알파벳 짝꿍", "알파벳 친구", "그림 영어 단어", "덧셈·뺄셈 식" })
                 Assert.That(GameObject.Find(world + " 스티커").GetComponent<RawImage>().texture, Is.Not.Null, world);
             Tap("덧셈·뺄셈 식");
             See("계산을 마치고 로켓 출발!");
@@ -1011,9 +1048,9 @@ namespace Taltalk.Tests
             ExecuteEvents.Execute(board.gameObject, pointer, ExecuteEvents.pointerUpHandler);
         }
 
-        private static IEnumerator WaitForLabel(string caption)
+        private static IEnumerator WaitForLabel(string caption, float seconds = 4)
         {
-            float timeout = Time.realtimeSinceStartup + 4;
+            float timeout = Time.realtimeSinceStartup + seconds;
             while (!FindTextLabels().Any(label => label.text == caption) && Time.realtimeSinceStartup < timeout)
                 yield return null;
             See(caption);
@@ -1051,6 +1088,10 @@ namespace Taltalk.Tests
 
         private static string BubbleAnswer() => FindTextLabels().First(t => t.text.StartsWith("‘") &&
             t.text.Contains("방울을 찾아 봐!")).text.Split('’')[0].Substring(1);
+
+        private static void TapPair(string pair) => FindTextLabels()
+            .Where(t => t.text == pair).Select(t => t.GetComponentInParent<Button>())
+            .Single(b => b != null && b.name != "English letter card").onClick.Invoke();
 
         private static Button FindButton(string caption) => FindTextLabels()
                 .Where(label => label.text == caption)

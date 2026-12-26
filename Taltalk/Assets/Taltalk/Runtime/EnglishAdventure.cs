@@ -16,8 +16,24 @@ namespace Taltalk
             StoryHeading("영어 모험", .24f, .852f, .76f, .979f);
             WritingButton(page, "홈", .024f, .861f, .142f, .975f, WritingTone.Ivory, ShowHome, 25, WritingIcon.Kind.Home);
             ReplayButton(.816f, .864f, .974f, .975f, ReplayActivityInstruction, 22);
+            // Preserve the furthest old checkpoint when folding both directions together.
+            var lower = ReadCheckpoint(LessonMode.EnglishLowercase);
+            var upper = ReadCheckpoint(LessonMode.EnglishUppercase);
+            if (upper != null && (lower == null || (!lower.CombinedAlphabet && lower.Index < upper.Index)))
+            {
+                upper.CombinedAlphabet = true;
+                PlayerPrefs.SetString(SaveLessonKey(LessonMode.EnglishLowercase), JsonUtility.ToJson(upper));
+                PlayerPrefs.Save();
+            }
             var first = EnglishPortal(LessonMode.EnglishLowercase, "Meadow", .035f, WritingTone.Honey);
-            EnglishPortal(LessonMode.EnglishUppercase, "Garden", .354f, WritingTone.Leaf);
+            AdventureCard("보리네 극장", "Garden", .354f, .646f, new Color32(255, 210, 154, 255), OpenTheater);
+            var window = Rect(page, "Theater window", .364f, .306f, .636f, .751f);
+            window.gameObject.AddComponent<RectMask2D>();
+            var preview = Rect(window, "Pig family preview", 0, 0, 1, 1).gameObject.AddComponent<PigFamilyScene>();
+            preview.raycastTarget = false;
+            preview.Pose(0, 1, 1, 0, false);
+            WritingButton(page, "영어 듣기 극장", .365f, .091f, .635f, .222f, WritingTone.Leaf,
+                OpenTheater, 28, WritingIcon.Kind.Play);
             EnglishPortal(LessonMode.EnglishPictures, "FruitForest", .673f, WritingTone.Aqua);
             GuideToward((RectTransform)first.transform);
         }
@@ -26,8 +42,7 @@ namespace Taltalk
         {
             const float width = .292f;
             string title = WorldTitle(mode);
-            string example = mode == LessonMode.EnglishLowercase ? "A → a" :
-                mode == LessonMode.EnglishUppercase ? "a → A" : "그림 카드";
+            string example = mode == LessonMode.EnglishLowercase ? "Aa Bb Cc" : "그림 카드";
             AdventureCard(example, art, left, left + width, new Color32(244, 224, 177, 255), () => StartWorld(mode));
             var items = LessonPlan.Build(mode);
             var saved = ReadCheckpoint(mode);
@@ -39,13 +54,13 @@ namespace Taltalk
                 tone, () => StartWorld(mode), 28, WritingIcon.Kind.Next);
         }
 
-        private void EnglishLetterCard(string letter, string answer, string cue)
+        private void EnglishLetterCard(string letter, string cue)
         {
             var panel = Rect(page, "English letter card", .286f, .447f, .425f, .690f);
             ApplyWritingFrame(panel.gameObject.AddComponent<Image>(), WritingTone.Ivory);
-            var glyph = Label(panel, letter, 84, .06f, .06f, .94f, .89f, Color.clear);
+            var glyph = Label(panel, sound.Muted || displayedIndex == 0 ? letter : "?", 78, .06f, .06f, .94f, .86f, Color.clear);
             glyph.fontStyle = FontStyle.Bold;
-            EnglishReplayCard(panel, letter + " 듣기와 짝 보기", cue, $"{letter} · {answer}");
+            EnglishReplayCard(panel, "알파벳 다시 듣기", cue, letter);
         }
 
         private void EnglishReplayCard(RectTransform panel, string caption, string cue, string example)

@@ -571,16 +571,15 @@ Console.WriteLine("Verified independent shapes, split strokes, mixed modes and f
 foreach (var mode in new[] { LessonMode.EnglishLowercase, LessonMode.EnglishUppercase })
 {
     var alphabet = LessonPlan.Build(mode);
-    Check(alphabet.Count == 26 && LessonPlan.IsEnglish(mode), "Cover every alphabet pair in both directions");
+    Check(alphabet.Count == 26 && LessonPlan.IsEnglish(mode), "Legacy saves open the unified alphabet");
     for (int i = 0; i < alphabet.Count; i++)
     {
         var q = alphabet[i];
         char upper = (char)('A' + i), lower = (char)('a' + i);
-        bool chooseLowercase = mode == LessonMode.EnglishLowercase;
-        Check(q.CardText == (chooseLowercase ? upper : lower).ToString() && q.Cue == "EnglishLetter" + upper &&
-            q.Options[q.Answer] == (chooseLowercase ? lower : upper).ToString(), "Match a displayed letter to its other case and spoken name");
-        Check(q.Options.Distinct().Count() == 3 && q.Options.All(option => (chooseLowercase ? char.IsLower(option[0]) : char.IsUpper(option[0]))),
-            "Every bubble uses the requested case with distinct alternatives");
+        Check(q.CardText == $"{upper}{lower}" && q.Cue == "EnglishLetter" + upper &&
+            q.Options[q.Answer] == q.CardText, "Pair both cases with one spoken letter name");
+        Check(q.Options.Distinct().Count() == 3 && q.Options.All(option => option.Length == 2 &&
+            char.IsUpper(option[0]) && char.ToLowerInvariant(option[0]) == option[1]), "Three distinct paired options");
     }
     var resume = new LessonProgress(alphabet, 25);
     Check(resume.Current.Cue == "EnglishLetterZ" && resume.TryCommit(25) && resume.Finished, "Resume at the final alphabet pair");
@@ -619,6 +618,19 @@ foreach (string artwork in englishWords.Select(q => q.Artwork).Distinct())
 Check(WordCatalog.All.Count >= 200, $"WordCatalog should have 200+ illustrated words (has {WordCatalog.All.Count})");
 string pictureBytesDir = Path.Combine(repo, "Taltalk", "Assets", "Taltalk", "Resources", "Taltalk", "PictureBytes");
 string audioDir = Path.Combine(repo, "Taltalk", "Assets", "Taltalk", "Resources", "Taltalk", "Audio");
+var stories = ListeningStories.All;
+Check(stories.Count == 242 && stories.Take(26).All(s => s.Alphabet) &&
+    stories.Skip(26).Select(s => s.Sentence).Distinct().Count() == 216, "26 alphabet shorts and 216 distinct sentences");
+Check(stories.Skip(26).GroupBy(s => s.Title).All(g => g.Count() == 2 && g.Select(s => s.Scene).Distinct().Count() == 2),
+    "Each word has two different settings");
+foreach (var episode in stories)
+{
+    if (!episode.Alphabet)
+        Check(episode.Sentence.Contains(episode.Title, StringComparison.OrdinalIgnoreCase) &&
+            File.Exists(Path.Combine(pictureBytesDir, episode.Art + ".bytes")), "Illustrated script: " + episode.Title);
+    foreach (var line in Enumerable.Range(0, 4).Select(episode.Line))
+        Check(line.Subtitle.Length > 0 && File.Exists(Path.Combine(audioDir, line.Cue + ".ogg")), "Episode audio: " + line.Cue);
+}
 foreach (var entry in WordCatalog.All)
 {
     string bytesPath = Path.Combine(pictureBytesDir, entry.Cue + ".bytes");
@@ -691,7 +703,7 @@ for (int sample = 1; sample <= 512; sample++)
 }
 Check(englishDeckWords.Count == 108 && trainWords.Count == WordCatalog.All.Count,
     $"Reachable words: English {englishDeckWords.Count}, Korean {trainWords.Count}/{WordCatalog.All.Count}");
-Console.WriteLine($"Verified all 52 alphabet matches, {englishDeckWords.Count} English words, {trainWords.Count} Korean train words, and seeded resume.");
+Console.WriteLine($"Verified 26 alphabet pairs, {stories.Count} listening shorts, {englishDeckWords.Count} English words, {trainWords.Count} Korean train words, and seeded resume.");
 
 foreach (Landscape world in Enum.GetValues<Landscape>())
 foreach (float aspect in new[] { 4f / 3, 16f / 9, 22f / 9 })

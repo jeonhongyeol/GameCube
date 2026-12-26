@@ -65,8 +65,7 @@ namespace Taltalk.Core
                     string answer = item.Options[item.Answer];
                     if (item.CardText != null)
                     {
-                        char first = char.IsLower(answer[0]) ? 'a' : 'A';
-                        var other = Enumerable.Range(0, 26).Select(k => ((char)(first + k)).ToString())
+                        var other = Enumerable.Range(0, 26).Select(EnglishLessons.Pair)
                             .Where(letter => letter != answer).OrderBy(_ => random.Next()).Take(2).ToArray();
                         deck[i] = LessonItem.LetterPair(item.Cue, item.CardText, answer, other[0], other[1]).RotateChoices(key);
                     }

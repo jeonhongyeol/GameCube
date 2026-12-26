@@ -12,6 +12,7 @@ namespace Taltalk
         private AudioSource voice, effects;
         private AudioClip chime;
         private bool readingCount, suspended, suspendedVoice, withPanda;
+        private bool appPaused, storyPaused;
 
         public bool Muted => PlayerPrefs.GetInt(MuteKey, 0) != 0;
         public bool HasNarration => !Muted && (narration.Count > 0 || suspendedVoice || voice.isPlaying);
@@ -81,6 +82,8 @@ namespace Taltalk
         internal static string OptionSpeechCue(string text, bool englishPictures = false)
         {
             if (string.IsNullOrEmpty(text)) return null;
+            if (text.Length == 2 && text[0] >= 'A' && text[0] <= 'Z' && text[1] == char.ToLowerInvariant(text[0]))
+                return "EnglishLetter" + text[0];
             if (text.Length == 1)
             {
                 char ch = text[0];
@@ -140,9 +143,22 @@ namespace Taltalk
         {
             ClearNarration();
             effects.Stop();
+            SetStoryPaused(false);
         }
 
         internal void Suspend(bool paused)
+        {
+            appPaused = paused;
+            ApplyPause(appPaused || storyPaused);
+        }
+
+        internal void SetStoryPaused(bool paused)
+        {
+            storyPaused = paused;
+            ApplyPause(appPaused || storyPaused);
+        }
+
+        private void ApplyPause(bool paused)
         {
             if (suspended == paused) return;
             suspended = paused;

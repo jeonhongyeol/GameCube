@@ -47,8 +47,14 @@ namespace Taltalk.Core
             ("strawberry", "EnglishWordStrawberry", "Strawberry", "딸기")
         };
 
-        internal static IReadOnlyList<LessonItem> Lowercase { get; } = Alphabet(chooseLowercase: true);
-        internal static IReadOnlyList<LessonItem> Uppercase { get; } = Alphabet(chooseLowercase: false);
+        internal static readonly (string Word, string Cue, string Art, string Meaning)[] Vocabulary =
+            Original.Concat(Extra.Select(pair => (Word: pair.Word,
+                Cue: "EnglishWord" + char.ToUpperInvariant(pair.Word[0]) + pair.Word.Substring(1),
+                Art: WordCatalog.ByWord(pair.Meaning).Cue, Meaning: pair.Meaning))).ToArray();
+        internal static IReadOnlyList<LessonItem> Alphabet { get; } = Array.AsReadOnly(
+            Enumerable.Range(0, 26).Select(i =>
+                LessonItem.LetterPair("EnglishLetter" + (char)('A' + i), Pair(i),
+                    Pair(i), Pair(i + 1), Pair(i + 5)).RotateChoices(i % 3)).ToArray());
         internal static IReadOnlyList<LessonItem> Pictures { get; } = Array.AsReadOnly(Original.Select((item, i) =>
             LessonItem.EnglishPicture(item.Cue, item.Art, item.Meaning, item.Word,
                 Original[(i + 2) % Original.Length].Word,
@@ -56,24 +62,13 @@ namespace Taltalk.Core
 
         internal static IReadOnlyList<LessonItem> Deal(Random random)
         {
-            var deck = Original.Concat(Extra.Select(pair => (Word: pair.Word,
-                Cue: "EnglishWord" + char.ToUpperInvariant(pair.Word[0]) + pair.Word.Substring(1),
-                Art: WordCatalog.ByWord(pair.Meaning).Cue, Meaning: pair.Meaning)))
-                .OrderBy(_ => random.Next()).ToArray();
+            var deck = Vocabulary.OrderBy(_ => random.Next()).ToArray();
             return deck.Take(Pictures.Count).Select((item, i) =>
                 LessonItem.EnglishPicture(item.Cue, item.Art, item.Meaning, item.Word,
                     deck[i + Pictures.Count].Word, deck[i + 2 * Pictures.Count].Word)
                     .RotateChoices(random.Next(3))).ToArray();
         }
 
-        private static IReadOnlyList<LessonItem> Alphabet(bool chooseLowercase)
-        {
-            char start = chooseLowercase ? 'a' : 'A';
-            char visible = chooseLowercase ? 'A' : 'a';
-            string Letter(int i) => ((char)(start + i % 26)).ToString();
-            return Array.AsReadOnly(Enumerable.Range(0, 26).Select(i =>
-                LessonItem.LetterPair("EnglishLetter" + (char)('A' + i), ((char)(visible + i)).ToString(),
-                    Letter(i), Letter(i + 1), Letter(i + 5)).RotateChoices(i % 3)).ToArray());
-        }
+        internal static string Pair(int i) => ((char)('A' + i % 26)).ToString() + (char)('a' + i % 26);
     }
 }

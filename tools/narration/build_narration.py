@@ -182,10 +182,9 @@ def sentences() -> dict[str, tuple[str, str]]:
         "WritingDemo": "선생님이 먼저 보여 줄게요! 동그라미에서 어디로 가는지 잘 보세요.",
         "WritingSecondLetter": "첫 글자를 참 잘 썼어요! 이제 오른쪽 글자도 써 볼까요?",
         "WritingSecondNumber": "왼쪽 숫자를 잘 썼어요! 이제 오른쪽 칸도 써 볼까요?",
-        "EnglishFindLower": "카드와 짝이 되는 소문자 방울을 찾아 보세요!",
-        "EnglishFindUpper": "카드와 짝이 되는 대문자 방울을 찾아 보세요!",
+        "EnglishPair": "소리를 듣고, 대문자와 소문자가 함께 있는 방울을 찾아봐요.",
         "EnglishHomeGuide": "한글, 수학, 영어 중에 어디로 떠나 볼까요? 초록색 버튼은 오늘의 학습이에요!",
-        "EnglishMapGuide": "영어 모험에 온 걸 환영해요! 알파벳 짝을 찾거나 그림 속 영어 단어를 골라 볼까요?",
+        "EnglishMapGuide": "알파벳과 그림 단어를 만나 볼까요? 가운데는 돼지 가족의 영어 극장이에요!",
         "EnglishPictureGuide": "그림을 보고 영어 단어를 잘 들어 보세요! 같은 단어 방울을 톡 눌러 주세요!",
         "WordToPictureGuide": "낱말을 잘 들어 볼까요? 알맞은 그림 카드를 톡 눌러 주세요!",
         "InitialSoundGuide": "그림을 잘 볼까요? 이 낱말의 첫소리는 어떤 자음일까요?",
@@ -304,9 +303,12 @@ def sentences() -> dict[str, tuple[str, str]]:
             raise SystemExit(f"no name line for {path.name} ({glyph})")
         lines[path.stem] = (text, "teacher")
 
-    for letter in range(26):
+    # Spell the sound, not a description of the glyph or its case.
+    names_en = ("A", "bee", "see", "dee", "ee", "eff", "gee", "aitch", "eye", "jay", "kay", "ell", "em",
+                "en", "oh", "pea", "cue", "are", "ess", "tea", "you", "vee", "double you", "ex", "why", "zee")
+    for letter, name in enumerate(names_en):
         upper = chr(ord("A") + letter)
-        lines[f"EnglishLetter{upper}"] = (f"The letter {upper}.", "en")
+        lines[f"EnglishLetter{upper}"] = (name + "!", "en")
     words = {
         "Apple": "apple", "Butterfly": "butterfly", "Fox": "fox", "Panda": "panda",
         "Pear": "pear", "Rocket": "rocket", "Strawberry": "strawberry", "Train": "train",
@@ -316,6 +318,18 @@ def sentences() -> dict[str, tuple[str, str]]:
         words[word.capitalize()] = word
     for key, word in words.items():
         lines[f"EnglishWord{key}"] = (word, "en")
+    scripts = CATALOG.with_name("ListeningStories.cs").read_text(encoding="utf-8")
+    episodes = re.findall(r'\("([a-z]+)", "([^"]+)", "([^"]+)"\)', scripts)
+    if sorted(word for word, _, _ in episodes) != sorted(words.values()):
+        raise ValueError("Each illustrated word needs exactly one pair of stories")
+    for word, find, play in episodes:
+        lines["StoryFind" + word] = (find, "en")
+        lines["StoryPlay" + word] = (play, "en")
+    lines["StoryTogether"] = ("Can you say it with me?", "en")
+    lines["StoryLetter"] = ("Which letter is hiding?", "en")
+    lines["StoryLook"] = ("What's that over there?", "en")
+    lines["StoryGuess"] = ("Can you guess what it is?", "en")
+    lines["StoryListen"] = ("Listen carefully!", "en")
 
     # All 56 progressive Hangul syllables + all distractor & word syllables for wrong-choice reading
     named_syllables = {

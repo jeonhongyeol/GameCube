@@ -389,8 +389,9 @@ namespace Taltalk.Core
                 case LessonMode.HangulInitialSound: return InitialSoundWorld;
                 case LessonMode.HangulWordBuild: return WordBuildWorld;
                 case LessonMode.HangulWriting: return Writing.Take(3).ToArray();
-                case LessonMode.EnglishLowercase: return EnglishLessons.Lowercase;
-                case LessonMode.EnglishUppercase: return EnglishLessons.Uppercase;
+                // Both persisted mode IDs now address one paired alphabet.
+                case LessonMode.EnglishLowercase:
+                case LessonMode.EnglishUppercase: return EnglishLessons.Alphabet;
                 case LessonMode.EnglishPictures: return EnglishLessons.Pictures;
                 case LessonMode.Counting: return Counting;
                 case LessonMode.BigCounting: return LargeCounting;

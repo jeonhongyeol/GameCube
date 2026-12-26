@@ -69,16 +69,14 @@ namespace Taltalk
             bool letters = exercise.CardText != null;
             string title = lessonMode switch
             {
-                LessonMode.EnglishLowercase => "소문자 짝을 찾아 봐!",
-                LessonMode.EnglishUppercase => "대문자 짝을 찾아 봐!",
+                LessonMode.EnglishLowercase or LessonMode.EnglishUppercase => "들은 알파벳을 찾아 봐!",
                 LessonMode.EnglishPictures => "그림의 영어 단어를 찾아 봐!",
                 LessonMode.HangulPictures => "그림과 같은 낱말을 찾아 봐!",
                 _ => pictures ? "그림과 같은 낱말을 찾아 봐!" : "들은 글자 방울을 찾아 봐!"
             };
             string instruction = lessonMode switch
             {
-                LessonMode.EnglishLowercase => "EnglishFindLower",
-                LessonMode.EnglishUppercase => "EnglishFindUpper",
+                LessonMode.EnglishLowercase or LessonMode.EnglishUppercase => "EnglishPair",
                 LessonMode.EnglishPictures => "EnglishPictureGuide",
                 LessonMode.HangulPictures => "PictureListen",
                 _ => pictures ? "PictureListen" : "ListenInstruction"
@@ -102,9 +100,9 @@ namespace Taltalk
                     stage?.Butterfly(.423f, .657f, .42f, new Color32(219, 145, 209, 255));
             }
             else if (letters)
-                EnglishLetterCard(exercise.CardText, target, exercise.Cue);
+                EnglishLetterCard(exercise.CardText, exercise.Cue);
             else stage?.AddLantern(.088f, .605f, .89f, !ReduceMotion);
-            Text hint = StoryPrompt(letters ? "카드와 짝이 되는 글자를 골라 봐!" : englishPictures ? "그림을 보고 단어를 골라 봐!" :
+            Text hint = StoryPrompt(letters ? "대문자와 소문자가 한 쌍이에요!" : englishPictures ? "그림을 보고 단어를 골라 봐!" :
                 sound.Muted || pictures ? $"‘{target}’ 방울을 찾아 봐!" : "어떤 소리가 들리니?");
             int retries = 0;
             int lit = 0, lights = 0;
@@ -230,7 +228,7 @@ namespace Taltalk
                     stage?.LightNextLantern(lit, !ReduceMotion);
                     stage?.SparkleAt(motion == null ? center : motion.Center, !ReduceMotion);
                     string answer = englishPictures ? $"{target} · {exercise.Meaning}" :
-                        letters ? $"{exercise.CardText} · {target}! 맞았어!" : $"{target}! 맞았어!";
+                        $"{target}! 맞았어!";
                     CompleteQuestion(answer, hint, exercise.Cue, feedbackTime: 1.25f);
                     storyEffects?.Burst(motion == null ? center : motion.Center);
                 });
@@ -242,7 +240,7 @@ namespace Taltalk
             ApplyWritingFrame(bottomPill.gameObject.AddComponent<Image>(), WritingTone.Ivory);
             bottomPill.GetComponent<Image>().raycastTarget = false;
             string promptLine = letters
-                ? $"카드 ‘{exercise.CardText}’와 짝이 되는 방울을 터뜨려 봐!"
+                ? "들은 알파벳 방울을 터뜨려 봐!"
                 : englishPictures
                     ? "그림과 같은 영어 단어 방울을 터뜨려 봐!"
                     : pictures
