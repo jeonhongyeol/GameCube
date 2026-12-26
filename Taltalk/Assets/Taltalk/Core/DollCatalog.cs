@@ -39,7 +39,7 @@ namespace Taltalk.Core
     public static class DollCatalog
     {
         public const int Count = 1000;
-        public const int PageSize = 20;
+        public const int PageSize = 10;
 
         private static readonly string[] FairyHue =
         {
