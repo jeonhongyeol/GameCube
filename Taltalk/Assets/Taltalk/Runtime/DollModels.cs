@@ -5,181 +5,273 @@ namespace Taltalk
 {
     internal sealed partial class ToyStage
     {
+        private Mesh dollHead;
+        private Mesh dollBody;
+        private Mesh dollEar;
+        private Mesh dollWing;
+        private Mesh dollHair;
+
         internal Toy ShowDoll(int id, float x, float y, float size)
         {
             var look = DollCatalog.Get(id);
             var doll = Root("Doll " + look.Name, x, y, size);
-            Color32 body = new Color32(look.BodyR, look.BodyG, look.BodyB, 255);
-            Color32 cloth = new Color32(look.ClothR, look.ClothG, look.ClothB, 255);
-            Color32 hair = new Color32(look.HairR, look.HairG, look.HairB, 255);
-            Color32 accent = new Color32(look.AccentR, look.AccentG, look.AccentB, 255);
+            Color32 body = C(look.BodyR, look.BodyG, look.BodyB);
+            Color32 cloth = C(look.ClothR, look.ClothG, look.ClothB);
+            Color32 hair = C(look.HairR, look.HairG, look.HairB);
+            Color32 accent = C(look.AccentR, look.AccentG, look.AccentB);
             Color32 cream = new Color32(255, 244, 228, 255);
-            Color32 shoe = new Color32(255, 236, 214, 255);
-            Color32 iris = look.Fairy ? accent : new Color32(92, 64, 48, 255);
+            Color32 blush = new Color32(244, 150, 150, 255);
+            Color32 skin = look.Form == 5 ? new Color32(248, 246, 240, 255)
+                : look.Form == 6 ? new Color32(255, 226, 196, 255)
+                : look.Fairy || look.Form != 0 ? cream : Lighten(body);
+            Color32 coat = look.Form == 5 ? new Color32(248, 246, 240, 255) : body;
 
-            Piece(doll, PrimitiveType.Sphere, 0, -.30f, .02f, .66f, .74f, .54f, cloth);
-            Piece(doll, PrimitiveType.Sphere, 0, -.24f, -.18f, .42f, .46f, .16f, cream);
-            Piece(doll, PrimitiveType.Sphere, 0, -.02f, -.16f, .50f, .10f, .18f, accent);
-            Piece(doll, PrimitiveType.Sphere, -.10f, -.16f, -.24f, .07f, .07f, .04f, accent);
-            Piece(doll, PrimitiveType.Sphere, .10f, -.28f, -.24f, .07f, .07f, .04f, accent);
-            if (look.Outfit == 1)
+            dollBody ??= SoftLoft("Plush doll body", .82f, -1,
+                new Vector4(0, -.58f, .00f, .04f), new Vector4(0, -.46f, -.02f, .26f),
+                new Vector4(0, -.28f, -.03f, .34f), new Vector4(0, -.10f, -.01f, .28f),
+                new Vector4(0, .02f, .02f, .10f));
+            Model(doll, "Plush body", dollBody, look.Form == 6 ? cloth : coat);
+            Piece(doll, PrimitiveType.Sphere, 0, -.30f, -.20f, .36f, .32f, .14f, look.Form == 2 ? new Color32(92, 62, 40, 255) : cream);
+            if (look.Form == 2)
             {
-                Piece(doll, PrimitiveType.Sphere, 0, -.48f, .02f, .78f, .30f, .60f, accent);
-                Piece(doll, PrimitiveType.Sphere, 0, -.40f, -.08f, .70f, .08f, .42f, cream);
+                Piece(doll, PrimitiveType.Sphere, 0, -.22f, -.18f, .40f, .06f, .12f, new Color32(72, 48, 32, 255));
+                Piece(doll, PrimitiveType.Sphere, 0, -.36f, -.18f, .38f, .06f, .12f, new Color32(72, 48, 32, 255));
             }
-            else if (look.Outfit == 2)
-            {
-                Piece(doll, PrimitiveType.Cylinder, 0, -.10f, .02f, .70f, .07f, .56f, accent);
-                Piece(doll, PrimitiveType.Sphere, 0, -.02f, -.22f, .16f, .16f, .08f, cream);
-            }
-            else if (look.Outfit == 3)
-            {
-                Piece(doll, PrimitiveType.Sphere, -.30f, -.16f, .02f, .24f, .38f, .22f, accent);
-                Piece(doll, PrimitiveType.Sphere, .30f, -.16f, .02f, .24f, .38f, .22f, accent);
-            }
-            else if (look.Outfit == 4)
-            {
-                Piece(doll, PrimitiveType.Sphere, -.18f, .02f, -.20f, .16f, .10f, .06f, accent, 28);
-                Piece(doll, PrimitiveType.Sphere, .18f, .02f, -.20f, .16f, .10f, .06f, accent, -28);
-            }
+            else Piece(doll, PrimitiveType.Sphere, 0, -.10f, -.20f, .42f, .08f, .12f, accent);
 
             foreach (int side in new[] { -1, 1 })
             {
-                Piece(doll, PrimitiveType.Sphere, side * .15f, -.64f, -.02f, .22f, .18f, .24f, shoe);
-                Piece(doll, PrimitiveType.Sphere, side * .16f, -.54f, .02f, .18f, .16f, .18f, body);
-                Piece(doll, PrimitiveType.Sphere, side * .36f, -.28f, -.02f, .16f, .30f, .15f, body, side * 16);
-                Piece(doll, PrimitiveType.Sphere, side * .40f, -.42f, -.06f, .14f, .14f, .12f, cream);
+                Piece(doll, PrimitiveType.Sphere, side * .13f, -.60f, -.02f, .18f, .14f, .20f, cream);
+                Piece(doll, PrimitiveType.Sphere, side * .14f, -.50f, .02f, .15f, .13f, .15f, coat);
+                var arm = Joint("Doll arm", doll.Root, new Vector3(side * .26f, -.26f, -.02f));
+                var limb = new Toy { Root = arm };
+                Piece(limb, PrimitiveType.Sphere, side * .05f, -.07f, 0, .15f, .26f, .13f, coat, side * 16);
+                Piece(limb, PrimitiveType.Sphere, side * .09f, -.20f, -.05f, .12f, .12f, .11f, cream);
+                Piece(limb, PrimitiveType.Sphere, side * .09f, -.21f, -.11f, .06f, .04f, .02f, blush);
             }
 
-            var head = Joint("Doll head", doll.Root, new Vector3(0, .24f, -.02f));
+            if (look.Wings || look.Form == 3 || look.Form == 4)
+            {
+                dollWing ??= SoftLoft("Plush wing", .28f, -1,
+                    new Vector4(0, 0, 0, .04f), new Vector4(.02f, .10f, 0, .12f),
+                    new Vector4(.01f, .22f, 0, .10f), new Vector4(0, .32f, 0, .02f));
+                foreach (int side in new[] { -1, 1 })
+                {
+                    var wing = Model(doll, "Wing", dollWing, look.Form == 4 ? accent : accent);
+                    wing.localPosition = new Vector3(side * .30f, -.08f, .10f);
+                    wing.localRotation = Quaternion.Euler(8f, side * 18f, side * -28f);
+                    wing.localScale = new Vector3(side * 1.15f, 1.05f, .7f);
+                    var inner = Model(doll, "Wing light", dollWing, cream);
+                    inner.localPosition = new Vector3(side * .28f, -.06f, .06f);
+                    inner.localRotation = wing.localRotation;
+                    inner.localScale = new Vector3(side * .7f, .7f, .4f);
+                }
+            }
+
+            if (look.Form == 4)
+            {
+                for (int ray = 0; ray < 8; ray++)
+                {
+                    float angle = ray * 45f;
+                    var spike = Piece(doll, PrimitiveType.Sphere, 0, .18f, .02f, .10f, .28f, .08f, accent);
+                    spike.localRotation = Quaternion.Euler(0, 0, angle);
+                    spike.localPosition = Quaternion.Euler(0, 0, angle) * new Vector3(0, .42f, .02f);
+                }
+            }
+
+            var head = Joint("Doll head", doll.Root, new Vector3(0, .16f, -.02f));
             var face = new Toy { Root = head };
-            Color32 skin = look.Fairy ? cream : body;
-            Piece(face, PrimitiveType.Sphere, 0, .08f, 0, .98f, .92f, .82f, skin);
-            Piece(face, PrimitiveType.Sphere, 0, -.02f, -.28f, .62f, .48f, .28f, look.Fairy ? cream : Lighten(body));
+            dollHead ??= SoftLoft("Chibi doll head", .94f, -1,
+                new Vector4(0, -.30f, -.02f, .02f), new Vector4(0, -.18f, -.05f, .36f),
+                new Vector4(0, .00f, -.03f, .50f), new Vector4(0, .18f, .00f, .48f),
+                new Vector4(0, .34f, .02f, .32f), new Vector4(0, .46f, .03f, .02f));
+            Color32 headColor = look.Form == 1 ? accent : look.Form == 5 ? new Color32(248, 246, 240, 255) : skin;
+            Model(face, "Doll head mesh", dollHead, headColor);
+            Piece(face, PrimitiveType.Sphere, 0, -.04f, -.30f, .50f, .34f, .16f, headColor);
+            Piece(face, PrimitiveType.Sphere, -.10f, -.10f, -.34f, .16f, .10f, .08f, cream);
+            Piece(face, PrimitiveType.Sphere, .10f, -.10f, -.34f, .16f, .10f, .08f, cream);
+
+            if (look.Form == 5)
+            {
+                Piece(face, PrimitiveType.Sphere, -.16f, .04f, -.30f, .22f, .24f, .10f, new Color32(48, 42, 40, 255), -12);
+                Piece(face, PrimitiveType.Sphere, .16f, .04f, -.30f, .22f, .24f, .10f, new Color32(48, 42, 40, 255), 12);
+            }
+
             foreach (int side in new[] { -1, 1 })
             {
-                Piece(face, PrimitiveType.Sphere, side * .22f, .06f, -.34f, .28f, .32f, .12f, Color.white);
-                Piece(face, PrimitiveType.Sphere, side * .22f, .04f, -.40f, .18f, .22f, .08f, iris);
-                Piece(face, PrimitiveType.Sphere, side * .22f, .03f, -.44f, .10f, .12f, .05f, new Color32(48, 32, 28, 255));
-                Piece(face, PrimitiveType.Sphere, side * .18f, .10f, -.46f, .06f, .06f, .03f, Color.white);
-                Piece(face, PrimitiveType.Sphere, side * .34f, -.08f, -.34f, .16f, .08f, .04f, new Color32(244, 150, 150, 255));
-                var brow = Piece(face, PrimitiveType.Sphere, side * .22f, .24f, -.34f, .16f, .04f, .04f, hair, side * 12);
-                brow.localRotation = Quaternion.Euler(0, side * -16f, side * 8f);
+                var eye = Joint("Doll eye", head, new Vector3(side * .15f, .05f, -.36f));
+                var gaze = new Toy { Root = eye };
+                Piece(gaze, PrimitiveType.Sphere, 0, 0, 0, .24f, .28f, .11f, new Color32(62, 40, 34, 255), side * 4);
+                Piece(gaze, PrimitiveType.Sphere, 0, -.01f, -.03f, .20f, .24f, .09f, new Color32(255, 250, 233, 255));
+                Piece(gaze, PrimitiveType.Sphere, .01f, -.02f, -.08f, .14f, .17f, .06f, look.Form == 5 ? new Color32(70, 48, 36, 255) : accent);
+                Piece(gaze, PrimitiveType.Sphere, .01f, -.02f, -.11f, .09f, .11f, .04f, new Color32(42, 28, 24, 255));
+                Piece(gaze, PrimitiveType.Sphere, -.03f, .05f, -.13f, .055f, .055f, .02f, Color.white);
+                Piece(gaze, PrimitiveType.Sphere, .04f, -.04f, -.125f, .028f, .028f, .012f, Color.white);
+                Piece(face, PrimitiveType.Sphere, side * .26f, -.08f, -.32f, .12f, .06f, .03f, blush);
+                var brow = Model(face, "Soft brow", Brow(), hair);
+                brow.localPosition = new Vector3(side * .16f, .20f, -.34f);
+                brow.localRotation = Quaternion.Euler(0, side * -16f, side * -6f);
             }
-            Piece(face, PrimitiveType.Sphere, 0, -.14f, -.40f, .16f, .06f, .04f, new Color32(196, 92, 96, 255));
-            Piece(face, PrimitiveType.Sphere, 0, -.12f, -.42f, .10f, .04f, .03f, new Color32(255, 176, 168, 255));
+            Piece(face, PrimitiveType.Sphere, 0, -.15f, -.36f, .11f, .045f, .03f, new Color32(196, 92, 96, 255));
+            Piece(face, PrimitiveType.Sphere, 0, -.13f, -.38f, .06f, .025f, .02f, new Color32(255, 176, 168, 255));
+            if (look.Form == 3)
+                Piece(face, PrimitiveType.Sphere, 0, -.12f, -.40f, .08f, .05f, .06f, new Color32(244, 168, 64, 255));
 
-            if (look.Fairy) DressFairy(face, look, hair, accent);
-            else DressAnimal(face, look, body, hair, accent);
-
-            if (look.Rarity >= 2)
-            {
-                Piece(doll, PrimitiveType.Sphere, -.42f, -.08f, .16f, .28f, .46f, .08f, accent, 24);
-                Piece(doll, PrimitiveType.Sphere, .42f, -.08f, .16f, .28f, .46f, .08f, accent, -24);
-            }
-            if (look.Prop == 1) Piece(doll, PrimitiveType.Sphere, .32f, -.06f, -.24f, .16f, .16f, .16f, accent);
-            else if (look.Prop == 2) Piece(doll, PrimitiveType.Cylinder, .34f, 0, -.18f, .05f, .30f, .05f, accent, 16);
-            else if (look.Prop == 3)
-            {
-                Piece(face, PrimitiveType.Sphere, 0, .46f, -.06f, .28f, .10f, .20f, accent);
-                Piece(face, PrimitiveType.Sphere, 0, .54f, -.08f, .10f, .10f, .10f, cream);
-            }
-            else if (look.Prop == 4)
-            {
-                Piece(face, PrimitiveType.Sphere, -.18f, .48f, .02f, .18f, .10f, .08f, accent, 24);
-                Piece(face, PrimitiveType.Sphere, .18f, .48f, .02f, .18f, .10f, .08f, accent, -24);
-                Piece(face, PrimitiveType.Sphere, 0, .46f, -.02f, .08f, .08f, .06f, cream);
-            }
-            else if (look.Prop == 5) Piece(doll, PrimitiveType.Sphere, 0, -.02f, -.30f, .12f, .12f, .08f, accent);
+            if (look.Form != 1 && look.Form != 4) DressHair(face, look, hair, accent);
+            DressEars(face, look, look.Form == 5 ? new Color32(48, 42, 40, 255) : hair, accent);
+            DressHat(face, look, cloth, accent, cream);
+            DressProp(doll, face, look, accent, cream);
 
             BakeRigidPieces(doll.Root);
             return doll;
         }
 
-        private void DressFairy(Toy face, DollLook look, Color32 hair, Color32 accent)
+        private void DressHair(Toy face, DollLook look, Color32 hair, Color32 accent)
         {
-            Piece(face, PrimitiveType.Sphere, 0, .30f, .06f, 1.02f, .58f, .84f, hair);
-            Piece(face, PrimitiveType.Sphere, -.16f, .22f, -.28f, .28f, .16f, .12f, hair, 12);
-            Piece(face, PrimitiveType.Sphere, .18f, .20f, -.28f, .26f, .14f, .12f, hair, -10);
-            if (look.Hair == 0)
+            if (look.Hair == 4) return;
+            dollHair ??= SoftLoft("Plush hair cap", .88f, -1,
+                new Vector4(0, -.02f, .02f, .10f), new Vector4(0, .08f, .04f, .36f),
+                new Vector4(0, .20f, .03f, .40f), new Vector4(0, .32f, .02f, .22f),
+                new Vector4(0, .40f, .01f, .02f));
+            var cap = Model(face, "Hair cap", dollHair, hair);
+            cap.localPosition = new Vector3(0, .08f, .02f);
+            Piece(face, PrimitiveType.Sphere, -.12f, .16f, -.28f, .20f, .10f, .08f, hair, 10);
+            Piece(face, PrimitiveType.Sphere, .14f, .15f, -.28f, .18f, .10f, .08f, hair, -8);
+            if (look.Hair == 1)
             {
-                Piece(face, PrimitiveType.Sphere, -.38f, .00f, .02f, .30f, .62f, .28f, hair);
-                Piece(face, PrimitiveType.Sphere, .38f, .00f, .02f, .30f, .62f, .28f, hair);
-            }
-            else if (look.Hair == 1)
-            {
-                Piece(face, PrimitiveType.Sphere, -.46f, .30f, .02f, .36f, .36f, .32f, hair);
-                Piece(face, PrimitiveType.Sphere, .46f, .30f, .02f, .36f, .36f, .32f, hair);
-                Piece(face, PrimitiveType.Sphere, -.46f, .30f, -.08f, .12f, .12f, .08f, accent);
-                Piece(face, PrimitiveType.Sphere, .46f, .30f, -.08f, .12f, .12f, .08f, accent);
+                Piece(face, PrimitiveType.Sphere, -.28f, -.02f, .02f, .22f, .48f, .20f, hair);
+                Piece(face, PrimitiveType.Sphere, .28f, -.02f, .02f, .22f, .48f, .20f, hair);
             }
             else if (look.Hair == 2)
             {
-                Piece(face, PrimitiveType.Sphere, .02f, .56f, .04f, .30f, .30f, .28f, hair);
-                Piece(face, PrimitiveType.Sphere, .02f, .68f, .02f, .12f, .12f, .10f, accent);
+                Piece(face, PrimitiveType.Sphere, -.34f, .18f, .02f, .26f, .26f, .22f, hair);
+                Piece(face, PrimitiveType.Sphere, .34f, .18f, .02f, .26f, .26f, .22f, hair);
+                Piece(face, PrimitiveType.Sphere, -.34f, .18f, -.08f, .08f, .08f, .06f, accent);
+                Piece(face, PrimitiveType.Sphere, .34f, .18f, -.08f, .08f, .08f, .06f, accent);
             }
             else if (look.Hair == 3)
             {
-                Piece(face, PrimitiveType.Sphere, -.20f, .50f, -.02f, .24f, .34f, .18f, hair, 16);
-                Piece(face, PrimitiveType.Sphere, .22f, .48f, -.02f, .22f, .30f, .16f, hair, -12);
-            }
-            else if (look.Hair == 4)
-                Piece(face, PrimitiveType.Sphere, 0, .16f, .24f, .74f, .74f, .38f, hair);
-            else
-            {
-                Piece(face, PrimitiveType.Sphere, -.30f, .38f, -.04f, .22f, .38f, .16f, hair, 20);
-                Piece(face, PrimitiveType.Sphere, .32f, .36f, -.04f, .20f, .34f, .16f, hair, -18);
-            }
-            if (look.Species % 2 == 0)
-            {
-                Piece(face, PrimitiveType.Sphere, -.24f, .52f, .10f, .12f, .18f, .06f, accent, 18);
-                Piece(face, PrimitiveType.Sphere, .24f, .52f, .10f, .12f, .18f, .06f, accent, -18);
+                Piece(face, PrimitiveType.Sphere, 0, .40f, .02f, .22f, .22f, .20f, hair);
+                Piece(face, PrimitiveType.Sphere, 0, .50f, 0, .08f, .08f, .08f, accent);
             }
         }
 
-        private void DressAnimal(Toy face, DollLook look, Color32 body, Color32 hair, Color32 accent)
+        private void DressEars(Toy face, DollLook look, Color32 hair, Color32 accent)
         {
-            int kind = look.Species;
+            if (look.Ears == 0) return;
+            dollEar ??= SoftLoft("Doll ear", .55f, -1,
+                new Vector4(0, 0, 0, .08f), new Vector4(0, .12f, 0, .10f),
+                new Vector4(0, .26f, 0, .07f), new Vector4(0, .38f, 0, .01f));
             Color32 inner = new Color32(255, 214, 206, 255);
-            if (kind == 0 || kind == 7)
+            if (look.Ears == 1)
             {
-                Piece(face, PrimitiveType.Sphere, -.28f, .52f, .02f, .18f, .52f, .14f, hair, 12);
-                Piece(face, PrimitiveType.Sphere, .28f, .52f, .02f, .18f, .52f, .14f, hair, -12);
-                Piece(face, PrimitiveType.Sphere, -.28f, .52f, -.04f, .08f, .34f, .06f, inner, 12);
-                Piece(face, PrimitiveType.Sphere, .28f, .52f, -.04f, .08f, .34f, .06f, inner, -12);
+                foreach (int side in new[] { -1, 1 })
+                {
+                    var ear = Model(face, "Bunny ear", dollEar, hair);
+                    ear.localPosition = new Vector3(side * .16f, .28f, .02f);
+                    ear.localRotation = Quaternion.Euler(0, 0, side * -12f);
+                    ear.localScale = new Vector3(1.1f, 1.35f, .8f);
+                    var lining = Model(face, "Bunny lining", dollEar, inner);
+                    lining.localPosition = new Vector3(side * .16f, .32f, -.02f);
+                    lining.localScale = new Vector3(.6f, .9f, .4f);
+                }
             }
-            else if (kind == 1 || kind == 6)
+            else if (look.Ears == 2 || look.Ears == 5)
             {
-                Piece(face, PrimitiveType.Sphere, -.36f, .42f, .04f, .30f, .30f, .24f, hair);
-                Piece(face, PrimitiveType.Sphere, .36f, .42f, .04f, .30f, .30f, .24f, hair);
-                Piece(face, PrimitiveType.Sphere, -.36f, .42f, -.06f, .16f, .16f, .08f, inner);
-                Piece(face, PrimitiveType.Sphere, .36f, .42f, -.06f, .16f, .16f, .08f, inner);
+                foreach (int side in new[] { -1, 1 })
+                {
+                    var ear = Model(face, "Point ear", dollEar, hair);
+                    ear.localPosition = new Vector3(side * .22f, .24f, .02f);
+                    ear.localRotation = Quaternion.Euler(8, side * 10f, side * -28f);
+                    ear.localScale = look.Ears == 5 ? new Vector3(1.2f, 1.1f, .8f) : Vector3.one;
+                }
             }
-            else if (kind == 2)
+            else if (look.Ears == 3 || look.Ears == 6)
             {
-                Piece(face, PrimitiveType.Sphere, -.32f, .46f, .02f, .16f, .32f, .12f, hair, 28);
-                Piece(face, PrimitiveType.Sphere, .32f, .46f, .02f, .16f, .32f, .12f, hair, -28);
-                Piece(face, PrimitiveType.Sphere, -.32f, .44f, -.04f, .08f, .18f, .06f, inner, 28);
-                Piece(face, PrimitiveType.Sphere, .32f, .44f, -.04f, .08f, .18f, .06f, inner, -28);
+                foreach (int side in new[] { -1, 1 })
+                {
+                    Piece(face, PrimitiveType.Sphere, side * .28f, .28f, .04f, .22f, .22f, .16f, hair);
+                    Piece(face, PrimitiveType.Sphere, side * .28f, .28f, -.04f, .12f, .12f, .06f, inner);
+                }
+                if (look.Ears == 6 || look.Hair == 4)
+                    Piece(face, PrimitiveType.Sphere, 0, .16f, .08f, .86f, .70f, .70f, hair);
             }
-            else if (kind == 3)
+            else if (look.Ears == 4)
             {
-                Piece(face, PrimitiveType.Sphere, -.34f, .30f, .06f, .24f, .40f, .16f, hair, 8);
-                Piece(face, PrimitiveType.Sphere, .34f, .30f, .06f, .24f, .40f, .16f, hair, -8);
+                foreach (int side in new[] { -1, 1 })
+                    Piece(face, PrimitiveType.Sphere, side * .30f, .10f, .04f, .16f, .34f, .12f, hair, side * 8);
             }
-            else if (kind == 4)
+        }
+
+        private void DressHat(Toy face, DollLook look, Color32 cloth, Color32 accent, Color32 cream)
+        {
+            if (look.Hat == 1)
             {
-                Piece(face, PrimitiveType.Sphere, 0, .02f, -.40f, .24f, .12f, .10f, accent);
-                Piece(face, PrimitiveType.Sphere, -.38f, .10f, .02f, .16f, .30f, .10f, hair);
-                Piece(face, PrimitiveType.Sphere, .38f, .10f, .02f, .16f, .30f, .10f, hair);
+                Piece(face, PrimitiveType.Cylinder, 0, .40f, -.02f, .28f, .08f, .22f, accent);
+                Piece(face, PrimitiveType.Sphere, 0, .48f, -.02f, .08f, .08f, .08f, cream);
             }
-            else
+            else if (look.Hat == 2)
             {
-                Piece(face, PrimitiveType.Sphere, -.24f, .50f, 0, .14f, .24f, .12f, hair, 16);
-                Piece(face, PrimitiveType.Sphere, .24f, .50f, 0, .14f, .24f, .12f, hair, -16);
+                Piece(face, PrimitiveType.Cylinder, 0, .36f, .02f, .46f, .04f, .36f, cloth);
+                Piece(face, PrimitiveType.Sphere, 0, .52f, .04f, .22f, .28f, .20f, cloth);
+                Piece(face, PrimitiveType.Sphere, .08f, .58f, -.02f, .08f, .08f, .08f, accent);
             }
-            Piece(face, PrimitiveType.Sphere, 0, -.04f, -.40f, .20f, .12f, .10f, new Color32(255, 236, 220, 255));
-            Piece(face, PrimitiveType.Sphere, 0, -.02f, -.46f, .08f, .06f, .04f, new Color32(92, 56, 48, 255));
+            else if (look.Hat == 3)
+                Piece(face, PrimitiveType.Sphere, .18f, .36f, -.08f, .16f, .16f, .08f, accent, 18);
+            else if (look.Hat == 4)
+            {
+                Piece(face, PrimitiveType.Sphere, -.16f, .34f, -.10f, .12f, .08f, .06f, accent);
+                Piece(face, PrimitiveType.Sphere, .16f, .34f, -.10f, .12f, .08f, .06f, accent);
+            }
+            else if (look.Hat == 5)
+            {
+                Piece(face, PrimitiveType.Sphere, 0, .34f, .02f, .70f, .36f, .56f, accent);
+                Piece(face, PrimitiveType.Sphere, -.12f, .40f, -.16f, .08f, .08f, .04f, cream);
+                Piece(face, PrimitiveType.Sphere, .14f, .36f, -.16f, .07f, .07f, .04f, cream);
+            }
+            else if (look.Hat == 6)
+            {
+                Piece(face, PrimitiveType.Sphere, .16f, .34f, -.06f, .16f, .14f, .12f, accent);
+                Piece(face, PrimitiveType.Sphere, .16f, .42f, -.04f, .06f, .08f, .04f, new Color32(80, 150, 70, 255));
+            }
+            else if (look.Hat == 7)
+                Piece(face, PrimitiveType.Sphere, .04f, .34f, .02f, .62f, .22f, .50f, accent);
+            else if (look.Hat == 8)
+            {
+                Piece(face, PrimitiveType.Sphere, -.10f, .42f, 0, .04f, .16f, .04f, cloth, 16);
+                Piece(face, PrimitiveType.Sphere, .10f, .42f, 0, .04f, .16f, .04f, cloth, -16);
+                Piece(face, PrimitiveType.Sphere, -.12f, .52f, 0, .07f, .07f, .07f, accent);
+                Piece(face, PrimitiveType.Sphere, .12f, .52f, 0, .07f, .07f, .07f, accent);
+            }
+            else if (look.Hat == 9)
+            {
+                Piece(face, PrimitiveType.Sphere, 0, .36f, .02f, .70f, .40f, .58f, accent);
+                Piece(face, PrimitiveType.Sphere, 0, .52f, 0, .08f, .10f, .06f, new Color32(80, 140, 60, 255));
+            }
+            else if (look.Hat == 10)
+                Piece(face, PrimitiveType.Sphere, .10f, .40f, -.04f, .22f, .10f, .08f, accent, 24);
+            else if (look.Hat == 11)
+            {
+                Piece(face, PrimitiveType.Sphere, -.12f, .38f, .02f, .28f, .18f, .20f, cream);
+                Piece(face, PrimitiveType.Sphere, .12f, .38f, .02f, .26f, .16f, .18f, cream);
+                Piece(face, PrimitiveType.Sphere, 0, .42f, .04f, .22f, .16f, .16f, cream);
+            }
+        }
+
+        private void DressProp(Toy doll, Toy face, DollLook look, Color32 accent, Color32 cream)
+        {
+            if (look.Prop == 1 || look.Prop == 2)
+            {
+                Piece(doll, PrimitiveType.Cylinder, .34f, -.02f, -.16f, .04f, .28f, .04f, accent, 16);
+                Piece(doll, PrimitiveType.Sphere, .40f, .14f, -.18f, .10f, .10f, .08f, look.Prop == 2 ? accent : cream);
+            }
+            else if (look.Prop == 3)
+                Piece(doll, PrimitiveType.Sphere, .30f, -.28f, -.16f, .16f, .12f, .12f, accent);
+            if (look.Form == 5)
+            {
+                Piece(doll, PrimitiveType.Cylinder, -.32f, -.08f, -.16f, .035f, .22f, .035f, new Color32(220, 64, 72, 255), 18);
+                Piece(doll, PrimitiveType.Sphere, -.38f, .06f, -.16f, .07f, .07f, .05f, cream);
+            }
         }
 
         internal void ShowCabinet()
@@ -221,7 +313,6 @@ namespace Taltalk
             Piece(claw, PrimitiveType.Cube, 0, .62f, 0, .42f, .08f, .10f, gold);
             Piece(claw, PrimitiveType.Cylinder, 0, .38f, 0, .07f, .42f, .07f, metal);
             Piece(claw, PrimitiveType.Sphere, 0, .10f, 0, .26f, .20f, .26f, pink);
-            Piece(claw, PrimitiveType.Sphere, 0, .10f, -.10f, .10f, .10f, .06f, gold);
             string[] names = { "Finger L", "Finger M", "Finger R" };
             int[] sides = { -1, 0, 1 };
             for (int i = 0; i < 3; i++)
@@ -273,6 +364,8 @@ namespace Taltalk
                 Destroy(toy.Root.gameObject);
             }
         }
+
+        private static Color32 C(byte r, byte g, byte b) => new Color32(r, g, b, 255);
 
         private static Color32 Lighten(Color32 color) => new Color32(
             (byte)Mathf.Min(255, color.r + 28),

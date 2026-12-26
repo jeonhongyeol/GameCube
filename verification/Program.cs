@@ -877,6 +877,7 @@ Console.WriteLine("Verified companion foreground depth, train cargo clearance, H
 
 var dollNames = new HashSet<string>();
 int fairies = 0, animals = 0;
+string dollRoot = Path.Combine(RepoRoot(), "Taltalk", "Assets", "Taltalk", "Resources", "Taltalk", "DollBytes");
 for (int id = 0; id < DollCatalog.Count; id++)
 {
     var look = DollCatalog.Get(id);
@@ -884,9 +885,15 @@ for (int id = 0; id < DollCatalog.Count; id++)
     Check(!look.Name.Contains("핑") && !look.Name.Contains("티니") && !look.Name.Contains("캐치") && !look.Name.Contains("하츄"),
         "Keep doll names original: " + look.Name);
     Check(look.Rarity is >= 0 and <= 3, "Keep doll rarity in range");
+    Check(look.IconCue == "Doll" + id.ToString("00"), "Keep the sheet icon beside doll " + id);
+    string icon = Path.Combine(dollRoot, look.IconCue + ".bytes");
+    Check(File.Exists(icon) && new FileInfo(icon).Length > 1000, "Include the cropped sheet icon for " + look.Name);
+    var png = File.ReadAllBytes(icon);
+    Check(png.Length > 8 && png[0] == 137 && png[1] == 80 && png[2] == 78 && png[3] == 71,
+        "Store a PNG sheet crop for " + look.Name);
     if (look.Fairy) fairies++; else animals++;
 }
-Check(DollCatalog.Count == 1000 && fairies == 500 && animals == 500, "Build 500 fairy dolls and 500 animal dolls");
+Check(DollCatalog.Count == 100 && fairies + animals == 100 && fairies > 0 && animals > 0, "Build the 100 sheet dolls");
 var book = new DollBook();
 Check(book.AvailableStars(3) == 3 && book.TrySpend(3) && book.AvailableStars(3) == 2, "Spend one star for one claw pull");
 int pulled = book.Choose(17);
@@ -897,4 +904,17 @@ Check(nextDoll != pulled, "Prefer a doll the child does not have yet");
 var restored = new DollBook();
 restored.Load(book.EncodeOwned(), book.SpentStars);
 Check(restored.Owns(pulled) && restored.SpentStars == 1 && restored.AvailableStars(3) == 2, "Restore owned dolls and spent stars");
-Console.WriteLine("Verified 1000 original doll names, star spending, and collection save data.");
+var legacy = new byte[(DollCatalog.LegacyCount + 7) / 8];
+legacy[0] = 0b0000_0111;
+var migrated = new DollBook();
+migrated.Load(Convert.ToBase64String(legacy), 2);
+Check(migrated.OwnedCount == 3 && migrated.Owns(0) && migrated.Owns(2) && migrated.SpentStars == 2,
+    "Carry an old 1000-doll save into the 100 sheet dolls");
+foreach (var screen in ClawLayout.Screens())
+{
+    ClawLayout.Check("machine", ClawLayout.Machine, screen.Width, screen.Height);
+    ClawLayout.Check("reveal", ClawLayout.Reveal, screen.Width, screen.Height);
+    ClawLayout.Check("collection", ClawLayout.CollectionWithCards(), screen.Width, screen.Height);
+    ClawLayout.Check("detail", ClawLayout.Detail, screen.Width, screen.Height);
+}
+Console.WriteLine("Verified 100 sheet dolls, save migration, star spending, and claw screen layout.");
