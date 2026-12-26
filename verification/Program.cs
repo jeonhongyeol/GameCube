@@ -822,6 +822,7 @@ Check(praise.Next(Activity.Count, true) == "PraiseRetry" && praise.Next(Activity
 foreach (string cue in new[] { "Good", "Nice", "Excellent", "WritingPraise", "WritingDone", "WritingShape", "WritingFinish",
     "PraiseFound", "PraiseGreat", "PraiseRetry", "PraiseRetryAgain", "PraiseWord", "PraiseWordAgain",
     "ChapterDone", "ChapterContinue", "ChapterStop", "DailyDone", "ReviewDone", "EnglishFinish",
+    "ClawGuide", "ClawEmpty", "ClawWon", "ClawAgain", "ClawBusy", "DollBookGuide",
     "GuideWordRetry", "GuideBlocksRetry", "GuideCountRetry", "WritingRetry", "CountAgain" })
 {
     Check(File.Exists(Path.Combine(audioRoot, cue + ".ogg")), "Include shared teacher feedback for " + cue);
@@ -852,3 +853,27 @@ foreach (var entry in WordCatalog.All)
             Check(File.Exists(Path.Combine(audioRoot, HangulPhonetics.SyllableCue(ch) + ".ogg")),
                 $"Missing syllable audio clip for '{ch}' in word '{entry.Word}'");
 Console.WriteLine("Verified companion foreground depth, train cargo clearance, Hangul vowel guides, and wrong-choice teacher + character voices.");
+
+var dollNames = new HashSet<string>();
+int fairies = 0, animals = 0;
+for (int id = 0; id < DollCatalog.Count; id++)
+{
+    var look = DollCatalog.Get(id);
+    Check(dollNames.Add(look.Name), "Keep doll names unique: " + look.Name);
+    Check(!look.Name.Contains("핑") && !look.Name.Contains("티니") && !look.Name.Contains("캐치") && !look.Name.Contains("하츄"),
+        "Keep doll names original: " + look.Name);
+    Check(look.Rarity is >= 0 and <= 3, "Keep doll rarity in range");
+    if (look.Fairy) fairies++; else animals++;
+}
+Check(DollCatalog.Count == 1000 && fairies == 500 && animals == 500, "Build 500 fairy dolls and 500 animal dolls");
+var book = new DollBook();
+Check(book.AvailableStars(3) == 3 && book.TrySpend(3) && book.AvailableStars(3) == 2, "Spend one star for one claw pull");
+int pulled = book.Choose(17);
+book.Award(pulled);
+Check(book.Owns(pulled) && book.OwnedCount == 1, "Remember the doll that was pulled");
+int nextDoll = book.Choose(17);
+Check(nextDoll != pulled, "Prefer a doll the child does not have yet");
+var restored = new DollBook();
+restored.Load(book.EncodeOwned(), book.SpentStars);
+Check(restored.Owns(pulled) && restored.SpentStars == 1 && restored.AvailableStars(3) == 2, "Restore owned dolls and spent stars");
+Console.WriteLine("Verified 1000 original doll names, star spending, and collection save data.");

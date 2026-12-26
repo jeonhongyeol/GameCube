@@ -80,6 +80,7 @@ namespace Taltalk
                     CelebrateStage();
                 }, 23, WritingIcon.Kind.Star);
             WritingButton(page, "도감", .145f, .867f, .247f, .978f, WritingTone.Ivory, ShowGallery, 24, WritingIcon.Kind.Book);
+            WritingButton(page, "인형", .145f, .748f, .247f, .848f, WritingTone.Honey, ShowClawMachine, 24, WritingIcon.Kind.Star);
         }
 
         private void AdventureOverview(string title, bool navigable = true)
@@ -135,7 +136,7 @@ namespace Taltalk
 
         private void JourneyBadge(float left = .025f, float bottom = .867f, float right = .135f, float top = .978f)
         {
-            int stars = EarnedStars();
+            int stars = AvailableStars();
             var badge = Rect(page, "별 " + stars, left, bottom, right, top);
             ApplyWritingFrame(badge.gameObject.AddComponent<Image>(), WritingTone.Honey);
             badge.GetComponent<Image>().raycastTarget = false;
@@ -576,80 +577,7 @@ namespace Taltalk
 
         private void ShowLessonSummary()
         {
-            guideInLesson = false;
-            NewPage();
-            SetBackdrop(WorldArt(lessonMode));
-            bool firstArrival = reachedFinish;
-            ShowWorldFinale(lessonMode, firstArrival);
-            reachedFinish = false;
-            backAction = ShowHome;
-
-            var panel = Rect(page, "Chapter end popup", .258f, .709f, .826f, .976f);
-            ApplyWritingFrame(panel.gameObject.AddComponent<Image>(), WritingTone.Honey);
-            var bunting = Rect(panel, "Celebration bunting", .03f, .79f, .97f, 1.03f).gameObject.AddComponent<BuntingFlags>();
-            bunting.raycastTarget = false;
-            JourneyBadge(.022f, .855f, .128f, .968f);
-            void OpenCollection() => OpenAlbum(Mathf.Max(0, Array.IndexOf(StickerWorlds, lessonMode)) / AlbumSize);
-            if (NextChapter().HasValue || LessonPlan.IsEnglish(lessonMode))
-                WritingButton(page, "도감", .136f, .855f, .240f, .968f, WritingTone.Ivory, OpenCollection, 23, WritingIcon.Kind.Book);
-            if (firstArrival && !ReduceMotion) StartCoroutine(LowerChapterSign(panel));
-            string title = WorldTitle(lessonMode) + " 완료!";
-            var headline = Label(panel, title, 47, .06f, .57f, .94f, .939f, Color.clear);
-            headline.fontStyle = FontStyle.Bold;
-            headline.gameObject.AddComponent<WritingTitleColor>();
-            var outline = headline.gameObject.AddComponent<Outline>();
-            outline.effectColor = Wood;
-            outline.effectDistance = new Vector2(2, -2);
-            string result = $"{lesson.Items.Count}개 문제를 끝냈어. 참 잘했어요!";
-            Label(panel, result, 25, .10f, .375f, .90f, .621f, Color.clear);
-
-            string voiceCue;
-            var nextMode = NextChapter();
-            Button primary;
-            if (nextMode.HasValue)
-            {
-                Label(panel, "다음 모험을 떠날까?", 23, .075f, .112f, .925f, .391f, Color.clear);
-                primary = WritingButton(page, "다음 탐험", .556f, .018f, .777f, .142f, WritingTone.Leaf,
-                    () => OpenLesson(nextMode.Value), 33, WritingIcon.Kind.Next, true);
-                WritingButton(page, "다시 하기", .793f, .018f, .967f, .142f, WritingTone.Honey,
-                    () => OpenLesson(lessonMode, true), 27, WritingIcon.Kind.Reset, true);
-                voiceCue = "ChapterContinue";
-            }
-            else if (lessonMode == LessonMode.Review)
-            {
-                primary = WoodButton("다시 하기", .551f, .018f, .762f, .129f, Green,
-                    () => OpenLesson(LessonMode.Review, true, checkpoint.ReviewFocus), 27);
-                voiceCue = "ReviewDone";
-            }
-            else if (LessonPlan.IsEnglish(lessonMode))
-            {
-                primary = WritingButton(page, "영어 모험", .508f, .018f, .750f, .136f, WritingTone.Leaf,
-                    ShowEnglishMap, 28, WritingIcon.Kind.Next);
-                WritingButton(page, "다시 하기", .269f, .018f, .485f, .136f, WritingTone.Honey,
-                    () => StartWorld(lessonMode), 26, WritingIcon.Kind.Reset);
-                voiceCue = "EnglishFinish";
-            }
-            else
-            {
-                primary = WoodButton("도감", .551f, .018f, .762f, .129f, Green, OpenCollection, 28);
-                voiceCue = "ChapterDone";
-            }
-            if (nextMode.HasValue)
-            {
-                WritingButton(page, "그만", .035f, .018f, .151f, .142f, WritingTone.Ivory, ShowHome, 27);
-                WritingButton(page, "자유 따라쓰기", .161f, .018f, .333f, .142f, WritingTone.Ivory, ShowCatalog, 24);
-            }
-            else
-            {
-                WoodButton("그만", .781f, .018f, .963f, .129f, Cream, ShowHome, 27);
-                WoodButton("자유 따라쓰기", .04f, .018f, .259f, .129f, Gold, ShowCatalog, 24);
-            }
-            HighlightContinue(primary);
-            ReplayButton(.844f, .833f, .978f, .947f, ReplayActivityInstruction, 20);
-            StartChildGuide(voiceCue, menu: true);
-            if (nextMode.HasValue) ChangeChildGuide("GuideNextWorld");
-            else if (lessonMode != LessonMode.Review && !LessonPlan.IsEnglish(lessonMode)) ChangeChildGuide("GuideEndWorld");
-            GuideToward((RectTransform)primary.transform);
+            ShowClawMachine(true);
         }
 
         private LessonMode? NextChapter()

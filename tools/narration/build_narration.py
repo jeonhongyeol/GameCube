@@ -92,6 +92,8 @@ REACTIONS = {
     "GuideWriteNextStroke": "좋아요, 다음 동그라미에서 시작해 볼까요?",
     "WrongLetterPicked": "이번엔 이 소리를 찾아볼까요?",
     "WrongWordPicked": "우리, 이 낱말을 다시 들어 봐요.",
+    "ClawWon": "짜잔, 새 인형이에요! 손가락으로 살살 돌려 보세요!",
+    "ClawAgain": "이 인형은 전에 만났어요. 도감에서 다시 볼 수 있어요.",
 }
 
 
@@ -191,6 +193,10 @@ def sentences() -> dict[str, tuple[str, str]]:
         "SequenceGuide": "숫자가 순서대로 놓여 있어요! 빈자리에 들어갈 숫자를 골라 볼까요?",
         "EquationAddGuide": "더하기 식을 함께 풀어 볼까요? 두 수를 더하면 얼마가 될까요?",
         "EquationSubGuide": "빼기 식을 함께 풀어 볼까요? 앞에서 뒤를 빼면 얼마가 남을까요?",
+        "ClawGuide": "별 하나로 인형을 뽑아 볼까요? 초록색 뽑기를 눌러 보세요!",
+        "ClawEmpty": "별이 아직 모자라요. 모험을 끝내면 별을 받을 수 있어요.",
+        "ClawBusy": "집게가 움직이는 동안 잠깐만 기다려 주세요.",
+        "DollBookGuide": "여기는 인형 도감이에요. 모은 인형을 누르면 빙글 돌려 볼 수 있어요.",
     }
 
     ko_character = {

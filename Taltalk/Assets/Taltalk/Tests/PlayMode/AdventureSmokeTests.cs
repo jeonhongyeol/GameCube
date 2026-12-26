@@ -32,12 +32,13 @@ namespace Taltalk.Tests
             "Taltalk.lesson.HangulWordToPicture", "Taltalk.lesson.HangulInitialSound", "Taltalk.lesson.HangulWordBuild",
             "Taltalk.lesson.BigCounting", "Taltalk.lesson.Sequences", "Taltalk.lesson.Equations",
             "Taltalk.lesson.Review", "Taltalk.learning.reviewNeeds", "Taltalk.lesson.HangulPictures",
-            "Taltalk.lesson.EnglishLowercase", "Taltalk.lesson.EnglishUppercase", "Taltalk.lesson.EnglishPictures"
+            "Taltalk.lesson.EnglishLowercase", "Taltalk.lesson.EnglishUppercase", "Taltalk.lesson.EnglishPictures",
+            "Taltalk.dolls.owned"
         };
         private readonly string[] integerKeys =
         {
             Skill, Minutes, Mute, ReduceMotion, LegacyFifteen, LegacyGa,
-            "Taltalk.adventure.awards", Companion
+            "Taltalk.adventure.awards", Companion, "Taltalk.dolls.spent"
         };
         private string[] oldStrings;
         private int[] oldIntegers;
@@ -939,7 +940,8 @@ namespace Taltalk.Tests
                 "ListenInstruction", "WordInstruction", "CountApple", "CountPear", "CountStrawberry", "ChapterContinue",
                 "ChapterDone", "ChapterStop", "DailyDone", "ReviewDone", "WritingSecondNumber", "WritingSecondLetter", "WritingDone",
                 "GuideHomePaths", "GuideDailyPlan", "GuideDailyMore", "GuideHangulNext", "GuidePictureMap", "GuideMathNext",
-                "GuideWritingList", "GuideWriteRound", "WritingPraise", "PictureListen" };
+                "GuideWritingList", "GuideWriteRound", "WritingPraise", "PictureListen",
+                "ClawGuide", "ClawEmpty", "ClawWon", "ClawAgain", "ClawBusy", "DollBookGuide" };
             foreach (string cue in sharedCues.Concat(countingCues).Concat(totalCues).Concat(writingCues).Concat(names).Concat(comparison))
             {
                 var clip = Resources.Load<AudioClip>("Taltalk/Audio/" + cue);
