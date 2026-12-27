@@ -623,7 +623,7 @@ Check(stories.Count >= 30 && stories.Count == ListeningStories.Shelves.Count * L
       stories.Select(s => s.AwardKey).Distinct().Count() == stories.Count, "Full shelves and distinct story rewards");
 Check(stories[ListeningStories.Resume("", 1)].Key == "Park" && stories[ListeningStories.Resume("Space", 2)].Key == "Space",
     "Keep last book through shelf changes");
-Check(ListeningStory.Lines * ListeningStory.SecondsPerLine == 180, "Three minutes per story");
+Check(ListeningStory.Lines * ListeningStory.SecondsPerLine == 180, "Three-minute minimum before bilingual holds");
 var bookDir = Path.Combine(repo, "Taltalk", "Assets", "Taltalk", "Resources", "Taltalk", "Books");
 var bookCues = new HashSet<string>();
 foreach (var episode in stories)
@@ -647,6 +647,7 @@ foreach (var episode in stories)
         var focus = page * ListeningStory.LinesPerPage;
         Check(lines[focus].Expression != lines[focus + 2].Expression, "Two different words: " + episode.Art(page));
         Check(File.Exists(Path.Combine(audioDir, episode.Cue(focus) + "Find.ogg")), "Question: " + episode.Art(page));
+        Check(File.Exists(Path.Combine(audioDir, episode.Cue(focus) + "FindKo.ogg")), "Korean question: " + episode.Art(page));
     }
     for (int i = 0; i < lines.Length; i++)
     {
@@ -654,6 +655,7 @@ foreach (var episode in stories)
         Check(lines[i].Caption.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length is >= 3 and <= 6,
             "Short sentences: " + cue);
         Check(bookCues.Add(cue) && File.Exists(Path.Combine(audioDir, cue + ".ogg")), "Episode audio: " + cue);
+        Check(File.Exists(Path.Combine(audioDir, cue + "Ko.ogg")), "Korean narration: " + cue);
         Check(lines[i].IsFocus == (i % 2 == 0) && translations[i].IsFocus == lines[i].IsFocus, "Focus pair: " + cue);
         if (!lines[i].IsFocus) continue;
         foreach (var line in new[] { lines[i], translations[i] })

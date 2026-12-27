@@ -8,9 +8,10 @@ import sys
 import tempfile
 
 import edge_tts
+import numpy as np
 import soundfile as sf
 
-from build_narration import AUDIO, VOICE_PROFILES, sentences, master_and_write_ogg
+from build_narration import AUDIO, VOICE_PROFILES, sentences, master_and_write_ogg, render_all
 
 BOOKS = AUDIO.parent / "Books"
 
@@ -99,11 +100,31 @@ def align(marked, cue, source):
     return f'{position(selected[0]["offset"])}:{position(selected[-1]["offset"] + selected[-1]["duration"])}'
 
 
+def check_audio(clips):
+    """Decode complete files, including short word prompts, without contacting the speech service."""
+    checked = 0
+    for cue, (_, profile) in clips.items():
+        if not cue.startswith("Book"):
+            continue
+        if cue.endswith("Ko") and profile != clips["ListenInstruction"][1]:
+            raise ValueError(f"{cue}: expected the question teacher's voice")
+        path = AUDIO / f"{cue}.ogg"
+        samples, rate = sf.read(path, dtype="float32")
+        if (rate != 24000 or samples.ndim != 1 or len(samples) != sf.info(path).frames
+                or len(samples) < .2 * rate or not .05 < np.max(np.abs(samples)) < 1):
+            raise ValueError(f"{cue}: invalid duration, channel count, sample rate or decoded level")
+        checked += 1
+    print(f"Decoded {checked} story clips")
+
+
 async def main() -> None:
     limit = asyncio.Semaphore(8)
     out = BOOKS / "timing"
     out.mkdir(exist_ok=True)
     clips = sentences()
+    if sys.argv[1:] == ["--check"]:
+        check_audio(clips)
+        return
     failed = []
     for book in sorted(BOOKS.glob("*.txt")):
         if sys.argv[1:] and book.stem not in sys.argv[1:]:
@@ -123,6 +144,10 @@ async def main() -> None:
                     raise item
                 (AUDIO / f"{cue}.ogg").write_bytes(item[0].read_bytes())
             times = [align(sentence, cue, rendered[cues[cue]][1]) for cue,sentence in lines.items()]
+            translations = [(clips[cue + "Ko"][0], clips[cue + "Ko"][1],
+                             AUDIO / f"{cue}Ko.ogg", cue + "Ko")
+                            for cue in cues if cue + "Ko" in clips]
+            await render_all(translations)
         except Exception as error:
             print(book.stem, repr(error), flush=True)
             failed.append(book.stem)

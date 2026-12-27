@@ -10,14 +10,15 @@ namespace Taltalk
         private readonly Queue<AudioClip> narration = new Queue<AudioClip>();
         private readonly float[] speechSamples = new float[1024];
         private AudioSource voice, effects, pausedPreview;
-        private AudioClip chime;
+        private AudioClip chime, previewTranslation;
+        private string playingCue;
         private bool readingCount, suspended, suspendedVoice, withPanda;
         private bool appPaused, storyPaused;
 
         public bool Muted => PlayerPrefs.GetInt(MuteKey, 0) != 0;
         public bool HasNarration => !Muted && (narration.Count > 0 || suspendedVoice || voice.isPlaying);
         internal float SpeechLevel { get; private set; }
-        internal float StoryVoiceProgress => voice.isPlaying && voice.clip != null && voice.clip.length > 0
+        internal float StoryVoiceProgress(string cue) => playingCue == cue && voice.isPlaying && voice.clip != null && voice.clip.length > 0
             ? voice.time / voice.clip.length : -1;
 
         internal void StoryEffect(Core.BookEffect effect)
@@ -27,12 +28,12 @@ namespace Taltalk
             if (clip != null) effects.PlayOneShot(clip);
         }
 
-        internal void ReplayStory(string cue)
+        internal void ReplayStory(string cue, string translation = null)
         {
             if (Muted || appPaused) return;
             if (!storyPaused)
             {
-                Prompt(cue);
+                Prompt(cue, translation);
                 return;
             }
             // Let parents review a word without losing the paused sentence or starting the clock.
@@ -43,7 +44,14 @@ namespace Taltalk
                 pausedPreview.volume = voice.volume;
             }
             pausedPreview.clip = Load(cue);
+            previewTranslation = translation == null ? null : Load(translation);
             if (pausedPreview.clip != null) pausedPreview.Play();
+        }
+
+        private void StopPreview()
+        {
+            previewTranslation = null;
+            if (pausedPreview != null) pausedPreview.Stop();
         }
 
         internal void SetCompanion(bool panda) => withPanda = panda;
@@ -176,14 +184,14 @@ namespace Taltalk
 
         internal void Suspend(bool paused)
         {
-            if (paused && pausedPreview != null) pausedPreview.Stop();
+            if (paused) StopPreview();
             appPaused = paused;
             ApplyPause(appPaused || storyPaused);
         }
 
         internal void SetStoryPaused(bool paused)
         {
-            if (!paused && pausedPreview != null) pausedPreview.Stop();
+            if (!paused) StopPreview();
             storyPaused = paused;
             ApplyPause(appPaused || storyPaused);
         }
@@ -206,6 +214,12 @@ namespace Taltalk
 
         private void Update()
         {
+            if (previewTranslation != null && storyPaused && !appPaused && !Muted && !pausedPreview.isPlaying)
+            {
+                pausedPreview.clip = previewTranslation;
+                previewTranslation = null;
+                pausedPreview.Play();
+            }
             PlayNext();
             float level = 0;
             if (!Muted && voice.isPlaying)
@@ -231,6 +245,7 @@ namespace Taltalk
         {
             if (suspended || Muted || narration.Count == 0 || voice.isPlaying) return;
             voice.clip = narration.Dequeue();
+            playingCue = voice.clip.name;
             voice.Play();
         }
 

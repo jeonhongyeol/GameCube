@@ -317,12 +317,41 @@ namespace Taltalk.Tests
         }
 
         [UnityTest]
+        public IEnumerator TheaterReadsEnglishThenKoreanEvenWithTipsHidden()
+        {
+            yield return WaitForHome();
+            PlayerPrefs.SetInt(Mute, 0);
+            Tap("영어 모험");
+            Tap("영어 듣기 극장");
+            Tap("좋은 아침, 보리야");
+            var caption = GameObject.Find("Listening caption").GetComponentInChildren<Text>();
+            string opening = caption.text;
+            Assert.That(VoiceCueIsPlaying("BookMorning00"), Is.True);
+            // A word tap during the English line must wait for the Korean translation.
+            GameObject.Find("Find the picture").GetComponent<Button>().onClick.Invoke();
+            foreach (string cue in new[] { "BookMorning00Ko", "BookMorning00Key", "BookMorning01", "BookMorning01Ko" })
+            {
+                float deadline = Time.realtimeSinceStartup + 8;
+                while (!VoiceCueIsPlaying(cue) && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                Assert.That(VoiceCueIsPlaying(cue), Is.True, cue);
+                Assert.That(GameObject.Find("Parent translation"), Is.Null);
+                if (cue.StartsWith("BookMorning00")) Assert.That(caption.text, Is.EqualTo(opening));
+                else Assert.That(caption.text, Is.EqualTo("Good morning, sleepyhead!"));
+            }
+            Tap("다시 듣기");
+            Assert.That(VoiceCueIsPlaying("BookMorning01"), Is.True);
+            Tap("다음 쪽");
+            Assert.That(VoiceCueIsPlaying("BookMorning10"), Is.True);
+        }
+
+        [UnityTest]
         public IEnumerator TheaterPlaysPausesRepeatsAndContinues()
         {
             yield return WaitForHome();
             Tap("영어 모험");
             Tap("영어 듣기 극장");
-            See("한 편 약 3분");
+            See("한 편 약 3~4분");
             Tap("동물 친구");
             See("알에서 나온 공룡");
             Tap("마음·놀이");
@@ -376,7 +405,7 @@ namespace Taltalk.Tests
             See("Let's Go Shopping");
             See("연속 재생");
             Tap("목록");
-            See("한 편 약 3분");
+            See("한 편 약 3~4분");
         }
 
         [UnityTest]

@@ -26,10 +26,11 @@ namespace Taltalk
             SetVerticesDirty();
         }
 
-        internal void Animate(int beat, float age, float speech, float shine, float reaction, BookEffect effect)
+        internal void Animate(int beat, float age, float pageAge, float speech, float shine, float reaction, BookEffect effect)
         {
             float fraction = Mathf.Clamp01(age / ListeningStory.SecondsPerLine);
-            time = (beat + fraction) * ListeningStory.SecondsPerLine;
+            // Keep breathing and facial motion continuous when a bilingual line needs extra time.
+            time = pageAge;
             turn = 1 - Mathf.SmoothStep(0, 1, time / .65f);
             voice = speech;
             ObjectShine = shine;

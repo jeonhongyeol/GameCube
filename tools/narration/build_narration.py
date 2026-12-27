@@ -329,22 +329,31 @@ def sentences() -> dict[str, tuple[str, str]]:
     # The same page scripts drive the subtitles. Asterisks mark vocabulary, never speech.
     for book in sorted((AUDIO.parent / "Books").glob("*.txt")):
         pages = book.read_text(encoding="utf-8").strip().splitlines()
-        if len(pages) != 8:
+        translations = (book.parent / "ko" / book.name).read_text(encoding="utf-8").strip().splitlines()
+        if len(pages) != 8 or len(translations) != len(pages):
             raise ValueError(f"{book}: expected eight pages")
         for page, script in enumerate(pages):
             sentences_on_page = script.split("|")
-            if len(sentences_on_page) != 4:
+            korean = translations[page].split("|")
+            if len(sentences_on_page) != 4 or len(korean) != 4:
                 raise ValueError(f"{book}:{page + 1}: expected four sentences")
             for beat, marked in enumerate(sentences_on_page):
                 if marked.count("*") != (2 if beat % 2 == 0 else 0) or not 3 <= len(marked.split()) <= 6:
                     raise ValueError(f"{book}:{page + 1}: use 3–6 words and mark beats 1 and 3")
                 cue = f"Book{book.stem}{page}{beat}"
                 lines[cue] = (marked.replace("*", "").strip(), "storybook")
+                translation = korean[beat].replace("*", "").strip()
+                if not translation:
+                    raise ValueError(f"{cue}: empty Korean translation")
+                lines[cue + "Ko"] = (translation, "teacher")
                 if beat % 2 == 0:
                     word = marked.split("*")[1].strip()
                     lines[cue + "Key"] = (word + ".", "storybook")
                     if beat == 0:
                         lines[cue + "Find"] = (find_prompt(word), "storybook")
+                        target = korean[beat].split("*")[1].strip()
+                        particle = "을" if has_batchim(target) else "를"
+                        lines[cue + "FindKo"] = (f"그림에서 {target}{particle} 찾아볼까요?", "teacher")
 
     # All 56 progressive Hangul syllables + all distractor & word syllables for wrong-choice reading
     named_syllables = {
