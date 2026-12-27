@@ -985,5 +985,11 @@ foreach (var screen in ClawLayout.Screens())
     ClawLayout.Check("collection", ClawLayout.CollectionWithCards(), screen.Width, screen.Height);
     ClawLayout.Check("detail", ClawLayout.Detail, screen.Width, screen.Height);
     ClawLayout.Check("prize card", ClawLayout.PrizeCard, screen.Width, screen.Height);
+    ClawLayout.Check("prize popup", ClawLayout.PrizePopup, screen.Width, screen.Height);
 }
+string clawPlay = File.ReadAllText(Path.Combine(RepoRoot(), "Taltalk/Assets/Taltalk/Runtime/ClawPlay.cs"));
+Check(clawPlay.Contains("SpinPrize") && clawPlay.Contains("ShowPrizePopup") && clawPlay.Contains("STOP")
+    && clawPlay.Contains("Mystery square") && clawPlay.Contains("NewPage()")
+    && !clawPlay.Contains("PlayClaw") && !clawPlay.Contains("ShowClaw("),
+    "Spin the prize window, show a mystery square, and open a full popup without a moving claw");
 Console.WriteLine("Verified 100 sheet dolls, save migration, star spending, and claw screen layout.");
