@@ -25,21 +25,24 @@ namespace Taltalk
                 PlayerPrefs.SetString(SaveLessonKey(LessonMode.EnglishLowercase), JsonUtility.ToJson(upper));
                 PlayerPrefs.Save();
             }
-            var first = EnglishPortal(LessonMode.EnglishLowercase, "Meadow", .035f, WritingTone.Honey);
-            AdventureCard("보리네 극장", "Theater/Stage0", .354f, .646f, new Color32(255, 210, 154, 255), OpenTheater);
-            var window = Rect(page, "Theater window", .364f, .306f, .636f, .751f);
+            var first = EnglishPortal(LessonMode.EnglishLowercase, "Meadow", .021f, WritingTone.Honey);
+            AdventureCard("보리네 극장", "Theater/Stage0", .265f, .491f, new Color32(255, 210, 154, 255), OpenTheater);
+            var window = Rect(page, "Theater window", .27f, .306f, .486f, .751f);
             window.gameObject.AddComponent<RectMask2D>();
             Actor(window, false, .32f, .153f, .60f, .804f);
             Actor(window, true, .715f, .083f, .515f, .68f);
-            WritingButton(page, "영어 듣기 극장", .365f, .091f, .635f, .222f, WritingTone.Leaf,
-                OpenTheater, 28, WritingIcon.Kind.Play);
-            EnglishPortal(LessonMode.EnglishPictures, "FruitForest", .673f, WritingTone.Aqua);
+            WritingButton(page, "영어 듣기 극장", .265f, .091f, .491f, .222f, WritingTone.Leaf,
+                OpenTheater, 25, WritingIcon.Kind.Play);
+            AdventureCard("Songs", "Books/Farm0", .509f, .735f, new Color32(255, 192, 190, 255), OpenSongs);
+            WritingButton(page, "Sing Along", .509f, .091f, .735f, .222f, WritingTone.Honey,
+                OpenSongs, 27, WritingIcon.Kind.Sound);
+            EnglishPortal(LessonMode.EnglishPictures, "FruitForest", .753f, WritingTone.Aqua);
             GuideToward((RectTransform)first.transform);
         }
 
         private Button EnglishPortal(LessonMode mode, string art, float left, WritingTone tone)
         {
-            const float width = .292f;
+            const float width = .226f;
             string title = WorldTitle(mode);
             string example = mode == LessonMode.EnglishLowercase ? "대문자 · 소문자" : "그림 카드";
             AdventureCard(example, art, left, left + width, new Color32(244, 224, 177, 255), () => StartWorld(mode));
@@ -51,8 +54,8 @@ namespace Taltalk
             if (answered > 0)
                 Label(page, $"{answered} / {items.Count}  ·  {(answered == items.Count ? "완료" : "이어서 하기")}",
                     20, left, .232f, left + width, .284f, Cream);
-            return WritingButton(page, title, left + .028f, .091f, left + width - .028f, .222f,
-                tone, () => StartWorld(mode), 28, WritingIcon.Kind.Next);
+            return WritingButton(page, title, left, .091f, left + width, .222f,
+                tone, () => StartWorld(mode), 25, WritingIcon.Kind.Next);
         }
 
         private static string PairName(string pair) => $"대문자 {pair[0]} · 소문자 {pair[1]}";

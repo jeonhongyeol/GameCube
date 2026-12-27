@@ -317,6 +317,46 @@ namespace Taltalk.Tests
         }
 
         [UnityTest]
+        public IEnumerator SongsFollowAudioAndStopAfterTwoPasses()
+        {
+            yield return WaitForHome();
+            Tap("영어 모험");
+            Tap("Sing Along");
+            Tap("More songs");
+            See("Sleepy Moon");
+            Tap("First songs");
+            Tap("Sing on the Farm");
+            var track = GameObject.Find("Lyrics").GetComponentInParent<AudioSource>();
+            Assert.That(track.clip.length, Is.EqualTo(60).Within(.1f));
+            Assert.That(GameObject.Find("Song translation"), Is.Null);
+            var lyric = GameObject.Find("Lyrics").GetComponentInChildren<Text>();
+            Assert.That(lyric.text, Does.Contain("<b>Rise</b>"));
+            Tap("Parent tip");
+            See("일어나요, 아침이에요!");
+            Tap("Hide tip");
+            track.timeSamples = track.clip.frequency * 3;
+            yield return null;
+            yield return null;
+            Assert.That(GameObject.Find("Singing picture").GetComponent<RawImage>().texture.name, Is.EqualTo("Farm1"));
+            Tap("Pause");
+            yield return null;
+            yield return null;
+            Assert.That(track.isPlaying, Is.False);
+            Tap("Play");
+            yield return null;
+            yield return null;
+            track.timeSamples = track.clip.samples - track.clip.frequency / 4;
+            yield return WaitForLabel("2 / 2");
+            track.timeSamples = track.clip.samples - track.clip.frequency / 4;
+            yield return WaitForLabel("Great job!");
+            Assert.That(track.isPlaying, Is.False);
+            Tap("Next song");
+            See("Splash in the Rain");
+            Tap("Songs");
+            See("More songs");
+        }
+
+        [UnityTest]
         public IEnumerator TheaterReadsEnglishThenKoreanEvenWithTipsHidden()
         {
             yield return WaitForHome();

@@ -625,6 +625,29 @@ Check(stories[ListeningStories.Resume("", 1)].Key == "Park" && stories[Listening
     "Keep last book through shelf changes");
 Check(ListeningStory.Lines * ListeningStory.SecondsPerLine == 180, "Three-minute minimum before bilingual holds");
 var bookDir = Path.Combine(repo, "Taltalk", "Assets", "Taltalk", "Resources", "Taltalk", "Books");
+var songDir = Path.Combine(Path.GetDirectoryName(bookDir)!, "Songs");
+var songList = SingAlong.Parse(File.ReadAllText(Path.Combine(songDir, "Score.txt")));
+Check(songList.Length >= 10 && songList.Length % 6 == 0 && songList.Select(s => s.Key).Distinct().Count() == songList.Length,
+    "Full six-song shelves with distinct songs");
+Check(SingAlong.Duration == 60 && SingAlong.Passes == 2, "Two one-minute passes");
+foreach (var song in songList)
+{
+    Check(stories.Any(s => s.Key == song.Key) && song.Cover >= 0 && song.Cover < SingAlong.Scenes,
+        "Song has a matching picture set: " + song.Title);
+    var track = File.ReadAllBytes(Path.Combine(songDir, song.Key + ".ogg"));
+    Check(track.Length > 100000 && System.Text.Encoding.ASCII.GetString(track, 0, 4) == "OggS", song.Key + " audio");
+    for (int i = 0; i < SingAlong.Bars * 4; i++)
+    {
+        int scene = SingAlong.Scene(i);
+        string lyric = song.Caption(i);
+        Check(scene == i / 4 % 8 && song.Tips[scene].Any(c => c >= '가' && c <= '힣'), "Korean tip for " + song.Key);
+        Check(lyric.All(c => c < 128) && lyric.Split("<b>").Length == 2 && lyric.Contains("</b></color>"),
+            "Highlight one English word per beat");
+        var tokens = lyric.Split(' ');
+        Check(tokens[Math.Min(i % 4, tokens.Length - 1)].Contains("<b>"), "Follow the note, including held vowels");
+    }
+}
+Console.WriteLine($"Verified {songList.Length} sing-alongs, {songList.Length * SingAlong.Bars * 4} beats and two passes.");
 var bookCues = new HashSet<string>();
 foreach (var episode in stories)
 {

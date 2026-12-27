@@ -1,0 +1,119 @@
+Farm|Sing on the Farm|2|0|CFCGCFGC
+Rise and shine!|일어나요, 아침이에요!|135
+Moo, cow, moo!|음매, 소야, 음매!|644
+Baa, sheep, baa!|매애, 양아, 매애!|533
+Goat, we hear you!|염소야, 네 소리가 들려!|2542
+Neigh, horse, neigh!|히힝, 말아, 히힝!|355
+Quack, duck, quack!|꽥꽥, 오리야, 꽥꽥!|644
+Peep, chick, peep!|삐약, 병아리야, 삐약!|752
+Sing with me!|나랑 노래하자!|321
+
+Rain|Splash in the Rain|3|1|CAFGCAFC
+Tap, tap, rain!|톡톡, 비가 와요!|553
+Boots go stomp!|장화로 쿵!|336
+Keep me dry!|비를 막아 줘!|464
+Splash and play!|첨벙거리며 놀자!|552
+Jump, green frog!|초록 개구리야, 뛰어!|535
+Fold my boat!|내 배를 접어요!|613
+Float, boat, float!|둥둥, 배야, 떠라!|646
+See that bow!|저 무지개를 봐!|531
+
+Train|Choo Choo Train|2|-2|CGCFFGGC
+Tick, tock, go!|똑딱, 출발!|335
+Time to ride!|기차 탈 시간!|225
+Choo, choo, train!|칙칙폭폭, 기차야!|553
+Step right in!|어서 올라타!|446
+Watch the hills!|언덕을 봐!|654
+Two cows watch!|소 두 마리가 봐요!|572
+Who is that?|저건 누구지?|257
+Peaks of snow!|눈 덮인 산봉우리!|531
+
+Colors|Paint a Fish|7|2|CFCGAFFC
+Let's make art!|그림을 그리자!|123
+Red, red, red!|빨강, 빨강, 빨강!|446
+Blue, blue, blue!|파랑, 파랑, 파랑!|335
+Warm like the sun!|해처럼 따뜻해!|5725
+Green as grass!|풀처럼 초록빛!|636
+Mix the paint!|물감을 섞어요!|464
+Paint Dad's nose!|아빠 코에 칠해요!|654
+Swim, fish, swim!|물고기야, 헤엄쳐!|321
+
+Space|Up to the Moon|5|-1|ACFGACGC
+Off we go!|자, 출발!|613
+Press and zoom!|누르면 슝!|135
+Past the clouds!|구름을 지나!|468
+Catch that hat!|저 모자를 잡아!|757
+Steps on the moon!|달 위에 발자국!|8636
+Hi, green friend!|안녕, 초록 친구야!|535
+Wave to me!|손을 흔들어 줘!|752
+Home we go!|집으로 가자!|351
+
+Ocean|Under the Waves|2|0|CAGCFAGC
+Swim with me!|나랑 헤엄치자!|531
+Crab, wave back!|게야, 인사해 줘!|361
+Star of the sea!|바다의 별!|2575
+What's in there?|안에 뭐가 있지?|358
+Turn the key!|열쇠를 돌려!|864
+Arms pop out!|팔들이 쏙 나와요!|663
+Peek at me!|나를 봐!|575
+Dad and me!|아빠랑 나!|321
+
+Morning|Wake Up with Me|2|1|CFCGAFGC
+Let light in!|빛이 들어오게 해요!|133
+Stretch up high!|위로 쭉 기지개를 켜요!|468
+Sing, bird, sing!|새야, 노래해!|853
+Hold my hand!|내 손을 잡아!|252
+Flip that cake!|팬케이크를 뒤집어!|366
+Two blue eyes!|파란 눈 두 개!|644
+Make a smile!|웃는 입을 만들어요!|257
+Bird, come eat!|새야, 와서 먹어!|853
+
+Park|Slide and Swing|3|0|CFFGCCGC
+Through the gate!|대문을 지나!|513
+Climb up high!|높이 올라가요!|468
+Slide back down!|미끄럼틀로 내려와요!|864
+Swing to the sky!|하늘까지 그네를 타요!|2575
+Fly, red ball!|빨간 공아, 날아라!|358
+Where are you?|어디 있니?|535
+Hug me tight!|꼭 안아 줘!|752
+Share a bite!|한 입씩 나눠 먹자!|321
+
+Zoo|At the Zoo|3|-2|CGAFFGGC
+Neck so tall!|목이 아주 길어요!|358
+Stripes so bright!|줄무늬가 선명해요!|757
+Hang head down!|거꾸로 매달려요!|663
+Spray, spray, spray!|쏴아, 쏴아, 쏴아!|446
+Mouth so wide!|입이 정말 커요!|864
+One pink leg!|분홍색 다리 하나!|575
+Flap those wings!|날개를 파닥여요!|257
+Time for sleep!|잘 시간이에요!|531
+
+Beach|Dig in the Sand|4|1|CGCFAFGC
+To the beach!|바다로 가자!|335
+Draw a line!|선을 그려요!|557
+Dig, dig, dig!|파고, 파고, 파요!|853
+Tip it out!|뒤집어 쏟아요!|446
+Look how tall!|얼마나 높은지 봐!|368
+Sand so soft!|모래가 보드라워!|864
+Shells in rows!|조개껍데기가 나란히!|525
+Take a bite!|한 입 먹어 봐!|351
+
+Bedtime|Sleepy Moon|7|-2|CAFCCFGC
+Star so bright!|별이 반짝여요!|535
+Put blocks back!|블록을 정리해요!|631
+Brush my teeth!|이를 닦아요!|464
+Shine a light!|불빛을 비춰요!|531
+Hug my bear!|곰 인형을 안아요!|135
+Read to me!|책을 읽어 주세요!|646
+Kiss good night!|잘 자라고 뽀뽀해요!|542
+Sleep, sweet moon!|사랑스런 달아, 잘 자!|321
+
+Birthday|Make a Wish|3|2|CFGCFCGC
+Up they fly!|위로 날아가요!|358
+Flags up high!|깃발을 높이 달아요!|668
+Plates for friends!|친구들 접시예요!|757
+Cake for me!|내 케이크야!|535
+Make a wish!|소원을 빌어요!|468
+Blow it out!|후 불어 꺼요!|853
+Yum, yum, yum!|냠냠냠!|552
+A bear for me!|내 곰 인형이야!|3531
