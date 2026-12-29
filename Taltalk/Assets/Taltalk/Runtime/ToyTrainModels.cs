@@ -1,0 +1,67 @@
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+namespace Taltalk
+{
+    internal sealed partial class ToyStage
+    {
+        private readonly Dictionary<string, Mesh> trainModels = new Dictionary<string, Mesh>();
+
+        private bool AttachTrainModel(Toy toy, string model, Vector3 offset, Vector3 scale)
+        {
+            if (!trainModels.TryGetValue(model, out Mesh mesh))
+            {
+                mesh = ReadTrainModel(model);
+                trainModels.Add(model, mesh);
+                if (mesh != null) rigidMeshes.Add(mesh);
+            }
+            if (mesh == null) return false;
+
+            var piece = Model(toy, "Blender " + model, mesh, Color.white);
+            piece.localPosition = offset;
+            piece.localScale = scale;
+            piece.GetComponent<MeshRenderer>().sharedMaterial = VertexPaint;
+            return true;
+        }
+
+        private static Mesh ReadTrainModel(string model)
+        {
+            var asset = Resources.Load<TextAsset>("Taltalk/Models/" + model);
+            if (asset == null) return null;
+
+            // TRN1 is written by artwork/build_train.py. Positions and normals are already Unity-local.
+            using var data = new BinaryReader(new MemoryStream(asset.bytes, writable: false));
+            if (data.BaseStream.Length < 12 || data.ReadUInt32() != 0x314E5254) return null;
+            int vertexCount = data.ReadInt32();
+            int indexCount = data.ReadInt32();
+            if (vertexCount < 3 || vertexCount > 65535 || indexCount < 3 || indexCount % 3 != 0 ||
+                data.BaseStream.Length != 12L + vertexCount * 28L + indexCount * 2L)
+                return null;
+
+            var positions = new Vector3[vertexCount];
+            var normals = new Vector3[vertexCount];
+            var colors = new Color32[vertexCount];
+            bool linear = QualitySettings.activeColorSpace == ColorSpace.Linear;
+            for (int i = 0; i < vertexCount; i++)
+            {
+                positions[i] = new Vector3(data.ReadSingle(), data.ReadSingle(), data.ReadSingle());
+                normals[i] = new Vector3(data.ReadSingle(), data.ReadSingle(), data.ReadSingle());
+                Color32 paint = new Color32(data.ReadByte(), data.ReadByte(), data.ReadByte(), data.ReadByte());
+                colors[i] = linear ? (Color32)((Color)paint).linear : paint;
+            }
+
+            var indices = new int[indexCount];
+            for (int i = 0; i < indexCount; i++)
+            {
+                indices[i] = data.ReadUInt16();
+                if (indices[i] >= vertexCount) return null;
+            }
+
+            var mesh = new Mesh { name = model, vertices = positions, normals = normals, colors32 = colors };
+            mesh.SetTriangles(indices, 0);
+            mesh.UploadMeshData(true);
+            return mesh;
+        }
+    }
+}

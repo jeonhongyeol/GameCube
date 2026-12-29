@@ -686,7 +686,14 @@ namespace Taltalk.Tests
             Tap("장난감 기차 마을");
             See("나비를 완성해 봐!");
             var train = GameObject.Find("Wooden locomotive");
-            if (train != null) Assert.That(train.transform.Find("Rolling wheel"), Is.Not.Null);
+            if (train != null)
+            {
+                Assert.That(train.transform.Find("Blender Locomotive"), Is.Not.Null);
+                Assert.That(train.transform.Find("Blender Wagon"), Is.Not.Null);
+                var wheels = train.transform.Cast<Transform>().Where(child => child.name == "Rolling wheel").ToArray();
+                Assert.That(wheels.Length, Is.EqualTo(5));
+                Assert.That(wheels.All(wheel => wheel.Find("Blender Wheel") != null), Is.True);
+            }
             Tap("다");
             Assert.That(GameObject.Find("Word socket"), Is.Not.Null);
             string[] syllables = { "비", "과", "차" };

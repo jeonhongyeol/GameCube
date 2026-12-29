@@ -23,6 +23,19 @@ namespace Taltalk
         private readonly List<Mesh> rigidMeshes = new List<Mesh>();
         private Material vertexPaint;
 
+        private Material VertexPaint
+        {
+            get
+            {
+                if (vertexPaint == null)
+                {
+                    vertexPaint = new Material(shader);
+                    vertexPaint.SetFloat("_VertexPaint", 1);
+                }
+                return vertexPaint;
+            }
+        }
+
         // Bake static pieces together inside each moving joint. Eyes, arms and wheels keep their own pivots.
         private void BakeRigidPieces(Transform root)
         {
@@ -83,13 +96,8 @@ namespace Taltalk
             combined.SetTriangles(indices, 0);
             combined.UploadMeshData(true);
             rigidMeshes.Add(combined);
-            if (vertexPaint == null)
-            {
-                vertexPaint = new Material(shader);
-                vertexPaint.SetFloat("_VertexPaint", 1);
-            }
             var piece = Model(new Toy { Root = joint }, "Batched toy surfaces", combined, Color.white);
-            piece.GetComponent<MeshRenderer>().sharedMaterial = vertexPaint;
+            piece.GetComponent<MeshRenderer>().sharedMaterial = VertexPaint;
             foreach (var part in parts) part.enabled = false;
         }
 

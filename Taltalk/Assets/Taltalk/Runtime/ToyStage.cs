@@ -40,8 +40,7 @@ namespace Taltalk
             public bool KeepOnRefresh;
             public bool IsChoiceBlock;
             public float ChoiceLift;
-            public List<Transform> Wheels;
-            public float Roll;
+            public List<(Transform Pivot, float Radius)> Wheels;
             public float FitWidth;
             public float BubbleScale;
             public bool ReactsInDepth;
