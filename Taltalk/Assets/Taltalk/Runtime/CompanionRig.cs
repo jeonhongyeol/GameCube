@@ -37,7 +37,7 @@ namespace Taltalk
         }
 
         internal void Companion(bool panda, bool animate, float x = .164f, float y = .365f, float size = 1.85f,
-            bool welcome = false, float cheerHeight = 1.02f)
+            bool welcome = false, float cheerHeight = 1.02f, bool showFooting = true)
         {
             var body = Root(panda ? "Panda" : "Mori", x, y, size);
             body.KeepOnRefresh = true;
@@ -46,16 +46,19 @@ namespace Taltalk
             if (welcome && !animate)
                 actor.Body.Root.localRotation = Quaternion.Euler(-2, 0, 0);
             companions.Add(actor);
-            var footing = Root("Companion footing", x, y, size);
-            footing.KeepOnRefresh = true;
-            if (landscapes != null)
+            if (showFooting)
             {
-                var baseColor = landscape == Landscape.Clouds ? new Color32(181, 213, 230, 255) : new Color32(145, 165, 84, 255);
-                Piece(footing, PrimitiveType.Cylinder, 0, -.978f, .29f, 1.72f, .184f, 1.32f, baseColor);
-                Piece(footing, PrimitiveType.Cylinder, 0, -.816f, .29f, 1.74f, .042f, 1.34f, Color.Lerp(baseColor, Color.white, .14f));
-                BakeRigidPieces(footing.Root);
+                var footing = Root("Companion footing", x, y, size);
+                footing.KeepOnRefresh = true;
+                if (landscapes != null)
+                {
+                    var baseColor = landscape == Landscape.Clouds ? new Color32(181, 213, 230, 255) : new Color32(145, 165, 84, 255);
+                    Piece(footing, PrimitiveType.Cylinder, 0, -.978f, .29f, 1.72f, .184f, 1.32f, baseColor);
+                    Piece(footing, PrimitiveType.Cylinder, 0, -.816f, .29f, 1.74f, .042f, 1.34f, Color.Lerp(baseColor, Color.white, .14f));
+                    BakeRigidPieces(footing.Root);
+                }
+                GroundShadow(footing, -.77f);
             }
-            GroundShadow(footing, -.77f);
 
             Color32 coat = panda ? FurBlue : FoxCoat;
             Piece(body, PrimitiveType.Sphere, 0, -.262f, .045f, .68f, .89f, .54f, coat);

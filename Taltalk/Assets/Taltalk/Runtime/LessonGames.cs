@@ -19,6 +19,7 @@ namespace Taltalk
             stage = ToyStage.Attach(page, sound, renderQuality);
             stage?.BuildLandscape(cleanBackground, landscapeMeshes, !ReduceMotion);
             ShowStageCompanion();
+            if (checkpoint?.EncounterReached == true) stage?.ShowChallenger(ChallengerVariant);
             stage?.Decorate(cleanBackground, !ReduceMotion);
         }
 

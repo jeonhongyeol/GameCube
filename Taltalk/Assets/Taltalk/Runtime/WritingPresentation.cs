@@ -44,6 +44,7 @@ namespace Taltalk
             {
                 stage.BuildLandscape("WritingGarden", landscapeMeshes, !ReduceMotion);
                 stage.Companion(WithPanda, !ReduceMotion, .174f, .402f, 2.06f);
+                if (guideInLesson && checkpoint?.EncounterReached == true) stage.ShowChallenger(ChallengerVariant);
                 stage.Decorate("WritingGarden", !ReduceMotion);
                 return;
             }

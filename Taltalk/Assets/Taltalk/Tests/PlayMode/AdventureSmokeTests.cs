@@ -101,6 +101,7 @@ namespace Taltalk.Tests
             PlayerPrefs.SetInt(ReduceMotion, 1);
             Tap("한글 모험");
             Tap("반딧불 초원");
+            yield return WalkToChallenge();
             var world = GameObject.Find("Toy render stage");
             if (world == null) Assert.Ignore("Realtime toy render targets need a graphics device.");
             var camera = GameObject.Find("Toy camera").GetComponent<Camera>();
@@ -125,6 +126,7 @@ namespace Taltalk.Tests
             yield return WaitForHome();
             Tap("수학 탐험");
             Tap("과일 세기");
+            yield return WalkToChallenge();
             if (GameObject.Find("Toy render stage") == null) Assert.Ignore("Realtime toy render targets need a graphics device.");
             var terrain = GameObject.Find("3D terrain").GetComponent<MeshFilter>();
             Assert.That(terrain.sharedMesh.bounds.size.z, Is.GreaterThan(20));
@@ -156,6 +158,7 @@ namespace Taltalk.Tests
             yield return WaitForHome();
             Tap("한글 모험");
             Tap("그림 방울");
+            yield return WalkToChallenge();
             See("그림과 같은 낱말을 찾아 봐!");
             var speech = (RectTransform)GameObject.Find("Companion speech").transform;
             Assert.That(speech.anchorMin.y, Is.GreaterThan(.73f));
@@ -187,6 +190,7 @@ namespace Taltalk.Tests
             yield return WaitForHome();
             Tap("영어 모험");
             Tap("소문자 짝 찾기");
+            yield return WalkToChallenge();
             Assert.That(GameObject.Find("English letter card").GetComponentInChildren<Text>().text, Is.EqualTo("A"));
             See("A · a");
             Tap("a");
@@ -194,12 +198,14 @@ namespace Taltalk.Tests
             Tap("홈");
             Tap("영어 모험");
             Tap("대문자 짝 찾기");
+            yield return WalkToChallenge();
             Assert.That(GameObject.Find("English letter card").GetComponentInChildren<Text>().text, Is.EqualTo("a"));
             Tap("A");
             See("a · A! 맞았어!");
             Tap("홈");
             Tap("영어 모험");
             Tap("그림 영어 단어");
+            yield return WalkToChallenge();
             Assert.That(GameObject.Find("Picture").GetComponent<RawImage>().texture.name, Is.EqualTo("Apple"));
             Tap("apple");
             See("apple · 사과");
@@ -207,8 +213,44 @@ namespace Taltalk.Tests
             Tap("홈");
             Tap("영어 모험");
             Tap("그림 영어 단어");
+            yield return WalkToChallenge();
             Assert.That(GameObject.Find("Picture").GetComponent<RawImage>().texture.name, Is.EqualTo("Train"));
             Assert.That(PlayerPrefs.HasKey("Taltalk.learning.reviewNeeds"), Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator AMonsterBlocksTheTrailUntilItsQuestionIsSolved()
+        {
+            yield return WaitForHome();
+            Tap("수학 탐험");
+            Tap("과일 세기");
+            Assert.That(FindButton("앞으로"), Is.Not.Null);
+            Assert.That(FindButton("도전하기"), Is.Null);
+            Assert.That(FindButton("3"), Is.Null);
+
+            var avatar = GameObject.Find("Mori");
+            Vector3 start = avatar != null ? avatar.transform.position : Vector3.zero;
+            Tap("앞으로");
+            yield return new WaitForSecondsRealtime(.32f);
+            if (avatar != null)
+            {
+                Assert.That(avatar.transform.position.z, Is.GreaterThan(start.z));
+                Assert.That(GameObject.Find("Trail monster"), Is.Not.Null);
+            }
+            yield return WalkToChallenge();
+            Tap("2");
+            Assert.That(PlayerPrefs.GetString(Counting), Does.Contain("\"Index\":0"));
+            Assert.That(PlayerPrefs.GetString(Counting), Does.Contain("\"EncounterReached\":true"));
+            Tap("홈");
+            Tap("수학 탐험");
+            Tap("과일 세기");
+            Assert.That(FindButton("앞으로"), Is.Null);
+            See("사과가 몇 개일까?");
+            Tap("3");
+            yield return WaitForLabel("길이 열렸어! 다음 모험을 계속하자.", enterEncounter: false);
+            Assert.That(FindButton("앞으로"), Is.Not.Null);
+            Assert.That(FindButton("도전하기"), Is.Null);
+            Assert.That(PlayerPrefs.GetString(Counting), Does.Contain("\"Index\":1"));
         }
 
         [UnityTest]
@@ -219,6 +261,7 @@ namespace Taltalk.Tests
             Tap("더하고 빼기");
             See("먼저 과일 세기를 끝내 봐!");
             Tap("과일 세기");
+            yield return WalkToChallenge();
             See("사과가 몇 개일까?");
             var first = GameObject.Find("사과 1").GetComponent<Button>();
             TapFruitEdge(first, .96f);
@@ -242,6 +285,7 @@ namespace Taltalk.Tests
             yield return WaitForHome();
             Tap("수학 탐험");
             Tap("과일 세기");
+            yield return WalkToChallenge();
             GameObject.Find("사과 1").GetComponent<Button>().onClick.Invoke();
             See("1개 세었어!");
             var secondFruit = GameObject.Find("사과 2").transform;
@@ -259,6 +303,7 @@ namespace Taltalk.Tests
             yield return WaitForHome();
             Tap("수학 탐험");
             Tap("과일 세기");
+            yield return WalkToChallenge();
             var effects = GameObject.Find("Story motion").GetComponent<Graphic>();
             Assert.That(effects.raycastTarget, Is.False);
             GameObject.Find("사과 1").GetComponent<Button>().onClick.Invoke();
@@ -280,12 +325,14 @@ namespace Taltalk.Tests
             Assert.That(GameObject.Find("Taltalk canvas").GetComponent<RawImage>().color, Is.EqualTo(Color.white));
             Assert.That(GameObject.Find("Artwork stage"), Is.Null);
             Tap("시작하기");
+            yield return WalkToChallenge();
             See("들은 글자 방울을 찾아 봐!");
             Tap("가");
             Tap("잠깐 쉬기");
             yield return new WaitForSecondsRealtime(1.3f);
             See("완료 1개 · 건너뛰기 0개");
             Tap("이어 하기");
+            yield return WalkToChallenge();
             yield return WaitForLabel("2번째 · 추천 15분");
             Tap("잠깐 쉬기");
             var shade = (RectTransform)GameObject.Find("Full screen pause shade").transform;
@@ -301,10 +348,12 @@ namespace Taltalk.Tests
             See("0 따라 써 봐!");
             Tap("목록");
             Tap("학습으로");
+            yield return WalkToChallenge();
             See("2번째 · 추천 15분");
             Tap("홈");
             Tap("오늘의 학습");
             Tap("이어 하기");
+            yield return WalkToChallenge();
             yield return null;
             See("2번째 · 추천 15분");
         }
@@ -317,15 +366,15 @@ namespace Taltalk.Tests
             PlayerPrefs.SetString(Daily, $"{{\"Version\":1,\"Index\":0,\"Minutes\":15,\"Seconds\":900,\"Day\":\"{today}\"}}");
             Tap("오늘의 학습");
             Tap("이어 하기");
+            yield return WalkToChallenge();
             Tap("가");
             yield return WaitForLabel("2번째 · 계속 학습");
             Assert.That(GameObject.Find("Full screen pause shade"), Is.Null);
             Assert.That(GameObject.Find("Rest glade"), Is.Null);
 
-            Tap("건너뛰기");
-            See("3번째 · 계속 학습");
+            Assert.That(FindButton("건너뛰기"), Is.Null);
             Tap("잠깐 쉬기");
-            See("완료 1개 · 건너뛰기 1개");
+            See("완료 1개 · 건너뛰기 0개");
         }
 
         [UnityTest]
@@ -334,26 +383,21 @@ namespace Taltalk.Tests
             yield return WaitForHome();
             var now = System.DateTime.Now;
             string today = now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            string yesterday = now.AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            PlayerPrefs.SetString(Daily, $"{{\"Version\":2,\"Index\":55,\"Minutes\":15,\"Attempts\":55,\"Day\":\"{yesterday}\"}}");
+            PlayerPrefs.SetString(Daily, $"{{\"Version\":2,\"Index\":56,\"Minutes\":15,\"Attempts\":56,\"Day\":\"{today}\"}}");
             Tap("오늘의 학습");
             Tap("이어 하기");
-            See("56번째 · 추천 15분");
-            Assert.That(GameObject.Find("Writing board"), Is.Not.Null);
-            Tap("건너뛰기");
+            yield return WalkToChallenge();
             See("57번째 · 계속 학습");
-            Assert.That(PlayerPrefs.GetString(Daily), Does.Contain("\"DailyRound\":1").And.Contain("\"Skipped\":1")
-                .And.Contain($"\"Day\":\"{today}\""));
+            Assert.That(PlayerPrefs.GetString(Daily), Does.Contain("\"DailyRound\":1").And.Contain($"\"Day\":\"{today}\""));
+
             Tap("홈");
+            PlayerPrefs.SetString(Daily, $"{{\"Version\":2,\"Index\":12,\"DailyRound\":1,\"Minutes\":15,\"Attempts\":68,\"Day\":\"{today}\"}}");
             Tap("오늘의 학습");
             See("더 하고 싶으면 계속 해 봐!");
             Tap("이어 하기");
-            See("57번째 · 계속 학습");
-            for (int i = 0; i < 12; i++) Tap("건너뛰기");
+            yield return WalkToChallenge();
             See("69번째 · 계속 학습");
-            Assert.That(PlayerPrefs.GetString(Daily), Does.Contain("\"DailyRound\":2").And.Contain("\"Skipped\":13"));
-            Tap("잠깐 쉬기");
-            See("완료 55개 · 건너뛰기 13개");
+            Assert.That(PlayerPrefs.GetString(Daily), Does.Contain("\"DailyRound\":2"));
         }
 
         [UnityTest]
@@ -449,6 +493,7 @@ namespace Taltalk.Tests
             PlayerPrefs.SetString(Daily, $"{{\"Version\":2,\"Index\":9,\"Minutes\":15,\"Cell\":0,\"Stroke\":2,\"Day\":\"{today}\"}}");
             Tap("오늘의 학습");
             Tap("이어 하기");
+            yield return WalkToChallenge();
             See("가 따라 써 봐!");
             See("1/1 칸  ·  1/3 획");
             TraceInSquare(0, 1, new Vector2(.138f, .335f), new Vector2(.462f, .335f), new Vector2(.462f, .71f));
@@ -513,6 +558,7 @@ namespace Taltalk.Tests
             PlayerPrefs.SetString(Daily, $"{{\"Version\":2,\"Index\":9,\"Minutes\":15,\"Day\":\"{today}\"}}");
             Tap("오늘의 학습");
             Tap("이어 하기");
+            yield return WalkToChallenge();
             See("가 따라 써 봐!");
             TraceInSquare(0, 1, new Vector2(.138f, .335f), new Vector2(.462f, .335f), new Vector2(.462f, .71f));
             See("1/1 칸  ·  2/3 획");
@@ -523,6 +569,7 @@ namespace Taltalk.Tests
             See("0 따라 써 봐!");
             Tap("목록");
             Tap("학습으로");
+            yield return WalkToChallenge();
             See("가 따라 써 봐!");
             See("1/1 칸  ·  2/3 획");
         }
@@ -658,11 +705,13 @@ namespace Taltalk.Tests
             yield return WaitForHome();
             Tap("오늘의 학습");
             Tap("시작하기");
+            yield return WalkToChallenge();
             Tap("나");
             Tap("가");
             Tap("홈");
             Tap("오늘의 학습");
             Tap("소리 방울 복습");
+            yield return WalkToChallenge();
             See("1번째 · 전체 3");
             Tap("가");
             yield return WaitForLabel("2번째 · 전체 3");
@@ -670,6 +719,7 @@ namespace Taltalk.Tests
             Tap("오늘의 학습");
             See("복습 이어 하기");
             Tap("이어 하기");
+            yield return WalkToChallenge();
             See("2번째 · 추천 15분");
         }
 
@@ -684,6 +734,7 @@ namespace Taltalk.Tests
             PlayerPrefs.SetString(Hangul, "{\"Version\":1,\"Index\":5,\"Minutes\":15}");
             Tap("한글 모험");
             Tap("장난감 기차 마을");
+            yield return WalkToChallenge();
             See("나비를 완성해 봐!");
             var train = GameObject.Find("Wooden locomotive");
             if (train != null)
@@ -721,6 +772,7 @@ namespace Taltalk.Tests
             yield return new WaitForSecondsRealtime(1.3f);
             See("장난감 기차 마을 완료!");
             Tap("다음 탐험");
+            yield return WalkToChallenge();
             yield return null;
             See("ㄱ 따라 써 봐!");
         }
@@ -732,6 +784,7 @@ namespace Taltalk.Tests
             PlayerPrefs.SetString(Counting, "{\"Version\":1,\"Index\":5,\"Minutes\":15}");
             Tap("수학 탐험");
             Tap("과일 세기");
+            yield return WalkToChallenge();
             See("6번째 · 전체 6");
             Tap("0");
             yield return WaitForLabel("과일 숲 완료!");
@@ -818,11 +871,26 @@ namespace Taltalk.Tests
             ExecuteEvents.Execute(board.gameObject, pointer, ExecuteEvents.pointerUpHandler);
         }
 
-        private static IEnumerator WaitForLabel(string caption)
+        private static IEnumerator WalkToChallenge()
         {
-            float timeout = Time.realtimeSinceStartup + 4;
-            while (!FindTextLabels().Any(label => label.text == caption) && Time.realtimeSinceStartup < timeout)
+            if (FindButton("앞으로") == null && FindButton("도전하기") == null) yield break;
+            float deadline = Time.realtimeSinceStartup + 6;
+            while (FindButton("도전하기") == null && Time.realtimeSinceStartup < deadline)
+            {
+                FindButton("앞으로")?.onClick.Invoke();
                 yield return null;
+            }
+            Tap("도전하기");
+        }
+
+        private static IEnumerator WaitForLabel(string caption, bool enterEncounter = true)
+        {
+            float timeout = Time.realtimeSinceStartup + 9;
+            while (!FindTextLabels().Any(label => label.text == caption) && Time.realtimeSinceStartup < timeout)
+            {
+                if (enterEncounter && FindButton("앞으로") != null) yield return WalkToChallenge();
+                else yield return null;
+            }
             See(caption);
         }
 

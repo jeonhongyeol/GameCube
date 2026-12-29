@@ -23,7 +23,7 @@ namespace Taltalk
             public ReviewSkill ReviewFocus;
             public float Seconds;
             public string Day;
-            public bool CurrentHelp, RequestedHelp, DailyRecommendationSpoken;
+            public bool CurrentHelp, RequestedHelp, DailyRecommendationSpoken, EncounterReached;
         }
 
         private LessonMode lessonMode;
@@ -281,7 +281,7 @@ namespace Taltalk
             PlayerPrefs.Save();
         }
 
-        private void ShowCurrentLesson(PracticeReturn? returning = null)
+        private void ShowCurrentLesson(PracticeReturn? returning = null, bool clearedEncounter = false)
         {
             if (lesson.Finished)
             {
@@ -294,6 +294,12 @@ namespace Taltalk
                 lesson = new LessonProgress(LessonPlan.Build(LessonMode.Today, checkpoint.Minutes, checkpoint.Skill,
                     dailyRound: checkpoint.DailyRound));
                 PersistLesson();
+            }
+
+            if (!checkpoint.EncounterReached)
+            {
+                ShowAdventureTrail(clearedEncounter);
+                return;
             }
 
             displayedIndex = lesson.Index;
@@ -336,8 +342,7 @@ namespace Taltalk
             bool daily = lessonMode == LessonMode.Today;
             var progress = Plaque(daily ? DailyStepLabel() : $"{displayedIndex + 1}번째 · 전체 {lesson.Items.Count}",
                 24, .328f, .894f, .699f, .978f);
-            if (daily) DailySkipButton(writing: false);
-            else
+            if (!daily)
             {
                 progress.rectTransform.anchorMax = new Vector2(.58f, .94f);
                 var track = Rect(progress.transform.parent, "Progress rail", .598f, .47f, .936f, .56f).gameObject.AddComponent<Image>();
@@ -391,29 +396,6 @@ namespace Taltalk
             return DailyGoalReached(checkpoint) ? $"{step}번째 · 계속 학습" : $"{step}번째 · 추천 {checkpoint.Minutes}분";
         }
 
-        private void DailySkipButton(bool writing)
-        {
-            if (lessonMode != LessonMode.Today) return;
-            var activity = page;
-            UnityAction skip = () =>
-            {
-                if (page == activity) SkipDailyQuestion();
-            };
-            WritingButton(page, "건너뛰기", writing ? .844f : .703f, writing ? .842f : .888f,
-                writing ? .976f : .815f, .978f, WritingTone.Ivory, skip, writing ? 25 : 22, WritingIcon.Kind.Next, true);
-        }
-
-        private void SkipDailyQuestion()
-        {
-            if (lessonMode != LessonMode.Today || lesson == null || !AcceptingAnswer || !lesson.TryCommit(displayedIndex)) return;
-            questionActive = false;
-            checkpoint.Skipped++;
-            checkpoint.Retries = 0;
-            checkpoint.CurrentHelp = checkpoint.RequestedHelp = false;
-            PersistLesson();
-            ShowCurrentLesson();
-        }
-
         private void Heading(string title, float l, float b, float r, float t)
         {
             Text label = Label(page, title, 50, l, b, r, t, Color.clear);
@@ -446,6 +428,7 @@ namespace Taltalk
             EndChildGuide();
             if (activityReplay != null) activityReplay.interactable = false;
             checkpoint.Attempts++;
+            checkpoint.EncounterReached = false;
             if (checkpoint.CurrentHelp) checkpoint.Helped++;
             checkpoint.CurrentHelp = false;
             if (!LessonPlan.IsEnglish(lessonMode)) RecordReview(lesson.Items[displayedIndex].Activity);
@@ -471,6 +454,7 @@ namespace Taltalk
             if (dailyRecommendation) sound.Then("GuideDailyMore");
             if (lessonMode == LessonMode.HangulWriting) stage?.PlaceBridgeStep(displayedIndex, !ReduceMotion);
             CelebrateStage();
+            stage?.ClearChallenger(!ReduceMotion);
 
             pendingAdvance = StartCoroutine(AdvanceAfterFeedback(page, feedbackTime, NextLesson));
         }
@@ -486,7 +470,7 @@ namespace Taltalk
         private void NextLesson()
         {
             if (lesson == null || questionActive || pauseOverlay != null) return;
-            ShowCurrentLesson();
+            ShowCurrentLesson(clearedEncounter: true);
         }
 
         private IEnumerator AdvanceAfterFeedback(RectTransform activity, float minimumTime, Action advance)

@@ -569,4 +569,26 @@ foreach (var (landscape, firstColumn, spacing, row) in new[]
             $"Keep the {landscape} block face centered on its label during camera and tile motion");
     }
 }
+foreach (int round in new[] { 0, 1, int.MaxValue })
+foreach (int question in new[] { 0, 1, 2, 9, 55 })
+{
+    var trail = new AdventureTrail(question, round);
+    float startZ = trail.Position;
+    trail.Advance(1);
+    Check(!trail.Arrived && trail.Position == startZ, "Reaching a monster must require player movement");
+    for (int step = 0; step < 220 && !trail.Arrived; step++)
+    {
+        trail.ChangeLane(1);
+        trail.WalkForward();
+        trail.Advance(.016f);
+    }
+    Check(trail.Arrived && trail.Position < trail.MonsterZ && trail.LaneOffset <= .59f,
+        "Forward input approaches the monster without passing it, even at the trail edge");
+    float stoppedZ = trail.Position;
+    trail.WalkForward();
+    trail.Advance(1);
+    Check(trail.Position == stoppedZ && !trail.IsWalking, "A reached encounter blocks further movement");
+}
+Console.WriteLine("Verified adventure movement, lane limits and monster proximity gating.");
+
 Console.WriteLine("Verified six 3D landscapes across three aspect ratios, mesh topology and perspective touch alignment.");

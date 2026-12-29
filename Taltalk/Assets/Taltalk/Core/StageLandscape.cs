@@ -240,8 +240,14 @@ namespace Taltalk.Core
             }
         }
 
-        private static float Ground(float x, float z) => GroundLevel + (z < 3 ? 0 :
+        public static float Ground(float x, float z) => GroundLevel + (z < 3 ? 0 :
             .12f * MathF.Sin(x * .39f + z * .22f) * MathF.Sin(z * .41f));
+
+        public static float TrailCenter(float z)
+        {
+            float fraction = Math.Clamp((z + 4) / 25, 0, 1);
+            return 4.7f - 4.3f * fraction + 1.45f * MathF.Sin(fraction * 2 * MathF.PI);
+        }
 
         private static void Trail(StageMesh mesh, bool night)
         {
@@ -252,7 +258,7 @@ namespace Taltalk.Core
             {
                 float t = i / (float)segments;
                 float z = -4 + 25*t;
-                float x = 4.7f - 4.3f * t + 1.45f * MathF.Sin(t * 2 * MathF.PI);
+                float x = TrailCenter(z);
                 float width = .82f + .53f * (1-t);
                 foreach (float offset in new[] { -width,0,width })
                 {

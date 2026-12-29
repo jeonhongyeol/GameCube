@@ -429,6 +429,7 @@ namespace Taltalk
             AnimatePortalToys(dt);
             AnimateFinaleCamera(dt);
             AnimateLandscapeCamera(dt);
+            TickAdventureModels(dt);
             // Parallax moves the camera even when the buttons are idle.
             if (landscapes != null)
                 foreach (Toy toy in toys)

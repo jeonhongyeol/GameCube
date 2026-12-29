@@ -184,6 +184,7 @@ namespace Taltalk
 
         private void ApplyLandscapeCamera()
         {
+            if (adventureActor != null) return;
             float sway = landscapeMotion ? .43f * Mathf.Sin(landscapeTime * .81f) : 0;
             float rise = landscapeMotion ? .12f * Mathf.Sin(landscapeTime * .67f) : 0;
             float introduction = 1 - Mathf.SmoothStep(0, 1, finaleCameraTime);
