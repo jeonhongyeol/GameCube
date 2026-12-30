@@ -9,6 +9,7 @@ namespace Taltalk
     {
         private const string LastStoryKey = "Taltalk.theater.book";
         private const string ParentTipsKey = "Taltalk.theater.parentTips";
+        private const string ExploreStoryKey = "Taltalk.theater.findTogether";
         private const string BookFolder = "Taltalk/Books/";
         private enum Playback { Once, Repeat, Continuous }
         private static readonly string[] PlayNames = { "한 편만", "한 편 반복", "연속 재생" };
@@ -37,10 +38,13 @@ namespace Taltalk
             selected = Mathf.Clamp(selected, 0, stories.Count - 1);
             const int booksPerShelf = ListeningStories.PerShelf;
             int shelf = selected / booksPerShelf;
-            int first = shelf * booksPerShelf;
+            int shelfStart = shelf * booksPerShelf;
+            bool shortShelf = stories[selected].IsShort;
+            int first = shelfStart + (shortShelf ? ListeningStories.FullBooksPerShelf : 0);
+            int visibleBooks = shortShelf ? booksPerShelf - ListeningStories.FullBooksPerShelf : ListeningStories.FullBooksPerShelf;
             for (int i = 0; i < ListeningStories.Shelves.Count; i++)
             {
-                int destination = i * booksPerShelf;
+                int destination = i * booksPerShelf + (shortShelf ? ListeningStories.FullBooksPerShelf : 0);
                 float x = .018f + i * .194f;
                 WritingButton(page, ListeningStories.Shelves[i], x, .728f, x + .187f, .837f,
                     shelf == i ? WritingTone.Leaf : WritingTone.Ivory, () => ShowStories(destination), 24,
@@ -53,15 +57,17 @@ namespace Taltalk
             Actor(page, true, .185f, .15f, .165f, .39f);
             WritingButton(page, "영어 모험", .02f, .865f, .195f, .978f, WritingTone.Ivory, ShowEnglishMap, 22, WritingIcon.Kind.Back);
             StoryHeading("보리네 영어 동화책", .22f, .842f, .78f, .989f);
-            Plaque("한 편 약 3~4분", 22, .806f, .865f, .975f, .978f);
+            Plaque(shortShelf ? "4장짜리 짧은 동화" : "한 편 약 3~4분", 21, .806f, .865f, .975f, .978f);
+            WritingButton(page, shortShelf ? "긴 동화" : "짧은 동화", .021f, .154f, .242f, .268f, WritingTone.Aqua,
+                () => ShowStories(shelfStart + (shortShelf ? 0 : ListeningStories.FullBooksPerShelf)), 25, WritingIcon.Kind.Book);
             WritingButton(page, "연속 재생", .021f, .027f, .242f, .15f, WritingTone.Leaf,
                 () => PlayStory(selected, null, Playback.Continuous), 26, WritingIcon.Kind.Play);
-            for (int i = 0; i < booksPerShelf && first + i < stories.Count; i++)
+            for (int i = 0; i < visibleBooks; i++)
             {
                 int index = first + i;
                 var book = stories[index];
                 float x = .258f + i % 3 * .242f;
-                float y = .378f - i / 3 * .352f;
+                float y = shortShelf ? .211f : .378f - i / 3 * .352f;
                 var button = WritingButton(page, "", x, y, x + .232f, y + .338f,
                     index == selected ? WritingTone.Honey : WritingTone.Ivory, () => PlayStory(index), 20);
                 var cover = Rect(button.transform, "Book cover", .039f, .365f, .961f, .957f)
@@ -111,18 +117,19 @@ namespace Taltalk
                 WritingTone.Ivory, Exit, 22, WritingIcon.Kind.Back);
             var heading = Plaque(book.English, 29, .25f, .889f, .75f, .995f);
             heading.fontStyle = FontStyle.Bold;
-            var script = Resources.Load<TextAsset>(BookFolder + book.Key);
-            var translation = Resources.Load<TextAsset>(BookFolder + "ko/" + book.Key);
-            var timing = Resources.Load<TextAsset>(BookFolder + "timing/" + book.Key);
-            var marks = Resources.Load<TextAsset>(BookFolder + "marks/" + book.Key);
+            var script = Resources.Load<TextAsset>(BookFolder + book.SourceKey);
+            var translation = Resources.Load<TextAsset>(BookFolder + "ko/" + book.SourceKey);
+            var timing = Resources.Load<TextAsset>(BookFolder + "timing/" + book.SourceKey);
+            var marks = Resources.Load<TextAsset>(BookFolder + "marks/" + book.SourceKey);
             if (script == null || translation == null || timing == null || marks == null)
             {
                 Plaque("동화책을 열지 못했어요.", 32, .2f, .4f, .8f, .6f);
                 return;
             }
-            var lines = ListeningStory.Parse(script.text, timing.text);
-            var korean = ListeningStory.Parse(translation.text, timing.text);
-            var scenes = ListeningStory.ParseScenes(marks.text);
+            var lines = book.SelectPages(ListeningStory.Parse(script.text, timing.text), ListeningStory.LinesPerPage);
+            var korean = book.SelectPages(ListeningStory.Parse(translation.text, timing.text), ListeningStory.LinesPerPage);
+            var scenes = book.SelectPages(ListeningStory.ParseScenes(marks.text), 1);
+            bool explore = resumeLesson != null || PlayerPrefs.GetInt(ExploreStoryKey, 0) == 1;
             bool tips = PlayerPrefs.GetInt(ParentTipsKey, 0) == 1;
             string pendingWord = null;
             float quiet = 0;
@@ -160,6 +167,9 @@ namespace Taltalk
             var spread = Rect(frame, "Illustration", .017f, .039f, .983f, .973f);
             spread.gameObject.AddComponent<RectMask2D>();
             var painting = Rect(spread, "Story picture", 0, 0, 1, 1).gameObject.AddComponent<StoryPainting>();
+            var outgoing = Rect(spread, "Outgoing shot", 0, 0, 1, 1).gameObject.AddComponent<RawImage>();
+            outgoing.raycastTarget = false;
+            outgoing.enabled = false;
             var atmosphere = Rect(spread, "Page effects", 0, 0, 1, 1).gameObject.AddComponent<BookAtmosphere>();
             atmosphere.Painting = painting;
             atmosphere.raycastTarget = false;
@@ -274,6 +284,30 @@ namespace Taltalk
                 }, 23, WritingIcon.Kind.Sound);
             }
             review.gameObject.SetActive(false);
+            if (resumeLesson == null)
+            {
+                Button style = null;
+                string StyleLabel() => explore ? "함께 찾기" : "동화 감상";
+                style = WritingButton(page, StyleLabel(), .854f, .745f, .986f, .854f, WritingTone.Leaf, () =>
+                {
+                    explore = !explore;
+                    PlayerPrefs.SetInt(ExploreStoryKey, explore ? 1 : 0);
+                    PlayerPrefs.Save();
+                    SetStoryLabel(style, StyleLabel());
+                    if (!explore)
+                    {
+                        review.gameObject.SetActive(false);
+                        reviewTime = 0;
+                        if ((asking || found) && !finished)
+                        {
+                            asking = found = false;
+                            englishMark.SetLine(lines[current].Caption);
+                            koreanMark.SetLine(korean[current].Caption);
+                            ReadCaption();
+                        }
+                    }
+                }, 20, WritingIcon.Kind.Book);
+            }
             Button toggle = null, repeat = null;
             void ShowToggle(string text, WritingIcon.Kind symbol)
             {
@@ -315,9 +349,12 @@ namespace Taltalk
                     {
                         pageAge = 0;
                         pageNumber = i / ListeningStory.LinesPerPage;
-                        counter.text = $"{pageNumber + 1} / {ListeningStory.Pages}쪽";
+                        counter.text = $"{pageNumber + 1} / {book.PageCount}쪽";
                         previous.gameObject.SetActive(pageNumber > 0);
-                        next.gameObject.SetActive(pageNumber + 1 < ListeningStory.Pages);
+                        next.gameObject.SetActive(pageNumber + 1 < book.PageCount);
+                        outgoing.texture = painting.texture;
+                        outgoing.color = Color.white;
+                        outgoing.enabled = !ReduceMotion && outgoing.texture != null;
                         painting.Open(Resources.Load<Texture2D>(BookFolder + book.Art(pageNumber)), scenes[pageNumber]);
                         AccessibilityName(finder, lines[i].Expression + " 듣기");
                         review.gameObject.SetActive(false);
@@ -331,6 +368,7 @@ namespace Taltalk
                     ReadCaption();
                     float age = 0;
                     float searchAge = 0;
+                    bool playedAction = false;
                     do
                     {
                         if (page != screen) yield break;
@@ -339,6 +377,15 @@ namespace Taltalk
                             float dt = Mathf.Min(Time.unscaledDeltaTime, .1f);
                             age += dt;
                             pageAge += dt;
+                            if (outgoing.enabled)
+                            {
+                                outgoing.color = new Color(1, 1, 1, 1 - Mathf.SmoothStep(0, 1, pageAge / .42f));
+                                if (pageAge >= .42f)
+                                {
+                                    outgoing.enabled = false;
+                                    outgoing.texture = null;
+                                }
+                            }
                             if (asking) searchAge += dt;
                             reaction = Mathf.Min(1, reaction + dt);
                             reviewTime = Mathf.Max(0, reviewTime - dt);
@@ -349,14 +396,20 @@ namespace Taltalk
                                 pendingWord = null;
                             }
                             quiet = sound.HasNarration ? 0 : quiet + dt;
-                            if (beat == 3 && age >= 1.7f && quiet >= .2f && !review.gameObject.activeSelf)
+                            if (!explore && beat == 2 && !playedAction && quiet >= .1f)
+                            {
+                                playedAction = true;
+                                reaction = 0;
+                                sound.StoryEffect(scenes[pageNumber].Effect);
+                            }
+                            if (explore && beat == 3 && age >= 1.7f && quiet >= .2f && !review.gameObject.activeSelf)
                             {
                                 review.gameObject.SetActive(true);
                                 reviewTime = 2.5f;
                                 reaction = 0;
                                 sound.StoryEffect(scenes[pageNumber].Effect);
                             }
-                            if (beat == 1 && !asking && !found && age >= 2.15f && quiet >= .3f && reviewTime == 0)
+                            if (explore && beat == 1 && !asking && !found && age >= 2.15f && quiet >= .3f && reviewTime == 0)
                             {
                                 asking = true;
                                 var word = lines[PageStart()];
@@ -377,13 +430,14 @@ namespace Taltalk
                                 painting.Animate(beat, age, pageAge, sound.SpeechLevel, beat == 0 ? shine : 0,
                                     reaction, scenes[pageNumber].Effect);
                                 guide.React(pageAge, painting.Cheer, sound.SpeechLevel);
-                                string effect = book.Key switch
+                                int sourcePage = book.SourcePage(pageNumber);
+                                string effect = book.SourceKey switch
                                 {
-                                    "Rain" when pageNumber >= 2 && pageNumber <= 4 => "Rain",
-                                    "Birthday" when pageNumber >= 5 => "Birthday",
+                                    "Rain" when sourcePage is >= 0 and <= 4 => "Rain",
+                                    "Birthday" when sourcePage >= 5 => "Birthday",
                                     _ => "Light"
                                 };
-                                atmosphere.Animate(effect, pageAge);
+                                atmosphere.Animate(effect, pageAge, scenes[pageNumber].Effect, painting.ActionStrength);
                             }
                             float size = Mathf.Max(84, spread.rect.height * .36f);
                             if (!Mathf.Approximately(hit.sizeDelta.x, size)) hit.sizeDelta = new Vector2(size, size);
@@ -392,9 +446,9 @@ namespace Taltalk
                                 (ReduceMotion ? 1 : .62f + .38f * Mathf.Sin(age * 7)) : 0);
                         }
                         yield return null;
-                    } while (age < ListeningStory.SecondsPerLine || reviewTime > 0 || pendingWord != null ||
-                        quiet < (asking ? 2f : .45f) || (beat == 1 && !asking && !found) ||
-                        (beat == 3 && !review.gameObject.activeSelf) ||
+                    } while (age < (explore ? ListeningStory.SecondsPerLine : 2.65f) ||
+                        reviewTime > 0 || pendingWord != null || quiet < (asking ? 2f : .45f) ||
+                        (explore && ((beat == 1 && !asking && !found) || (beat == 3 && !review.gameObject.activeSelf))) ||
                         sound.HasNarration || paused || guideAppPaused || !appHasFocus);
                 }
                 if (page != screen) yield break;
