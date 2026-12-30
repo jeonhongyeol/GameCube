@@ -1236,12 +1236,36 @@ namespace Taltalk.Tests
         {
             yield return WaitForHome();
             PlayerPrefs.SetInt("Taltalk.theater.star.Morning", 1);
+            PlayerPrefs.SetInt("Taltalk.theater.star.MiniStretch", 1);
             OpenClawFromStars();
-            if (GameObject.Find("Claw cabinet") == null) Assert.Ignore("Requires a graphics device.");
-            Tap("뽑기");
-            Tap("STOP");
+            bool live = GameObject.Find("Claw cabinet") != null;
+            if (live)
+            {
+                Assert.That(GameObject.Find("Blender ClawCabinet"), Is.Not.Null);
+                Assert.That(GameObject.Find("Blender ClawLeft"), Is.Not.Null);
+                Assert.That(GameObject.Find("Blender ClawRight"), Is.Not.Null);
+            }
+            else
+            {
+                Assert.That(GameObject.Find("CabinetView").GetComponent<RawImage>().texture, Is.Not.Null);
+                Assert.That(GameObject.Find("GripperView").GetComponent<RawImage>().texture, Is.Not.Null);
+            }
+            Assert.That(GameObject.Find("Prize window"), Is.Null);
+            var pull = FindButton("뽑기");
+            pull.onClick.Invoke();
+            pull.onClick.Invoke();
             yield return WaitForLabel("돌려 보기");
+            yield return new WaitForSecondsRealtime(1f);
+            Assert.That(GameObject.Find("Prize modal"), Is.Not.Null);
             Assert.That(PlayerPrefs.GetInt("Taltalk.dolls.spent"), Is.EqualTo(1));
+            if (GameObject.Find("Won doll") != null)
+            {
+                Assert.That(GameObject.Find("Won doll").GetComponent<RawImage>().texture, Is.Not.Null);
+                Tap("닫기");
+                See("뽑기");
+                Assert.That(PlayerPrefs.GetInt("Taltalk.dolls.spent"), Is.EqualTo(1));
+                yield break;
+            }
             var prize = GameObject.Find("Toy render stage").transform.Cast<Transform>()
                 .Single(child => child.name.StartsWith("Doll "));
             var body = prize.Find("Base");

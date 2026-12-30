@@ -16,23 +16,43 @@ namespace Taltalk.Core
 
     public static class ClawLayout
     {
+        public const float Center = .345f;
+        public const float Rail = .584f;
+        public const float Shelf = .206f;
+        public const float Duration = 2.55f;
+        public static float Slot(int index) => Center + (index - 1) * .16f;
+
+        // Largest plush accessory extends .70 model units to either side of its origin.
+        public static float DollScale(float aspect) => Math.Min(1.27f, aspect * .78f);
+        public static float DollCenter(float scale) => Shelf + scale * .705f / StageLandscape.FrameHeight;
+
+        public static (float X, float Y, float Grip, float Lift) Pose(float seconds, int slot, float scale)
+        {
+            float Ease(float start, float duration)
+            {
+                float t = Math.Max(0f, Math.Min(1f, (seconds - start) / duration));
+                return t * t * (3 - 2 * t);
+            }
+            float x = Center + (Slot(slot) - Center) * Ease(0, .62f);
+            float travel = Rail - (DollCenter(scale) + scale * .115f);
+            float lower = travel * Ease(.62f, .54f);
+            float lift = travel * Ease(1.48f, .69f);
+            return (x, Rail - lower + lift, Ease(1.16f, .32f), lift);
+        }
+
         public static readonly UiBox[] Machine =
         {
             new UiBox("홈", .024f, .86f, .142f, .975f),
             new UiBox("별", .150f, .86f, .268f, .975f),
             new UiBox("제목", .28f, .842f, .62f, .989f),
             new UiBox("인형 도감", .78f, .86f, .976f, .975f),
-            new UiBox("별 안내", .68f, .70f, .96f, .80f),
-            new UiBox("모은 인형", .68f, .60f, .96f, .69f),
-            new UiBox("뽑기 안내", .68f, .50f, .96f, .59f),
-            new UiBox("뽑기", .14f, .123f, .34f, .24f),
-            new UiBox("STOP", .36f, .123f, .56f, .24f),
+            new UiBox("모은 인형", .665f, .676f, .975f, .786f),
+            new UiBox("뽑기 안내", .665f, .563f, .975f, .656f),
+            new UiBox("뽑기", .668f, .386f, .972f, .53f),
             new UiBox("그만", .68f, .18f, .96f, .30f),
-            new UiBox("완료", .68f, .36f, .96f, .48f),
+            new UiBox("완료", .665f, .30f, .975f, .38f),
             new UiBox("다음 탐험", .68f, .04f, .96f, .15f),
-            new UiBox("유리", .20f, .43f, .60f, .72f),
-            new UiBox("PRIZE", .30f, .26f, .50f, .415f),
-            new UiBox("간판", .20f, .74f, .60f, .84f)
+            new UiBox("기계", .04f, .045f, .65f, .823f)
         };
 
         public static readonly UiBox[] Reveal =
@@ -74,11 +94,11 @@ namespace Taltalk.Core
 
         public static readonly UiBox[] PrizePopup =
         {
-            new UiBox("큰 인형", .05f, .22f, .46f, .80f),
-            new UiBox("카드", .50f, .20f, .95f, .82f),
-            new UiBox("돌려 보기", .08f, .04f, .34f, .16f),
-            new UiBox("컬렉션 보기", .37f, .04f, .63f, .16f),
-            new UiBox("닫기", .66f, .04f, .92f, .16f)
+            new UiBox("큰 인형", .21f, .216f, .79f, .759f),
+            new UiBox("이름", .21f, .76f, .79f, .916f),
+            new UiBox("돌려 보기", .155f, .085f, .37f, .205f),
+            new UiBox("컬렉션 보기", .385f, .085f, .615f, .205f),
+            new UiBox("닫기", .63f, .085f, .845f, .205f)
         };
 
         public static readonly UiBox[] Detail =

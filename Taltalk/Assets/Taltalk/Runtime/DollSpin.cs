@@ -8,6 +8,7 @@ namespace Taltalk
         internal ToyStage Stage;
         internal ToyStage.Toy Doll;
         internal float Yaw;
+        internal bool AutoTurn = true;
 
         private bool inspecting;
         private float frontView = 1.6f;
@@ -23,7 +24,7 @@ namespace Taltalk
 
         private void LateUpdate()
         {
-            if (inspecting || Stage == null || Doll == null || Reduce()) return;
+            if (!AutoTurn || inspecting || Stage == null || Doll == null || Reduce()) return;
             frontView -= Time.unscaledDeltaTime;
             if (frontView > 0f) return;
             float speed = Mathf.SmoothStep(0f, 14f, Mathf.Clamp01(-frontView));

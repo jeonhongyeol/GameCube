@@ -6,16 +6,19 @@ namespace Taltalk
     // Blender portraits share the mesh and fabric definitions used in the live display.
     internal static class DollArt
     {
-        private static readonly Dictionary<int, Texture2D> icons = new Dictionary<int, Texture2D>();
+        private static readonly Dictionary<string, Texture2D> icons = new Dictionary<string, Texture2D>();
 
-        internal static Texture2D Load(int id)
+        internal static Texture2D Load(int id) => Texture("DollBytes/Doll" + id.ToString("00"));
+        internal static Texture2D Machine(string name) => Texture("Models/" + name);
+
+        private static Texture2D Texture(string path)
         {
-            if (icons.TryGetValue(id, out Texture2D cached) && cached != null) return cached;
-            var asset = Resources.Load<TextAsset>("Taltalk/DollBytes/Doll" + id.ToString("00"));
+            if (icons.TryGetValue(path, out Texture2D cached) && cached != null) return cached;
+            var asset = Resources.Load<TextAsset>("Taltalk/" + path);
             if (asset == null || asset.bytes == null || asset.bytes.Length < 32) return null;
             var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false)
             {
-                name = "Doll" + id.ToString("00"),
+                name = path,
                 filterMode = FilterMode.Bilinear,
                 wrapMode = TextureWrapMode.Clamp
             };
@@ -24,7 +27,7 @@ namespace Taltalk
                 Object.Destroy(texture);
                 return null;
             }
-            icons[id] = texture;
+            icons[path] = texture;
             return texture;
         }
     }

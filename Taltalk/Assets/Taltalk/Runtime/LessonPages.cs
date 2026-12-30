@@ -163,7 +163,7 @@ namespace Taltalk
             return stars;
         }
 
-        private void JourneyBadge(float left = .025f, float bottom = .867f, float right = .135f, float top = .978f, bool openClaw = false)
+        private Text JourneyBadge(float left = .025f, float bottom = .867f, float right = .135f, float top = .978f, bool openClaw = false)
         {
             int stars = AvailableStars();
             var badge = Rect(page, "별 " + stars, left, bottom, right, top);
@@ -184,6 +184,7 @@ namespace Taltalk
             star.raycastTarget = false;
             var value = Label(badge, stars.ToString(CultureInfo.InvariantCulture), openClaw ? 26 : 30, .34f, .10f, .94f, .95f, Color.clear);
             value.fontStyle = FontStyle.Bold;
+            return value;
         }
 
         private void AdventureCard(string title, string background, float left, float right, Color32 border,

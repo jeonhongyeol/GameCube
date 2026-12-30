@@ -1037,10 +1037,44 @@ foreach (var screen in ClawLayout.Screens())
     ClawLayout.Check("prize popup", ClawLayout.PrizePopup, screen.Width, screen.Height);
 }
 string clawPlay = File.ReadAllText(Path.Combine(RepoRoot(), "Taltalk/Assets/Taltalk/Runtime/ClawPlay.cs"));
-Check(clawPlay.Contains("SpinPrize") && clawPlay.Contains("ShowPrizePopup") && clawPlay.Contains("STOP")
-    && clawPlay.Contains("Mystery square") && clawPlay.Contains("NewPage()")
-    && clawPlay.Contains("LiftPrize") && clawPlay.Contains("ShowClaw(") && clawPlay.Contains("DisplayPrize(id,"),
-    "Lift the awarded doll, show its 3D model and retain the fallback prize window");
+Check(!clawPlay.Contains("SpinPrize") && !clawPlay.Contains("STOP") && !clawPlay.Contains("Prize window")
+    && clawPlay.Contains("ShowPrizePopup(prize, fresh)") && clawPlay.Contains("Prize modal")
+    && clawPlay.Contains("ClawLayout.Pose(") && clawPlay.Contains("DisplayPrize(id,"),
+    "Automatically lift the awarded doll into the result dialog without a reel");
+foreach (string name in new[] { "ClawCabinet", "ClawHead", "ClawLeft", "ClawRight" })
+{
+    using var stream = File.OpenRead(Path.Combine(dollRoot, "..", "Models", name + ".bytes"));
+    using var reader = new BinaryReader(stream);
+    Check(reader.ReadUInt32() == 0x314E5254, name + " model header");
+    int vertices = reader.ReadInt32(), indices = reader.ReadInt32();
+    Check(vertices > 100 && vertices < 65536 && indices > 0 && indices % 3 == 0 &&
+        stream.Length == 12 + vertices * 28 + indices * 2, name + " buffer");
+    stream.Position += vertices * 28;
+    for (int i = 0; i < indices; i++) Check(reader.ReadUInt16() < vertices, name + " triangle");
+}
+foreach (string view in new[] { "CabinetView", "GripperView" })
+{
+    var bytes = File.ReadAllBytes(Path.Combine(dollRoot, "..", "Models", view + ".bytes"));
+    Check(bytes.Length > 1000 && bytes[0] == 137 && bytes[1] == 80 && bytes[2] == 78 &&
+        bytes[3] == 71 && bytes[25] == 6 && clawPlay.Contains(view), view + " RGBA fallback");
+}
+foreach (var screen in ClawLayout.Screens())
+for (int slot = 0; slot < 3; slot++)
+{
+    float aspect = (float)screen.Width / screen.Height;
+    float scale = ClawLayout.DollScale(aspect);
+    Check(scale * 1.4f < .16f * aspect * StageLandscape.FrameHeight, "Plush fits its cell");
+    var closed = ClawLayout.Pose(1.48f, slot, scale);
+    var end = ClawLayout.Pose(ClawLayout.Duration, slot, scale);
+    Check(closed.Lift == 0 && end.Lift > .1f && Math.Abs(end.Y - ClawLayout.Rail) < .001f, "Complete lift");
+    for (int frame = 0; frame <= 153; frame++)
+    {
+        var pose = ClawLayout.Pose(frame / 60f, slot, scale);
+        if (pose.Grip > 0) Check(Math.Abs(pose.X - ClawLayout.Slot(slot)) < .001f, "Grip the winning slot");
+        if (pose.Lift > 0) Check(pose.Grip == 1 && Math.Abs(pose.Y - closed.Y - pose.Lift) < .001f,
+            "Keep the toy attached until reveal");
+    }
+}
 Console.WriteLine("Verified 100 plush designs, model buffers, RGBA portraits, save migration, star spending, and claw screen layout.");
 
 foreach (int round in new[] { 0, 1, int.MaxValue })

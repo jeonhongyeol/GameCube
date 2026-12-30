@@ -107,59 +107,34 @@ namespace Taltalk
 
         internal void ShowCabinet()
         {
-            var cabinet = Root("Claw cabinet", .35f, .454f, 1);
+            var cabinet = Root("Claw cabinet", .345f, .434f, 1);
             cabinet.FitWidth = 1;
             Position(cabinet);
-            Color32 rose = new Color32(235, 105, 141, 255);
-            Color32 mint = new Color32(78, 193, 187, 255);
-            Color32 trim = new Color32(255, 209, 108, 255);
-            Piece(cabinet, PrimitiveType.Cube, 0, 0, .99f, 7.16f, 5.1f, .38f, mint);
-            Piece(cabinet, PrimitiveType.Cube, 0, .44f, .69f, 6.66f, 3.85f, .32f, new Color32(64, 83, 128, 255));
-            foreach (int side in new[] { -1, 1 })
-            {
-                Piece(cabinet, PrimitiveType.Cube, side*3.45f, 0, 0, .36f, 5.1f, 1.85f, rose);
-                Piece(cabinet, PrimitiveType.Cube, side*3.44f, 0, -.93f, .11f, 4.58f, .11f, trim);
-                Piece(cabinet, PrimitiveType.Cube, side*2.79f, -2.67f, 0, .86f, .29f, 1.29f, mint);
-            }
-            Piece(cabinet, PrimitiveType.Cube, 0, 2.38f, 0, 7.52f, .62f, 2.12f, rose);
-            Piece(cabinet, PrimitiveType.Cube, 0, -1.92f, 0, 7.5f, 1.4f, 2.07f, mint);
-            Piece(cabinet, PrimitiveType.Cube, 0, -1.22f, 0, 7.43f, .18f, 2.1f, trim);
-            for (int i = -6; i <= 6; i++)
-                Piece(cabinet, PrimitiveType.Sphere, i*.55f, 2.39f, -1.06f, .27f, .27f, .18f,
-                    i%2 == 0 ? trim : Color.white);
-            BakeRigidPieces(cabinet.Root);
+            AttachModel(cabinet, "ClawCabinet", Vector3.zero, Vector3.one);
         }
 
         internal Toy ShowClaw(float x, float y)
         {
-            var claw = Root("Claw arm", x, y, 1.54f);
-            claw.Root.localPosition += Vector3.back * .8f;
-            Color32 metal = new Color32(226, 220, 228, 255);
-            Color32 pink = new Color32(236, 150, 186, 255);
-            Color32 gold = new Color32(244, 202, 132, 255);
-            Piece(claw, PrimitiveType.Cube, 0, .62f, 0, .42f, .08f, .10f, gold);
-            Piece(claw, PrimitiveType.Cylinder, 0, .38f, 0, .07f, .42f, .07f, metal);
-            Piece(claw, PrimitiveType.Sphere, 0, .10f, 0, .26f, .20f, .26f, pink);
-            string[] names = { "Finger L", "Finger M", "Finger R" };
-            int[] sides = { -1, 0, 1 };
-            for (int i = 0; i < 3; i++)
-            {
-                var finger = Joint(names[i], claw.Root, new Vector3(sides[i] * .10f, -.02f, 0));
-                var part = new Toy { Root = finger };
-                Piece(part, PrimitiveType.Cylinder, 0, -.16f, 0, .045f, .26f, .045f, metal);
-                Piece(part, PrimitiveType.Sphere, 0, -.30f, 0, .07f, .07f, .07f, gold);
-            }
-            BakeRigidPieces(claw.Root);
-            OpenClaw(claw, 1f);
+            var claw = Root("Claw arm", x, y, 1);
+            AttachModel(claw, "ClawHead", Vector3.zero, Vector3.one);
+            AttachModel(claw, "ClawLeft", new Vector3(-.20f, 0, -.15f), Vector3.one);
+            AttachModel(claw, "ClawRight", new Vector3(.20f, 0, -.15f), Vector3.one);
+            Piece(claw, PrimitiveType.Cube, 0, 0, 0, .075f, .5f, .08f,
+                new Color32(52, 67, 88, 255)).name = "Cable";
+            MoveClaw(claw, x, y, 0);
             return claw;
         }
 
-        internal void OpenClaw(Toy claw, float open)
+        internal void MoveClaw(Toy claw, float x, float y, float grip)
         {
-            if (claw?.Root == null) return;
-            SetFinger(claw.Root, "Finger L", Mathf.Lerp(8f, 34f, open));
-            SetFinger(claw.Root, "Finger M", 0f);
-            SetFinger(claw.Root, "Finger R", Mathf.Lerp(-8f, -34f, open));
+            MoveToy(claw, x, y, -1);
+            float length = (.684f - y) * StageHeight;
+            var cable = claw.Root.Find("Cable");
+            cable.localPosition = new Vector3(0, length * .5f, 0);
+            cable.localScale = new Vector3(.075f, length, .08f);
+            float angle = Mathf.Lerp(14, -18, grip);
+            SetFinger(claw.Root, "Blender ClawLeft", -angle);
+            SetFinger(claw.Root, "Blender ClawRight", angle);
         }
 
         private static void SetFinger(Transform root, string name, float angle)
