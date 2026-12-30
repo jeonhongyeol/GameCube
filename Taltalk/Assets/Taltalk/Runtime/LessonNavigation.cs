@@ -51,29 +51,80 @@ namespace Taltalk
             studyClock.Pause();
             StopDemo();
             foreach (var drag in page.GetComponentsInChildren<WordTileDrag>()) drag.CancelDrag();
+            PersistLesson();
+            BeginOverlay("Paused lesson", hidePage: true);
+            var activity = page;
+            page = pauseOverlay;
+            PresentRestCard();
+            page = activity;
+            backAction = ResumeLesson;
+        }
+
+        private void BeginOverlay(string name, bool hidePage)
+        {
             sound.Stop();
             RemoveGuidePointer();
             suspendedGuide = childGuide;
             childGuide = null;
-            PersistLesson();
             EventSystem.current?.SetSelectedGameObject(null);
 
             suspendedPage = page.GetComponent<CanvasGroup>();
             if (suspendedPage == null) suspendedPage = page.gameObject.AddComponent<CanvasGroup>();
             suspendedPage.interactable = false;
             suspendedPage.blocksRaycasts = false;
-            suspendedPage.alpha = 0;
-            stage?.PauseRendering(true);
-
-            var activity = page;
+            if (hidePage)
+            {
+                suspendedPage.alpha = 0;
+                stage?.PauseRendering(true);
+            }
             pauseDim = Rect(safe.parent, "Full screen pause shade", 0, 0, 1, 1);
             pauseDim.gameObject.AddComponent<Image>().color = new Color(.12f, .14f, .23f, .59f);
-            pauseOverlay = Rect(safe.parent, "Paused lesson", 0, 0, 1, 1);
+            pauseOverlay = Rect(safe.parent, name, 0, 0, 1, 1);
             AlignPauseToSafeArea();
-            page = pauseOverlay;
-            PresentRestCard();
-            page = activity;
-            backAction = ResumeLesson;
+        }
+
+        private void ConfirmClawVisit()
+        {
+            if (!overviewTablet.HasValue || pauseOverlay != null) return;
+            var previousBack = backAction;
+            BeginOverlay("Claw confirmation", hidePage: false);
+            var modal = pauseOverlay;
+            void Cancel()
+            {
+                if (modal == null || pauseOverlay != modal) return;
+                ClosePauseOverlay();
+                backAction = previousBack;
+                childGuide?.Clock.ObserveInput();
+            }
+            backAction = Cancel;
+            var dismiss = pauseDim.gameObject.AddComponent<Button>();
+            dismiss.targetGraphic = pauseDim.GetComponent<Image>();
+            dismiss.navigation = new Navigation { mode = Navigation.Mode.None };
+            dismiss.transition = Selectable.Transition.None;
+            dismiss.onClick.AddListener(Cancel);
+            var box = CurrentHub.Dialog;
+            var card = Rect(modal, "Star invitation", box.Left, box.Bottom, box.Right, box.Top);
+            var frame = card.gameObject.AddComponent<Image>();
+            ApplyWritingFrame(frame, WritingTone.Ivory);
+            frame.raycastTarget = true;
+            // Show a familiar doll so children can recognise the destination before reading.
+            var portrait = Rect(card, "Doll preview", .045f, .425f, .275f, .93f);
+            var doll = Rect(portrait, "Plush", 0, 0, 1, 1).gameObject.AddComponent<RawImage>();
+            doll.texture = DollArt.Load(17);
+            doll.raycastTarget = false;
+            doll.enabled = doll.texture != null;
+            FitDollIcon(doll);
+            float textLeft = doll.enabled ? .28f : .05f;
+            Label(card, "인형 뽑기 하러 갈까?", 32, textLeft, .65f, .96f, .90f, Color.clear).fontStyle = FontStyle.Bold;
+            int stars = AvailableStars();
+            Label(card, stars == 0 ? "별이 없어도 구경할 수 있어!" : $"내 별 {stars}개  ·  한 번에 별 1개",
+                22, textLeft, .435f, .96f, .637f, Color.clear);
+            WritingButton(card, "취소", .07f, .105f, .43f, .385f, WritingTone.Ivory, Cancel, 25, WritingIcon.Kind.Back);
+            var go = WritingButton(card, "이동하기", .46f, .105f, .93f, .385f, WritingTone.Leaf, () =>
+            {
+                if (modal != null && pauseOverlay == modal) ShowClawMachine();
+            }, 26, WritingIcon.Kind.Next, true);
+            AccessibilityName(go, "인형 뽑기 화면으로 이동");
         }
 
         private void ResumeLesson()

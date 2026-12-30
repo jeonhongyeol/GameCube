@@ -13,7 +13,7 @@ namespace Taltalk
             SetBackdrop("Meadow");
             ReadMenu("EnglishMapGuide");
             AnimateScenery("Meadow");
-            StoryHeading("영어 모험", .24f, .852f, .76f, .979f);
+            StoryHeading("영어 모험", .24f, .865f, .76f, .989f, size: 47);
             WritingButton(page, "홈", .024f, .861f, .142f, .975f, WritingTone.Ivory, ShowHome, 25, WritingIcon.Kind.Home);
             ReplayButton(.816f, .864f, .974f, .975f, ReplayActivityInstruction, 22);
             // Preserve the furthest old checkpoint when folding both directions together.

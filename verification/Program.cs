@@ -1005,6 +1005,28 @@ var migrated = new DollBook();
 migrated.Load(Convert.ToBase64String(legacy), 2);
 Check(migrated.OwnedCount == 3 && migrated.Owns(0) && migrated.Owns(2) && migrated.SpentStars == 2,
     "Carry an old 1000-doll save into the 100 sheet dolls");
+// Use the safe content size, including the cutout in the 1280 x 597 phone capture.
+foreach (var (w,h) in new[] { (800,360), (960,540), (1280,597), (1216,597), (1920,1080),
+    (2400,1080), (1024,768), (1280,800), (2048,1536), (2560,1600) })
+{
+    var hub = new HubLayout((float)w/h);
+    Check(hub.Tablet == (w * 10 <= h * 16), "Select the correct landscape layout");
+    var controls = new List<UiBox> { hub.Stars, hub.Gallery, hub.Title, hub.Jump, hub.Settings };
+    for (int i = 0; i < 3; i++)
+    {
+        UiBox world = hub.World(i), plate = hub.Nameplate(i);
+        Check(plate.Left > world.Left && plate.Right < world.Right && plate.Top < hub.Title.Bottom &&
+            plate.Bottom < world.Top && plate.Top > world.Top, "World label stays on its own card");
+        controls.Add(new UiBox(world.Name, world.Left, world.Bottom, world.Right, plate.Top));
+        controls.Add(hub.Route(i));
+        controls.Add(hub.Shortcut(i));
+    }
+    Check(controls.All(c => c.Left >= 0 && c.Right <= 1 && c.Bottom >= 0 && c.Top <= 1), "Safe area");
+    ClawLayout.Check("home", controls.ToArray(), w, h);
+    Check((hub.Dialog.Top - hub.Dialog.Bottom) * .28f * h >= 44, "Popup actions remain reachable");
+}
+Console.WriteLine("Verified home controls, nameplates and popup sizing for 10 phone and tablet safe areas.");
+
 foreach (var screen in ClawLayout.Screens())
 {
     ClawLayout.Check("machine", ClawLayout.Machine, screen.Width, screen.Height);

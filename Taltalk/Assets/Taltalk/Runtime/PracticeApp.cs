@@ -19,7 +19,9 @@ namespace Taltalk
         private PracticeSession session;
         private int category, item;
         private int numberRange;
-        private bool writingScene;
+        private bool writingScene, overviewHome;
+        private bool? overviewTablet;
+        private CanvasScaler scaler;
         private Rect oldSafeArea;
         private Vector2Int resolution;
         private Text status, writingFeedback;
@@ -70,10 +72,10 @@ namespace Taltalk
             var canvas = new GameObject("Taltalk canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvas.transform.SetParent(transform);
             canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-            var scaler = canvas.GetComponent<CanvasScaler>();
+            scaler = canvas.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1280, 720);
-            scaler.matchWidthOrHeight = .55f;
+
             backdrop = canvas.AddComponent<RawImage>();
             backdrop.raycastTarget = false;
             daylight = Rect(canvas.transform, "Daylight behind the adventure cards", .5f, 0, 1, 1).gameObject.AddComponent<Image>();
@@ -110,6 +112,13 @@ namespace Taltalk
             {
                 if (pad != null) pad.Cancel();
                 UpdateSafeArea();
+                if (overviewTablet.HasValue && overviewTablet.Value != CurrentHub.Tablet)
+                {
+                    // A foldable can cross the breakpoint while the confirmation is open.
+                    bool reopen = pauseOverlay != null;
+                    if (overviewHome) ShowHome(); else ShowToday();
+                    if (reopen) ConfirmClawVisit();
+                }
             }
         }
 
@@ -129,6 +138,9 @@ namespace Taltalk
             var size = new Vector2(Mathf.Max(1, Screen.width), Mathf.Max(1, Screen.height));
             var available = oldSafeArea.width > 0 && oldSafeArea.height > 0 ?
                 oldSafeArea : new UnityEngine.Rect(Vector2.zero, size);
+            // Keep the short axis from inflating text on extra-wide phones and tall tablets.
+            float aspect = available.width / available.height;
+            scaler.matchWidthOrHeight = Mathf.Lerp(.32f, .90f, Mathf.InverseLerp(1.48f, 2.14f, aspect));
             float width = writingScene ? Mathf.Min(available.width, available.height * 2.2f) : available.width;
             float height = writingScene ? Mathf.Min(available.height, width * .75f) : available.height;
             Vector2 half = new Vector2(width, height) * .5f;
@@ -149,6 +161,7 @@ namespace Taltalk
                 pendingAdvance = null;
             }
             ClosePauseOverlay();
+            overviewTablet = null;
             EndChildGuide();
             StopDemo();
             sound.Stop();

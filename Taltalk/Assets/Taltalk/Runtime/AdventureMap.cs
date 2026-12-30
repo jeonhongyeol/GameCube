@@ -133,10 +133,10 @@ namespace Taltalk
             SetBackdrop("Meadow");
             ReadMenu(HasAward(LessonMode.HangulSounds) ? "GuideHangulNext" : "GuidePictureMap");
             AnimateScenery("Meadow");
-            Heading("한글 모험", .21f, .78f, .88f, .96f);
+            StoryHeading("한글 모험", .22f, .842f, .78f, .979f, size: 47);
             WritingButton(page, "홈", .024f, .86f, .142f, .975f, WritingTone.Ivory, ShowHome, 24, WritingIcon.Kind.Home);
             WritingButton(page, "도감", .846f, .86f, .976f, .975f, WritingTone.Ivory, ShowGallery, 24, WritingIcon.Kind.Book);
-            Text hint = Plaque("카드를 옆으로 밀어 다른 놀이도 찾아봐!", 24, .215f, .05f, .785f, .176f);
+            Text hint = Plaque("옆으로 밀어 봐!", 23, .30f, .063f, .70f, .163f);
             ApplyWoodSurface(hint.transform.parent.GetComponent<Image>(), Cream);
             var worlds = new[] { LessonMode.HangulSounds, LessonMode.HangulWords, LessonMode.HangulWriting,
                 LessonMode.HangulPictures, LessonMode.HangulWordToPicture, LessonMode.HangulInitialSound, LessonMode.HangulWordBuild };
@@ -167,7 +167,7 @@ namespace Taltalk
                 bool cleared = HasAward(world);
                 var card = Rect(content, WorldTitle(world) + " 카드", (i + .055f) / worlds.Length, .07f,
                     (i + .945f) / worlds.Length, .934f);
-                var panel = Rect(card, WorldTitle(world), 0, .17f, 1, .935f);
+                var panel = Rect(card, WorldTitle(world), 0, .192f, 1, .935f);
                 var surface = panel.gameObject.AddComponent<JourneyFrame>();
                 surface.color = cleared ? new Color32(177, 221, 169, 255)
                     : canEnter ? new Color32(255, 228, 170, 255) : new Color32(236, 228, 210, 255);
@@ -180,7 +180,7 @@ namespace Taltalk
                 var artButton = art.gameObject.AddComponent<Button>();
                 artButton.targetGraphic = art;
                 artButton.onClick.AddListener(EnterWorld);
-                var enter = WritingButton(card, WorldTitle(world), 0, 0, 1, .265f,
+                var enter = WritingButton(card, WorldTitle(world), 0, 0, 1, .207f,
                     cleared ? WritingTone.Leaf : canEnter ? WritingTone.Honey : WritingTone.Ivory, EnterWorld, 26,
                     canEnter ? WritingIcon.Kind.Next : (WritingIcon.Kind?)null, iconOnRight: true);
 
@@ -196,7 +196,7 @@ namespace Taltalk
                     StartWorld(world);
                 }
                 var status = Label(card, cleared ? "완료" : canEnter ? "열림" : "잠김", 21,
-                    .25f, .79f, .75f, 1, Cream);
+                    .29f, .833f, .71f, 1, Cream);
                 status.fontStyle = FontStyle.Bold;
                 ApplyWoodSurface(status.transform.parent.GetComponent<Image>(), cleared ? Green : canEnter ? Gold : Cream);
                 if (first == null) first = enter;

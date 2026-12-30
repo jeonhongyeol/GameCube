@@ -144,7 +144,7 @@ namespace Taltalk.Tests
             try
             {
                 RenderTexture.active = surface;
-                sample.ReadPixels(new Rect(surface.width * .34f - size / 2, surface.height * .49f, size, size), 0, 0);
+                sample.ReadPixels(new Rect(surface.width * .18f - size / 2, surface.height * .39f, size, size), 0, 0);
                 return sample.GetPixels32();
             }
             finally
@@ -1169,11 +1169,46 @@ namespace Taltalk.Tests
             Assert.That(PlayerPrefs.GetString(Counting), Does.Contain("\"Index\":6"));
         }
 
+        private static Button StarEntry() => GameObject.Find("Star emblem").GetComponentInParent<Button>();
+
+        private static void OpenClawFromStars()
+        {
+            StarEntry().onClick.Invoke();
+            See("인형 뽑기 하러 갈까?");
+            Tap("이동하기");
+        }
+
+        [UnityTest]
+        public IEnumerator StarPopupCancelsAndOpensWithoutSpending()
+        {
+            yield return WaitForHome();
+            Assert.That(FindTextLabels().Any(t => t.text == "인형"), Is.False);
+            var entry = StarEntry();
+            Assert.That(entry.targetGraphic.raycastTarget, Is.True);
+            entry.onClick.Invoke();
+            Assert.That(FindButton("도감").IsInteractable(), Is.False);
+            Assert.That(GameObject.Find("Doll preview/Plush").GetComponent<RawImage>().texture, Is.Not.Null);
+            if (entry.name == "별 0") See("별이 없어도 구경할 수 있어!");
+            Tap("취소");
+            Assert.That(entry.IsInteractable(), Is.True);
+            Assert.That(GameObject.Find("Claw confirmation"), Is.Null);
+            entry.onClick.Invoke();
+            GameObject.Find("Full screen pause shade").GetComponent<Button>().onClick.Invoke();
+            Assert.That(GameObject.Find("Claw confirmation"), Is.Null);
+            Tap("오늘의 학습");
+            StarEntry().onClick.Invoke();
+            Tap("취소");
+            See("시작하기");
+            OpenClawFromStars();
+            See("인형 도감");
+            Assert.That(PlayerPrefs.GetInt("Taltalk.dolls.spent"), Is.Zero);
+        }
+
         [UnityTest]
         public IEnumerator ShelfPreviewsAnUnownedDollWithoutSpendingStars()
         {
             yield return WaitForHome();
-            Tap("인형");
+            OpenClawFromStars();
             Tap("인형 도감");
             yield return null;
             if (GameObject.Find("Maple display") == null) Assert.Ignore("Requires a graphics device.");
@@ -1201,7 +1236,7 @@ namespace Taltalk.Tests
         {
             yield return WaitForHome();
             PlayerPrefs.SetInt("Taltalk.theater.star.Morning", 1);
-            Tap("인형");
+            OpenClawFromStars();
             if (GameObject.Find("Claw cabinet") == null) Assert.Ignore("Requires a graphics device.");
             Tap("뽑기");
             Tap("STOP");

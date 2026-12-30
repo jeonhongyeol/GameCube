@@ -60,15 +60,16 @@ namespace Taltalk
             NewPage();
             backAction = null;
             ReadMenu("EnglishHomeGuide");
-            AdventureOverview("어디로 모험을 떠날까?");
-            WritingButton(page, "한글 모험", .055f, .133f, .302f, .274f, WritingTone.Honey, ShowHangulMap, 33, WritingIcon.Kind.Book, true);
-            WritingButton(page, "수학 탐험", .377f, .133f, .623f, .274f, WritingTone.Aqua, ShowMath, 33, WritingIcon.Kind.Number, true);
-            WritingButton(page, "영어 모험", .698f, .133f, .945f, .274f, WritingTone.Leaf, ShowEnglishMap, 33, WritingIcon.Kind.Book, true);
-            var daily = WritingButton(page, "오늘의 학습", .346f, .015f, .654f, .117f, WritingTone.Leaf, ShowToday, 31, WritingIcon.Kind.Play, true);
+            var hub = AdventureOverview("어디로 모험을 떠날까?");
+            int routeFont = hub.Tablet ? 28 : 29;
+            Place(hub.Route(0), "한글 모험", WritingTone.Honey, ShowHangulMap, routeFont, WritingIcon.Kind.Book, true);
+            Place(hub.Route(1), "수학 탐험", WritingTone.Aqua, ShowMath, routeFont, WritingIcon.Kind.Number, true);
+            Place(hub.Route(2), "영어 모험", WritingTone.Leaf, ShowEnglishMap, routeFont, WritingIcon.Kind.Book, true);
+            var daily = Place(hub.Shortcut(1), "오늘의 학습", WritingTone.Leaf, ShowToday, 27, WritingIcon.Kind.Play, true);
             GuideToward((RectTransform)daily.transform);
-            WritingButton(page, "자유 따라쓰기", .082f, .015f, .323f, .117f, WritingTone.Ivory, ShowCatalog, 25, WritingIcon.Kind.Pencil);
-            WritingButton(page, "친구 변경", .677f, .015f, .918f, .117f, WritingTone.Ivory, () => ShowCompanionPicker(), 24, WritingIcon.Kind.Reset);
-            WritingButton(page, ReduceMotion ? "움직임 켜기" : "같이 점프!", .268f, .285f, .412f, .371f,
+            Place(hub.Shortcut(0), "자유 따라쓰기", WritingTone.Ivory, ShowCatalog, 23, WritingIcon.Kind.Pencil);
+            Place(hub.Shortcut(2), "친구 변경", WritingTone.Ivory, () => ShowCompanionPicker(), 23, WritingIcon.Kind.Reset);
+            Place(hub.Jump, ReduceMotion ? "움직임 켜기" : "같이 점프!",
                 WritingTone.Honey, () =>
                 {
                     if (ReduceMotion)
@@ -78,29 +79,46 @@ namespace Taltalk
                         ShowHome();
                     }
                     CelebrateStage();
-                }, 23, WritingIcon.Kind.Star);
-            WritingButton(page, "도감", .145f, .867f, .247f, .978f, WritingTone.Ivory, ShowGallery, 24, WritingIcon.Kind.Book);
-            WritingButton(page, "인형", .145f, .748f, .247f, .848f, WritingTone.Honey, ShowClawMachine, 24, WritingIcon.Kind.Star);
+                }, 21);
+            Place(hub.Gallery, "도감", WritingTone.Ivory, ShowGallery, 22, WritingIcon.Kind.Book);
         }
 
-        private void AdventureOverview(string title, bool navigable = true)
+        private HubLayout CurrentHub => new HubLayout(oldSafeArea.height > 0 && oldSafeArea.width > 0
+            ? oldSafeArea.width / oldSafeArea.height : (float)Screen.width / Mathf.Max(1, Screen.height));
+
+        private HubLayout AdventureOverview(string title, bool navigable = true)
         {
+            var hub = CurrentHub;
+            overviewTablet = hub.Tablet;
+            overviewHome = navigable;
             SetBackdrop("Meadow");
             daylight.enabled = !navigable;
-            AdventureCard("반딧불 초원", "Meadow", .035f, navigable ? .323f : .464f, new Color32(177, 221, 169, 255), navigable ? ShowHangulMap : null);
-            AdventureCard("과일 숲", "FruitForest", navigable ? .356f : .536f, navigable ? .644f : .965f, new Color32(255, 231, 184, 255), navigable ? ShowMath : null);
+            void Portal(int i, string name, string art, Color32 trim, UnityAction action)
+            {
+                var box = hub.World(i);
+                AdventureCard(name, art, box.Left, box.Right, trim, action, hub.Nameplate(i), box);
+            }
+            var green = new Color32(177, 221, 169, 255);
+            var gold = new Color32(255, 231, 184, 255);
             if (navigable)
             {
-                AdventureCard("알파벳 정원", "Garden", .677f, .965f, new Color32(170, 221, 250, 255), ShowEnglishMap);
+                Portal(0, "반딧불 초원", "Meadow", green, ShowHangulMap);
+                Portal(1, "과일 숲", "FruitForest", gold, ShowMath);
+                Portal(2, "알파벳 정원", "Garden", new Color32(170, 221, 250, 255), ShowEnglishMap);
                 StoryHeading("A B C", .71f, .457f, .933f, .642f, portalPalette: true);
+            }
+            else
+            {
+                AdventureCard("반딧불 초원", "Meadow", .035f, .464f, green, null);
+                AdventureCard("과일 숲", "FruitForest", .536f, .965f, gold, null);
             }
             stage = ToyStage.Attach(page, sound, renderQuality, behindArtwork: false);
             if (stage == null)
             {
                 if (navigable)
                 {
-                    ShowStoryPortrait(.267f, .367f, .413f, .677f);
-                    StoryHeading("ㄱ ㄴ ㄷ", .065f, .457f, .272f, .642f);
+                    ShowStoryPortrait(.105f, .292f, .255f, .545f);
+                    StoryHeading("ㄱ ㄴ ㄷ", .057f, .565f, .303f, .73f);
                     StoryHeading("1 2 3", .408f, .457f, .611f, .642f);
                 }
                 else
@@ -118,12 +136,15 @@ namespace Taltalk
             {
                 stage.BuildPortalToys(!ReduceMotion, navigable);
                 stage.Decorate("Hub", !ReduceMotion);
-                stage.Companion(WithPanda, !ReduceMotion, navigable ? .34f : .5f, navigable ? .49f : .415f,
-                    navigable ? 1.04f : 1.42f, welcome: true, cheerHeight: .58f);
+                stage.Companion(WithPanda, !ReduceMotion, navigable ? .18f : .5f, navigable ? .406f : .415f,
+                    navigable ? .84f : 1.42f, welcome: true, cheerHeight: navigable ? .31f : .58f);
             }
-            StoryHeading(title, .253f, .839f, .824f, .989f, portalPalette: true);
-            JourneyBadge();
-            WritingButton(page, "설정", .872f, .867f, .971f, .978f, WritingTone.Ivory, ShowSettings, 24, WritingIcon.Kind.Sound);
+            var heading = hub.Title;
+            StoryHeading(title, heading.Left, heading.Bottom, heading.Right, heading.Top, portalPalette: true, size: 47);
+            var stars = hub.Stars;
+            JourneyBadge(stars.Left, stars.Bottom, stars.Right, stars.Top, openClaw: true);
+            Place(hub.Settings, "설정", WritingTone.Ivory, ShowSettings, 22, WritingIcon.Kind.Sound);
+            return hub;
         }
 
         private int EarnedStars()
@@ -142,24 +163,33 @@ namespace Taltalk
             return stars;
         }
 
-        private void JourneyBadge(float left = .025f, float bottom = .867f, float right = .135f, float top = .978f)
+        private void JourneyBadge(float left = .025f, float bottom = .867f, float right = .135f, float top = .978f, bool openClaw = false)
         {
             int stars = AvailableStars();
             var badge = Rect(page, "별 " + stars, left, bottom, right, top);
-            ApplyWritingFrame(badge.gameObject.AddComponent<Image>(), WritingTone.Honey);
-            badge.GetComponent<Image>().raycastTarget = false;
+            var face = badge.gameObject.AddComponent<Image>();
+            ApplyWritingFrame(face, WritingTone.Honey);
+            face.raycastTarget = openClaw;
+            if (openClaw)
+            {
+                var entry = badge.gameObject.AddComponent<Button>();
+                entry.targetGraphic = face;
+                entry.onClick.AddListener(ConfirmClawVisit);
+                AccessibilityName(entry, $"별 {stars}개, 인형 뽑기로 이동");
+                if (!ReduceMotion) badge.gameObject.AddComponent<WoodButtonFeedback>();
+            }
             var star = Rect(badge, "Star emblem", .08f, .17f, .37f, .91f).gameObject.AddComponent<WritingIcon>();
             star.Symbol = WritingIcon.Kind.Star;
             star.color = new Color32(238, 166, 30, 255);
             star.raycastTarget = false;
-            var value = Label(badge, stars.ToString(CultureInfo.InvariantCulture), 30, .34f, .10f, .94f, .95f, Color.clear);
+            var value = Label(badge, stars.ToString(CultureInfo.InvariantCulture), openClaw ? 26 : 30, .34f, .10f, .94f, .95f, Color.clear);
             value.fontStyle = FontStyle.Bold;
         }
 
         private void AdventureCard(string title, string background, float left, float right, Color32 border,
-            UnityEngine.Events.UnityAction open)
+            UnityAction open, UiBox? nameplate = null, UiBox? bounds = null)
         {
-            var frame = Rect(page, title, left, .288f, right, .81f);
+            var frame = Rect(page, title, left, bounds?.Bottom ?? .288f, right, bounds?.Top ?? .81f);
             var surface = frame.gameObject.AddComponent<JourneyFrame>();
             surface.color = border;
             surface.raycastTarget = false;
@@ -175,10 +205,13 @@ namespace Taltalk
                 hit.onClick.AddListener(open);
                 AccessibilityName(hit, title);
             }
-            var sign = Rect(frame, "World name", .272f, .932f, .728f, 1.089f).gameObject.AddComponent<Image>();
+            var signRect = nameplate is UiBox box
+                ? Rect(page, "World name", box.Left, box.Bottom, box.Right, box.Top)
+                : Rect(frame, "World name", .232f, .932f, .768f, 1.068f);
+            var sign = signRect.gameObject.AddComponent<Image>();
             ApplyWritingFrame(sign, WritingTone.Honey);
             sign.raycastTarget = false;
-            var label = Label(sign.transform, title, 29, .028f, .11f, .972f, .97f, Color.clear);
+            var label = Label(sign.transform, title, nameplate.HasValue ? 23 : 25, .028f, .11f, .972f, .97f, Color.clear);
             label.fontStyle = FontStyle.Bold;
         }
 
@@ -188,8 +221,8 @@ namespace Taltalk
             NewPage();
             var saved = ReadCheckpoint(LessonMode.Today);
             ReadMenu(saved == null ? "GuideDailyPlan" : "DailyGuide");
-            AdventureOverview("오늘의 학습", navigable: false);
-            WritingButton(page, "홈", .145f, .867f, .255f, .978f, WritingTone.Ivory, ShowHome, 24, WritingIcon.Kind.Home);
+            var hub = AdventureOverview("오늘의 학습", navigable: false);
+            Place(hub.Gallery, "홈", WritingTone.Ivory, ShowHome, 22, WritingIcon.Kind.Home);
             string progress = saved == null ? $"추천 {DailyMinutes}분 · 내 속도로 해 봐!" :
                 DailyGoalReached(saved) ? "더 하고 싶으면 계속 해 봐!" :
                 $"완료 {saved.Attempts}개 · 추천 {saved.Minutes}분";
@@ -226,10 +259,10 @@ namespace Taltalk
             ReadMenu(MathSkill == 0 ? "MathMapGuide" : "GuideMathNext");
             AnimateScenery("Orchard");
             WritingButton(page, "홈", .025f, .86f, .142f, .975f, WritingTone.Ivory, ShowHome, 24, WritingIcon.Kind.Home);
-            Heading("수학 탐험", .27f, .75f, .92f, .94f);
+            StoryHeading("수학 탐험", .35f, .827f, .95f, .97f, size: 47);
             string prompt = MathSkill == 0 ? "과일을 하나씩 세어 보자!" :
                 MathSkill == 1 ? "블록을 더하고 빼 볼까?" : "시소에서 양과 숫자를 비교해 보자!";
-            Text hint = Plaque(prompt, 24, .37f, .69f, .87f, .79f);
+            Text hint = Plaque(prompt, 23, .405f, .69f, .895f, .784f);
             var fruit = WritingButton(page, "과일 세기", .37f, .49f, .63f, .64f, WritingTone.Leaf,
                 () => StartWorld(LessonMode.Counting), 31, WritingIcon.Kind.Number);
             WritingButton(page, "큰 수 세기", .67f, .49f, .93f, .64f,
@@ -507,9 +540,9 @@ namespace Taltalk
             shadow.effectDistance = new Vector2(0, -3);
         }
 
-        private void StoryHeading(string title, float l, float b, float r, float t, int accentLength = 0, bool portalPalette = false)
+        private void StoryHeading(string title, float l, float b, float r, float t, int accentLength = 0, bool portalPalette = false, int size = 58)
         {
-            var label = Label(page, title, 58, l, b, r, t, Color.clear);
+            var label = Label(page, title, size, l, b, r, t, Color.clear);
             label.fontStyle = FontStyle.Bold;
             var palette = label.gameObject.AddComponent<WritingTitleColor>();
             palette.GlyphLength = accentLength;

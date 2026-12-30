@@ -16,13 +16,13 @@ namespace Taltalk
             var green = new Color32(140, 208, 126, 255);
             if (threeCards)
             {
-                AddRune(GlyphCatalog.For(0)[0], new Vector2(.091f, .588f), .91f, gold, animate);
-                AddRune(GlyphCatalog.For(0)[1], new Vector2(.165f, .483f), .87f, warm, animate);
-                AddRune(GlyphCatalog.For(1)[0], new Vector2(.242f, .595f), .88f, gold, animate);
+                AddRune(GlyphCatalog.For(0)[0], new Vector2(.096f, .65f), .82f, gold, animate);
+                AddRune(GlyphCatalog.For(0)[1], new Vector2(.18f, .684f), .80f, warm, animate);
+                AddRune(GlyphCatalog.For(1)[0], new Vector2(.264f, .65f), .82f, gold, animate);
                 AddRune(GlyphCatalog.For(3)[1], new Vector2(.439f, .55f), .93f, new Color32(246, 123, 98, 255), animate);
                 AddRune(GlyphCatalog.For(3)[2], new Vector2(.51f, .652f), .93f, warm, animate);
                 AddRune(GlyphCatalog.For(3)[3], new Vector2(.584f, .56f), .93f, green, animate);
-                AddLantern(.087f, .395f, .53f, animate);
+                AddLantern(.278f, .357f, .37f, animate);
                 var apple = Fruit(FruitKind.Apple, .575f, .408f, .48f);
                 if (animate) portalToys.Add(apple);
                 return;
