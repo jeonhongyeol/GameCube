@@ -545,6 +545,7 @@ namespace Taltalk
             if (stageComposite != null) Destroy(stageComposite);
             if (starMesh != null) Destroy(starMesh);
             ReleaseCompanionMeshes();
+            if (plushPaint != null) Destroy(plushPaint);
             ReleaseRigidMeshes();
             ReleaseSurfaces();
             ReleaseLandscape();

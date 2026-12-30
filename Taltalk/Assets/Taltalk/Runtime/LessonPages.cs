@@ -450,7 +450,7 @@ namespace Taltalk
                 var caption = Label(sign, title, 39, .025f, .12f, .975f, .969f, Color.clear);
                 caption.fontStyle = FontStyle.Bold;
             }
-            else StoryHeading(title, .302f, .73f, .944f, .877f, accentLength);
+            else if (!string.IsNullOrEmpty(title)) StoryHeading(title, .302f, .73f, .944f, .877f, accentLength);
             activityReplay = ReplayButton(.82f, .875f, .975f, .977f,
                 () => { if (AcceptingAnswer) ReplayActivityInstruction(); }, 23);
             SetActivityInstruction(cue, detail);

@@ -80,7 +80,7 @@ namespace Taltalk
             }
         }
 
-        private void EnglishLetterCard(string letter, string cue)
+        private void EnglishLetterCard(string letter, string cue, System.Action showExample)
         {
             var panel = Rect(page, "English letter card", .261f, .435f, .437f, .67f);
             var hit = panel.gameObject.AddComponent<Image>();
@@ -88,16 +88,11 @@ namespace Taltalk
             bool visible = sound.Muted || displayedIndex == 0;
             var tiles = Rect(panel, "Letter sample", 0, 0, 1, 1);
             LetterTiles(tiles, visible ? letter : "??");
-            EnglishReplayCard(panel, "알파벳 다시 듣기", cue, PairName(letter), letterCard: true);
+            EnglishReplayCard(panel, "알파벳 다시 듣기", cue, showExample, letterCard: true);
         }
 
-        private void EnglishReplayCard(RectTransform panel, string caption, string cue, string example, bool letterCard = false)
+        private void EnglishReplayCard(RectTransform panel, string caption, string cue, System.Action showExample, bool letterCard = false)
         {
-            // Keep the sample about as wide as its card without crossing into the first answer.
-            var sample = Plaque(example, 22, .271f, .354f, .456f, .432f);
-            sample.fontStyle = FontStyle.Bold;
-            var samplePanel = sample.transform.parent.gameObject;
-            samplePanel.SetActive(displayedIndex == 0);
             var image = panel.GetComponent<Image>();
             image.raycastTarget = true;
             var badge = letterCard ? Rect(panel, "Hear the example", .75f, .862f, 1.01f, 1.16f)
@@ -115,7 +110,7 @@ namespace Taltalk
             {
                 if (!AcceptingAnswer) return;
                 UseHelp(false);
-                samplePanel.SetActive(true);
+                showExample();
                 childGuide?.Clock.ObserveInput();
                 sound.Prompt(cue);
             });

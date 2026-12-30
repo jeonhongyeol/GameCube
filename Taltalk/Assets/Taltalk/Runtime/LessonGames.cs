@@ -88,23 +88,48 @@ namespace Taltalk
             int scene = checkpoint.DeckSeed == 0 ? 0 :
                 (checkpoint.DeckSeed % 3 + displayedIndex / 3 + checkpoint.DailyRound % 3) % 3;
             string backdropKey = scene == 1 ? "Garden" : scene == 2 ? "CreekClean" : "Meadow";
-            BeginActivity(backdropKey, title, instruction, exercise.Cue, woodenSign: true);
+            bool compact = pictures || letters;
+            BeginActivity(backdropKey, compact ? null : title, instruction, exercise.Cue, woodenSign: !compact);
             CreateStage(backdropKey, aboveHint: true);
+            Text hint = compact ? Plaque("", 25, .286f, .056f, .794f, .159f)
+                : StoryPrompt(sound.Muted ? $"‘{target}’ 방울을 찾아 봐!" : "어떤 소리가 들리니?");
+            var feedbackPanel = hint.transform.parent.gameObject;
+            Coroutine timeout = null;
+            void ShowFeedback(string message, bool temporary)
+            {
+                hint.text = message;
+                if (!compact) return;
+                if (timeout != null) StopCoroutine(timeout);
+                feedbackPanel.SetActive(true);
+                timeout = temporary ? StartCoroutine(HideFeedback()) : null;
+            }
+
+            IEnumerator HideFeedback()
+            {
+                float elapsed = 0;
+                while (feedbackPanel != null && elapsed < 3f)
+                {
+                    yield return null;
+                    if (pauseOverlay == null && !guideAppPaused) elapsed += Time.unscaledDeltaTime;
+                }
+                if (feedbackPanel != null) feedbackPanel.SetActive(false);
+                timeout = null;
+            }
+
+            if (compact) feedbackPanel.SetActive(false);
             if (pictures)
             {
                 stage?.AddLantern(.341f, .568f, 1.68f, animate: false);
                 string art = exercise.Artwork ?? exercise.Cue;
                 var card = englishPictures ? PictureCard(art, .286f, .452f, .425f, .690f, exercise.Meaning)
                     : PictureCard(art, .287f, .476f, .395f, .650f, target);
-                if (englishPictures) EnglishReplayCard(card, "그림 단어 듣기와 뜻 보기", exercise.Cue, $"{target} · {exercise.Meaning}");
+                if (englishPictures) EnglishReplayCard(card, "그림 단어 듣기와 뜻 보기", exercise.Cue, () => ShowFeedback($"{target} · {exercise.Meaning}", true));
                 if (!ReduceMotion && art == "Butterfly")
                     stage?.Butterfly(.423f, .657f, .42f, new Color32(219, 145, 209, 255));
             }
             else if (letters)
-                EnglishLetterCard(exercise.CardText, exercise.Cue);
+                EnglishLetterCard(exercise.CardText, exercise.Cue, () => ShowFeedback(PairName(exercise.CardText), true));
             else stage?.AddLantern(.088f, .605f, .89f, !ReduceMotion);
-            Text hint = StoryPrompt(letters ? "대문자와 소문자가 한 쌍이에요!" : englishPictures ? "그림을 보고 단어를 골라 봐!" :
-                sound.Muted || pictures ? $"‘{target}’ 방울을 찾아 봐!" : "어떤 소리가 들리니?");
             int retries = 0;
             int lit = 0, lights = 0;
             for (int i = 0; i < lesson.Items.Count; i++)
@@ -132,7 +157,7 @@ namespace Taltalk
             void RevealSound()
             {
                 UseHelp();
-                hint.text = letters ? PairName(target) + " 방울을 찾아 봐!" : $"‘{target}’ 방울을 찾아 봐!";
+                ShowFeedback(letters ? PairName(target) + " 방울을 찾아 봐!" : $"‘{target}’ 방울을 찾아 봐!", true);
                 GuideToward(answerBubble);
                 ChildCueNow(english || pictures ? instruction : "GuideListenHint", exercise.Cue);
                 PointChildGuide();
@@ -216,8 +241,8 @@ namespace Taltalk
                         motion?.Flutter();
                         VibrateWrong();
                         CountRetry();
-                        hint.text = letters ? PairName(target) + " 짝을 찾아 봐!" :
-                            $"방금 누른 건 ‘{tapped}’! ‘{target}’{particle} 다시 찾아 봐!";
+                        ShowFeedback(letters ? PairName(target) + " 짝을 찾아 봐!" :
+                            $"방금 누른 건 ‘{tapped}’! ‘{target}’{particle} 다시 찾아 봐!", true);
                         sound.SpeakWrong(tapped, target, exercise.Cue, isWord: pictures, englishPictures: englishPictures);
                         ChangeChildGuide(repeat, exercise.Cue);
                         if (sound.Muted || ++retries >= 2)
@@ -233,6 +258,7 @@ namespace Taltalk
                     stage?.SparkleAt(motion == null ? center : motion.Center, !ReduceMotion);
                     string answer = letters ? $"{PairName(target)}! 맞았어!" : englishPictures ? $"{target} · {exercise.Meaning}" :
                         $"{target}! 맞았어!";
+                    ShowFeedback(answer, false);
                     CompleteQuestion(answer, hint, exercise.Cue, feedbackTime: 1.25f);
                     storyEffects?.Burst(motion == null ? center : motion.Center);
                 });
@@ -240,18 +266,22 @@ namespace Taltalk
 
             WritingButton(page, pictures ? "낱말 힌트" : "글자 힌트", .058f, .064f, .234f, .177f, WritingTone.Honey,
                 () => { if (AcceptingAnswer) RevealSound(); }, 23);
+            if (compact)
+            {
+                var help = WritingButton(page, "?", .875f, .055f, .964f, .18f, WritingTone.Aqua, () =>
+                {
+                    if (!AcceptingAnswer) return;
+                    ShowFeedback(title, true);
+                    ReplayActivityInstruction();
+                }, 38);
+                AccessibilityName(help, "놀이 방법 보기와 다시 듣기");
+                return;
+            }
             var bottomPill = Rect(page, "Bottom prompt pill", .315f, .054f, .765f, .154f);
             ApplyWritingFrame(bottomPill.gameObject.AddComponent<Image>(), WritingTone.Ivory);
             bottomPill.GetComponent<Image>().raycastTarget = false;
-            string promptLine = letters
-                ? "들은 알파벳 방울을 터뜨려 봐!"
-                : englishPictures
-                    ? "그림과 같은 영어 단어 방울을 터뜨려 봐!"
-                    : pictures
-                        ? "그림과 같은 낱말 방울을 터뜨려 봐!"
-                        : sound.Muted
-                            ? $"‘{target}’ 소리가 나는 방울을 터뜨려 봐!"
-                            : "소리를 잘 듣고 알맞은 방울을 터뜨려 봐!";
+            string promptLine = sound.Muted ? $"‘{target}’ 소리가 나는 방울을 터뜨려 봐!"
+                : "소리를 잘 듣고 알맞은 방울을 터뜨려 봐!";
             var bottomText = Label(bottomPill, promptLine, 26, .04f, .12f, .96f, .92f, Color.clear);
             bottomText.fontStyle = FontStyle.Bold;
             bottomText.color = new Color32(115, 62, 26, 255);

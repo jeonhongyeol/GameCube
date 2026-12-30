@@ -297,11 +297,9 @@ namespace Taltalk.Tests
             Assert.That(scroll.horizontalNormalizedPosition, Is.EqualTo(.5f).Within(.01f));
             Tap("그림 방울");
             yield return EnterChallenge();
+            Assert.That(GameObject.Find("Companion speech"), Is.Null);
+            Tap("?");
             See("그림과 같은 낱말을 찾아 봐!");
-            var speech = (RectTransform)GameObject.Find("Companion speech").transform;
-            Assert.That(speech.anchorMin.y, Is.GreaterThan(.73f));
-            Assert.That(speech.anchorMax.y, Is.LessThan(.842f));
-            Assert.That(speech.anchorMax.x, Is.LessThan(.285f));
             Assert.That(GameObject.Find("Picture").GetComponent<RawImage>().texture.name, Is.EqualTo("Butterfly"));
             var answer = (RectTransform)FindButton("나비").transform;
             var firstPosition = answer.anchoredPosition;
@@ -342,6 +340,14 @@ namespace Taltalk.Tests
             Tap("그림 영어 단어");
             yield return EnterChallenge();
             var firstPicture = GameObject.Find("Picture").GetComponent<RawImage>().texture.name;
+            Assert.That(GameObject.Find("Hanging lesson sign"), Is.Null);
+            Assert.That(GameObject.Find("Bottom prompt pill"), Is.Null);
+            Assert.That(GameObject.Find("Companion speech"), Is.Null);
+            Tap("?");
+            See("그림의 영어 단어를 찾아 봐!");
+            yield return new WaitForSecondsRealtime(3.3f);
+            Assert.That(FindTextLabels().Any(t => t.text == "그림의 영어 단어를 찾아 봐!"), Is.False);
+            Tap("낱말 힌트");
             string target = BubbleAnswer();
             Tap(target);
             Assert.That(FindTextLabels().Any(t => t.text.StartsWith(target + " · ")), Is.True);
@@ -1176,11 +1182,17 @@ namespace Taltalk.Tests
             Assert.That(PlayerPrefs.GetInt("Taltalk.dolls.spent"), Is.EqualTo(1));
             var prize = GameObject.Find("Toy render stage").transform.Cast<Transform>()
                 .Single(child => child.name.StartsWith("Doll "));
+            var body = prize.Find("Base");
+            Assert.That(body, Is.Not.Null);
+            Assert.That(body.GetComponent<MeshFilter>().sharedMesh.vertexCount, Is.GreaterThan(1000));
+            Assert.That(body.GetComponent<MeshRenderer>().sharedMaterial.IsKeywordEnabled("PLUSH_FABRIC"), Is.True);
+            var parts = prize.Cast<Transform>().Select(t => t.name).ToArray();
             string name = prize.name;
             float size = prize.localScale.y;
             Tap("돌려 보기");
             var display = GameObject.Find(name).transform;
             Assert.That(display.localScale.y, Is.GreaterThan(size));
+            CollectionAssert.AreEqual(parts, display.Cast<Transform>().Select(t => t.name).ToArray());
             Assert.That(FindTextLabels().Count(t => t.text.Contains(name.Substring(5))), Is.EqualTo(1));
             Assert.That(FindTextLabels().Any(t => t.text.Contains("손가락으로 돌려")), Is.False);
             var before = display.localRotation;

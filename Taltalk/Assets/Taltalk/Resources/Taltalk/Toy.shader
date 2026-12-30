@@ -11,6 +11,7 @@ Shader "Taltalk/Toy"
         Pass
         {
             CGPROGRAM
+            #pragma multi_compile_local _ PLUSH_FABRIC
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
@@ -47,6 +48,17 @@ Shader "Taltalk/Toy"
                 half glossy = smoothstep(.66, 1, dot(n, normalize(key + view)));
                 half coat = saturate(dot(n, normalize(key + view)));
                 half spec = glossy * glossy * .14 + pow(coat, 48) * .16;
+                #if defined(PLUSH_FABRIC)
+                // Object-space nap stays attached while the child turns the doll.
+                float3 cell = floor(input.model * 285.0);
+                float3 hash = frac(cell * float3(.1031, .1030, .0973));
+                hash += dot(hash, hash.yzx + 33.33);
+                half fleck = frac((hash.x + hash.y) * hash.z) - .5;
+                half detail = saturate(1.0 - length(fwidth(input.model)) * 48.0);
+                half3 cotton = input.tint * (.64 + .36 * diffuse + fleck * detail * .14);
+                cotton += half3(1, .88, .80) * (.18 * edge * edge + .035 * spec);
+                return fixed4(cotton, 1);
+                #endif
                 half grain = sin(input.model.y * 32 + sin(input.model.x * 15 + input.model.z * 9) * 2);
                 half variation = .985 + grain * .011;
                 half3 shade = lerp(half3(.83,.81,.94), half3(1.11,1.04,.89), saturate(dot(n,key)*.6 + .45));
