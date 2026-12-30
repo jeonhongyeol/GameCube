@@ -621,6 +621,13 @@ string audioDir = Path.Combine(repo, "Taltalk", "Assets", "Taltalk", "Resources"
 var stories = ListeningStories.All;
 Check(stories.Count >= 30 && stories.Count == ListeningStories.Shelves.Count * ListeningStories.PerShelf &&
       stories.Select(s => s.AwardKey).Distinct().Count() == stories.Count, "Full shelves and distinct story rewards");
+Check(stories.Count(s => s.IsShort) == 15, "Add three short films to every shelf");
+for (int shelf = 0; shelf < ListeningStories.Shelves.Count; shelf++)
+{
+    var titles = stories.Skip(shelf * ListeningStories.PerShelf).Take(ListeningStories.PerShelf).ToArray();
+    Check(titles.Take(ListeningStories.FullBooksPerShelf).All(book => !book.IsShort) &&
+        titles.Skip(ListeningStories.FullBooksPerShelf).All(book => book.IsShort && book.Level == 1), "Keep both shelf pages reachable");
+}
 Check(stories[ListeningStories.Resume("", 1)].Key == "Park" && stories[ListeningStories.Resume("Space", 2)].Key == "Space",
     "Keep last book through shelf changes");
 Check(ListeningStory.Lines * ListeningStory.SecondsPerLine == 180, "Three-minute minimum before bilingual holds");
@@ -651,14 +658,15 @@ Console.WriteLine($"Verified {songList.Length} sing-alongs, {songList.Length * S
 var bookCues = new HashSet<string>();
 foreach (var episode in stories)
 {
-    string timing = File.ReadAllText(Path.Combine(bookDir, "timing", episode.Key + ".txt"));
-    var lines = ListeningStory.Parse(File.ReadAllText(Path.Combine(bookDir, episode.Key + ".txt")), timing);
-    var translations = ListeningStory.Parse(File.ReadAllText(Path.Combine(bookDir, "ko", episode.Key + ".txt")), timing);
-    var scenes = ListeningStory.ParseScenes(File.ReadAllText(Path.Combine(bookDir, "marks", episode.Key + ".txt")));
+    string timing = File.ReadAllText(Path.Combine(bookDir, "timing", episode.SourceKey + ".txt"));
+    var lines = episode.SelectPages(ListeningStory.Parse(File.ReadAllText(Path.Combine(bookDir, episode.SourceKey + ".txt")), timing), ListeningStory.LinesPerPage);
+    var translations = episode.SelectPages(ListeningStory.Parse(File.ReadAllText(Path.Combine(bookDir, "ko", episode.SourceKey + ".txt")), timing), ListeningStory.LinesPerPage);
+    var scenes = episode.SelectPages(ListeningStory.ParseScenes(File.ReadAllText(Path.Combine(bookDir, "marks", episode.SourceKey + ".txt"))), 1);
     Check(episode.Level is 1 or 2, "Reading level: " + episode.Key);
-    Check(lines.Length == translations.Length, "Every caption has a parent tip");
-    Check(episode.Cover >= 0 && episode.Cover < ListeningStory.Pages, "Valid book cover");
-    for (int page = 0; page < ListeningStory.Pages; page++)
+    Check(episode.PageCount == (episode.IsShort ? 4 : 8) && scenes.Length == episode.PageCount, "Expected episode length");
+    Check(lines.Length == translations.Length && lines.Length == episode.PageCount * ListeningStory.LinesPerPage, "Every caption has a parent tip");
+    Check(episode.Cover >= 0 && episode.Cover < episode.PageCount, "Valid book cover");
+    for (int page = 0; page < episode.PageCount; page++)
     {
         var jpeg = File.ReadAllBytes(Path.Combine(bookDir, episode.Art(page) + ".jpg"));
         Check(jpeg.Length > 4096 && jpeg[0] == 255 && jpeg[1] == 216, "Valid page: " + episode.Art(page));
@@ -677,7 +685,8 @@ foreach (var episode in stories)
         string cue = episode.Cue(i);
         Check(lines[i].Caption.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length is >= 3 and <= 6,
             "Short sentences: " + cue);
-        Check(bookCues.Add(cue) && File.Exists(Path.Combine(audioDir, cue + ".ogg")), "Episode audio: " + cue);
+        if (!episode.IsShort) Check(bookCues.Add(cue), "Unique full-book cue");
+        Check(File.Exists(Path.Combine(audioDir, cue + ".ogg")), "Episode audio: " + cue);
         Check(File.Exists(Path.Combine(audioDir, cue + "Ko.ogg")), "Korean narration: " + cue);
         Check(lines[i].IsFocus == (i % 2 == 0) && translations[i].IsFocus == lines[i].IsFocus, "Focus pair: " + cue);
         if (!lines[i].IsFocus) continue;

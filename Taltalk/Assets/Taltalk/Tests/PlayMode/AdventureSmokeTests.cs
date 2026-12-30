@@ -39,7 +39,7 @@ namespace Taltalk.Tests
         {
             Skill, Minutes, Mute, ReduceMotion, LegacyFifteen, LegacyGa,
             "Taltalk.adventure.awards", Companion, "Taltalk.dolls.spent", "Taltalk.theater.book",
-            "Taltalk.theater.parentTips", "Taltalk.theater.star.Morning"
+            "Taltalk.theater.parentTips", "Taltalk.theater.findTogether", "Taltalk.theater.star.Morning"
         };
         private string[] oldStrings;
         private int[] oldIntegers;
@@ -386,6 +386,27 @@ namespace Taltalk.Tests
         }
 
         [UnityTest]
+        public IEnumerator TheaterOpensAShortFilmWithFourScenes()
+        {
+            yield return WaitForHome();
+            Tap("영어 모험");
+            Tap("영어 듣기 극장");
+            Tap("자연·계절");
+            Tap("짧은 동화");
+            See("4장짜리 짧은 동화");
+            Tap("빗물에 띄운 배");
+            See("동화 감상");
+            See("1 / 4쪽");
+            Assert.That(GameObject.Find("Story picture").GetComponent<RawImage>().texture.name, Is.EqualTo("Rain4"));
+            Tap("다음 쪽");
+            See("2 / 4쪽");
+            Tap("다음 쪽");
+            Tap("다음 쪽");
+            See("4 / 4쪽");
+            Assert.That(FindButton("다음 쪽"), Is.Null);
+        }
+
+        [UnityTest]
         public IEnumerator TheaterPlaysPausesRepeatsAndContinues()
         {
             yield return WaitForHome();
@@ -403,6 +424,8 @@ namespace Taltalk.Tests
             See("별빛 캠핑");
             Tap("우리 하루");
             Tap("좋은 아침, 보리야");
+            Tap("동화 감상");
+            See("함께 찾기");
             See("1 / 8쪽");
             var first = GameObject.Find("Story picture").GetComponent<RawImage>().texture;
             Assert.That(first.name, Is.EqualTo("Morning0"));

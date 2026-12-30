@@ -1,3 +1,4 @@
+using Taltalk.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -9,6 +10,8 @@ namespace Taltalk
     {
         private float time;
         private string scene;
+        private BookEffect action;
+        private float strength;
         internal StoryPainting Painting;
         private static readonly Color32[] Paper =
         {
@@ -16,10 +19,12 @@ namespace Taltalk
             new Color32(90, 212, 192, 200), new Color32(251, 135, 184, 207)
         };
 
-        internal void Animate(string key, float seconds)
+        internal void Animate(string key, float seconds, BookEffect effect = BookEffect.Twinkle, float intensity = 0)
         {
             scene = key;
             time = seconds;
+            action = effect;
+            strength = intensity;
             SetVerticesDirty();
         }
 
@@ -50,7 +55,9 @@ namespace Taltalk
                 StoryMarker.Glint(mesh, center + new Vector2(-radius, radius * .44f), size);
                 StoryMarker.Glint(mesh, center + new Vector2(radius, -.28f * radius), size * .8f);
             }
-            int count = rain ? 70 : party ? 25 : 12;
+            if (Painting != null && strength > .02f)
+                DrawAction(mesh, Rect.NormalizedToPoint(box, Painting.ObjectCenter), unit);
+            int count = rain ? 58 : party ? 23 : 7;
             for (int i = 0; i < count; i++)
             {
                 float phase = i * 2.39f;
@@ -71,6 +78,40 @@ namespace Taltalk
                     Strip(mesh, point, Vector2.up * size, size * .14f, gold);
                     Strip(mesh, point, Vector2.right * size * .76f, size * .14f, gold);
                 }
+            }
+        }
+
+        private void DrawAction(VertexHelper mesh, Vector2 origin, float unit)
+        {
+            byte alpha = (byte)(175 * strength);
+            switch (action)
+            {
+                case BookEffect.Splash:
+                    // Droplets fan out from the narrated object instead of falling over the entire screen.
+                    for (int i = 0; i < 7; i++)
+                    {
+                        float angle = Mathf.PI * (.13f + .125f * i);
+                        var direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                        var point = origin + direction * unit * (.06f + .115f * strength);
+                        Strip(mesh, point, direction * unit * .014f, unit * .0045f, new Color32(201, 246, 255, alpha));
+                    }
+                    break;
+                case BookEffect.Whoosh:
+                    for (int i = 0; i < 4; i++)
+                    {
+                        var point = origin + new Vector2(-.066f - .021f * i, (i - 1.5f) * .033f) * unit;
+                        Strip(mesh, point, new Vector2(.026f + .018f * strength, .005f) * unit,
+                            unit * .0035f, new Color32(255, 246, 209, alpha));
+                    }
+                    break;
+                default:
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float angle = Mathf.PI * (.13f + .39f * i);
+                        var offset = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * unit * (.08f + .077f * strength);
+                        StoryMarker.Glint(mesh, origin + offset, unit * (.012f + .022f * strength));
+                    }
+                    break;
             }
         }
 

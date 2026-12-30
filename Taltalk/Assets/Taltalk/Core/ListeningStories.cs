@@ -78,15 +78,21 @@ namespace Taltalk.Core
         public const float SecondsPerLine = 180f / Lines;
         public readonly string Key, Title, English;
         public readonly int Cover, Level;
+        public readonly string SourceKey;
+        private readonly int[] sourcePages;
+        public int PageCount => sourcePages?.Length ?? Pages;
+        public bool IsShort => sourcePages != null;
         public string AwardKey => "Taltalk.theater.star." + Key;
 
-        internal ListeningStory(string key, string title, string english, int cover, int level)
+        internal ListeningStory(string key, string title, string english, int cover, int level, string sourceKey = null, params int[] pages)
         {
             Key = key;
             Title = title;
             English = english;
             Cover = cover;
             Level = level;
+            SourceKey = sourceKey ?? key;
+            sourcePages = sourceKey == null ? null : pages;
         }
 
         public static StoryScene[] ParseScenes(string marks)
@@ -96,7 +102,17 @@ namespace Taltalk.Core
             return Array.ConvertAll(rows, row => new StoryScene(row));
         }
 
-        public string Art(int page) => Key + page.ToString(CultureInfo.InvariantCulture);
+        public int SourcePage(int page) => sourcePages == null ? page : sourcePages[page];
+        public string Art(int page) => SourceKey + SourcePage(page).ToString(CultureInfo.InvariantCulture);
+
+        public T[] SelectPages<T>(T[] source, int perPage)
+        {
+            if (sourcePages == null) return source;
+            var sequence = new T[PageCount * perPage];
+            for (int i = 0; i < PageCount; i++)
+                Array.Copy(source, SourcePage(i) * perPage, sequence, i * perPage, perPage);
+            return sequence;
+        }
         public string Cue(int line) => "Book" + Art(line / LinesPerPage) +
             (line % LinesPerPage).ToString(CultureInfo.InvariantCulture);
 
@@ -136,7 +152,7 @@ namespace Taltalk.Core
 
     public static class ListeningStories
     {
-        public const int PerShelf = 6;
+        public const int PerShelf = 9, FullBooksPerShelf = 6;
         public static readonly IReadOnlyList<string> Shelves = Array.AsReadOnly(new[]
         {
             "우리 하루", "자연·계절", "동물 친구", "마음·놀이", "탈것·직업"
@@ -160,6 +176,9 @@ namespace Taltalk.Core
             new ListeningStory("Bedtime", "잘 자, 보리야", "Good Night, Bori!", 6, 1),
             new ListeningStory("Library", "도서관에 가요", "At the Library", 3, 2),
             new ListeningStory("Baking", "쿠키를 구워요", "Let's Bake Cookies", 4, 2),
+            new ListeningStory("MiniStretch", "보리의 아침 체조", "Stretch, Bori!", 1, 1, "Morning", 0, 1, 2, 3),
+            new ListeningStory("MiniBreakfast", "팬케이크 아침", "Pancake Morning", 1, 1, "Morning", 3, 4, 5, 6),
+            new ListeningStory("MiniTeddy", "테디는 어디 있지?", "Where Is Teddy?", 1, 1, "Bedtime", 2, 3, 4, 5),
 
             new ListeningStory("Rain", "비 오는 날", "A Rainy Day", 3, 1),
             new ListeningStory("Park", "공원에서 놀자", "At the Park", 2, 1),
@@ -167,6 +186,9 @@ namespace Taltalk.Core
             new ListeningStory("Beach", "모래성을 쌓아요", "Our Sandcastle", 6, 2),
             new ListeningStory("Garden", "작은 콩을 심어요", "Little Bean Seeds", 4, 2),
             new ListeningStory("Camping", "별빛 캠핑", "Under the Stars", 5, 2),
+            new ListeningStory("MiniRainboat", "빗물에 띄운 배", "A Boat in the Rain", 1, 1, "Rain", 4, 5, 6, 7),
+            new ListeningStory("MiniBean", "콩이 자라요", "The Little Bean Grows", 1, 1, "Garden", 2, 3, 4, 5),
+            new ListeningStory("MiniSlide", "미끄럼틀에서 출발!", "Ready, Set, Slide!", 1, 1, "Park", 0, 1, 2, 3),
 
             new ListeningStory("Farm", "농장 음악대", "The Noisy Farm", 1, 1),
             new ListeningStory("Zoo", "동물을 따라 해요", "At the Zoo", 3, 1),
@@ -174,6 +196,9 @@ namespace Taltalk.Core
             new ListeningStory("Dino", "알에서 나온 공룡", "Hello, Dino!", 3, 1),
             new ListeningStory("Friends", "토끼와 공놀이", "A New Friend", 2, 2),
             new ListeningStory("Ocean", "바닷속 보물", "Under the Sea", 5, 2),
+            new ListeningStory("MiniPip", "핍의 목욕 시간", "Pip Takes a Bath", 1, 1, "Puppy", 3, 4, 5, 6),
+            new ListeningStory("MiniBunny", "토끼에게 공을 굴려요", "Roll the Ball, Bunny", 1, 1, "Friends", 0, 1, 2, 3),
+            new ListeningStory("MiniFarm", "동물들의 아침 인사", "The Farm Says Hello", 1, 1, "Farm", 0, 1, 2, 3),
 
             new ListeningStory("Colors", "알록달록 물고기", "So Many Colors", 7, 1),
             new ListeningStory("Numbers", "간식을 세어 봐", "Count with Bori", 3, 1),
@@ -181,13 +206,19 @@ namespace Taltalk.Core
             new ListeningStory("Family", "우리 가족 찰칵!", "A Family Photo", 5, 2),
             new ListeningStory("Halloween", "깜짝 할로윈", "Boo! Halloween!", 3, 2),
             new ListeningStory("Christmas", "크리스마스 선물", "Merry Christmas!", 1, 2),
+            new ListeningStory("MiniColors", "물고기를 그려요", "Paint a Fish", 1, 1, "Colors", 0, 1, 2, 7),
+            new ListeningStory("MiniSnacks", "간식 바구니", "The Snack Basket", 1, 1, "Numbers", 0, 1, 2, 3),
+            new ListeningStory("MiniAcorn", "다람쥐의 도토리", "An Acorn for Squirrel", 1, 1, "Numbers", 4, 5, 6, 7),
 
             new ListeningStory("Bus", "오리와 버스 여행", "On the Bus", 0, 1),
             new ListeningStory("Train", "기차 타고 산으로", "A Train Ride", 2, 1),
             new ListeningStory("Firetruck", "출동! 소방차", "The Fire Truck", 1, 1),
             new ListeningStory("Balloon", "두둥실 열기구", "Up in the Sky", 0, 2),
             new ListeningStory("Jobs", "오늘은 무슨 일을 할까?", "Let's Pretend!", 3, 2),
-            new ListeningStory("Space", "달나라 대모험", "To the Moon!", 5, 2)
+            new ListeningStory("Space", "달나라 대모험", "To the Moon!", 5, 2),
+            new ListeningStory("MiniTicket", "기차를 찾았어요!", "Here Comes the Train", 1, 1, "Train", 0, 1, 2, 3),
+            new ListeningStory("MiniDuck", "오리는 어디로 갈까?", "Follow the Duck", 1, 1, "Bus", 3, 4, 5, 6),
+            new ListeningStory("MiniSky", "하늘에서 본 친구들", "Friends in the Sky", 1, 1, "Balloon", 0, 1, 2, 3),
         });
     }
 }
