@@ -15,6 +15,8 @@ namespace Taltalk
         {
             var look = DollCatalog.Get(id);
             var doll = Root("Doll " + look.Name, x, y, size);
+            if (id == 17 && AttachModel(doll, "StarFox", Vector3.down * .67f, Vector3.one * .76f))
+                return doll;
             Color32 body = C(look.BodyR, look.BodyG, look.BodyB);
             Color32 cloth = C(look.ClothR, look.ClothG, look.ClothB);
             Color32 hair = C(look.HairR, look.HairG, look.HairB);
@@ -57,7 +59,7 @@ namespace Taltalk
                     new Vector4(.01f, .22f, 0, .10f), new Vector4(0, .32f, 0, .02f));
                 foreach (int side in new[] { -1, 1 })
                 {
-                    var wing = Model(doll, "Wing", dollWing, look.Form == 4 ? accent : accent);
+                    var wing = Model(doll, "Wing", dollWing, accent);
                     wing.localPosition = new Vector3(side * .30f, -.08f, .10f);
                     wing.localRotation = Quaternion.Euler(8f, side * 18f, side * -28f);
                     wing.localScale = new Vector3(side * 1.15f, 1.05f, .7f);
@@ -88,8 +90,8 @@ namespace Taltalk
             Color32 headColor = look.Form == 1 ? accent : look.Form == 5 ? new Color32(248, 246, 240, 255) : skin;
             Model(face, "Doll head mesh", dollHead, headColor);
             Piece(face, PrimitiveType.Sphere, 0, -.04f, -.30f, .50f, .34f, .16f, headColor);
-            Piece(face, PrimitiveType.Sphere, -.10f, -.10f, -.34f, .16f, .10f, .08f, cream);
-            Piece(face, PrimitiveType.Sphere, .10f, -.10f, -.34f, .16f, .10f, .08f, cream);
+            Piece(face, PrimitiveType.Sphere, -.10f, -.10f, -.405f, .16f, .10f, .08f, cream);
+            Piece(face, PrimitiveType.Sphere, .10f, -.10f, -.405f, .16f, .10f, .08f, cream);
 
             if (look.Form == 5)
             {
@@ -99,7 +101,7 @@ namespace Taltalk
 
             foreach (int side in new[] { -1, 1 })
             {
-                var eye = Joint("Doll eye", head, new Vector3(side * .15f, .05f, -.36f));
+                var eye = Joint("Doll eye", head, new Vector3(side * .185f, .05f, -.452f));
                 var gaze = new Toy { Root = eye };
                 Piece(gaze, PrimitiveType.Sphere, 0, 0, 0, .24f, .28f, .11f, new Color32(62, 40, 34, 255), side * 4);
                 Piece(gaze, PrimitiveType.Sphere, 0, -.01f, -.03f, .20f, .24f, .09f, new Color32(255, 250, 233, 255));
@@ -107,21 +109,26 @@ namespace Taltalk
                 Piece(gaze, PrimitiveType.Sphere, .01f, -.02f, -.11f, .09f, .11f, .04f, new Color32(42, 28, 24, 255));
                 Piece(gaze, PrimitiveType.Sphere, -.03f, .05f, -.13f, .055f, .055f, .02f, Color.white);
                 Piece(gaze, PrimitiveType.Sphere, .04f, -.04f, -.125f, .028f, .028f, .012f, Color.white);
-                Piece(face, PrimitiveType.Sphere, side * .26f, -.08f, -.32f, .12f, .06f, .03f, blush);
+                Piece(face, PrimitiveType.Sphere, side * .294f, -.064f, -.405f, .145f, .073f, .068f, blush);
                 var brow = Model(face, "Soft brow", Brow(), hair);
-                brow.localPosition = new Vector3(side * .16f, .20f, -.34f);
+                brow.localPosition = new Vector3(side * .185f, .215f, -.407f);
                 brow.localRotation = Quaternion.Euler(0, side * -16f, side * -6f);
             }
-            Piece(face, PrimitiveType.Sphere, 0, -.15f, -.36f, .11f, .045f, .03f, new Color32(196, 92, 96, 255));
-            Piece(face, PrimitiveType.Sphere, 0, -.13f, -.38f, .06f, .025f, .02f, new Color32(255, 176, 168, 255));
+            Piece(face, PrimitiveType.Sphere, 0, -.127f, -.451f, .11f, .045f, .03f, new Color32(196, 92, 96, 255));
+            Piece(face, PrimitiveType.Sphere, 0, -.14f, -.468f, .06f, .025f, .02f, new Color32(255, 176, 168, 255));
             if (look.Form == 3)
-                Piece(face, PrimitiveType.Sphere, 0, -.12f, -.40f, .08f, .05f, .06f, new Color32(244, 168, 64, 255));
+                Piece(face, PrimitiveType.Sphere, 0, -.12f, -.464f, .08f, .05f, .06f, new Color32(244, 168, 64, 255));
 
             if (look.Form != 1 && look.Form != 4) DressHair(face, look, hair, accent);
             DressEars(face, look, look.Form == 5 ? new Color32(48, 42, 40, 255) : hair, accent);
             DressHat(face, look, cloth, accent, cream);
             DressProp(doll, face, look, accent, cream);
 
+            if (!look.Fairy && look.Form == 0)
+            {
+                Piece(doll, PrimitiveType.Sphere, .21f, -.32f, .27f, .24f, .39f, .26f, coat, -35);
+                Piece(doll, PrimitiveType.Sphere, .31f, -.20f, .32f, .18f, .18f, .21f, cream);
+            }
             BakeRigidPieces(doll.Root);
             return doll;
         }
@@ -276,37 +283,33 @@ namespace Taltalk
 
         internal void ShowCabinet()
         {
-            var cabinet = Root("Claw cabinet", .33f, .48f, 1.15f);
-            Color32 pink = new Color32(244, 164, 196, 255);
-            Color32 mint = new Color32(156, 214, 206, 255);
-            Color32 cream = new Color32(255, 236, 206, 255);
-            Color32 wood = new Color32(196, 132, 78, 255);
-            Color32 gold = new Color32(255, 214, 110, 255);
-            Piece(cabinet, PrimitiveType.Cube, 0, -.62f, .08f, 1.55f, .28f, .70f, wood);
-            Piece(cabinet, PrimitiveType.Cube, 0, -.42f, .02f, 1.42f, .10f, .62f, cream);
-            Piece(cabinet, PrimitiveType.Cube, -.72f, .08f, .04f, .12f, 1.15f, .62f, pink);
-            Piece(cabinet, PrimitiveType.Cube, .72f, .08f, .04f, .12f, 1.15f, .62f, pink);
-            Piece(cabinet, PrimitiveType.Cube, 0, .68f, .04f, 1.58f, .22f, .66f, mint);
-            Piece(cabinet, PrimitiveType.Cube, 0, .68f, -.22f, 1.20f, .12f, .08f, gold);
-            Piece(cabinet, PrimitiveType.Cube, 0, -.78f, -.28f, .42f, .16f, .18f, gold);
-            for (int i = 0; i < 7; i++)
+            var cabinet = Root("Claw cabinet", .35f, .454f, 1);
+            cabinet.FitWidth = 1;
+            Position(cabinet);
+            Color32 rose = new Color32(235, 105, 141, 255);
+            Color32 mint = new Color32(78, 193, 187, 255);
+            Color32 trim = new Color32(255, 209, 108, 255);
+            Piece(cabinet, PrimitiveType.Cube, 0, 0, .99f, 7.16f, 5.1f, .38f, mint);
+            Piece(cabinet, PrimitiveType.Cube, 0, .44f, .69f, 6.66f, 3.85f, .32f, new Color32(64, 83, 128, 255));
+            foreach (int side in new[] { -1, 1 })
             {
-                float x = -.54f + i * .18f;
-                Color32 bulb = i % 2 == 0 ? gold : new Color32(255, 168, 206, 255);
-                Piece(cabinet, PrimitiveType.Sphere, x, .68f, -.30f, .08f, .08f, .08f, bulb);
+                Piece(cabinet, PrimitiveType.Cube, side*3.45f, 0, 0, .36f, 5.1f, 1.85f, rose);
+                Piece(cabinet, PrimitiveType.Cube, side*3.44f, 0, -.93f, .11f, 4.58f, .11f, trim);
+                Piece(cabinet, PrimitiveType.Cube, side*2.79f, -2.67f, 0, .86f, .29f, 1.29f, mint);
             }
+            Piece(cabinet, PrimitiveType.Cube, 0, 2.38f, 0, 7.52f, .62f, 2.12f, rose);
+            Piece(cabinet, PrimitiveType.Cube, 0, -1.92f, 0, 7.5f, 1.4f, 2.07f, mint);
+            Piece(cabinet, PrimitiveType.Cube, 0, -1.22f, 0, 7.43f, .18f, 2.1f, trim);
+            for (int i = -6; i <= 6; i++)
+                Piece(cabinet, PrimitiveType.Sphere, i*.55f, 2.39f, -1.06f, .27f, .27f, .18f,
+                    i%2 == 0 ? trim : Color.white);
             BakeRigidPieces(cabinet.Root);
-
-            var glass = Root("Claw glass", .33f, .50f, 1.05f);
-            var pane = Piece(glass, PrimitiveType.Sphere, 0, .02f, -.28f, 1.35f, 1.05f, .18f, new Color32(186, 226, 255, 255));
-            var renderer = pane.GetComponent<Renderer>();
-            if (renderer != null) renderer.sharedMaterial = BubbleGlass(new Color32(186, 226, 255, 180));
-            glass.Glass = renderer;
         }
 
         internal Toy ShowClaw(float x, float y)
         {
-            var claw = Root("Claw arm", x, y, 1f);
+            var claw = Root("Claw arm", x, y, 1.54f);
+            claw.Root.localPosition += Vector3.back * .8f;
             Color32 metal = new Color32(226, 220, 228, 255);
             Color32 pink = new Color32(236, 150, 186, 255);
             Color32 gold = new Color32(244, 202, 132, 255);
@@ -341,11 +344,12 @@ namespace Taltalk
             if (finger != null) finger.localRotation = Quaternion.Euler(0, 0, angle);
         }
 
-        internal void MoveToy(Toy toy, float x, float y)
+        internal void MoveToy(Toy toy, float x, float y, float depth = 0)
         {
             if (toy == null) return;
             toy.Position = new Vector2(x, y);
             Position(toy);
+            toy.Root.localPosition += Vector3.forward * depth;
         }
 
         internal void TurnToy(Toy toy, float yaw)

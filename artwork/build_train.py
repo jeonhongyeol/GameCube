@@ -1,12 +1,15 @@
 """Run with blender -b -t 4 -P artwork/build_train.py from the repository."""
 import math
-import struct
+import sys
 from pathlib import Path
 
 import bpy
 from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "artwork"))
+from mesh_export import export
+
 EXPORT = ROOT / "Taltalk/Assets/Taltalk/Resources/Taltalk/Models"
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
@@ -119,39 +122,8 @@ for angle in range(0, 360, 60):
     spoke.rotation_euler.y = -theta
 cylinder(wheel, "Brass hub", (0, -.247, 0), .118, .093, "Brass", "Y", .024)
 
-def export(group):
-    """TRN1 holds Unity-local positions, split normals, sRGB colors and triangle indices."""
-    vertices, indices, lookup = [], [], {}
-    graph = bpy.context.evaluated_depsgraph_get()
-    for item in parts[group]:
-        evaluated = item.evaluated_get(graph)
-        mesh = evaluated.to_mesh()
-        mesh.calc_loop_triangles()
-        matrix = evaluated.matrix_world
-        normals = matrix.to_3x3().inverted().transposed()
-        for triangle in mesh.loop_triangles:
-            rgb = colors[mesh.materials[triangle.material_index].name]
-            for index in triangle.loops:
-                position = matrix @ mesh.vertices[mesh.loops[index].vertex_index].co
-                normal = (normals @ mesh.corner_normals[index].vector).normalized()
-                # The axis swap mirrors handedness. The loop winding is clockwise in Unity.
-                vertex = (*map(lambda v: round(v, 6), (position.x, position.z, position.y,
-                                                         normal.x, normal.z, normal.y)), *rgb, 255)
-                if vertex not in lookup:
-                    lookup[vertex] = len(vertices)
-                    vertices.append(vertex)
-                indices.append(lookup[vertex])
-        evaluated.to_mesh_clear()
-    assert len(vertices) < 65536
-    with (EXPORT / (group + ".bytes")).open("wb") as output:
-        output.write(struct.pack("<4sII", b"TRN1", len(vertices), len(indices)))
-        for vertex in vertices:
-            output.write(struct.pack("<6f4B", *vertex))
-        output.write(struct.pack(f"<{len(indices)}H", *indices))
-    print(group, len(vertices), len(indices)//3, flush=True)
-
 for group in parts:
-    export(group)
+    export(group, parts, colors, EXPORT)
 
 for obj in parts[wagon]:
     obj.location.x = obj.location.x * 2.96 - 2.48

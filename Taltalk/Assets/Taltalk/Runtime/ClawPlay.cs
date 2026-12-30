@@ -65,7 +65,23 @@ namespace Taltalk
             SetBackdrop("Garden");
             ReadMenu(AvailableStars() > 0 ? "ClawGuide" : "ClawEmpty");
 
-            DrawPastelMachine();
+            int prize = Dolls().Choose(Random.Range(1, int.MaxValue));
+            int slot = Random.Range(0, 3);
+            float prizeX = .19f + slot * .16f;
+            stage = ToyStage.Attach(page, sound, renderQuality, behindArtwork: false);
+            ToyStage.Toy claw = null, winner = null;
+            if (stage == null) DrawPastelMachine();
+            else
+            {
+                stage.ShowCabinet();
+                for (int i = 0; i < 3; i++)
+                {
+                    int id = (prize + (i - slot) * 37 + DollCatalog.Count) % DollCatalog.Count;
+                    var toy = stage.ShowDoll(id, .19f + i*.16f, .404f, 1.18f);
+                    if (i == slot) winner = toy;
+                }
+                claw = stage.ShowClaw(.35f, .612f);
+            }
             StoryHeading("인형 뽑기", .28f, .842f, .62f, .989f);
             Place(ClawLayout.Machine[0], "홈", WritingTone.Ivory, ShowHome, 24, WritingIcon.Kind.Home);
             JourneyBadge(.150f, .86f, .268f, .975f);
@@ -89,6 +105,7 @@ namespace Taltalk
             mystery.gameObject.SetActive(false);
             var prizeMark = Label(prizeWindow, "PRIZE", 18, .08f, .02f, .92f, .22f, Color.clear);
 
+            prizeWindow.gameObject.SetActive(stage == null);
             Button stop = null;
             var pull = Place(ClawLayout.Machine[7], "뽑기", WritingTone.Leaf, () =>
             {
@@ -103,14 +120,15 @@ namespace Taltalk
                     sound.Prompt("ClawEmpty");
                     return;
                 }
-                int prize = Dolls().Choose(Random.Range(1, int.MaxValue));
                 bool fresh = !Dolls().Owns(prize);
                 Dolls().Award(prize);
                 SaveDolls();
                 stars.text = $"별 {AvailableStars()}개";
                 owned.text = $"모은 인형 {Dolls().OwnedCount} / {DollCatalog.Count}";
-                if (stop != null) stop.gameObject.SetActive(true);
-                StartCoroutine(SpinPrize(page, prizeIcon, prizeMark, mystery, mysteryMark, prizeBack, prize, fresh));
+                if (stop != null && (stage == null || !ReduceMotion)) stop.gameObject.SetActive(true);
+                if (claw != null)
+                    StartCoroutine(LiftPrize(page, claw, winner, prizeX, prize, fresh));
+                else StartCoroutine(SpinPrize(page, prizeIcon, prizeMark, mystery, mysteryMark, prizeBack, prize, fresh));
             }, 28, WritingIcon.Kind.Star, true);
             HighlightContinue(pull);
             GuideToward((RectTransform)pull.transform);
@@ -134,6 +152,32 @@ namespace Taltalk
         }
 
         private bool clawStop;
+
+        private IEnumerator LiftPrize(RectTransform host, ToyStage.Toy claw, ToyStage.Toy winner,
+            float prizeX, int prize, bool fresh)
+        {
+            clawBusy = true;
+            clawStop = false;
+            float x = .35f;
+            for (float t = 0; page == host && !clawStop && t < 2.3f && !ReduceMotion; t += Time.unscaledDeltaTime)
+            {
+                x = .35f + .18f * Mathf.Sin(t * 3);
+                stage.MoveToy(claw, x, .612f, -.8f);
+                yield return null;
+            }
+            for (float t = 0; page == host && t < 1.6f && !ReduceMotion; t += Time.unscaledDeltaTime)
+            {
+                float descend = Mathf.SmoothStep(0, 1, (t-.42f)/.4f);
+                float raise = Mathf.SmoothStep(0, 1, (t-1)/.48f);
+                stage.MoveToy(claw, Mathf.SmoothStep(x, prizeX, t/.42f), .612f-.124f*descend+.13f*raise, -.8f);
+                stage.OpenClaw(claw, 1-Mathf.SmoothStep(0, 1, (t-.8f)/.2f));
+                stage.MoveToy(winner, prizeX, .404f+.13f*raise);
+                yield return null;
+            }
+            if (page != host) yield break;
+            clawBusy = false;
+            ShowPrizePopup(prize, fresh);
+        }
 
         private void DrawPastelMachine()
         {
@@ -240,10 +284,16 @@ namespace Taltalk
             var blocker = Paint(page, "Prize popup blocker", 0, 0, 1, 1, new Color32(42, 28, 48, 220));
             blocker.raycastTarget = true;
 
-            var doll = Rect(page, "Won doll", ClawLayout.PrizePopup[0].Left, ClawLayout.PrizePopup[0].Bottom,
-                ClawLayout.PrizePopup[0].Right, ClawLayout.PrizePopup[0].Top).gameObject.AddComponent<RawImage>();
-            doll.texture = DollArt.Load(id);
-            doll.raycastTarget = false;
+            stage = ToyStage.Attach(page, sound, renderQuality, behindArtwork: false);
+            if (stage != null) DisplayPrize(id, .268f, .52f, 2.36f, .04f, .48f);
+            else
+            {
+                var portrait = Rect(page, "Prize portrait", .04f, .22f, .48f, .84f);
+                var doll = Rect(portrait, "Won doll", 0, 0, 1, 1).gameObject.AddComponent<RawImage>();
+                doll.texture = DollArt.Load(id);
+                doll.raycastTarget = false;
+                FitDollIcon(doll);
+            }
 
             var frame = Rect(page, "Prize card", ClawLayout.PrizePopup[1].Left, ClawLayout.PrizePopup[1].Bottom,
                 ClawLayout.PrizePopup[1].Right, ClawLayout.PrizePopup[1].Top);
@@ -313,9 +363,11 @@ namespace Taltalk
             Label(face, "No. " + (id + 1).ToString("000"), 18, .06f, .88f, .40f, .97f, Color.clear);
             var badge = Label(face, look.RarityName, 20, .62f, .88f, .94f, .97f, Color.clear);
             badge.fontStyle = FontStyle.Bold;
-            var icon = Rect(face, "Card icon", .28f, .52f, .72f, .86f).gameObject.AddComponent<RawImage>();
+            var portrait = Rect(face, "Card portrait", .28f, .52f, .72f, .86f);
+            var icon = Rect(portrait, "Card icon", 0, 0, 1, 1).gameObject.AddComponent<RawImage>();
             icon.texture = DollArt.Load(id);
             icon.raycastTarget = false;
+            FitDollIcon(icon);
             var name = Label(face, card.Name, 28, .08f, .42f, .92f, .52f, Color.clear);
             name.fontStyle = FontStyle.Bold;
             Label(face, "좋아하는 것  " + card.Likes, 16, .08f, .34f, .92f, .42f, Color.clear);
@@ -347,41 +399,52 @@ namespace Taltalk
                 fromPull ? () => ShowClawMachine(clawAfterStage) : ShowHome, 22);
         }
 
+        private static void FitDollIcon(RawImage icon)
+        {
+            if (icon.texture == null) return;
+            var fit = icon.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            fit.aspectRatio = (float)icon.texture.width / icon.texture.height;
+        }
+
+        private void DisplayPrize(int id, float x, float y, float size, float left, float right)
+        {
+            var doll = stage.ShowDoll(id, x, y, size);
+            var pad = Rect(page, "Doll turn pad", left, .155f, right, .84f);
+            var hit = pad.gameObject.AddComponent<Image>();
+            hit.color = Color.clear;
+            hit.canvasRenderer.cullTransparentMesh = false;
+            var spin = pad.gameObject.AddComponent<DollSpin>();
+            spin.Stage = stage;
+            spin.Doll = doll;
+        }
+
         private void ShowDollTurn(int id, bool fromPull, int pageIndex, int filter)
         {
             var look = DollCatalog.Get(id);
             NewPage();
             SetBackdrop("Garden");
             stage = ToyStage.Attach(page, sound, renderQuality, behindArtwork: false);
-            StoryHeading(look.Name, .28f, .842f, .72f, .989f);
+            StoryHeading(look.Name + " · " + look.RarityName, .20f, .85f, .80f, .985f);
             Place(ClawLayout.Reveal[0], "홈", WritingTone.Ivory, ShowHome, 24, WritingIcon.Kind.Home);
-            PlacePlaque(ClawLayout.Reveal[2], look.Name, 32, Gold).fontStyle = FontStyle.Bold;
-            PlacePlaque(ClawLayout.Reveal[3], look.RarityName, 22, Cream);
-            PlacePlaque(ClawLayout.Reveal[4], "손가락으로 돌려 보세요", 20, Cream);
             if (stage != null)
             {
-                var doll = stage.ShowDoll(id, .50f, .46f, 1.55f);
-                stage.Companion(WithPanda, !ReduceMotion, .14f, .38f, 1.05f, welcome: true);
+                DisplayPrize(id, .5f, .477f, 2.81f, .08f, .92f);
                 stage.SparkleAt(new Vector2(.50f, .56f), !ReduceMotion);
-                var pad = Rect(page, "Doll turn pad", .28f, .26f, .72f, .62f);
-                var hit = pad.gameObject.AddComponent<Image>();
-                hit.color = Color.clear;
-                hit.canvasRenderer.cullTransparentMesh = false;
-                var spin = pad.gameObject.AddComponent<DollSpin>();
-                spin.Stage = stage;
-                spin.Doll = doll;
             }
             else
             {
-                var icon = Rect(page, "Won doll icon", .36f, .28f, .64f, .62f).gameObject.AddComponent<RawImage>();
+                var frame = Rect(page, "Prize portrait", .20f, .16f, .80f, .83f);
+                var icon = Rect(frame, "Won doll icon", 0, 0, 1, 1).gameObject.AddComponent<RawImage>();
                 icon.texture = DollArt.Load(id);
                 icon.raycastTarget = false;
+                FitDollIcon(icon);
             }
-            Place(ClawLayout.Reveal[5], "카드 보기", WritingTone.Aqua,
+            Place(ClawLayout.Reveal[3], "카드 보기", WritingTone.Aqua,
                 () => ShowPrizeCard(id, false, fromPull, pageIndex, filter), 22, WritingIcon.Kind.Book);
-            Place(ClawLayout.Reveal[6], fromPull ? "한 번 더" : "인형 도감", WritingTone.Leaf,
+            Place(ClawLayout.Reveal[4], fromPull ? "한 번 더" : "인형 도감", WritingTone.Leaf,
                 fromPull ? () => ShowClawMachine(clawAfterStage) : () => ShowDollBook(pageIndex, filter), 22, WritingIcon.Kind.Star);
-            Place(ClawLayout.Reveal[7], "그만", WritingTone.Ivory, ShowHome, 24);
+            Place(ClawLayout.Reveal[5], "그만", WritingTone.Ivory, ShowHome, 24);
         }
 
         private static Color32 GradeColor(int rank) => rank switch
@@ -434,8 +497,10 @@ namespace Taltalk
                 var slot = Rect(page, "Doll slot " + id, card.Left, card.Bottom, card.Right, card.Top);
                 var image = slot.gameObject.AddComponent<Image>();
                 ApplyWritingFrame(image, owned ? WritingTone.Honey : WritingTone.Ivory);
-                var icon = Rect(slot, "Doll icon", .12f, .38f, .88f, .92f).gameObject.AddComponent<RawImage>();
+                var portrait = Rect(slot, "Portrait", .12f, .38f, .88f, .92f);
+                var icon = Rect(portrait, "Doll icon", 0, 0, 1, 1).gameObject.AddComponent<RawImage>();
                 icon.texture = DollArt.Load(id);
+                FitDollIcon(icon);
                 icon.color = owned ? Color.white : new Color(.55f, .55f, .55f, .85f);
                 icon.raycastTarget = false;
                 if (icon.texture == null) icon.color = owned ? new Color32(look.BodyR, look.BodyG, look.BodyB, 255) : Color.gray;

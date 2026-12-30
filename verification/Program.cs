@@ -999,8 +999,8 @@ foreach (var screen in ClawLayout.Screens())
 string clawPlay = File.ReadAllText(Path.Combine(RepoRoot(), "Taltalk/Assets/Taltalk/Runtime/ClawPlay.cs"));
 Check(clawPlay.Contains("SpinPrize") && clawPlay.Contains("ShowPrizePopup") && clawPlay.Contains("STOP")
     && clawPlay.Contains("Mystery square") && clawPlay.Contains("NewPage()")
-    && !clawPlay.Contains("PlayClaw") && !clawPlay.Contains("ShowClaw("),
-    "Spin the prize window, show a mystery square, and open a full popup without a moving claw");
+    && clawPlay.Contains("LiftPrize") && clawPlay.Contains("ShowClaw(") && clawPlay.Contains("DisplayPrize(id,"),
+    "Lift the awarded doll, show its 3D model and retain the fallback prize window");
 Console.WriteLine("Verified 100 sheet dolls, save migration, star spending, and claw screen layout.");
 
 foreach (int round in new[] { 0, 1, int.MaxValue })
@@ -1010,10 +1010,10 @@ foreach (int question in new[] { 0, 1, 2, 9, 55 })
     float startZ = trail.Position;
     trail.Advance(1);
     Check(!trail.Arrived && trail.Position == startZ, "Reaching a monster must require player movement");
+    trail.WalkForward();
     for (int step = 0; step < 220 && !trail.Arrived; step++)
     {
         trail.ChangeLane(1);
-        trail.WalkForward();
         trail.Advance(.016f);
     }
     Check(trail.Arrived && trail.Position < trail.MonsterZ && trail.LaneOffset <= .59f,
@@ -1024,3 +1024,21 @@ foreach (int question in new[] { 0, 1, 2, 9, 55 })
     Check(trail.Position == stoppedZ && !trail.IsWalking, "A reached encounter blocks further movement");
 }
 Console.WriteLine("Verified adventure movement, lane limits and monster proximity gating.");
+
+for (int seed = 0; seed < 100; seed++)
+{
+    var routes = Enumerable.Range(0, 12).Select(i => new AdventureTrail(i, 0, seed)).ToArray();
+    Check(routes.Take(6).Select(route => route.Species).Distinct().Count() == 6, "Six distinct encounters");
+    Check(routes.Take(4).Select(route => route.Forest).Distinct().Count() == 4, "Four distinct forests");
+    for (int i = 0; i < routes.Length; i++)
+    {
+        if (i > 0)
+            Check(routes[i].Species != routes[i-1].Species && routes[i].Forest != routes[i-1].Forest,
+                "Adjacent encounters change forest and species across bag boundaries");
+        var resume = new AdventureTrail(i, 0, seed);
+        resume.Meet();
+        Check(resume.Arrived && resume.Species == routes[i].Species && resume.Forest == routes[i].Forest,
+            "Return to the same encounter after solving or resuming");
+    }
+}
+Console.WriteLine("Verified encounter variety and replay across 100 seeds.");

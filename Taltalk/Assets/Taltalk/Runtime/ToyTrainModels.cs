@@ -6,14 +6,14 @@ namespace Taltalk
 {
     internal sealed partial class ToyStage
     {
-        private readonly Dictionary<string, Mesh> trainModels = new Dictionary<string, Mesh>();
+        private readonly Dictionary<string, Mesh> importedModels = new Dictionary<string, Mesh>();
 
-        private bool AttachTrainModel(Toy toy, string model, Vector3 offset, Vector3 scale)
+        private bool AttachModel(Toy toy, string model, Vector3 offset, Vector3 scale)
         {
-            if (!trainModels.TryGetValue(model, out Mesh mesh))
+            if (!importedModels.TryGetValue(model, out Mesh mesh))
             {
-                mesh = ReadTrainModel(model);
-                trainModels.Add(model, mesh);
+                mesh = ReadModel(model);
+                importedModels.Add(model, mesh);
                 if (mesh != null) rigidMeshes.Add(mesh);
             }
             if (mesh == null) return false;
@@ -25,12 +25,12 @@ namespace Taltalk
             return true;
         }
 
-        private static Mesh ReadTrainModel(string model)
+        private static Mesh ReadModel(string model)
         {
             var asset = Resources.Load<TextAsset>("Taltalk/Models/" + model);
             if (asset == null) return null;
 
-            // TRN1 is written by artwork/build_train.py. Positions and normals are already Unity-local.
+            // TRN1 is written by artwork/mesh_export.py. Positions and normals are already Unity-local.
             using var data = new BinaryReader(new MemoryStream(asset.bytes, writable: false));
             if (data.BaseStream.Length < 12 || data.ReadUInt32() != 0x314E5254) return null;
             int vertexCount = data.ReadInt32();

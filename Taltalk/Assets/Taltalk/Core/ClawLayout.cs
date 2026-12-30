@@ -25,13 +25,13 @@ namespace Taltalk.Core
             new UiBox("별 안내", .68f, .70f, .96f, .80f),
             new UiBox("모은 인형", .68f, .60f, .96f, .69f),
             new UiBox("뽑기 안내", .68f, .50f, .96f, .59f),
-            new UiBox("뽑기", .22f, .31f, .40f, .40f),
-            new UiBox("STOP", .42f, .31f, .58f, .40f),
+            new UiBox("뽑기", .14f, .123f, .34f, .24f),
+            new UiBox("STOP", .36f, .123f, .56f, .24f),
             new UiBox("그만", .68f, .18f, .96f, .30f),
             new UiBox("완료", .68f, .36f, .96f, .48f),
             new UiBox("다음 탐험", .68f, .04f, .96f, .15f),
             new UiBox("유리", .20f, .43f, .60f, .72f),
-            new UiBox("PRIZE", .30f, .08f, .50f, .28f),
+            new UiBox("PRIZE", .30f, .26f, .50f, .415f),
             new UiBox("간판", .20f, .74f, .60f, .84f)
         };
 
@@ -39,9 +39,7 @@ namespace Taltalk.Core
         {
             new UiBox("홈", .024f, .86f, .142f, .975f),
             new UiBox("제목", .28f, .842f, .72f, .989f),
-            new UiBox("이름", .30f, .72f, .70f, .82f),
-            new UiBox("등급", .34f, .63f, .66f, .71f),
-            new UiBox("돌리기", .28f, .16f, .72f, .24f),
+            new UiBox("인형", .08f, .155f, .92f, .84f),
             new UiBox("인형 도감", .18f, .03f, .40f, .14f),
             new UiBox("한 번 더", .42f, .03f, .64f, .14f),
             new UiBox("그만", .66f, .03f, .88f, .14f)

@@ -159,7 +159,6 @@ namespace Taltalk
             questionActive = false;
             adventureTrail = null;
             adventureMove = null;
-            adventureWalkInput = null;
             daylight.enabled = false;
             activityReplay = null;
             completedQuestionCue = null;
@@ -531,7 +530,6 @@ namespace Taltalk
         private void OnApplicationPause(bool paused)
         {
             guideAppPaused = paused;
-            if (paused) adventureWalkInput?.Release();
             sound?.Suspend(paused || !appHasFocus);
             if (paused) SuspendInput();
             else
@@ -546,7 +544,6 @@ namespace Taltalk
         {
             if (Application.isBatchMode) return;
             appHasFocus = focused;
-            if (!focused) adventureWalkInput?.Release();
             sound?.Suspend(guideAppPaused || !focused);
             if (!focused) SuspendInput();
             else if (!guideAppPaused) VisibleStage?.ResumeSurface();

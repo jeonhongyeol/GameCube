@@ -9,48 +9,67 @@ namespace Taltalk
     {
         private AdventureTrail adventureTrail;
         private Button adventureMove, adventureLeft, adventureRight;
-        private TrailWalkButton adventureWalkInput;
         private Text adventureHint;
         private Text adventureMoveCaption;
 
-        private int ChallengerVariant => (lesson.Index % 3 + checkpoint.DailyRound % 3) % 3;
+        private AdventureTrail currentRoute;
+        private int ChallengerVariant => currentRoute.Species;
+        private bool escaping;
+        private float escapeTime;
 
-        private void ShowAdventureTrail(bool clearedEncounter)
+        private void ShowEscape()
+        {
+            currentRoute.Meet();
+            ShowAdventureTrail(false, true);
+        }
+
+        private void ShowAdventureTrail(bool clearedEncounter, bool escape = false)
         {
             NewPage();
             guideInLesson = false;
-            bool meadow = lesson.Current.Activity is Activity.Listen or Activity.Trace;
-            string theme = meadow ? "Meadow" : "OrchardClean";
-            SetBackdrop(theme);
+            escaping = escape;
+            escapeTime = 0;
+            adventureTrail = currentRoute;
+            SetBackdrop(currentRoute.Forest == 2 ? "Meadow" : "OrchardClean");
             stage = ToyStage.Attach(page, sound, renderQuality);
             if (stage != null)
             {
-                stage.BuildLandscape(theme, landscapeMeshes, animate: false, illustrated: false);
-                if (!stage.SetUpAdventure(WithPanda, !ReduceMotion, ChallengerVariant))
-                    ShowStoryPortrait(.08f, .14f, .31f, .57f);
+                stage.SetUpAdventure(WithPanda, !ReduceMotion, currentRoute, checkpoint.DeckSeed);
+                var area = Rect(page, "Forest orbit", 0, .18f, 1, .85f);
+                area.gameObject.AddComponent<Image>().color = Color.clear;
+                area.gameObject.AddComponent<ForestOrbit>().Stage = stage;
             }
-            else
-                ShowStoryPortrait(.08f, .14f, .31f, .57f);
-
-            adventureTrail = new AdventureTrail(lesson.Index, checkpoint.DailyRound);
-            stage?.TrackAdventure(adventureTrail);
+            else ShowStoryPortrait(.08f, .14f, .31f, .57f);
             LessonNavigation();
             Plaque(lessonMode == LessonMode.Today ? "오늘의 모험" : WorldTitle(lessonMode),
                 28, .32f, .865f, .69f, .975f);
+            if (escape)
+            {
+                Plaque("몬스터가 도망갔어!", 29, .33f, .045f, .67f, .16f);
+                return;
+            }
             adventureHint = Plaque(clearedEncounter ? "길이 열렸어! 다음 모험을 계속하자." : "앞으로 가서 몬스터를 만나 봐!",
-                27, .29f, .191f, .71f, .277f);
-            adventureMove = WritingButton(page, "앞으로", .385f, .039f, .615f, .168f,
-                WritingTone.Leaf, MoveOrChallenge, 32, WritingIcon.Kind.Next, true);
-            adventureMoveCaption = adventureMove.GetComponentInChildren<Text>();
-            adventureLeft = WritingButton(page, "왼쪽", .246f, .039f, .375f, .168f,
-                WritingTone.Ivory, () => adventureTrail?.ChangeLane(-1), 25, WritingIcon.Kind.Back);
-            adventureRight = WritingButton(page, "오른쪽", .625f, .039f, .754f, .168f,
-                WritingTone.Ivory, () => adventureTrail?.ChangeLane(1), 25, WritingIcon.Kind.Next, true);
-            adventureWalkInput = adventureMove.gameObject.AddComponent<TrailWalkButton>();
+                25, .29f, .193f, .71f, .273f);
+            adventureMove = Direction("앞으로", .5f, 90, MoveOrChallenge);
+            adventureMoveCaption = adventureMove.GetComponentInChildren<Text>(true);
+            adventureLeft = Direction("왼쪽", .365f, 180, () => adventureTrail?.ChangeLane(-1));
+            adventureRight = Direction("오른쪽", .635f, 0, () => adventureTrail?.ChangeLane(1));
             HighlightContinue(adventureMove);
             SetActivityInstruction("GuideDailyRepeat");
             GuideToward((RectTransform)adventureMove.transform);
             ReplayButton(.82f, .875f, .975f, .977f, ReplayActivityInstruction, 23);
+        }
+
+        private Button Direction(string name, float x, int angle, UnityEngine.Events.UnityAction action)
+        {
+            var button = WritingButton(page, name, x-.061f, .024f, x+.061f, .173f,
+                angle == 90 ? WritingTone.Leaf : WritingTone.Ivory, action, 22, WritingIcon.Kind.Next);
+            button.GetComponentInChildren<Text>().enabled = false;
+            var icon = button.GetComponentInChildren<WritingIcon>().rectTransform;
+            icon.anchorMin = new Vector2(.08f, .09f);
+            icon.anchorMax = new Vector2(.92f, .94f);
+            icon.localRotation = Quaternion.Euler(0, 0, angle);
+            return button;
         }
 
         private void MoveOrChallenge()
@@ -64,6 +83,7 @@ namespace Taltalk
                 return;
             }
             childGuide?.Clock.ObserveInput();
+            stage?.FaceTrail();
             adventureTrail.WalkForward();
         }
 
@@ -73,7 +93,20 @@ namespace Taltalk
             if (trail == null || pauseOverlay != null || guideAppPaused ||
                 (!Application.isBatchMode && !appHasFocus)) return;
 
-            if (adventureWalkInput.Held || Input.GetKey(KeyCode.UpArrow) || Input.GetKey(KeyCode.W)) trail.WalkForward();
+            if (escaping)
+            {
+                escapeTime += Mathf.Min(.08f, Time.unscaledDeltaTime);
+                float progress = Mathf.Clamp01(escapeTime / (ReduceMotion ? .55f : 1.65f));
+                stage?.Flee(progress);
+                if (progress >= 1)
+                {
+                    escaping = false;
+                    adventureTrail = null;
+                    NextLesson();
+                }
+                return;
+            }
+            if (Input.GetKey(KeyCode.UpArrow) || Input.GetKey(KeyCode.W)) trail.WalkForward();
             if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A)) trail.ChangeLane(-1);
             if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D)) trail.ChangeLane(1);
             bool wasAtEncounter = trail.Arrived;
@@ -82,6 +115,9 @@ namespace Taltalk
             {
                 adventureHint.text = "몬스터가 길을 막았어. 문제를 풀어 길을 열자!";
                 adventureMoveCaption.text = "도전하기";
+                adventureMoveCaption.rectTransform.anchorMin = new Vector2(.06f, .16f);
+                adventureMoveCaption.enabled = true;
+                adventureMove.GetComponentInChildren<WritingIcon>().gameObject.SetActive(false);
                 adventureLeft.interactable = adventureRight.interactable = false;
                 AccessibilityName(adventureMove, adventureMoveCaption.text);
                 ChangeChildGuide("GuideDailyRepeat", speakWhenQuiet: true);
@@ -89,14 +125,13 @@ namespace Taltalk
         }
     }
 
-    internal sealed class TrailWalkButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
+    internal sealed class ForestOrbit : MonoBehaviour, IDragHandler
     {
-        internal bool Held { get; private set; }
-        internal void Release() => Held = false;
-        public void OnPointerDown(PointerEventData data) => Held = data.button == PointerEventData.InputButton.Left;
-        public void OnPointerUp(PointerEventData data) => Release();
-        public void OnPointerExit(PointerEventData data) => Release();
-        private void OnDisable() => Release();
+        internal ToyStage Stage;
+        public void OnDrag(PointerEventData data)
+        {
+            if (Stage != null) Stage.Orbit(data.delta.x * 360f / Mathf.Max(1, Screen.width));
+        }
     }
 
     internal sealed partial class ToyStage
@@ -109,26 +144,84 @@ namespace Taltalk
         private bool adventureMotion;
         private float monsterClearElapsed = -1;
 
-        internal bool SetUpAdventure(bool panda, bool animate, int variant)
-        {
-            if (skyShape == null) return false;
-            adventureMotion = animate;
-            Companion(panda, animate, size: 1.48f);
-            adventureActor = companions[companions.Count - 1];
-            adventureActor.Pedestal.Root.gameObject.SetActive(false);
-            adventureMonster = BuildTrailMonster(.5f, .5f, 1, variant);
-            var ring = Root("Encounter trail marker", .5f, .5f, 1);
-            monsterRing = ring.Root;
-            Piece(ring, PrimitiveType.Cylinder, 0, 0, 0, 1.87f, .028f, 1.50f, new Color32(234, 202, 105, 255));
-            stageCamera.ResetProjectionMatrix();
-            stageCamera.fieldOfView = 43;
-            return true;
-        }
+        private float orbitAngle, flee;
+        private Transform walkerShadow;
+        private bool recenter;
+        internal void FaceTrail() => recenter = true;
 
-        internal void TrackAdventure(AdventureTrail trail)
+        internal void Orbit(float degrees)
+        {
+            recenter = false;
+            orbitAngle = Mathf.Repeat(orbitAngle + degrees, 360);
+        }
+        internal void Flee(float progress) => flee = progress;
+
+        internal void SetUpAdventure(bool panda, bool animate, AdventureTrail trail, int seed)
         {
             trackedTrail = trail;
+            adventureMotion = animate;
+            Companion(panda, animate, size: 1.22f);
+            adventureActor = companions[companions.Count - 1];
+            adventureActor.Pedestal.Root.gameObject.SetActive(false);
+            adventureMonster = BuildTrailMonster(.5f, .5f, 1, trail.Species);
+            monsterRing = ShadowDisc("Encounter trail marker", new Color32(246, 204, 102, 255));
+            walkerShadow = ShadowDisc("Walking shadow", new Color32(144, 112, 69, 255));
+            stageCamera.orthographic = false;
+            stageCamera.farClipPlane = 65;
+            stageCamera.fieldOfView = 46;
+            BuildForest(trail.Forest, seed ^ (int)(trail.MonsterZ * 100));
             FrameAdventure(0);
+        }
+
+        private Transform ShadowDisc(string title, Color color)
+        {
+            var disc = Root(title, .5f, .5f, 1);
+            Piece(disc, PrimitiveType.Cylinder, 0, 0, 0, 1.62f, .009f, 1.25f, color);
+            return disc.Root;
+        }
+
+        private void BuildForest(int season, int seed)
+        {
+            string[] trees = { "Grove", "Maple", "Pine", "Blossom" };
+            Color32[] skies = { new Color32(140,218,253,255), new Color32(255,206,148,255),
+                new Color32(85,105,169,255), new Color32(251,205,227,255) };
+            Color32[] fields = { new Color32(166,203,87,255), new Color32(210,178,78,255),
+                new Color32(94,155,149,255), new Color32(156,211,136,255) };
+            stageCamera.backgroundColor = skies[season];
+            var grove = Root("Forest clearing", .5f, .5f, 1);
+            Piece(grove, PrimitiveType.Cube, 0,-.53f,6, 78,1,78,fields[season]);
+            Piece(grove, PrimitiveType.Cube, 0,-.1f,6, 3.7f,.2f,66,new Color32(226,185,119,255));
+            var random = new System.Random(seed);
+            float Range(float low, float high) => Mathf.Lerp(low, high, (float)random.NextDouble());
+            for (int i = 0; i < 64; i++)
+            {
+                float angle = i * 2.4f;
+                float radius = Range(12, 23);
+                float x = Mathf.Sin(angle)*radius;
+                float z = 6 + Mathf.Cos(angle)*radius;
+                if (i < 24)
+                {
+                    x = (i%2 == 0 ? 1 : -1)*Range(8.6f, 11);
+                    z = -10 + i*1.48f;
+                }
+                if (Mathf.Abs(x) < 8.5f && z > -10 && z < 24) continue;
+                float size = Range(.83f, 1.6f);
+                AttachModel(grove, trees[i%5 == 0 ? (season+1)%4 : season],
+                    new Vector3(x, -.04f, z), Vector3.one*size);
+                if (i%4 == 0)
+                {
+                    Piece(grove, PrimitiveType.Sphere, x*1.8f,-1,6+(z-6)*1.8f, 14,Range(6,13),14,fields[season]);
+                    Piece(grove, PrimitiveType.Sphere, x*1.7f,Range(6,10),6+(z-6)*1.7f, 6,1.8f,3,(Color)skies[season]*.45f+Color.white*.55f);
+                }
+            }
+            for (int i = 0; i < 40; i++)
+            {
+                float x = (i%2 == 0 ? 1 : -1)*Range(2, 4);
+                float z = Range(-7, 25);
+                Piece(grove,PrimitiveType.Sphere,x,.04f,z,.37f,.22f,.32f,(Color)fields[season]*.8f);
+                Piece(grove,PrimitiveType.Sphere,x,.17f,z,.17f,.16f,.17f,i%3==0 ? Color.white : new Color32(255,165,75,255));
+            }
+            BakeRigidPieces(grove.Root);
         }
 
         internal void ShowChallenger(int variant) => adventureMonster = BuildTrailMonster(.28f, .25f, .66f, variant);
@@ -143,6 +236,8 @@ namespace Taltalk
         private Toy BuildTrailMonster(float x, float y, float size, int variant)
         {
             var monster = Root("Trail monster", x, y, size);
+            string[] species = { "Sprout", "Bunny", "Puffin", "Toadstool", "Dragon", "Bee" };
+            if (AttachModel(monster, species[variant], Vector3.zero, Vector3.one)) return monster;
             var fur = variant switch
             {
                 0 => new Color32(110, 160, 125, 255),
@@ -189,31 +284,36 @@ namespace Taltalk
             var trail = trackedTrail;
 
             adventureAge += Mathf.Min(delta, .05f);
-            float x = StageLandscape.TrailCenter(trail.Position) + trail.LaneOffset;
-            float floor = StageLandscape.Ground(x, trail.Position);
-            float monsterX = StageLandscape.TrailCenter(trail.MonsterZ);
-            Vector3 foot = new Vector3(x, floor, trail.Position);
-            Vector3 marker = new Vector3(monsterX, StageLandscape.Ground(monsterX, trail.MonsterZ) + .045f, trail.MonsterZ);
+            Vector3 foot = new Vector3(trail.LaneOffset, 0, trail.Position);
+            walkerShadow.localPosition = foot + Vector3.up * .014f;
+            float run = adventureMotion ? flee : (flee > .6f ? 1 : 0);
+            float distance = Mathf.SmoothStep(0, 1, run);
+            Vector3 marker = new Vector3(-.7f + 2.8f*distance, .018f, trail.MonsterZ+8*distance);
             monsterRing.localPosition = marker;
-            float bounce = adventureMotion ? .07f * (1 + Mathf.Sin(adventureAge * 3.2f)) : 0;
-            adventureMonster.Root.localPosition = marker + Vector3.up * bounce;
-            adventureMonster.Root.localRotation = Quaternion.Euler(0, (x - monsterX) * -10, 0);
+            float bounce = adventureMotion ? .06f*(1+Mathf.Sin(adventureAge*3.2f)) +
+                .46f*Mathf.Abs(Mathf.Sin(run*5*Mathf.PI)) : 0;
+            adventureMonster.Root.localPosition = marker + Vector3.up*bounce;
+            adventureMonster.Root.localRotation = Quaternion.Euler(0, Mathf.SmoothStep(0, 198, run*4), 0);
+            if (run >= .97f) adventureMonster.Root.gameObject.SetActive(false);
+            monsterRing.gameObject.SetActive(run < .97f);
 
             if (trail.IsWalking && adventureMotion) adventureStride += delta * 14;
             float stride = trail.IsWalking && adventureMotion ? Mathf.Sin(adventureStride) : 0;
             var actor = adventureActor;
-            Vector3 forward = new Vector3(StageLandscape.TrailCenter(trail.Position + .8f) + trail.LaneOffset - x, 0, .8f);
             var avatar = actor.Body.Root;
             avatar.localScale = Vector3.one * actor.DesignSize;
             avatar.localPosition = foot + Vector3.up * (actor.DesignSize * .80f + .045f * Mathf.Abs(stride));
-            avatar.localRotation = Quaternion.LookRotation(-forward, Vector3.up);
+            avatar.localRotation = Quaternion.Euler(0, 180, 0);
             actor.Feet[0].localRotation = Quaternion.Euler(24 * stride, 0, 0);
             actor.Feet[1].localRotation = Quaternion.Euler(-24 * stride, 0, 0);
             actor.Arms[0].localRotation = Quaternion.Euler(-19 * stride, 0, -10);
             actor.Arms[1].localRotation = Quaternion.Euler(19 * stride, 0, 10);
-            stageCamera.transform.localPosition = foot + new Vector3(-1.75f, 3.6f, -6.2f);
-            stageCamera.transform.localRotation = Quaternion.LookRotation(foot + new Vector3(.16f, .86f, 2.9f) -
-                stageCamera.transform.localPosition, Vector3.up);
+            if (recenter)
+                orbitAngle = Mathf.MoveTowardsAngle(orbitAngle, 0, adventureMotion ? 220 * delta : 360);
+            Vector3 offset = Quaternion.Euler(0, orbitAngle, 0) * new Vector3(-3.25f, 3.65f, -4.45f);
+            Vector3 target = foot + Quaternion.Euler(0, orbitAngle, 0)*new Vector3(.45f, .96f, 1.45f);
+            stageCamera.transform.localPosition = foot + offset;
+            stageCamera.transform.localRotation = Quaternion.LookRotation(target - stageCamera.transform.localPosition, Vector3.up);
         }
     }
 }

@@ -354,6 +354,7 @@ namespace Taltalk
                 PersistLesson();
             }
 
+            currentRoute = adventureTrail ?? new AdventureTrail(lesson.Index, checkpoint.DailyRound, checkpoint.DeckSeed);
             if (!checkpoint.EncounterReached)
             {
                 ShowAdventureTrail(clearedEncounter);
@@ -561,7 +562,7 @@ namespace Taltalk
             CelebrateStage();
             stage?.ClearChallenger(!ReduceMotion);
 
-            pendingAdvance = StartCoroutine(AdvanceAfterFeedback(page, feedbackTime, NextLesson));
+            pendingAdvance = StartCoroutine(AdvanceAfterFeedback(page, feedbackTime, ShowEscape));
         }
 
         private void UseHelp(bool requested = true)

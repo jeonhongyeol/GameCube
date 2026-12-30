@@ -181,6 +181,7 @@ namespace Taltalk.Tests
             Assert.That(FindButton("앞으로"), Is.Null);
             Tap("3");
 
+            yield return WaitForLabel("몬스터가 도망갔어!");
             yield return WaitForLabel("길이 열렸어! 다음 모험을 계속하자.");
             Assert.That(FindButton("앞으로"), Is.Not.Null);
             Assert.That(FindButton("도전하기"), Is.Null);
@@ -1155,10 +1156,37 @@ namespace Taltalk.Tests
             yield return EnterChallenge();
             See("6번째 · 전체 6");
             Tap("0");
+            yield return WaitForLabel("몬스터가 도망갔어!");
             yield return WaitForLabel("과일 숲 완료!");
             Tap("그만");
             See("오늘의 학습");
             Assert.That(PlayerPrefs.GetString(Counting), Does.Contain("\"Index\":6"));
+        }
+
+        [UnityTest]
+        public IEnumerator ClawAwardsOneDollAndShowsTheSameModelWhenTurning()
+        {
+            yield return WaitForHome();
+            PlayerPrefs.SetInt("Taltalk.theater.star.Morning", 1);
+            Tap("인형");
+            if (GameObject.Find("Claw cabinet") == null) Assert.Ignore("Requires a graphics device.");
+            Tap("뽑기");
+            Tap("STOP");
+            yield return WaitForLabel("돌려 보기");
+            Assert.That(PlayerPrefs.GetInt("Taltalk.dolls.spent"), Is.EqualTo(1));
+            var prize = GameObject.Find("Toy render stage").transform.Cast<Transform>()
+                .Single(child => child.name.StartsWith("Doll "));
+            string name = prize.name;
+            float size = prize.localScale.y;
+            Tap("돌려 보기");
+            var display = GameObject.Find(name).transform;
+            Assert.That(display.localScale.y, Is.GreaterThan(size));
+            Assert.That(FindTextLabels().Count(t => t.text.Contains(name.Substring(5))), Is.EqualTo(1));
+            Assert.That(FindTextLabels().Any(t => t.text.Contains("손가락으로 돌려")), Is.False);
+            var before = display.localRotation;
+            var drag = new PointerEventData(EventSystem.current) { delta = new Vector2(Screen.width / 4f, 0) };
+            ExecuteEvents.Execute(GameObject.Find("Doll turn pad"), drag, ExecuteEvents.dragHandler);
+            Assert.That(Quaternion.Angle(before, display.localRotation), Is.GreaterThan(90));
         }
 
         [UnityTest]
@@ -1257,17 +1285,15 @@ namespace Taltalk.Tests
         private static IEnumerator EnterChallenge()
         {
             float deadline = Time.realtimeSinceStartup + 12;
+            if (FindButton("앞으로") != null) Tap("앞으로");
             while (FindButton("앞으로") != null && Time.realtimeSinceStartup < deadline)
-            {
-                Tap("앞으로");
                 yield return null;
-            }
 
             Assert.That(FindButton("앞으로"), Is.Null, "Moving through the trail must reach the monster.");
             if (FindButton("도전하기") != null) Tap("도전하기");
         }
 
-        private static IEnumerator WaitForLabel(string caption, float seconds = 4)
+        private static IEnumerator WaitForLabel(string caption, float seconds = 7)
         {
             float timeout = Time.realtimeSinceStartup + seconds;
             while (!FindTextLabels().Any(label => label.text == caption) && Time.realtimeSinceStartup < timeout)

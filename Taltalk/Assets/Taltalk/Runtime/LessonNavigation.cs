@@ -48,7 +48,6 @@ namespace Taltalk
         private void PauseLesson()
         {
             if (lesson == null || pauseOverlay != null) return;
-            adventureWalkInput?.Release();
             studyClock.Pause();
             StopDemo();
             foreach (var drag in page.GetComponentsInChildren<WordTileDrag>()) drag.CancelDrag();

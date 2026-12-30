@@ -19,7 +19,7 @@ namespace Taltalk
         {
             var toy = Root("Wooden locomotive", x, y, size);
             toy.Wheels = new List<(Transform Pivot, float Radius)>();
-            if (!AttachTrainModel(toy, "Locomotive", Vector3.zero, Vector3.one))
+            if (!AttachModel(toy, "Locomotive", Vector3.zero, Vector3.one))
             {
                 Piece(toy, PrimitiveType.Cube, .025f, -.19f, .025f, 1.64f, .24f, .69f, TrainTeal);
                 Piece(toy, PrimitiveType.Cube, .007f, -.074f, .018f, 1.61f, .104f, .73f, TrainWood);
@@ -58,7 +58,7 @@ namespace Taltalk
         {
             var pivot = Joint("Rolling wheel", train.Root, new Vector3(x, -.38f, -.35f));
             var wheel = new Toy { Root = pivot };
-            if (!AttachTrainModel(wheel, "Wheel", Vector3.zero, Vector3.one * diameter))
+            if (!AttachModel(wheel, "Wheel", Vector3.zero, Vector3.one * diameter))
             {
                 var tire = Piece(wheel, PrimitiveType.Cylinder, 0, 0, 0, diameter, .09f, diameter, TrainRed);
                 tire.localRotation = Quaternion.Euler(90, 0, 0);
@@ -73,7 +73,7 @@ namespace Taltalk
         private void AddWagon(Toy train, float length)
         {
             float center = -1.0f - length * .5f;
-            if (!AttachTrainModel(train, "Wagon", new Vector3(center, 0, 0), new Vector3(length, 1, 1)))
+            if (!AttachModel(train, "Wagon", new Vector3(center, 0, 0), new Vector3(length, 1, 1)))
             {
                 Piece(train, PrimitiveType.Cube, center, -.145f, 0, length, .22f, .71f, EngineBlue);
                 Piece(train, PrimitiveType.Cube, center, .055f, 0, length + .055f, .16f, .78f, TrainWood);
