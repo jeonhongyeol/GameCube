@@ -6,75 +6,103 @@ namespace Taltalk
     internal sealed partial class ToyStage
     {
         private Material plushPaint;
+        private Material shelfPaint;
 
-        // Slot order matches artwork/build_plush.py.
-        private static Color32[] DollPalette(DollLook look)
-        {
-            var body = new Color32(look.BodyR, look.BodyG, look.BodyB, 255);
-            var cloth = new Color32(look.ClothR, look.ClothG, look.ClothB, 255);
-            var hair = new Color32(look.HairR, look.HairG, look.HairB, 255);
-            var accent = new Color32(look.AccentR, look.AccentG, look.AccentB, 255);
-            Color32 iris = Color.Lerp(hair, new Color32(72, 40, 62, 255), .55f);
-            var face = look.Fairy ? new Color32(255, 225, 204, 255) : new Color32(255, 238, 211, 255);
-            return new[] { body, cloth, hair, accent, iris, face };
-        }
-
+        // Every shelf number has its own six fabrics and a fitted set of Blender pieces.
+        // Meshes are shared within a page. Changing the palette never mutates another doll.
         internal Toy ShowDoll(int id, float x, float y, float size)
         {
-            var look = DollCatalog.Get(id);
-            var doll = Root("Doll " + look.Name, x, y, size);
-            var palette = DollPalette(look);
+            var style = DollCatalog.Get(id);
+            var doll = Root("Doll " + style.Name, x, y, size);
             if (plushPaint == null)
             {
                 plushPaint = new Material(VertexPaint);
                 plushPaint.EnableKeyword("PLUSH_FABRIC");
             }
-
-            void Part(string part)
+            var palette = new MaterialPropertyBlock();
+            bool linear = QualitySettings.activeColorSpace == ColorSpace.Linear;
+            for (int slot = 0; slot < 6; slot++)
             {
-                var mesh = ReadModel("Plush" + part, palette);
-                if (mesh == null) return;
-                rigidMeshes.Add(mesh);
-                var partTransform = Model(doll, part, mesh, Color.white);
-                partTransform.GetComponent<MeshRenderer>().sharedMaterial = plushPaint;
+                ColorUtility.TryParseHtmlString("#" + style.Fabrics[slot], out Color paint);
+                palette.SetVector("_Fabric" + slot, linear ? paint.linear : paint);
             }
 
-            Part("Base");
-            if (look.Ears > 0) Part("Ear" + look.Ears);
-            if (look.Wings || look.Form == 3 || look.Form == 4 || id == 17) Part("Wings");
-            if (!look.Fairy)
+            foreach (string part in style.Parts)
             {
-                Part("Muzzle");
-                if (look.Form != 2) Part(look.Ears == 5 || id == 60 || id == 97 ? "Tail" : "Pom");
+                string model = "Plush" + part;
+                if (!importedModels.TryGetValue(model, out Mesh mesh))
+                {
+                    mesh = ReadModel(model, plush: true);
+                    if (mesh == null)
+                    {
+                        Debug.LogError("Missing plush mesh " + model);
+                        continue;
+                    }
+                    importedModels.Add(model, mesh);
+                    rigidMeshes.Add(mesh);
+                }
+                var renderer = Model(doll, part, mesh, Color.white).GetComponent<MeshRenderer>();
+                renderer.sharedMaterial = plushPaint;
+                renderer.SetPropertyBlock(palette);
             }
-            else if (look.Hair != 4 && look.Hat != 5)
-            {
-                Part("Fringe");
-                if (look.Hair == 1) Part("Bangs");
-                if (look.Hair == 2) Part("Braids");
-                if (look.Hair == 3 && look.Hat == 0) Part("Bun");
-            }
-            switch (look.Hat)
-            {
-                case 1: Part("Crown"); break;
-                case 2: Part("Witch"); break;
-                case 3: Part("Star"); break;
-                case 4: Part("Flower"); break;
-                case 5: Part("Cap"); break;
-                case 6: Part("Berry"); break;
-                case 7: Part("Scout"); break;
-                case 8: Part("Bee"); break;
-                case 9: Part("Apple"); break;
-                case 10: Part("Sprout"); break;
-                case 11: Part("Cloud"); break;
-            }
-            if (look.Prop == 1 || look.Prop == 2) Part("Wand");
-            if (look.Prop == 3) Part("Satchel");
-            if (look.Form == 3) Part("Beak");
-            if (look.Form == 4) Part("Sun");
-            if (look.Form == 5) Part("Panda");
-            if (id == 17) Part("Heart");
             return doll;
+        }
+
+        // Keep the shadow on the shelf as the child turns the plush.
+        internal void ShelfShadow(float x, float floor, float size)
+        {
+            var baseToy = Root("Shelf shadow", x, floor, size);
+            GroundShadow(baseToy, 0);
+            var shadow = baseToy.Root.Find("Contact shadow");
+            if (shadow == null) return;
+            shadow.localPosition = new Vector3(0, .015f, -.09f);
+            shadow.localScale = new Vector3(1.27f, .154f, 1);
+        }
+
+        internal void DisplayShelves(bool book)
+        {
+            var shelf = Root("Maple display", .5f, .5f, 1);
+            shelf.FitWidth = 1;
+            Position(shelf);
+            var maple = new Color32(246, 199, 149, 255);
+            var edge = new Color32(255, 224, 182, 255);
+            var blush = new Color32(242, 206, 193, 255);
+            var inset = new Color32(204, 156, 135, 255);
+            void Board(float x, float y, float z, float w, float h, float d, Color32 color)
+                => Piece(shelf, PrimitiveType.Cube, x, y, z, w, h, d, color);
+
+            Board(0,0,3.6f,14,8,.25f,inset);
+            for (int i = -7; i <= 7; i++)
+                Board(i*.9f,0,3.38f,.892f,8,.21f,blush);
+            foreach (int side in new[] { -1, 1 })
+                Board(side*6.29f,0,2,.37f,8,3,maple);
+            foreach (float row in book ? new[] { .195f, .483f, .753f } : new[] { .20f, .90f })
+            {
+                float top = StageHeight * (row - .5f);
+                Board(0,top-.19f,2.9f,12.5f,.56f,.32f,inset);
+                Board(0,top-.165f,1.53f,12.65f,.36f,2.8f,maple);
+                Board(0,top,.04f,12.64f,.082f,.12f,edge);
+            }
+            // Warm light garland above the display.
+            for (int i = -24; i <= 24; i++)
+            {
+                float y = 2.54f + .23f*Mathf.Cos(i*Mathf.PI/8);
+                float previous = 2.54f + .23f*Mathf.Cos((i-1)*Mathf.PI/8);
+                float slope = y - previous;
+                Piece(shelf, PrimitiveType.Cube, i*.25f-.125f,(y+previous)*.5f,1.15f,
+                    Mathf.Sqrt(.0625f+slope*slope)+.014f,.022f,.04f,inset,Mathf.Atan2(slope,.25f)*Mathf.Rad2Deg);
+                if (i % 2 == 0)
+                    Piece(shelf, PrimitiveType.Sphere, i*.25f,y-.064f,1,.114f,.15f,.114f,
+                        new Color32(255,245,175,255));
+            }
+            BakeRigidPieces(shelf.Root);
+            if (shelfPaint == null)
+            {
+                shelfPaint = new Material(VertexPaint);
+                shelfPaint.EnableKeyword("MAPLE_SHELF");
+            }
+            var surfaces = shelf.Root.Find("Batched toy surfaces");
+            if (surfaces != null) surfaces.GetComponent<MeshRenderer>().sharedMaterial = shelfPaint;
         }
 
         internal void ShowCabinet()

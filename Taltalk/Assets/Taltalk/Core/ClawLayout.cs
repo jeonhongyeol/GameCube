@@ -93,9 +93,9 @@ namespace Taltalk.Core
         {
             int column = index % 5;
             int row = index / 5;
-            float left = .24f + column * .145f;
-            float bottom = .42f - row * .28f;
-            return new UiBox("카드 " + (index + 1), left, bottom, left + .135f, bottom + .26f);
+            float left = .045f + column * .184f;
+            float bottom = .423f - row * .288f;
+            return new UiBox("카드 " + (index + 1), left, bottom, left + .174f, bottom + .286f);
         }
 
         public static UiBox[] CollectionWithCards()

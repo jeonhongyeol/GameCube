@@ -11,12 +11,15 @@ Shader "Taltalk/Toy"
         Pass
         {
             CGPROGRAM
-            #pragma multi_compile_local _ PLUSH_FABRIC
+            #pragma multi_compile_local _ PLUSH_FABRIC MAPLE_SHELF
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
             fixed4 _Color;
             half _VertexPaint;
+            #if defined(PLUSH_FABRIC)
+            half4 _Fabric0, _Fabric1, _Fabric2, _Fabric3, _Fabric4, _Fabric5;
+            #endif
             struct Input { float4 vertex : POSITION; half3 normal : NORMAL; fixed4 color : COLOR; };
             struct Output
             {
@@ -34,6 +37,12 @@ Shader "Taltalk/Toy"
                 o.model = input.vertex.xyz;
                 o.view = UnityWorldSpaceViewDir(mul(unity_ObjectToWorld, input.vertex).xyz);
                 o.tint = lerp(_Color.rgb, input.color.rgb, _VertexPaint);
+                #if defined(PLUSH_FABRIC)
+                half slot = input.color.a * (255.0 / 32.0);
+                if (slot < 6.0)
+                    o.tint = slot < 2.5 ? (slot < .5 ? _Fabric0.rgb : slot < 1.5 ? _Fabric1.rgb : _Fabric2.rgb)
+                                        : (slot < 3.5 ? _Fabric3.rgb : slot < 4.5 ? _Fabric4.rgb : _Fabric5.rgb);
+                #endif
                 return o;
             }
             fixed4 frag(Output input) : SV_Target
@@ -48,15 +57,39 @@ Shader "Taltalk/Toy"
                 half glossy = smoothstep(.66, 1, dot(n, normalize(key + view)));
                 half coat = saturate(dot(n, normalize(key + view)));
                 half spec = glossy * glossy * .14 + pow(coat, 48) * .16;
-                #if defined(PLUSH_FABRIC)
+                #if defined(MAPLE_SHELF)
+                // Rear planks run vertically, the shelf edges horizontally.
+                float2 panel = input.model.xy;
+                half rear = step(3.14, input.model.z);
+                float2 uv = lerp(panel.yx, panel.xy, rear);
+                float growth = uv.x * 85 + 1.7 * sin(uv.y * 1.35 + uv.x * 8);
+                half rings = .022 * sin(growth) + .012 * sin(growth * 2.17);
+                half bevel = saturate(n.y * .7 + .84);
+                half vignette = 1 - .13 * smoothstep(4.2,6.3,abs(panel.x));
+                half3 timber = input.tint * (bevel + rings) * vignette;
+                // Match the wire in DisplayShelves with a soft pool around each bulb.
+                float dx = frac(panel.x * 2 + .5) * .5 - .25;
+                float dy = panel.y - (2.476 + .23 * cos((panel.x - dx) * 1.5707963));
+                float d2 = dx * dx + dy * dy;
+                timber += half3(1,.76,.33) * (.26 * exp2(-d2 * 36) + .34 * exp2(-d2 * 430));
+                return fixed4(timber, 1);
+                #elif defined(PLUSH_FABRIC)
                 // Object-space nap stays attached while the child turns the doll.
                 float3 cell = floor(input.model * 285.0);
                 float3 hash = frac(cell * float3(.1031, .1030, .0973));
                 hash += dot(hash, hash.yzx + 33.33);
                 half fleck = frac((hash.x + hash.y) * hash.z) - .5;
                 half detail = saturate(1.0 - length(fwidth(input.model)) * 48.0);
-                half3 cotton = input.tint * (.64 + .36 * diffuse + fleck * detail * .14);
+                half underChin = 1.0 - .19 * saturate(1.0 - abs(input.model.y + .185) * 7.0)
+                                    * saturate(1.4 - abs(input.model.x) * 3.0);
+                half3 cotton = input.tint * (.39 + .60 * diffuse + fleck * detail * .19) * underChin;
+                cotton *= lerp(half3(1,.91,.91), half3(1,1,.99), saturate(n.y+.55));
                 cotton += half3(1, .88, .80) * (.18 * edge * edge + .035 * spec);
+                // The polished bead eyes keep their glint at oblique viewing angles.
+                float2 lens = (abs(input.model.xy) - float2(.188,.19)) * float2(11.2,8.9);
+                half bead = step(.428,-input.model.z) * step(0,input.model.y) *
+                            (1 - smoothstep(.85,1.05,dot(lens,lens)));
+                cotton += half3(1,.97,.94) * bead * spec * .68;
                 return fixed4(cotton, 1);
                 #endif
                 half grain = sin(input.model.y * 32 + sin(input.model.x * 15 + input.model.z * 9) * 2);

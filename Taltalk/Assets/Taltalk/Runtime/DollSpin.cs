@@ -10,6 +10,7 @@ namespace Taltalk
         internal float Yaw;
 
         private bool inspecting;
+        private float frontView = 1.6f;
 
         public void OnPointerDown(PointerEventData eventData) => inspecting = true;
 
@@ -23,7 +24,10 @@ namespace Taltalk
         private void LateUpdate()
         {
             if (inspecting || Stage == null || Doll == null || Reduce()) return;
-            Yaw += Time.unscaledDeltaTime * 18f;
+            frontView -= Time.unscaledDeltaTime;
+            if (frontView > 0f) return;
+            float speed = Mathf.SmoothStep(0f, 14f, Mathf.Clamp01(-frontView));
+            Yaw = Mathf.Repeat(Yaw + Time.unscaledDeltaTime * speed, 360f);
             Stage.TurnToy(Doll, Yaw);
         }
 

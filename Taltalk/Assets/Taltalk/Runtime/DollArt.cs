@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Taltalk
 {
-    // Decode the sheet crops from bytes. A plain Image without a sprite was the blank white card.
+    // Blender portraits share the mesh and fabric definitions used in the live display.
     internal static class DollArt
     {
         private static readonly Dictionary<int, Texture2D> icons = new Dictionary<int, Texture2D>();

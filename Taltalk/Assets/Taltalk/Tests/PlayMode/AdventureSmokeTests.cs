@@ -1170,6 +1170,33 @@ namespace Taltalk.Tests
         }
 
         [UnityTest]
+        public IEnumerator ShelfPreviewsAnUnownedDollWithoutSpendingStars()
+        {
+            yield return WaitForHome();
+            Tap("인형");
+            Tap("인형 도감");
+            yield return null;
+            if (GameObject.Find("Maple display") == null) Assert.Ignore("Requires a graphics device.");
+            int spent = PlayerPrefs.GetInt("Taltalk.dolls.spent");
+            for (int i = 0; i < 4; i++)
+            {
+                Tap("다음 쪽");
+                yield return null;
+            }
+            var stage = GameObject.Find("Toy render stage").transform;
+            Assert.That(stage.Cast<Transform>().Count(t => t.name.StartsWith("Doll ")), Is.EqualTo(10));
+            GameObject.Find("Doll slot 41").GetComponent<Button>().onClick.Invoke();
+            yield return null;
+            var doll = GameObject.Find("Doll 민트꽃콩").transform;
+            Assert.That(doll.Find("Daisy"), Is.Not.Null);
+            Assert.That(doll.Find("Ear1"), Is.Null);
+            Assert.That(PlayerPrefs.GetInt("Taltalk.dolls.spent"), Is.EqualTo(spent));
+            Tap("인형 도감");
+            yield return null;
+            Assert.That(GameObject.Find("Doll slot 41"), Is.Not.Null);
+        }
+
+        [UnityTest]
         public IEnumerator ClawAwardsOneDollAndShowsTheSameModelWhenTurning()
         {
             yield return WaitForHome();

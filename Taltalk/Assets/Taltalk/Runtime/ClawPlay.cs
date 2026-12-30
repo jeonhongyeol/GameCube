@@ -26,10 +26,11 @@ namespace Taltalk
 
         private static void EnsureDollCards()
         {
-            if (DollCards.Ready) return;
+            if (DollCatalog.Ready) return;
             var asset = Resources.Load<TextAsset>("Taltalk/DollCards");
             DollCards.Load(asset != null ? asset.text : "");
-            DollCatalog.Reload();
+            var styles = Resources.Load<TextAsset>("Taltalk/PlushCollection");
+            DollCatalog.Reload(styles != null ? styles.text : "");
         }
 
         private void SaveDolls()
@@ -363,7 +364,7 @@ namespace Taltalk
             Label(face, "No. " + (id + 1).ToString("000"), 18, .06f, .88f, .40f, .97f, Color.clear);
             var badge = Label(face, look.RarityName, 20, .62f, .88f, .94f, .97f, Color.clear);
             badge.fontStyle = FontStyle.Bold;
-            var portrait = Rect(face, "Card portrait", .28f, .52f, .72f, .86f);
+            var portrait = Rect(face, "Card portrait", .22f, .52f, .78f, .87f);
             var icon = Rect(portrait, "Card icon", 0, 0, 1, 1).gameObject.AddComponent<RawImage>();
             icon.texture = DollArt.Load(id);
             icon.raycastTarget = false;
@@ -429,7 +430,9 @@ namespace Taltalk
             Place(ClawLayout.Reveal[0], "홈", WritingTone.Ivory, ShowHome, 24, WritingIcon.Kind.Home);
             if (stage != null)
             {
-                DisplayPrize(id, .5f, .477f, 2.81f, .08f, .92f);
+                stage.DisplayShelves(book: false);
+                stage.ShelfShadow(.5f, .20f, 2.70f);
+                DisplayPrize(id, .5f, .468f, 2.70f, .08f, .92f);
                 stage.SparkleAt(new Vector2(.50f, .56f), !ReduceMotion);
             }
             else
@@ -440,8 +443,11 @@ namespace Taltalk
                 icon.raycastTarget = false;
                 FitDollIcon(icon);
             }
-            Place(ClawLayout.Reveal[3], "카드 보기", WritingTone.Aqua,
-                () => ShowPrizeCard(id, false, fromPull, pageIndex, filter), 22, WritingIcon.Kind.Book);
+            if (fromPull || Dolls().Owns(id))
+                Place(ClawLayout.Reveal[3], "카드 보기", WritingTone.Aqua,
+                    () => ShowPrizeCard(id, false, fromPull, pageIndex, filter), 22, WritingIcon.Kind.Book);
+            else
+                Place(ClawLayout.Reveal[3], "인형 뽑기", WritingTone.Honey, ShowClawMachine, 22, WritingIcon.Kind.Star);
             Place(ClawLayout.Reveal[4], fromPull ? "한 번 더" : "인형 도감", WritingTone.Leaf,
                 fromPull ? () => ShowClawMachine(clawAfterStage) : () => ShowDollBook(pageIndex, filter), 22, WritingIcon.Kind.Star);
             Place(ClawLayout.Reveal[5], "그만", WritingTone.Ivory, ShowHome, 24);
@@ -470,9 +476,7 @@ namespace Taltalk
             Place(ClawLayout.Collection[3], "뽑기", WritingTone.Leaf, ShowClawMachine, 22, WritingIcon.Kind.Star);
 
             stage = ToyStage.Attach(page, sound, renderQuality);
-            stage?.Decorate("Meadow", !ReduceMotion);
-            if (stage != null) stage.Companion(WithPanda, !ReduceMotion, .12f, .42f, 1.15f, welcome: true);
-            else ShowStoryPortrait(.02f, .22f, .22f, .62f);
+            stage?.DisplayShelves(book: true);
 
             string[] filters = { "모두", "모은 인형", "등급순", "E·D·C", "B·A", "S·SS" };
             for (int i = 0; i < filters.Length; i++)
@@ -496,24 +500,33 @@ namespace Taltalk
                 var card = ClawLayout.Card(i);
                 var slot = Rect(page, "Doll slot " + id, card.Left, card.Bottom, card.Right, card.Top);
                 var image = slot.gameObject.AddComponent<Image>();
-                ApplyWritingFrame(image, owned ? WritingTone.Honey : WritingTone.Ivory);
-                var portrait = Rect(slot, "Portrait", .12f, .38f, .88f, .92f);
-                var icon = Rect(portrait, "Doll icon", 0, 0, 1, 1).gameObject.AddComponent<RawImage>();
-                icon.texture = DollArt.Load(id);
-                FitDollIcon(icon);
-                icon.color = owned ? Color.white : new Color(.55f, .55f, .55f, .85f);
-                icon.raycastTarget = false;
-                if (icon.texture == null) icon.color = owned ? new Color32(look.BodyR, look.BodyG, look.BodyB, 255) : Color.gray;
-                Label(slot, owned ? look.Name : "?", 16, .04f, .16f, .96f, .38f, Color.clear).fontStyle = FontStyle.Bold;
-                Label(slot, owned ? look.RarityName : "아직", 14, .08f, .02f, .92f, .16f, Color.clear);
-                if (!owned) continue;
+                image.color = Color.clear;
+                image.raycastTarget = true;
+                float x = (card.Left + card.Right) * .5f;
+                if (stage != null)
+                {
+                    stage.ShelfShadow(x, card.Bottom + .06f, .92f);
+                    stage.ShowDoll(id, x, card.Bottom + .15f, .92f);
+                }
+                else
+                {
+                    var icon = Rect(slot, "Doll icon", .06f, .22f, .94f, 1).gameObject.AddComponent<RawImage>();
+                    icon.texture = DollArt.Load(id);
+                    FitDollIcon(icon);
+                    icon.raycastTarget = false;
+                }
+                string number = (id + 1).ToString("00");
+                var tag = Label(slot, owned ? number + " · " + look.Name : number + " · 미리 보기", 18,
+                    .014f, .018f, .986f, .213f, Cream);
+                ApplyWritingFrame(tag.transform.parent.GetComponent<Image>(), owned ? WritingTone.Honey : WritingTone.Ivory);
+                tag.fontStyle = FontStyle.Bold;
                 var button = slot.gameObject.AddComponent<Button>();
                 button.targetGraphic = image;
                 int chosen = id;
                 int keepPage = pageIndex;
                 int keepFilter = filter;
-                button.onClick.AddListener(() => ShowPrizeCard(chosen, false, false, keepPage, keepFilter));
-                AccessibilityName(button, look.Name);
+                button.onClick.AddListener(() => ShowDollTurn(chosen, false, keepPage, keepFilter));
+                AccessibilityName(button, look.Name + (owned ? " 돌려 보기" : " 미리 보기"));
             }
 
             if (pageIndex > 0)

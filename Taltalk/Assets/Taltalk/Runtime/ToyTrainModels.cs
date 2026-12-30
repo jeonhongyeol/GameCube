@@ -25,7 +25,7 @@ namespace Taltalk
             return true;
         }
 
-        private static Mesh ReadModel(string model, Color32[] palette = null)
+        private static Mesh ReadModel(string model, bool plush = false)
         {
             var asset = Resources.Load<TextAsset>("Taltalk/Models/" + model);
             if (asset == null) return null;
@@ -49,9 +49,10 @@ namespace Taltalk
                 normals[i] = new Vector3(data.ReadSingle(), data.ReadSingle(), data.ReadSingle());
                 Color32 paint = new Color32(data.ReadByte(), data.ReadByte(), data.ReadByte(), data.ReadByte());
                 // Plush kits reserve (slot, 0, 1) for the catalog's fabric and eye colors.
-                if (palette != null && paint.g == 0 && paint.b == 1 && paint.r < palette.Length)
-                    paint = palette[paint.r];
-                colors[i] = linear ? (Color32)((Color)paint).linear : paint;
+                if (plush && paint.g == 0 && paint.b == 1 && paint.r < 6)
+                    colors[i] = new Color32(0, 0, 0, (byte)(paint.r * 32));
+                else
+                    colors[i] = linear ? (Color32)((Color)paint).linear : paint;
             }
 
             var indices = new int[indexCount];

@@ -937,9 +937,9 @@ Console.WriteLine("Verified companion foreground depth, train cargo clearance, H
 string cardPath = Path.Combine(RepoRoot(), "Taltalk", "Assets", "Taltalk", "Resources", "Taltalk", "DollCards.txt");
 Check(File.Exists(cardPath), "Keep doll names and stories in DollCards.txt");
 DollCards.Load(File.ReadAllText(cardPath));
-DollCatalog.Reload();
+DollCatalog.Reload(File.ReadAllText(Path.Combine(Path.GetDirectoryName(cardPath)!, "PlushCollection.txt")));
 var dollNames = new HashSet<string>();
-int fairies = 0, animals = 0;
+var checkedParts = new HashSet<string>();
 int[] gradeCounts = new int[DollCards.Grades.Length];
 string dollRoot = Path.Combine(RepoRoot(), "Taltalk", "Assets", "Taltalk", "Resources", "Taltalk", "DollBytes");
 for (int id = 0; id < DollCatalog.Count; id++)
@@ -955,13 +955,31 @@ for (int id = 0; id < DollCatalog.Count; id++)
     gradeCounts[look.Rarity]++;
     Check(look.IconCue == "Doll" + id.ToString("00"), "Keep the sheet icon beside doll " + id);
     string icon = Path.Combine(dollRoot, look.IconCue + ".bytes");
-    Check(File.Exists(icon) && new FileInfo(icon).Length > 1000, "Include the cropped sheet icon for " + look.Name);
+    Check(File.Exists(icon) && new FileInfo(icon).Length > 1000, "Include the Blender portrait for " + look.Name);
     var png = File.ReadAllBytes(icon);
     Check(png.Length > 8 && png[0] == 137 && png[1] == 80 && png[2] == 78 && png[3] == 71,
-        "Store a PNG sheet crop for " + look.Name);
-    if (look.Fairy) fairies++; else animals++;
+        "Store a PNG portrait for " + look.Name);
+    Check(png[18] == 0 && png[19] == 192 && png[22] == 0 && png[23] == 192 && png[25] == 6, "192px RGBA portrait " + id);
+    foreach (string part in look.Parts)
+    {
+        if (!checkedParts.Add(part)) continue;
+        string path = Path.Combine(dollRoot, "..", "Models", "Plush" + part + ".bytes");
+        using var stream = File.OpenRead(path);
+        using var reader = new BinaryReader(stream);
+        Check(reader.ReadUInt32() == 0x314E5254, "Plush header " + part);
+        int vertices = reader.ReadInt32(), indices = reader.ReadInt32();
+        Check(vertices > 0 && vertices < 65536 && indices > 0 && indices % 3 == 0 &&
+            stream.Length == 12 + vertices * 28 + indices * 2, "Plush buffer " + part);
+        for (int v = 0; v < vertices; v++)
+        {
+            for (int n = 0; n < 6; n++) Check(float.IsFinite(reader.ReadSingle()), "Plush coordinate");
+            byte r = reader.ReadByte(), g = reader.ReadByte(), b = reader.ReadByte();
+            Check((g != 0 || b != 1 || r < 6) && reader.ReadByte() == 255, "Plush palette");
+        }
+        for (int n = 0; n < indices; n++) Check(reader.ReadUInt16() < vertices, "Plush triangle");
+    }
 }
-Check(DollCatalog.Count == 100 && fairies + animals == 100 && fairies > 0 && animals > 0, "Build the 100 sheet dolls");
+Check(DollCatalog.Count == 100 && checkedParts.Count >= 50, "Build the 100 sheet dolls");
 Check(gradeCounts[0] > gradeCounts[1] && gradeCounts[1] > gradeCounts[2] && gradeCounts[2] > gradeCounts[3]
     && gradeCounts[3] > gradeCounts[4] && gradeCounts[4] > gradeCounts[5] && gradeCounts[5] > gradeCounts[6]
     && gradeCounts[6] <= 2 && gradeCounts[0] >= 30, "Give common dolls E and keep SS rare");
@@ -1001,7 +1019,7 @@ Check(clawPlay.Contains("SpinPrize") && clawPlay.Contains("ShowPrizePopup") && c
     && clawPlay.Contains("Mystery square") && clawPlay.Contains("NewPage()")
     && clawPlay.Contains("LiftPrize") && clawPlay.Contains("ShowClaw(") && clawPlay.Contains("DisplayPrize(id,"),
     "Lift the awarded doll, show its 3D model and retain the fallback prize window");
-Console.WriteLine("Verified 100 sheet dolls, save migration, star spending, and claw screen layout.");
+Console.WriteLine("Verified 100 plush designs, model buffers, RGBA portraits, save migration, star spending, and claw screen layout.");
 
 foreach (int round in new[] { 0, 1, int.MaxValue })
 foreach (int question in new[] { 0, 1, 2, 9, 55 })
