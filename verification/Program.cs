@@ -1002,3 +1002,25 @@ Check(clawPlay.Contains("SpinPrize") && clawPlay.Contains("ShowPrizePopup") && c
     && !clawPlay.Contains("PlayClaw") && !clawPlay.Contains("ShowClaw("),
     "Spin the prize window, show a mystery square, and open a full popup without a moving claw");
 Console.WriteLine("Verified 100 sheet dolls, save migration, star spending, and claw screen layout.");
+
+foreach (int round in new[] { 0, 1, int.MaxValue })
+foreach (int question in new[] { 0, 1, 2, 9, 55 })
+{
+    var trail = new AdventureTrail(question, round);
+    float startZ = trail.Position;
+    trail.Advance(1);
+    Check(!trail.Arrived && trail.Position == startZ, "Reaching a monster must require player movement");
+    for (int step = 0; step < 220 && !trail.Arrived; step++)
+    {
+        trail.ChangeLane(1);
+        trail.WalkForward();
+        trail.Advance(.016f);
+    }
+    Check(trail.Arrived && trail.Position < trail.MonsterZ && trail.LaneOffset <= .59f,
+        "Forward input approaches the monster without passing it, even at the trail edge");
+    float stoppedZ = trail.Position;
+    trail.WalkForward();
+    trail.Advance(1);
+    Check(trail.Position == stoppedZ && !trail.IsWalking, "A reached encounter blocks further movement");
+}
+Console.WriteLine("Verified adventure movement, lane limits and monster proximity gating.");

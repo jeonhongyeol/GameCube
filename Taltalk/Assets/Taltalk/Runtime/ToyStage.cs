@@ -42,8 +42,7 @@ namespace Taltalk
             public float ChoiceLift;
             public float StageDepth;
             public float BaseSize;
-            public List<Transform> Wheels;
-            public float Roll;
+            public List<(Transform Pivot, float Radius)> Wheels;
             public float FitWidth;
             public float BubbleScale;
             public bool ReactsInDepth;
@@ -480,6 +479,7 @@ namespace Taltalk
                     if (toy.IsChoiceBlock || toy.StageDepth != 0) Position(toy);
             AnimateCompanion(dt);
             AnimatePortalToys(dt);
+            TickAdventureModels(dt);
         }
 
         internal void ResumeSurface()

@@ -103,6 +103,7 @@ namespace Taltalk
             if (pad != null && pad.IsDrawing && Input.touchCount > 1) pad.Cancel();
             TickCaregiver();
             TickLesson();
+            TickAdventureTrail();
             TickChildGuide();
             TickAndroidAccessibility();
             if (Screen.safeArea != oldSafeArea || resolution.x != Screen.width || resolution.y != Screen.height)
@@ -156,6 +157,9 @@ namespace Taltalk
             ClearAccessibleNames();
             studyClock.Pause();
             questionActive = false;
+            adventureTrail = null;
+            adventureMove = null;
+            adventureWalkInput = null;
             daylight.enabled = false;
             activityReplay = null;
             completedQuestionCue = null;
@@ -527,6 +531,7 @@ namespace Taltalk
         private void OnApplicationPause(bool paused)
         {
             guideAppPaused = paused;
+            if (paused) adventureWalkInput?.Release();
             sound?.Suspend(paused || !appHasFocus);
             if (paused) SuspendInput();
             else
@@ -541,6 +546,7 @@ namespace Taltalk
         {
             if (Application.isBatchMode) return;
             appHasFocus = focused;
+            if (!focused) adventureWalkInput?.Release();
             sound?.Suspend(guideAppPaused || !focused);
             if (!focused) SuspendInput();
             else if (!guideAppPaused) VisibleStage?.ResumeSurface();

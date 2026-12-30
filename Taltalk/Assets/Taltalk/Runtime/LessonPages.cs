@@ -24,7 +24,7 @@ namespace Taltalk
             public Activity ReviewChallenge;
             public float Seconds;
             public string Day;
-            public bool CurrentHelp, RequestedHelp, DailyRecommendationSpoken, CombinedAlphabet;
+            public bool CurrentHelp, RequestedHelp, DailyRecommendationSpoken, CombinedAlphabet, EncounterReached;
         }
 
         private LessonMode lessonMode;
@@ -338,7 +338,7 @@ namespace Taltalk
             PlayerPrefs.Save();
         }
 
-        private void ShowCurrentLesson(PracticeReturn? returning = null)
+        private void ShowCurrentLesson(PracticeReturn? returning = null, bool clearedEncounter = false)
         {
             if (lesson.Finished)
             {
@@ -352,6 +352,12 @@ namespace Taltalk
                 lesson = new LessonProgress(LessonDeck.Deal(LessonMode.Today, checkpoint.DeckSeed, checkpoint.Minutes, checkpoint.Skill,
                     dailyRound: checkpoint.DailyRound));
                 PersistLesson();
+            }
+
+            if (!checkpoint.EncounterReached)
+            {
+                ShowAdventureTrail(clearedEncounter);
+                return;
             }
 
             displayedIndex = lesson.Index;
@@ -478,6 +484,7 @@ namespace Taltalk
             if (lessonMode != LessonMode.Today || lesson == null || !AcceptingAnswer || !lesson.TryCommit(displayedIndex)) return;
             questionActive = false;
             checkpoint.Skipped++;
+            checkpoint.EncounterReached = false;
             if (checkpoint.Retries > 0 || checkpoint.RequestedHelp)
                 RecordReview(lesson.Items[displayedIndex].Activity);
             checkpoint.Retries = 0;
@@ -523,6 +530,7 @@ namespace Taltalk
             EndChildGuide();
             if (activityReplay != null) activityReplay.interactable = false;
             checkpoint.Attempts++;
+            checkpoint.EncounterReached = false;
             bool retried = checkpoint.Retries > 0;
             if (checkpoint.CurrentHelp) checkpoint.Helped++;
             checkpoint.CurrentHelp = false;
@@ -551,6 +559,7 @@ namespace Taltalk
             if (dailyRecommendation) sound.Then("GuideDailyMore");
             if (lessonMode == LessonMode.HangulWriting) stage?.PlaceBridgeStep(displayedIndex, !ReduceMotion);
             CelebrateStage();
+            stage?.ClearChallenger(!ReduceMotion);
 
             pendingAdvance = StartCoroutine(AdvanceAfterFeedback(page, feedbackTime, NextLesson));
         }
@@ -569,10 +578,10 @@ namespace Taltalk
             if (lessonMode == LessonMode.EnglishPictures && lesson.Index == lesson.Items.Count / 2)
             {
                 int story = (checkpoint.DeckSeed & int.MaxValue) % ListeningStories.All.Count;
-                PlayStory(story, () => ShowCurrentLesson());
+                PlayStory(story, () => ShowCurrentLesson(clearedEncounter: true));
                 return;
             }
-            ShowCurrentLesson();
+            ShowCurrentLesson(clearedEncounter: true);
         }
 
         private IEnumerator AdvanceAfterFeedback(RectTransform activity, float minimumTime, Action advance)

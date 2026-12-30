@@ -18,32 +18,35 @@ namespace Taltalk
         private Toy BuildTrain(float x, float y, float size)
         {
             var toy = Root("Wooden locomotive", x, y, size);
-            toy.Wheels = new List<Transform>();
-            Piece(toy, PrimitiveType.Cube, .025f, -.19f, .025f, 1.64f, .24f, .69f, TrainTeal);
-            Piece(toy, PrimitiveType.Cube, .007f, -.074f, .018f, 1.61f, .104f, .73f, TrainWood);
-            // An open cab exposes the cabin through the side and front instead of painting on a window.
-            Piece(toy, PrimitiveType.Cube, -.41f, .090f, .004f, .64f, .312f, .553f, TrainWood);
-            Piece(toy, PrimitiveType.Cube, -.41f, .405f, .245f, .62f, .36f, .07f, new Color32(184, 117, 63, 255));
-            foreach (float post in new[] { -.678f, -.143f })
+            toy.Wheels = new List<(Transform Pivot, float Radius)>();
+            if (!AttachTrainModel(toy, "Locomotive", Vector3.zero, Vector3.one))
             {
-                Piece(toy, PrimitiveType.Cube, post, .419f, -.232f, .110f, .386f, .104f, TrainWood);
-                Piece(toy, PrimitiveType.Cube, post, .419f, .22f, .110f, .386f, .103f, TrainWood);
+                Piece(toy, PrimitiveType.Cube, .025f, -.19f, .025f, 1.64f, .24f, .69f, TrainTeal);
+                Piece(toy, PrimitiveType.Cube, .007f, -.074f, .018f, 1.61f, .104f, .73f, TrainWood);
+                // An open cab exposes the cabin through the side and front instead of painting on a window.
+                Piece(toy, PrimitiveType.Cube, -.41f, .090f, .004f, .64f, .312f, .553f, TrainWood);
+                Piece(toy, PrimitiveType.Cube, -.41f, .405f, .245f, .62f, .36f, .07f, new Color32(184, 117, 63, 255));
+                foreach (float post in new[] { -.678f, -.143f })
+                {
+                    Piece(toy, PrimitiveType.Cube, post, .419f, -.232f, .110f, .386f, .104f, TrainWood);
+                    Piece(toy, PrimitiveType.Cube, post, .419f, .22f, .110f, .386f, .103f, TrainWood);
+                }
+                Piece(toy, PrimitiveType.Cube, -.406f, .662f, 0, .803f, .176f, .687f, TrainRed, 1);
+                Piece(toy, PrimitiveType.Cube, -.407f, .707f, -.02f, .76f, .105f, .626f, new Color32(237, 113, 79, 255));
+                Piece(toy, PrimitiveType.Cube, -.411f, .245f, -.266f, .554f, .054f, .087f, TrainGold);
+                Piece(toy, PrimitiveType.Cube, -.411f, .579f, -.257f, .555f, .065f, .073f, TrainWood);
+                Piece(toy, PrimitiveType.Cylinder, .262f, .205f, .008f, .572f, .436f, .576f, EngineBlue, 90);
+                Piece(toy, PrimitiveType.Cylinder, .126f, .205f, .008f, .592f, .027f, .597f, TrainGold, 90);
+                Piece(toy, PrimitiveType.Cylinder, .622f, .205f, .008f, .600f, .070f, .610f, TrainRed, 90);
+                Piece(toy, PrimitiveType.Cylinder, .702f, .205f, .008f, .540f, .034f, .547f, TrainGold, 90);
+                Piece(toy, PrimitiveType.Sphere, .756f, .211f, -.061f, .116f, .210f, .210f, TrainGold);
+                Piece(toy, PrimitiveType.Cylinder, .429f, .54f, .013f, .173f, .177f, .179f, EngineBlue);
+                Piece(toy, PrimitiveType.Cylinder, .429f, .697f, .013f, .291f, .082f, .290f, EngineBlue);
+                Piece(toy, PrimitiveType.Cylinder, .429f, .771f, .013f, .299f, .031f, .299f, TrainGold);
+                Piece(toy, PrimitiveType.Sphere, .091f, .49f, .019f, .219f, .295f, .221f, TrainGold);
+                Piece(toy, PrimitiveType.Cube, .777f, -.244f, .013f, .478f, .219f, .753f, TrainRed, 11);
+                Piece(toy, PrimitiveType.Cube, -.085f, -.364f, -.447f, 1.065f, .085f, .060f, TrainWood, 3);
             }
-            Piece(toy, PrimitiveType.Cube, -.406f, .662f, 0, .803f, .176f, .687f, TrainRed, 1);
-            Piece(toy, PrimitiveType.Cube, -.407f, .707f, -.02f, .76f, .105f, .626f, new Color32(237, 113, 79, 255));
-            Piece(toy, PrimitiveType.Cube, -.411f, .245f, -.266f, .554f, .054f, .087f, TrainGold);
-            Piece(toy, PrimitiveType.Cube, -.411f, .579f, -.257f, .555f, .065f, .073f, TrainWood);
-            Piece(toy, PrimitiveType.Cylinder, .262f, .205f, .008f, .572f, .436f, .576f, EngineBlue, 90);
-            Piece(toy, PrimitiveType.Cylinder, .126f, .205f, .008f, .592f, .027f, .597f, TrainGold, 90);
-            Piece(toy, PrimitiveType.Cylinder, .622f, .205f, .008f, .600f, .070f, .610f, TrainRed, 90);
-            Piece(toy, PrimitiveType.Cylinder, .702f, .205f, .008f, .540f, .034f, .547f, TrainGold, 90);
-            Piece(toy, PrimitiveType.Sphere, .756f, .211f, -.061f, .116f, .210f, .210f, TrainGold);
-            Piece(toy, PrimitiveType.Cylinder, .429f, .54f, .013f, .173f, .177f, .179f, EngineBlue);
-            Piece(toy, PrimitiveType.Cylinder, .429f, .697f, .013f, .291f, .082f, .290f, EngineBlue);
-            Piece(toy, PrimitiveType.Cylinder, .429f, .771f, .013f, .299f, .031f, .299f, TrainGold);
-            Piece(toy, PrimitiveType.Sphere, .091f, .49f, .019f, .219f, .295f, .221f, TrainGold);
-            Piece(toy, PrimitiveType.Cube, .777f, -.244f, .013f, .478f, .219f, .753f, TrainRed, 11);
-            Piece(toy, PrimitiveType.Cube, -.085f, -.364f, -.447f, 1.065f, .085f, .060f, TrainWood, 3);
 
             AddTrainWheel(toy, -.52f, .38f);
             AddTrainWheel(toy, -.06f, .43f);
@@ -55,23 +58,31 @@ namespace Taltalk
         {
             var pivot = Joint("Rolling wheel", train.Root, new Vector3(x, -.38f, -.35f));
             var wheel = new Toy { Root = pivot };
-            var tire = Piece(wheel, PrimitiveType.Cylinder, 0, 0, 0, diameter, .09f, diameter, TrainRed);
-            tire.localRotation = Quaternion.Euler(90, 0, 0);
-            for (int i = 0; i < 2; i++)
-                Piece(wheel, PrimitiveType.Cube, 0, 0, -.057f, diameter * .72f, .044f, .04f, TrainGold, 45 + i * 90);
-            Piece(wheel, PrimitiveType.Sphere, 0, 0, -.095f, .125f, .125f, .074f, TrainWood);
-            train.Wheels.Add(pivot);
+            if (!AttachTrainModel(wheel, "Wheel", Vector3.zero, Vector3.one * diameter))
+            {
+                var tire = Piece(wheel, PrimitiveType.Cylinder, 0, 0, 0, diameter, .09f, diameter, TrainRed);
+                tire.localRotation = Quaternion.Euler(90, 0, 0);
+                for (int i = 0; i < 2; i++)
+                    Piece(wheel, PrimitiveType.Cube, 0, 0, -.057f, diameter * .72f, .044f, .04f, TrainGold, 45 + i * 90);
+                Piece(wheel, PrimitiveType.Sphere, 0, 0, -.095f, .125f, .125f, .074f, TrainWood);
+            }
+
+            train.Wheels.Add((pivot, diameter * .5f));
         }
 
         private void AddWagon(Toy train, float length)
         {
             float center = -1.0f - length * .5f;
-            Piece(train, PrimitiveType.Cube, center, -.145f, 0, length, .22f, .71f, EngineBlue);
-            Piece(train, PrimitiveType.Cube, center, .055f, 0, length + .055f, .16f, .78f, TrainWood);
-            Piece(train, PrimitiveType.Cube, center, .032f, -.394f, length + .055f, .105f, .093f, TrainWood);
-            Piece(train, PrimitiveType.Cube, center, .156f, .015f, length, .091f, .70f, new Color32(239, 181, 104, 255));
-            Piece(train, PrimitiveType.Cube, center, .15f, .31f, length, .22f, .105f, TrainWood);
-            Piece(train, PrimitiveType.Cube, center - length * .48f, .15f, 0, .11f, .22f, .76f, TrainWood);
+            if (!AttachTrainModel(train, "Wagon", new Vector3(center, 0, 0), new Vector3(length, 1, 1)))
+            {
+                Piece(train, PrimitiveType.Cube, center, -.145f, 0, length, .22f, .71f, EngineBlue);
+                Piece(train, PrimitiveType.Cube, center, .055f, 0, length + .055f, .16f, .78f, TrainWood);
+                Piece(train, PrimitiveType.Cube, center, .032f, -.394f, length + .055f, .105f, .093f, TrainWood);
+                Piece(train, PrimitiveType.Cube, center, .156f, .015f, length, .091f, .70f, new Color32(239, 181, 104, 255));
+                Piece(train, PrimitiveType.Cube, center, .15f, .31f, length, .22f, .105f, TrainWood);
+                Piece(train, PrimitiveType.Cube, center - length * .48f, .15f, 0, .11f, .22f, .76f, TrainWood);
+            }
+
             Piece(train, PrimitiveType.Cube, -.83f, -.13f, .02f, .4f, .08f, .16f, TrainGold);
             AddTrainWheel(train, center - length * .33f, .34f);
             AddTrainWheel(train, center + length * .33f, .34f);
@@ -182,9 +193,9 @@ namespace Taltalk
             toy.Position = destination;
             Position(toy);
             if (toy.Wheels == null) return;
-            float radius = .2f * toy.Root.localScale.x;
-            toy.Roll -= distance / radius * Mathf.Rad2Deg;
-            foreach (var wheel in toy.Wheels) wheel.localRotation = Quaternion.Euler(0, 0, toy.Roll);
+            float localDistance = distance / toy.Root.localScale.x;
+            foreach (var (pivot, radius) in toy.Wheels)
+                pivot.localRotation *= Quaternion.Euler(0, 0, -localDistance / radius * Mathf.Rad2Deg);
         }
 
         internal void DeliverWord(Toy train, Toy[] blocks, params RectTransform[] cargo)
