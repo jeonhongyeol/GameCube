@@ -155,7 +155,6 @@ namespace Taltalk.Tests
         }
 
         [UnityTest]
-        [UnityTest]
         public IEnumerator MonsterBlocksProgressUntilCorrectAndResumesTheSameChallenge()
         {
             yield return WaitForHome();
@@ -187,6 +186,7 @@ namespace Taltalk.Tests
             Assert.That(FindButton("도전하기"), Is.Null);
         }
 
+        [UnityTest]
         public IEnumerator CompanionLooksAtLessonAndCatchesAStarAfterTheAnswer()
         {
             yield return WaitForHome();
