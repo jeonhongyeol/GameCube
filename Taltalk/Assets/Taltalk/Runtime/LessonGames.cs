@@ -88,6 +88,8 @@ namespace Taltalk
             int scene = checkpoint.DeckSeed == 0 ? 0 :
                 (checkpoint.DeckSeed % 3 + displayedIndex / 3 + checkpoint.DailyRound % 3) % 3;
             string backdropKey = scene == 1 ? "Garden" : scene == 2 ? "CreekClean" : "Meadow";
+            if (english)
+                backdropKey = scene == 1 ? "SunMeadow" : scene == 2 ? "AdventureGrove" : "AlphabetGarden";
             bool compact = pictures || letters;
             BeginActivity(backdropKey, compact ? null : title, instruction, exercise.Cue, woodenSign: !compact);
             CreateStage(backdropKey, aboveHint: true);

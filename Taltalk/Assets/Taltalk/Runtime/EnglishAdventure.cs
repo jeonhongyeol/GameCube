@@ -10,10 +10,10 @@ namespace Taltalk
         {
             LeaveLesson();
             NewPage();
-            SetBackdrop("Meadow");
+            SetBackdrop("AdventureGrove");
             ReadMenu("EnglishMapGuide");
-            AnimateScenery("Meadow");
-            StoryHeading("영어 모험", .24f, .865f, .76f, .989f, size: 47);
+            AnimateScenery("Hub");
+            StoryHeading("알파벳 정원", .24f, .865f, .76f, .989f, size: 47);
             WritingButton(page, "홈", .024f, .861f, .142f, .975f, WritingTone.Ivory, ShowHome, 25, WritingIcon.Kind.Home);
             ReplayButton(.816f, .864f, .974f, .975f, ReplayActivityInstruction, 22);
             // Preserve the furthest old checkpoint when folding both directions together.
@@ -25,7 +25,7 @@ namespace Taltalk
                 PlayerPrefs.SetString(SaveLessonKey(LessonMode.EnglishLowercase), JsonUtility.ToJson(upper));
                 PlayerPrefs.Save();
             }
-            var first = EnglishPortal(LessonMode.EnglishLowercase, "Meadow", .021f, WritingTone.Honey);
+            var first = EnglishPortal(LessonMode.EnglishLowercase, "AlphabetGarden", .021f, WritingTone.Honey);
             AdventureCard("보리네 극장", "Theater/Stage0", .265f, .491f, new Color32(255, 210, 154, 255), OpenTheater);
             var window = Rect(page, "Theater window", .27f, .306f, .486f, .751f);
             window.gameObject.AddComponent<RectMask2D>();
@@ -47,13 +47,18 @@ namespace Taltalk
             string example = mode == LessonMode.EnglishLowercase ? "대문자 · 소문자" : "그림 카드";
             AdventureCard(example, art, left, left + width, new Color32(244, 224, 177, 255), () => StartWorld(mode));
             if (mode == LessonMode.EnglishLowercase)
-                LetterTiles(Rect(page, "Alphabet preview", left + .022f, .359f, left + width - .022f, .704f), "Aa");
+                LetterTiles(Rect(page, "Alphabet preview", left + .019f, .407f, left + width - .019f, .634f), "Aa");
+            else
+            {
+                PictureCard("Apple", left + .054f, .49f, left + width - .054f, .717f, "apple");
+                StoryHeading("apple", left + .029f, .35f, left + width - .029f, .496f, 5, size: 40);
+            }
             var items = LessonPlan.Build(mode);
             var saved = ReadCheckpoint(mode);
             int answered = Mathf.Clamp(saved?.Index ?? 0, 0, items.Count);
             if (answered > 0)
-                Label(page, $"{answered} / {items.Count}  ·  {(answered == items.Count ? "완료" : "이어서 하기")}",
-                    20, left, .232f, left + width, .284f, Cream);
+                PlacePlaque(new UiBox("진도", left + .022f, .257f, left + width - .022f, .335f),
+                    $"{answered} / {items.Count}", 20, Cream);
             return WritingButton(page, title, left, .091f, left + width, .222f,
                 tone, () => StartWorld(mode), 25, WritingIcon.Kind.Next);
         }

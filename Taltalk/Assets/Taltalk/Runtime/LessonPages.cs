@@ -65,7 +65,7 @@ namespace Taltalk
             Place(hub.Route(0), "한글 모험", WritingTone.Honey, ShowHangulMap, routeFont, WritingIcon.Kind.Book, true);
             Place(hub.Route(1), "수학 탐험", WritingTone.Aqua, ShowMath, routeFont, WritingIcon.Kind.Number, true);
             Place(hub.Route(2), "영어 모험", WritingTone.Leaf, ShowEnglishMap, routeFont, WritingIcon.Kind.Book, true);
-            var daily = Place(hub.Shortcut(1), "오늘의 학습", WritingTone.Leaf, ShowToday, 27, WritingIcon.Kind.Play, true);
+            var daily = Place(hub.Shortcut(1), "오늘의 학습", WritingTone.Honey, ShowToday, 27, WritingIcon.Kind.Play, true);
             GuideToward((RectTransform)daily.transform);
             Place(hub.Shortcut(0), "자유 따라쓰기", WritingTone.Ivory, ShowCatalog, 23, WritingIcon.Kind.Pencil);
             Place(hub.Shortcut(2), "친구 변경", WritingTone.Ivory, () => ShowCompanionPicker(), 23, WritingIcon.Kind.Reset);
@@ -79,7 +79,7 @@ namespace Taltalk
                         ShowHome();
                     }
                     CelebrateStage();
-                }, 21);
+                }, 21, WritingIcon.Kind.Star);
             Place(hub.Gallery, "도감", WritingTone.Ivory, ShowGallery, 22, WritingIcon.Kind.Book);
         }
 
@@ -91,7 +91,7 @@ namespace Taltalk
             var hub = CurrentHub;
             overviewTablet = hub.Tablet;
             overviewHome = navigable;
-            SetBackdrop("Meadow");
+            SetBackdrop("AdventureGrove");
             daylight.enabled = !navigable;
             void Portal(int i, string name, string art, Color32 trim, UnityAction action)
             {
@@ -102,10 +102,9 @@ namespace Taltalk
             var gold = new Color32(255, 231, 184, 255);
             if (navigable)
             {
-                Portal(0, "반딧불 초원", "Meadow", green, ShowHangulMap);
+                Portal(0, "반딧불 초원", "SunMeadow", green, ShowHangulMap);
                 Portal(1, "과일 숲", "FruitForest", gold, ShowMath);
-                Portal(2, "알파벳 정원", "Garden", new Color32(170, 221, 250, 255), ShowEnglishMap);
-                StoryHeading("A B C", .71f, .457f, .933f, .642f, portalPalette: true);
+                Portal(2, "알파벳 정원", "AlphabetGarden", new Color32(170, 221, 250, 255), ShowEnglishMap);
             }
             else
             {
@@ -117,8 +116,9 @@ namespace Taltalk
             {
                 if (navigable)
                 {
-                    ShowStoryPortrait(.105f, .292f, .255f, .545f);
-                    StoryHeading("ㄱ ㄴ ㄷ", .057f, .565f, .303f, .73f);
+                    ShowStoryPortrait(.272f, .325f, .408f, .657f);
+                    StoryHeading("ㄱ ㄴ ㅏ", .048f, .464f, .272f, .633f);
+                    StoryHeading("ABC", .706f, .44f, .934f, .61f, portalPalette: true, size: 64);
                     StoryHeading("1 2 3", .408f, .457f, .611f, .642f);
                 }
                 else
@@ -136,11 +136,11 @@ namespace Taltalk
             {
                 stage.BuildPortalToys(!ReduceMotion, navigable);
                 stage.Decorate("Hub", !ReduceMotion);
-                stage.Companion(WithPanda, !ReduceMotion, navigable ? .18f : .5f, navigable ? .406f : .415f,
-                    navigable ? .84f : 1.42f, welcome: true, cheerHeight: navigable ? .31f : .58f);
+                stage.Companion(WithPanda, !ReduceMotion, navigable ? .34f : .5f, navigable ? .464f : .415f,
+                    navigable ? (hub.Tablet ? .86f : .99f) : 1.42f, welcome: true, cheerHeight: navigable ? .31f : .58f);
             }
             var heading = hub.Title;
-            StoryHeading(title, heading.Left, heading.Bottom, heading.Right, heading.Top, portalPalette: true, size: 47);
+            StoryHeading(title, heading.Left, heading.Bottom, heading.Right, heading.Top, size: 51);
             var stars = hub.Stars;
             JourneyBadge(stars.Left, stars.Bottom, stars.Right, stars.Top, openClaw: true);
             Place(hub.Settings, "설정", WritingTone.Ivory, ShowSettings, 22, WritingIcon.Kind.Sound);
@@ -194,7 +194,7 @@ namespace Taltalk
             var surface = frame.gameObject.AddComponent<JourneyFrame>();
             surface.color = border;
             surface.raycastTarget = false;
-            var art = Rect(frame, "World", .012f, .018f, .988f, .981f).gameObject.AddComponent<FittedArtwork>();
+            var art = Rect(frame, "World", .025f, .028f, .975f, .972f).gameObject.AddComponent<FittedArtwork>();
             art.texture = Resources.Load<Texture2D>("Taltalk/" + background);
             art.Fill = true;
             art.Rounded = true;
@@ -206,9 +206,10 @@ namespace Taltalk
                 hit.onClick.AddListener(open);
                 AccessibilityName(hit, title);
             }
+            float inset = right - left < .25f ? .092f : .232f;
             var signRect = nameplate is UiBox box
                 ? Rect(page, "World name", box.Left, box.Bottom, box.Right, box.Top)
-                : Rect(frame, "World name", .232f, .932f, .768f, 1.068f);
+                : Rect(frame, "World name", inset, .923f, 1 - inset, 1.068f);
             var sign = signRect.gameObject.AddComponent<Image>();
             ApplyWritingFrame(sign, WritingTone.Honey);
             sign.raycastTarget = false;

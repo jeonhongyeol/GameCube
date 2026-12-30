@@ -97,10 +97,20 @@ namespace Taltalk.Tests
             See("반딧불 초원");
             See("과일 숲");
             See("알파벳 정원");
-            Assert.That(GameObject.Find("알파벳 정원/World").GetComponent<Button>(), Is.Not.Null);
+            var garden = GameObject.Find("알파벳 정원/World");
+            Assert.That(garden.GetComponent<Button>(), Is.Not.Null);
+            Assert.That(garden.GetComponent<RawImage>().texture.name, Is.EqualTo("AlphabetGarden"));
+            if (GameObject.Find("Toy render stage") != null)
+                foreach (string key in new[] { "G", "N", "Vowel", "1", "2", "3", "A", "B", "C" })
+                    Assert.That(GameObject.Find("Blender Portal" + key), Is.Not.Null);
             Assert.That(FindButton("영어 모험"), Is.Not.Null);
             Assert.That(FindButton("오늘의 학습"), Is.Not.Null);
             Assert.That(FindButton("자유 따라쓰기"), Is.Not.Null);
+            garden.GetComponent<Button>().onClick.Invoke();
+            See("알파벳 정원");
+            See("apple");
+            foreach (string action in new[] { "알파벳 짝꿍", "영어 듣기 극장", "Sing Along", "그림 영어 단어" })
+                Assert.That(FindButton(action), Is.Not.Null);
         }
 
         [UnityTest]
@@ -144,7 +154,7 @@ namespace Taltalk.Tests
             try
             {
                 RenderTexture.active = surface;
-                sample.ReadPixels(new Rect(surface.width * .18f - size / 2, surface.height * .39f, size, size), 0, 0);
+                sample.ReadPixels(new Rect(surface.width * .34f - size / 2, surface.height * .43f, size, size), 0, 0);
                 return sample.GetPixels32();
             }
             finally

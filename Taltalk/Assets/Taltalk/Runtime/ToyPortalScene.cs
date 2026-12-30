@@ -1,67 +1,54 @@
-using System.Collections.Generic;
 using Taltalk.Core;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Taltalk
 {
     internal sealed partial class ToyStage
     {
-        private readonly List<Toy> portalToys = new List<Toy>(8);
+        private readonly List<Toy> portalToys = new List<Toy>(10);
         private float portalAge;
+        private int portalLetterCount;
 
         internal void BuildPortalToys(bool animate, bool threeCards)
         {
-            var gold = new Color32(250, 186, 69, 255);
-            var warm = new Color32(255, 222, 127, 255);
-            var green = new Color32(140, 208, 126, 255);
             if (threeCards)
             {
-                AddRune(GlyphCatalog.For(0)[0], new Vector2(.096f, .65f), .82f, gold, animate);
-                AddRune(GlyphCatalog.For(0)[1], new Vector2(.18f, .684f), .80f, warm, animate);
-                AddRune(GlyphCatalog.For(1)[0], new Vector2(.264f, .65f), .82f, gold, animate);
-                AddRune(GlyphCatalog.For(3)[1], new Vector2(.439f, .55f), .93f, new Color32(246, 123, 98, 255), animate);
-                AddRune(GlyphCatalog.For(3)[2], new Vector2(.51f, .652f), .93f, warm, animate);
-                AddRune(GlyphCatalog.For(3)[3], new Vector2(.584f, .56f), .93f, green, animate);
-                AddLantern(.278f, .357f, .37f, animate);
+                // Keep the centre seam free for the jumping companion.
+                PortalLetter("G", .097f, .595f, .69f, animate);
+                PortalLetter("N", .164f, .434f, .67f, animate);
+                PortalLetter("Vowel", .24f, .575f, .74f, animate);
+                PortalLetter("1", .449f, .504f, .68f, animate);
+                PortalLetter("2", .514f, .65f, .73f, animate);
+                PortalLetter("3", .593f, .575f, .72f, animate);
+                PortalLetter("A", .751f, .521f, .69f, animate);
+                PortalLetter("B", .82f, .521f, .69f, animate);
+                PortalLetter("C", .889f, .521f, .69f, animate);
                 var apple = Fruit(FruitKind.Apple, .575f, .408f, .48f);
                 if (animate) portalToys.Add(apple);
                 return;
             }
-            AddRune(GlyphCatalog.For(0)[0], new Vector2(.138f, .593f), 1.04f, gold, animate);
-            AddRune(GlyphCatalog.For(0)[1], new Vector2(.270f, .469f), 1.00f, warm, animate);
-            AddRune(GlyphCatalog.For(1)[0], new Vector2(.359f, .584f), .99f, gold, animate);
-            AddRune(GlyphCatalog.For(3)[1], new Vector2(.654f, .552f), 1.08f, new Color32(246, 123, 98, 255), animate);
-            AddRune(GlyphCatalog.For(3)[2], new Vector2(.748f, .671f), 1.03f, warm, animate);
-            AddRune(GlyphCatalog.For(3)[3], new Vector2(.844f, .574f), 1.10f, green, animate);
+            PortalLetter("G", .138f, .593f, .8f, animate);
+            PortalLetter("N", .27f, .469f, .8f, animate);
+            PortalLetter("Vowel", .359f, .584f, .8f, animate);
+            PortalLetter("1", .654f, .552f, .79f, animate);
+            PortalLetter("2", .748f, .671f, .78f, animate);
+            PortalLetter("3", .844f, .574f, .8f, animate);
             AddLantern(.088f, .405f, .63f, animate);
             var fruit = Fruit(FruitKind.Apple, .889f, .404f, .55f);
             if (animate) portalToys.Add(fruit);
         }
 
-        private void AddRune(Glyph glyph, Vector2 position, float size, Color32 pigment, bool animate)
+        private void PortalLetter(string key, float x, float y, float size, bool animate)
         {
-            var tile = Root("Floating " + glyph.Name, position.x, position.y, size);
-            foreach (var stroke in glyph.Cells[0])
+            var letter = Root("Garden letter " + key, x, y, Mathf.Min(size, .465f * lastAspect));
+            AttachModel(letter, "Portal" + key, Vector3.zero, Vector3.one);
+            letter.Root.localRotation = Quaternion.Euler(6, -12, 0);
+            if (animate)
             {
-                InkPoint last = stroke[0];
-                for (int i = 1; i < stroke.Length; i++)
-                {
-                    InkPoint end = stroke[i];
-                    if (i < stroke.Length - 1 && InkPoint.Distance(last, end) < .07) continue;
-                    var a = new Vector2((float)last.X - .5f, .5f - (float)last.Y);
-                    var b = new Vector2((float)end.X - .5f, .5f - (float)end.Y);
-                    Vector2 middle = (a + b) * .5f;
-                    float roll = Mathf.Atan2(b.y - a.y, b.x - a.x) * Mathf.Rad2Deg;
-                    float length = (b - a).magnitude;
-                    Piece(tile, PrimitiveType.Cube, middle.x, middle.y, 0, length + .15f, .162f, .24f, pigment, roll);
-                    Piece(tile, PrimitiveType.Cube, middle.x, middle.y, -.13f, length + .11f, .102f, .054f,
-                        Color.Lerp(pigment, Color.white, .34f), roll);
-                    last = end;
-                }
+                portalToys.Add(letter);
+                portalLetterCount++;
             }
-            tile.Root.localRotation = Quaternion.Euler(8, -19, 6);
-            BakeRigidPieces(tile.Root);
-            if (animate) portalToys.Add(tile);
         }
 
         internal void AddLantern(float x, float y, float size, bool animate)
@@ -91,6 +78,14 @@ namespace Taltalk
             {
                 var toy = portalToys[i];
                 if (toy.Root == null) continue;
+                if (i < portalLetterCount)
+                {
+                    float sway = Mathf.Sin(portalAge * 1.55f + i * .77f);
+                    Position(toy);
+                    toy.Root.localPosition += Vector3.up * (.055f * sway);
+                    toy.Root.localRotation = Quaternion.Euler(6, -12 + 7 * sway, 4 * sway);
+                    continue;
+                }
                 float t = portalAge * (1.55f + i * .042f) + i * 1.03f;
                 Position(toy);
                 toy.Root.localPosition += new Vector3(.068f * Mathf.Sin(t * .75f), .138f * Mathf.Sin(t), 0);

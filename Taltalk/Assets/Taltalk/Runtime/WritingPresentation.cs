@@ -168,7 +168,16 @@ namespace Taltalk
                 radius + 2, new Color32(62, 42, 26, 56));
             StrokePad.Box(mesh, new Rect(box.x - 2, box.y - 3, box.width + 4, box.height + 5),
                 radius + 2, new Color32(169, 114, 62, 255), new Color32(138, 86, 43, 255));
-            StrokePad.Box(mesh, box, radius, (Color32)Color.Lerp(color, Color.white, .22f), (Color32)color);
+            // Rounded maple lip, honey bevel and a recessed edge against the painting.
+            float rim = Mathf.Min(box.width, box.height) * .025f;
+            StrokePad.Box(mesh, box, radius, new Color32(255, 221, 148, 255), new Color32(178, 99, 39, 255));
+            var inset = new Rect(box.x + rim * .38f, box.y + rim * .38f,
+                box.width - rim * .76f, box.height - rim * .76f);
+            StrokePad.Box(mesh, inset, radius - rim * .38f, new Color32(137, 72, 32, 255), new Color32(255, 211, 136, 255));
+            inset = new Rect(box.x + rim * .76f, box.y + rim * .76f,
+                box.width - rim * 1.52f, box.height - rim * 1.52f);
+            StrokePad.Box(mesh, inset, radius - rim * .76f, new Color32(99, 55, 27, 255),
+                (Color32)Color.Lerp(color, new Color32(156, 92, 41, 255), .64f));
         }
     }
 
@@ -264,10 +273,10 @@ namespace Taltalk
                 float bottom = vertex.position.y;
                 float lo = Mathf.Min(top, bottom), hi = Mathf.Max(top, bottom);
                 int index = i / 4;
-                bool lessonGlyph = index < GlyphLength || Portal && index < 4;
+                bool lessonGlyph = index < GlyphLength || Portal && index == 0;
                 Color low = lessonGlyph ? new Color32(244, 116, 101, 255) : new Color32(254, 190, 68, 255);
                 Color high = lessonGlyph ? new Color32(255, 183, 159, 255) : new Color32(255, 231, 153, 255);
-                if (Portal && index >= 8)
+                if (Portal && index == 1)
                 {
                     low = new Color32(91, 194, 217, 255);
                     high = new Color32(193, 244, 239, 255);

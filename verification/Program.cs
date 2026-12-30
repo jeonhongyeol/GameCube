@@ -1041,17 +1041,29 @@ Check(!clawPlay.Contains("SpinPrize") && !clawPlay.Contains("STOP") && !clawPlay
     && clawPlay.Contains("ShowPrizePopup(prize, fresh)") && clawPlay.Contains("Prize modal")
     && clawPlay.Contains("ClawLayout.Pose(") && clawPlay.Contains("DisplayPrize(id,"),
     "Automatically lift the awarded doll into the result dialog without a reel");
-foreach (string name in new[] { "ClawCabinet", "ClawHead", "ClawLeft", "ClawRight" })
+foreach (string name in new[] { "ClawCabinet", "ClawHead", "ClawLeft", "ClawRight",
+    "PortalG", "PortalN", "PortalVowel", "Portal1", "Portal2", "Portal3", "PortalA", "PortalB", "PortalC" })
 {
     using var stream = File.OpenRead(Path.Combine(dollRoot, "..", "Models", name + ".bytes"));
     using var reader = new BinaryReader(stream);
     Check(reader.ReadUInt32() == 0x314E5254, name + " model header");
     int vertices = reader.ReadInt32(), indices = reader.ReadInt32();
-    Check(vertices > 100 && vertices < 65536 && indices > 0 && indices % 3 == 0 &&
+    Check(vertices >= (name.StartsWith("Portal") ? 90 : 100) && vertices < 65536 && indices > 0 && indices % 3 == 0 &&
         stream.Length == 12 + vertices * 28 + indices * 2, name + " buffer");
     stream.Position += vertices * 28;
     for (int i = 0; i < indices; i++) Check(reader.ReadUInt16() < vertices, name + " triangle");
 }
+foreach (string scene in new[] { "AdventureGrove", "SunMeadow", "AlphabetGarden" })
+{
+    using var file = File.OpenRead(Path.Combine(dollRoot, "..", scene + ".png"));
+    using var reader = new BinaryReader(file);
+    Check(reader.ReadUInt32() == 0x474e5089, scene + " PNG");
+    file.Position = 16;
+    int width = System.Net.IPAddress.NetworkToHostOrder(reader.ReadInt32());
+    int height = System.Net.IPAddress.NetworkToHostOrder(reader.ReadInt32());
+    Check(width >= 1024 && height >= 800, scene + " source resolution");
+}
+Console.WriteLine("Verified 9 carved portal meshes and the three sunny garden textures.");
 foreach (string view in new[] { "CabinetView", "GripperView" })
 {
     var bytes = File.ReadAllBytes(Path.Combine(dollRoot, "..", "Models", view + ".bytes"));
