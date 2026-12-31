@@ -76,6 +76,34 @@ namespace Taltalk.Core
         private float StartZ { get; }
         public float DistanceWalked => Position - StartZ;
         public float Progress => DistanceWalked / (MonsterZ - MeetDistance - StartZ);
+        // The camera orbits 5.65 units from the guide. Keep the arch beyond that
+        // orbit, even during the 1.35-unit camera push after the last answer.
+        public const float Hinge = 1.93f;
+        public const float GateOffset = 5.35f;
+        public float GateZ => MonsterZ + GateOffset;
+        public static float OpenAngle(float progress)
+        {
+            float t = Math.Max(0, Math.Min(1, (progress-.04f)/.42f));
+            float settle = Math.Max(0, Math.Min(1, (progress-.46f)/.14f));
+            return 98*t*t*(3-2*t) - 7*settle*settle*(3-2*settle);
+        }
+
+        public static (float X, float Z) EscapeOffset(float progress)
+        {
+            float t = Math.Max(0, Math.Min(1, progress));
+            float distance = t*t*(3-2*t);
+            // Steer into the middle before the widest part of the animal reaches the arch.
+            float lateral = (1-distance)*(1-distance);
+            return (-1.12f*lateral*lateral, 8*distance);
+        }
+
+        public static float HopHeight(float progress)
+        {
+            float z = EscapeOffset(progress).Z;
+            float clearance = Math.Min(1, Math.Abs(z-GateOffset) / 2.4f);
+            return (.09f + .29f * clearance * clearance) * Math.Abs((float)Math.Sin(progress * 5 * Math.PI));
+        }
+
         public float Position { get; private set; }
         public float MonsterZ { get; }
         private float Destination { get; set; }

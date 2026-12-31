@@ -140,3 +140,16 @@ python tools/narration/book_timings.py --check
 대사 목록은 `sentences()`와 판다 전용 인사에서 생성한다. 출력은 `output_audio/`의 24 kHz 모노 Ogg Vorbis와 대사표 scripts.json이다. 한국어는 SunHiNeural, 속도 -10%, 음높이 +5Hz를 사용한다. 문장부호를 포함해 한 번에 합성하며 지나치게 긴 침묵만 줄인다. 기존 영어 발음과 동화의 단어별 타이밍은 유지한다.
 
 검사 결과는 review.json에 남는다. 음량 변화가 -1.5~+2.5 dB 범위를 벗어나거나, 길이 비율이 0.75~1.42를 벗어나거나, 디코딩한 피크가 0.995를 넘으면 원본을 보존한다. 이 수치는 녹음 상태를 거르는 기준이며 발음이나 감정의 자연스러움을 평가하지 않는다. 적용하면 `Resources/Taltalk/Audio`의 해당 파일만 바뀌고 기존 LessonSound에서 AudioSource로 재생한다.
+
+### 지역별 관문과 동물의 퇴장
+
+다섯 문제를 풀면 해당 지역의 관문이 열리고 동물이 아치 가운데로 달려간다. 좌우 문짝의 회전축은 통로 중심에서 1.93 단위 떨어져 있다. 동물이 문에 닿기 전에 양쪽이 열리고 첫 동작에서 살짝 되돌아와 멈춘다. 움직임 줄이기를 켜면 열린 상태로 바로 전환한다. 관문과 식물의 고정 그림자는 하나의 메시로 묶고 문짝과 동물의 동적 그림자는 길 셰이더에서 처리한다.
+
+아래 명령으로 Unity의 관문 모델 6개와 Blender 원본을 재생성하고, 별도로 형태와 동선을 확인할 수 있다. 미리보기에는 Blender의 조명과 카메라가 사용된다. 기기에서는 Unity PlayMode의 모험 테스트로 문짝이 열리는 시점과 다음 지역 전환을 확인한다.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P artwork/build_gates.py
+blender -b artwork/TrailGates.blend -t 2 --python-exit-code 1 -P artwork/preview_gates.py -- /tmp/gateways.png
+blender -b artwork/TrailGates.blend -t 2 --python-exit-code 1 -P artwork/preview_escape.py -- /tmp/gate-film
+ffmpeg -framerate 24 -i /tmp/gate-film/frame%03d.png -pix_fmt yuv420p -c:v libx264 -crf 15 /tmp/gate-film.mp4
+```

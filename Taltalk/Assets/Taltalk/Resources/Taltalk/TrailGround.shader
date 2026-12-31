@@ -28,7 +28,7 @@ Shader "Taltalk/TrailGround"
             #include "UnityCG.cginc"
             half3 _Grass, _Dust, _Mist, _Zenith, _Beyond, _NextPath;
             float _Region, _Breeze, _Dome, _Border;
-            float4 _Walker, _Visitor;
+            float4 _Walker, _Visitor, _Gate;
             struct Trail { float4 pos : SV_POSITION; float2 ground : TEXCOORD0; float3 eye : TEXCOORD1; };
             Trail vert(appdata_base v)
             {
@@ -82,10 +82,19 @@ Shader "Taltalk/TrailGround"
                 }
                 if (_Region > 2.5)
                     surface *= .93 + .1*cos(p.x*4+wind)*sin(p.y*4+wind)*fade;
+                // Rotate a soft cast shadow along with both wooden panels.
+                float2 hinge = float2(_Gate.y - abs(p.x - .22), p.y - _Gate.x - .19);
+                float reach = clamp(dot(hinge, _Gate.zw),0,_Gate.y);
+                float2 delta = hinge - reach * _Gate.zw;
+                surface *= 1 - .23 * saturate(_Gate.y) * exp2(-dot(delta,delta)*9);
                 float2 visitor = (p - _Visitor.xy) / max(.01, _Visitor.w);
                 half ring = 1-smoothstep(.014,.063,abs(length(visitor)-.91));
                 surface = lerp(surface,half3(1,.86,.39),ring*_Visitor.z);
-                surface *= 1 - trailContact(p-_Walker.xy) - trailContact(visitor)*_Visitor.z;
+                // The challenge ring fades on departure, but the cast shadow travels
+                // with the animal. A jump spreads the penumbra and softens its centre.
+                half airborne = saturate(_Walker.z * 2.3);
+                half guest = trailContact(visitor / (1 + .38 * airborne)) * (1 - .53 * airborne);
+                surface *= (1 - trailContact(p-_Walker.xy)) * (1 - guest);
                 return fixed4(lerp(surface,_Mist,.74*smoothstep(16,40,distanceToEye)),1);
             }
             ENDCG

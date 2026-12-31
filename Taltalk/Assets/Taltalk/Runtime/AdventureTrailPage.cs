@@ -217,6 +217,7 @@ namespace Taltalk
                 plantInfo.SetVector("_Plant", new Vector4(height, stiffness, position.z*.43f+position.x*.24f, 0));
                 surface.SetPropertyBlock(plantInfo);
             }
+            BuildPassage(grove, trackedTrail);
             var pathShader = Resources.Load<Shader>("Taltalk/TrailGround");
             if (pathShader != null && pathShader.isSupported)
             {
@@ -269,7 +270,9 @@ namespace Taltalk
                     {
                         1 => "BloomCactus", 2 => "AsterBank", 3 => "Heliconia", _ => "DaisyBank"
                     };
-                    Plant(plant,new Vector3(side*Range(3.6f,5.1f),0,border+j*2.4f),Range(.68f,1.04f));
+                    float verge = Range(3.6f,5.1f);
+                    if (j == 1 || j == 2) verge += .85f;
+                    Plant(plant,new Vector3(side*verge,0,border+j*2.4f),Range(.68f,1.04f));
                 }
                 for (int i = 0; i < 13; i++)
                 {
@@ -325,6 +328,7 @@ namespace Taltalk
                         Plant("Heliconia", new Vector3(side*Range(4.4f,6.9f),0,z), Range(1,1.55f));
                 }
             }
+            BakeTrailShade(grove);
             BakeRigidPieces(grove.Root);
         }
 
@@ -396,7 +400,9 @@ namespace Taltalk
             walkerShadow.localPosition = foot + Vector3.up * .014f;
             float run = adventureMotion ? flee : (flee > .6f ? 1 : 0);
             float distance = Mathf.SmoothStep(0, 1, run);
-            Vector3 marker = new Vector3(-1.12f + 3.22f*distance, .018f, trail.MonsterZ+8*distance);
+            TurnLatches(run);
+            var path = AdventureTrail.EscapeOffset(run);
+            Vector3 marker = new Vector3(path.X, .018f, trail.MonsterZ + path.Z);
             monsterRing.localPosition = marker;
             float beat = adventureAge * 3.2f / friendScale;
             float tilt = 0;
@@ -405,15 +411,15 @@ namespace Taltalk
             {
                 if (friendRig == null) tilt = 3.2f * Mathf.Sin(beat) * (1 - run);
                 if (trail.Hovers) lift += .085f * Mathf.Sin(beat);
-                else lift += .38f * Mathf.Abs(Mathf.Sin(run * 5 * Mathf.PI));
+                else lift += AdventureTrail.HopHeight(run);
             }
             adventureMonster.Root.localPosition = marker + Vector3.up * lift;
-            adventureMonster.Root.localRotation = Quaternion.Euler(0, Mathf.SmoothStep(0, 198, run*4), tilt);
-            if (run >= .97f) adventureMonster.Root.gameObject.SetActive(false);
+            float yaw = 180 + Mathf.Atan(.56f * (1-distance)*(1-distance)*(1-distance)) * Mathf.Rad2Deg;
+            adventureMonster.Root.localRotation = Quaternion.Euler(0, Mathf.SmoothStep(0, yaw, run*5), tilt);
             if (trailGround != null)
             {
-                trailGround.SetVector("_Walker", new Vector4(foot.x, foot.z, 0, 0));
-                trailGround.SetVector("_Visitor", new Vector4(marker.x, marker.z, 1 - Mathf.SmoothStep(0, 1, run), ringScale));
+                trailGround.SetVector("_Walker", new Vector4(foot.x, foot.z, lift, 0));
+                trailGround.SetVector("_Visitor", new Vector4(marker.x, marker.z, 1 - Mathf.SmoothStep(0, 1, run*4), ringScale));
             }
             else monsterRing.gameObject.SetActive(run < .97f);
 
@@ -446,6 +452,8 @@ namespace Taltalk
             var follow = Vector3.forward * (distance * 1.35f);
             stageCamera.transform.localPosition = foot + offset + follow;
             target += follow;
+            if (run > 0 && adventureMotion)
+                target = Vector3.Lerp(target, marker + Vector3.up * 1.05f, .54f * distance);
             if (skyDome != null)
             {
                 skyDome.localPosition = stageCamera.transform.localPosition;

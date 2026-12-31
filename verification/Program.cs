@@ -1208,6 +1208,40 @@ for (int i = 0; i < AdventureTrail.SpeciesCount; i++)
     friendBounds.Add(model, (right - left, top - bottom));
 }
 
+float passageHeight = float.MaxValue;
+foreach (var gateAsset in new[] {"Passage0","Passage1","Passage2","Passage3","LatchLeft","LatchRight"})
+{
+    using var gate = new BinaryReader(File.OpenRead(Path.Combine(dollRoot,"..","Models",gateAsset+".bytes")));
+    Check(gate.ReadUInt32() == 0x314E5254, gateAsset + " TRN1");
+    int n = gate.ReadInt32(), count = gate.ReadInt32();
+    Check(n > 100 && n < 10000 && count > 0 && count % 3 == 0 && gate.BaseStream.Length == 12+28*n+2*count, gateAsset);
+    for (int i=0; i<n; i++)
+    {
+        float x=gate.ReadSingle(), height=gate.ReadSingle(), z=gate.ReadSingle();
+        gate.BaseStream.Position += 16;
+        if (gateAsset.StartsWith("Passage"))
+        {
+            if (Math.Abs(x)<1.31f) passageHeight = Math.Min(passageHeight,height);
+            Check(Math.Abs(z)<1, "Keep orbit clear");
+        }
+        else Check(Math.Abs(x)<=AdventureTrail.Hinge && Math.Abs(z)<.43f, "Gate halves meet at centre");
+    }
+    for (int i=0; i<count; i++) Check(gate.ReadUInt16()<n, gateAsset + " index");
+}
+Check(passageHeight > 2.65f && passageHeight < 4 && AdventureTrail.OpenAngle(0)==0, "Gate clearance at rest");
+for (int frame = 0; frame<=165; frame++)
+{
+    float t = frame/165f;
+    var exit = AdventureTrail.EscapeOffset(t);
+    if (Math.Abs(exit.Z-AdventureTrail.GateOffset)<1.1f)
+    {
+        Check(AdventureTrail.OpenAngle(t)>=90 && Math.Abs(exit.X)+1.2f < 1.31f, "Clear both door leaves");
+        Check(2.36f + AdventureTrail.HopHeight(t) + .05f < passageHeight, "Tallest jump clears the arch");
+    }
+}
+Check(AdventureTrail.EscapeOffset(1).Z>AdventureTrail.GateOffset+2, "Clear the open passage");
+Console.WriteLine("Verified four 3D passages, paired hinges and 166 sampled escape poses.");
+
 for (int seed = 0; seed < 100; seed++)
 {
     int dailyEnd = LessonDeck.DailyQuestions(15) / LessonDeck.SetSize;

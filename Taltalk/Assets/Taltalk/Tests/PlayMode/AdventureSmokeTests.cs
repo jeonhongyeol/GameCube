@@ -188,6 +188,10 @@ namespace Taltalk.Tests
             if (model != null)
             {
                 StringAssert.StartsWith("Blender ", model);
+                var leftDoor = GameObject.Find("Blender LatchLeft");
+                Assert.That(leftDoor, Is.Not.Null);
+                Assert.That(leftDoor.transform.localRotation, Is.EqualTo(Quaternion.identity));
+                Assert.That(GameObject.Find("Trail shade"), Is.Not.Null);
                 var skin = firstFriend.GetComponentInChildren<SkinnedMeshRenderer>();
                 Assert.That(skin, Is.Not.Null);
                 Assert.That(skin.bones.Length, Is.EqualTo(14));
@@ -238,6 +242,13 @@ namespace Taltalk.Tests
                 var visitor = GameObject.Find("Trail monster").transform;
                 Assert.That(visitor.GetChild(0).name, Is.EqualTo(model));
                 Assert.That(visitor.localScale.x, Is.EqualTo(trailSize).Within(.001f));
+                if (PlayerPrefs.GetInt("Taltalk.settings.reduceMotion", 0) == 0)
+                {
+                    yield return new WaitForSecondsRealtime(.82f);
+                    foreach (string panel in new[] {"Blender LatchLeft","Blender LatchRight"})
+                        Assert.That(Quaternion.Angle(Quaternion.identity,GameObject.Find(panel).transform.localRotation),
+                            Is.GreaterThan(50f));
+                }
             }
             Assert.That(backdrop.texture.name, Is.EqualTo(originalRegion));
             yield return WaitForLabel("길이 열렸어! 다음 모험을 계속하자.");
