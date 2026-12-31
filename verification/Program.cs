@@ -1232,14 +1232,14 @@ Check(passageHeight > 2.65f && passageHeight < 4 && AdventureTrail.OpenAngle(0)=
 for (int frame = 0; frame<=165; frame++)
 {
     float t = frame/165f;
-    var exit = AdventureTrail.EscapeOffset(t);
+    var exit = AdventureTrail.EscapePose(t);
     if (Math.Abs(exit.Z-AdventureTrail.GateOffset)<1.1f)
     {
         Check(AdventureTrail.OpenAngle(t)>=90 && Math.Abs(exit.X)+1.2f < 1.31f, "Clear both door leaves");
-        Check(2.36f + AdventureTrail.HopHeight(t) + .05f < passageHeight, "Tallest jump clears the arch");
+        Check(2.36f + exit.Hop + .05f < passageHeight, "Tallest jump clears the arch");
     }
 }
-Check(AdventureTrail.EscapeOffset(1).Z>AdventureTrail.GateOffset+2, "Clear the open passage");
+Check(AdventureTrail.EscapePose(1).Z>AdventureTrail.GateOffset+2, "Clear the open passage");
 Console.WriteLine("Verified four 3D passages, paired hinges and 166 sampled escape poses.");
 
 for (int seed = 0; seed < 100; seed++)

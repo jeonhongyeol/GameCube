@@ -7,6 +7,7 @@ namespace Taltalk
     internal sealed partial class ToyStage
     {
         private Transform leftLatch, rightLatch;
+        private float previousGateAngle = -1;
 
         private void BuildPassage(Toy grove, AdventureTrail trail)
         {
@@ -20,6 +21,8 @@ namespace Taltalk
         {
             if (!leftLatch || !rightLatch) return;
             float angle = AdventureTrail.OpenAngle(run);
+            if (angle == previousGateAngle) return;
+            previousGateAngle = angle;
             leftLatch.localRotation = Quaternion.Euler(0, -angle, 0);
             rightLatch.localRotation = Quaternion.Euler(0, angle, 0);
             if (trailGround != null)

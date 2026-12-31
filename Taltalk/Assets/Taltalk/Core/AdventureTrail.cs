@@ -88,20 +88,20 @@ namespace Taltalk.Core
             return 98*t*t*(3-2*t) - 7*settle*settle*(3-2*settle);
         }
 
-        public static (float X, float Z) EscapeOffset(float progress)
+        public static (float X, float Z, float Distance, float Hop, float Heading) EscapePose(float progress)
         {
-            float t = Math.Max(0, Math.Min(1, progress));
+            if (progress <= 0) return (-1.12f, 0, 0, 0, 180);
+            if (progress >= 1) return (0, 8, 1, 0, 180);
+
+            float t = progress;
             float distance = t*t*(3-2*t);
             // Steer into the middle before the widest part of the animal reaches the arch.
             float lateral = (1-distance)*(1-distance);
-            return (-1.12f*lateral*lateral, 8*distance);
-        }
-
-        public static float HopHeight(float progress)
-        {
-            float z = EscapeOffset(progress).Z;
-            float clearance = Math.Min(1, Math.Abs(z-GateOffset) / 2.4f);
-            return (.09f + .29f * clearance * clearance) * Math.Abs((float)Math.Sin(progress * 5 * Math.PI));
+            float z = 8 * distance;
+            float clearance = Math.Min(1, Math.Abs(z - GateOffset) / 2.4f);
+            float hop = (.09f + .29f * clearance * clearance) * Math.Abs((float)Math.Sin(t * 5 * Math.PI));
+            float heading = 180 + (float)(Math.Atan(.56f * lateral * (1 - distance)) * 180 / Math.PI);
+            return (-1.12f * lateral * lateral, z, distance, hop, heading);
         }
 
         public float Position { get; private set; }

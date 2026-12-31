@@ -34,9 +34,12 @@ namespace Taltalk
             if (stage != null)
             {
                 stage.SetUpAdventure(WithPanda, !ReduceMotion, currentRoute);
-                var area = Rect(page, "Forest orbit", 0, .18f, 1, .85f);
-                area.gameObject.AddComponent<Image>().color = Color.clear;
-                area.gameObject.AddComponent<ForestOrbit>().Stage = stage;
+                if (!escape)
+                {
+                    var area = Rect(page, "Forest orbit", 0, .18f, 1, .85f);
+                    area.gameObject.AddComponent<Image>().color = Color.clear;
+                    area.gameObject.AddComponent<ForestOrbit>().Stage = stage;
+                }
             }
             else ShowStoryPortrait(.08f, .14f, .31f, .57f);
             LessonNavigation();
@@ -399,9 +402,9 @@ namespace Taltalk
             Vector3 foot = new Vector3(0, 0, trail.Position);
             walkerShadow.localPosition = foot + Vector3.up * .014f;
             float run = adventureMotion ? flee : (flee > .6f ? 1 : 0);
-            float distance = Mathf.SmoothStep(0, 1, run);
             TurnLatches(run);
-            var path = AdventureTrail.EscapeOffset(run);
+            var path = AdventureTrail.EscapePose(run);
+            float distance = path.Distance;
             Vector3 marker = new Vector3(path.X, .018f, trail.MonsterZ + path.Z);
             monsterRing.localPosition = marker;
             float beat = adventureAge * 3.2f / friendScale;
@@ -411,11 +414,10 @@ namespace Taltalk
             {
                 if (friendRig == null) tilt = 3.2f * Mathf.Sin(beat) * (1 - run);
                 if (trail.Hovers) lift += .085f * Mathf.Sin(beat);
-                else lift += AdventureTrail.HopHeight(run);
+                else lift += path.Hop;
             }
             adventureMonster.Root.localPosition = marker + Vector3.up * lift;
-            float yaw = 180 + Mathf.Atan(.56f * (1-distance)*(1-distance)*(1-distance)) * Mathf.Rad2Deg;
-            adventureMonster.Root.localRotation = Quaternion.Euler(0, Mathf.SmoothStep(0, yaw, run*5), tilt);
+            adventureMonster.Root.localRotation = Quaternion.Euler(0, Mathf.SmoothStep(0, path.Heading, run*5), tilt);
             if (trailGround != null)
             {
                 trailGround.SetVector("_Walker", new Vector4(foot.x, foot.z, lift, 0));
@@ -446,10 +448,11 @@ namespace Taltalk
             }
             if (recenter)
                 orbitAngle = Mathf.MoveTowardsAngle(orbitAngle, 0, adventureMotion ? 220 * delta : 360);
-            Vector3 offset = Quaternion.Euler(0, orbitAngle, 0) * new Vector3(-2.75f, 2.94f, -4.93f);
-            Vector3 target = foot + Quaternion.Euler(0, orbitAngle, 0)*new Vector3(.45f, 1.25f, 1.45f);
+            Quaternion orbit = Quaternion.Euler(0, orbitAngle, 0);
+            Vector3 offset = orbit * new Vector3(-2.75f, 2.94f, -4.93f);
+            Vector3 target = foot + orbit * new Vector3(.45f, 1.25f, 1.45f);
             // Follow the departing monster a little way into the next landscape.
-            var follow = Vector3.forward * (distance * 1.35f);
+            var follow = Vector3.forward * (adventureMotion ? distance * 1.35f : 0);
             stageCamera.transform.localPosition = foot + offset + follow;
             target += follow;
             if (run > 0 && adventureMotion)
