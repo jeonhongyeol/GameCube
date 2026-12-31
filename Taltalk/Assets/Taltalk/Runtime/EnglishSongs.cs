@@ -92,8 +92,6 @@ namespace Taltalk
             var inset = Rect(frame, "Song scene", .018f, .04f, .982f, .966f);
             inset.gameObject.AddComponent<RectMask2D>();
             var picture = Rect(inset, "Singing picture", 0, 0, 1, 1).gameObject.AddComponent<StoryPainting>();
-            var lights = Rect(inset, "Stage lights", 0, 0, 1, 1).gameObject.AddComponent<BookAtmosphere>();
-            lights.Painting = picture;
             var marks = ListeningStory.ParseScenes(Resources.Load<TextAsset>(BookFolder + "marks/" + song.Key).text);
             var images = new Texture2D[SingAlong.Scenes];
             for (int i = 0; i < images.Length; i++) images[i] = Resources.Load<Texture2D>(BookFolder + song.Key + i);
@@ -180,18 +178,7 @@ namespace Taltalk
                             }
                             rail.FillFraction = seconds / SingAlong.Duration;
                             rail.SetVerticesDirty();
-                            if (!ReduceMotion)
-                            {
-                                float phase = position - beat;
-                                float lift = Mathf.Sin(Mathf.PI * phase);
-                                float age = seconds % SingAlong.Bar;
-                                marker.Animate(lift, .65f * lift);
-                                // The first word starts on the downbeat; skip the book's page curl.
-                                picture.Animate(0, age, seconds + .65f, lift, lift * .64f, phase, marks[scene].Effect);
-                                lights.Animate(song.Key == "Rain" && scene < 6 ? "Rain" :
-                                    song.Key == "Birthday" ? "Birthday" : "Light", age);
-                                singer.React(seconds, lift, lift);
-                            }
+
                         }
                         yield return null;
                         if (screen != page) yield break;
@@ -202,7 +189,6 @@ namespace Taltalk
                 rail.FillFraction = 1;
                 rail.SetVerticesDirty();
                 ToggleLabel("Again", WritingIcon.Kind.Play);
-                if (!ReduceMotion) storyEffects?.Burst(new Vector2(.5f, .65f));
             }
             StartCoroutine(PerformSong());
         }

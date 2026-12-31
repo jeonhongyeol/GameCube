@@ -22,7 +22,7 @@ namespace Taltalk
             contact.gameObject.AddComponent<CompanionShadow>();
             var actor = Rect(parent, child ? "Bori cub" : "Bori parent", x - width / 2, foot,
                 x + width / 2, foot + height).gameObject.AddComponent<TheaterPuppet>();
-            actor.Bind(child, contact, !ReduceMotion);
+            actor.Bind(child, contact, false);
         }
 
         private void OpenTheater() => ShowStories(ListeningStories.Resume(
@@ -135,7 +135,6 @@ namespace Taltalk
             float quiet = 0;
             float reviewTime = 0;
             bool asking = false, found = false;
-            float reaction = 1;
             int PageStart() => pageNumber * ListeningStory.LinesPerPage;
             void ReadCaption(bool preview = false)
             {
@@ -170,9 +169,6 @@ namespace Taltalk
             var outgoing = Rect(spread, "Outgoing shot", 0, 0, 1, 1).gameObject.AddComponent<RawImage>();
             outgoing.raycastTarget = false;
             outgoing.enabled = false;
-            var atmosphere = Rect(spread, "Page effects", 0, 0, 1, 1).gameObject.AddComponent<BookAtmosphere>();
-            atmosphere.Painting = painting;
-            atmosphere.raycastTarget = false;
             var hit = Rect(spread, "Find the picture", .5f, .5f, .5f, .5f);
             var hitArea = hit.gameObject.AddComponent<Image>();
             hitArea.color = Color.clear;
@@ -241,7 +237,6 @@ namespace Taltalk
                 asking = false;
                 found = true;
                 reviewTime = 1.4f;
-                if (!ReduceMotion) storyEffects?.Burst(new Vector2(.5f, .60f));
                 englishMark.SetLine($"Yes! <color=#00665F><b>{lines[line].Expression}</b></color>!");
                 koreanMark.SetLine($"찾았어요! <color=#00665F><b>{korean[line].Expression}</b></color>!");
             }
@@ -251,7 +246,6 @@ namespace Taltalk
                 Pronounce(line);
                 if (paused || finished) return;
                 reviewTime = 1.4f;
-                reaction = 0;
                 sound.StoryEffect(scenes[pageNumber].Effect);
                 // Keep the question on screen until the teacher finishes reading it.
                 if (asking && pendingWord == null) ConfirmFind();
@@ -387,7 +381,6 @@ namespace Taltalk
                                 }
                             }
                             if (asking) searchAge += dt;
-                            reaction = Mathf.Min(1, reaction + dt);
                             reviewTime = Mathf.Max(0, reviewTime - dt);
                             if (!sound.HasNarration && pendingWord != null)
                             {
@@ -399,14 +392,12 @@ namespace Taltalk
                             if (!explore && beat == 2 && !playedAction && quiet >= .1f)
                             {
                                 playedAction = true;
-                                reaction = 0;
                                 sound.StoryEffect(scenes[pageNumber].Effect);
                             }
                             if (explore && beat == 3 && age >= 1.7f && quiet >= .2f && !review.gameObject.activeSelf)
                             {
                                 review.gameObject.SetActive(true);
                                 reviewTime = 2.5f;
-                                reaction = 0;
                                 sound.StoryEffect(scenes[pageNumber].Effect);
                             }
                             if (explore && beat == 1 && !asking && !found && age >= 2.15f && quiet >= .3f && reviewTime == 0)
@@ -417,33 +408,14 @@ namespace Taltalk
                                 koreanMark.SetLine($"그림에서 ‘<color=#00665F><b>{korean[PageStart()].Expression}</b></color>’ 찾기");
                                 ReadCaption();
                             }
-                            if (!ReduceMotion)
-                            {
-                                // Korean shares the static highlight, not the English word's time window.
-                                float position = sound.StoryVoiceProgress(cue);
-                                bool active = lines[i].IsFocus && (sound.StoryVoiceProgress(keyCue) >= 0 ||
-                                    (position >= lines[i].Start && position <= lines[i].End));
-                                float shine = active ? .68f + .31f * Mathf.Sin(age * 18) : 0;
-                                float bounce = age < .36f ? Mathf.Sin(age * Mathf.PI / .36f) : 0;
-                                englishMark.Animate(bounce, shine);
-                                koreanMark.Animate(bounce, shine);
-                                painting.Animate(beat, age, pageAge, sound.SpeechLevel, beat == 0 ? shine : 0,
-                                    reaction, scenes[pageNumber].Effect);
-                                guide.React(pageAge, painting.Cheer, sound.SpeechLevel);
-                                int sourcePage = book.SourcePage(pageNumber);
-                                string effect = book.SourceKey switch
-                                {
-                                    "Rain" when sourcePage is >= 0 and <= 4 => "Rain",
-                                    "Birthday" when sourcePage >= 5 => "Birthday",
-                                    _ => "Light"
-                                };
-                                atmosphere.Animate(effect, pageAge, scenes[pageNumber].Effect, painting.ActionStrength);
-                            }
+                            float position = sound.StoryVoiceProgress(cue);
+                            bool active = lines[i].IsFocus && (sound.StoryVoiceProgress(keyCue) >= 0 ||
+                                (position >= lines[i].Start && position <= lines[i].End));
+                            englishMark.Animate(0, active ? .45f : 0);
                             float size = Mathf.Max(84, spread.rect.height * .36f);
                             if (!Mathf.Approximately(hit.sizeDelta.x, size)) hit.sizeDelta = new Vector2(size, size);
                             if (hit.anchorMin != painting.ObjectCenter) hit.anchorMin = hit.anchorMax = painting.ObjectCenter;
-                            target.Aim(asking && searchAge >= 1.2f ?
-                                (ReduceMotion ? 1 : .62f + .38f * Mathf.Sin(age * 7)) : 0);
+                            target.Aim(asking && searchAge >= 1.2f ? 1 : 0);
                         }
                         yield return null;
                     } while (age < (explore ? ListeningStory.SecondsPerLine : 2.65f) ||
@@ -463,14 +435,11 @@ namespace Taltalk
                     trophy.color = Gold;
                     trophy.raycastTarget = false;
                     sound.StoryEffect(BookEffect.Twinkle);
-                    if (!ReduceMotion) storyEffects?.Burst(new Vector2(.5f, .72f));
                     float hold = 0;
                     while (hold < 2 || paused)
                     {
                         if (page != screen) yield break;
                         if (!paused && !guideAppPaused && appHasFocus) hold += Time.unscaledDeltaTime;
-                        if (!ReduceMotion)
-                            trophy.transform.localScale = Vector3.one * (1 + .15f * Mathf.Sin(hold * 8));
                         yield return null;
                     }
                     if (page != screen) yield break;
