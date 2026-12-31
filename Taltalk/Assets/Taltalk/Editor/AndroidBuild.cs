@@ -125,7 +125,7 @@ namespace Taltalk.Editor
 
     internal sealed class ToyAssetImport : AssetPostprocessor
     {
-        public override uint GetVersion() => 5;
+        public override uint GetVersion() => 6;
 
         private void OnPreprocessTexture()
         {
@@ -154,7 +154,20 @@ namespace Taltalk.Editor
 
             string name = Path.GetFileNameWithoutExtension(assetPath);
             bool portrait = name.EndsWith("Portrait", StringComparison.Ordinal);
-            if (!jpeg)
+            // Opaque landscape paintings need their own budget. Never compress the
+            // transparent sprite sheet, cut-out characters or lesson pictures as RGB.
+            bool scenery = name is "AdventureGrove" or "AlphabetGarden" or "SunMeadow" or "OrchardBridge"
+                or "MoonHollow" or "HoneyVale" or "SkyTerrace" or "StarWorkshop"
+                or "StarHarbor" or "SteamHills" or "WillowCreek" or "VelvetStage";
+            if (scenery)
+            {
+                importer.mipmapEnabled = true;
+                importer.npotScale = TextureImporterNPOTScale.ToNearest;
+                importer.alphaSource = TextureImporterAlphaSource.None;
+                importer.alphaIsTransparency = false;
+                importer.filterMode = FilterMode.Trilinear;
+            }
+            else if (!jpeg)
             {
                 importer.textureCompression = TextureImporterCompression.Uncompressed;
                 importer.alphaSource = TextureImporterAlphaSource.FromInput;
@@ -162,8 +175,8 @@ namespace Taltalk.Editor
             }
             var platform = importer.GetPlatformTextureSettings("Android");
             platform.overridden = true;
-            platform.maxTextureSize = jpeg ? 2048 : portrait ? 1024 : 512;
-            platform.format = jpeg ? TextureImporterFormat.ETC2_RGB4 : TextureImporterFormat.RGBA32;
+            platform.maxTextureSize = jpeg || scenery ? 2048 : portrait || name == "Canopy" ? 1024 : 512;
+            platform.format = jpeg || scenery ? TextureImporterFormat.ETC2_RGB4 : TextureImporterFormat.RGBA32;
             platform.crunchedCompression = false;
             platform.compressionQuality = 100;
             importer.SetPlatformTextureSettings(platform);

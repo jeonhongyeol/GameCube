@@ -22,7 +22,7 @@ namespace Taltalk
 
         private void CreateStage(string cleanBackground, bool aboveHint = false, bool finale = false)
         {
-            bool painted = Resources.Load<Texture2D>("Taltalk/" + cleanBackground) != null;
+            bool painted = SceneArt(cleanBackground) != null;
             if (painted) SetBackdrop(cleanBackground);
             stage = ToyStage.Attach(page, sound, renderQuality);
             if (stage == null)

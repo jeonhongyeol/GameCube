@@ -140,7 +140,7 @@ namespace Taltalk
             ApplyWoodSurface(hint.transform.parent.GetComponent<Image>(), Cream);
             var worlds = new[] { LessonMode.HangulSounds, LessonMode.HangulWords, LessonMode.HangulWriting,
                 LessonMode.HangulPictures, LessonMode.HangulWordToPicture, LessonMode.HangulInitialSound, LessonMode.HangulWordBuild };
-            var artKeys = new[] { "Meadow", "TrainClean", "Garden", "FruitForest", "OrchardClean", "CreekClean", "RailwayMeadow" };
+            var artKeys = new[] { "Meadow", "RailwayMeadow", "Garden", "FruitForest", "OrchardClean", "CreekClean", "StarWorkshop" };
             var viewport = Rect(page, "Hangul adventures", .033f, .197f, .967f, .825f);
             viewport.gameObject.AddComponent<Image>().color = Color.clear;
             viewport.gameObject.AddComponent<RectMask2D>();
@@ -173,7 +173,7 @@ namespace Taltalk
                     : canEnter ? new Color32(255, 228, 170, 255) : new Color32(236, 228, 210, 255);
                 surface.raycastTarget = false;
                 var art = Rect(panel, "World", .026f, .042f, .974f, .958f).gameObject.AddComponent<FittedArtwork>();
-                art.texture = Resources.Load<Texture2D>("Taltalk/" + artKeys[i]);
+                art.texture = SceneArt(artKeys[i]);
                 art.Fill = true;
                 art.Rounded = true;
                 art.color = canEnter ? Color.white : new Color(.62f, .65f, .63f);

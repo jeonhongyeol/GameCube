@@ -34,7 +34,7 @@ namespace Taltalk
             WritingButton(page, "영어 듣기 극장", .265f, .091f, .491f, .222f, WritingTone.Leaf,
                 OpenTheater, 25, WritingIcon.Kind.Play);
             AdventureCard("Songs", "Books/Farm0", .509f, .735f, new Color32(255, 192, 190, 255), OpenSongs);
-            WritingButton(page, "Sing Along", .509f, .091f, .735f, .222f, WritingTone.Honey,
+            WritingButton(page, "Sing Along", .509f, .091f, .735f, .222f, WritingTone.Rose,
                 OpenSongs, 27, WritingIcon.Kind.Sound);
             EnglishPortal(LessonMode.EnglishPictures, "FruitForest", .753f, WritingTone.Aqua);
             GuideToward((RectTransform)first.transform);

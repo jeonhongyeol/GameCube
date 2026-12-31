@@ -31,6 +31,7 @@ namespace Taltalk
                 {
                     vertexPaint = new Material(shader);
                     vertexPaint.SetFloat("_VertexPaint", 1);
+                    vertexPaint.enableInstancing = SystemInfo.supportsInstancing;
                 }
                 return vertexPaint;
             }

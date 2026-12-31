@@ -18,9 +18,27 @@ namespace Taltalk
         private RectTransform[] fruitTargets;
         private RectTransform countChoices;
 
+        // Keep gameplay keys stable: they also select the camera, movement and sound.
+        private static Texture2D SceneArt(string key)
+        {
+            string scene = key switch
+            {
+                "Garden" or "WritingGarden" => "SkyTerrace",
+                "Meadow" => "MoonHollow",
+                "Orchard" or "OrchardClean" => "HoneyVale",
+                "RailwayMeadow" => "SteamHills",
+                "CreekClean" => "WillowCreek",
+                "SpaceClean" => "StarHarbor",
+                "Theater/Stage0" => "VelvetStage",
+                _ => key
+            };
+            var art = Resources.Load<Texture2D>("Taltalk/" + scene);
+            return art == null && key != scene ? Resources.Load<Texture2D>("Taltalk/" + key) : art;
+        }
+
         private void SetBackdrop(string image)
         {
-            var texture = Resources.Load<Texture2D>("Taltalk/" + image);
+            var texture = SceneArt(image);
             backdrop.texture = texture;
             backdrop.color = texture == null ? Sky : Color.white;
             backdropHasPlaySurface = image is "OrchardClean" or "TrainClean" or "RailwayMeadow" or "SpaceClean" or "CreekClean";
@@ -28,7 +46,7 @@ namespace Taltalk
             {
                 if (storyEffects == null)
                     storyEffects = Rect(page, "Story motion", 0, 0, 1, 1).gameObject.AddComponent<StoryEffects>();
-                storyEffects.Night = image is "Meadow" or "Garden" or "Rest" or "SpaceClean";
+                storyEffects.Night = image is "Meadow" or "Theater/Stage0" or "Rest" or "SpaceClean";
             }
             FrameBackdrop();
         }
@@ -245,16 +263,9 @@ namespace Taltalk
                 selectNumber.onClick.AddListener(select);
                 return target.rectTransform;
             }
-            if (woodFrame == null)
-            {
-                return (RectTransform)WoodButton(number.ToString(), x, bottom, x + .117f, top, tint, select, 51).transform;
-            }
-
             var tile = Rect(page, number.ToString(), x, bottom, x + .117f, top);
             var face = tile.gameObject.AddComponent<Image>();
-            face.sprite = woodFrame;
-            face.preserveAspect = true;
-            face.color = tint;
+            ApplyWoodSurface(face, tint);
             var caption = Label(tile, number.ToString(), 60, .09f, .14f, .91f, .93f, Color.clear);
             caption.fontStyle = FontStyle.Bold;
             var button = tile.gameObject.AddComponent<Button>();
@@ -265,18 +276,11 @@ namespace Taltalk
 
         private void ApplyWoodSurface(Image image, Color tint)
         {
-            if (writingFrame != null)
-            {
-                WritingTone tone = tint == Green ? WritingTone.Leaf
-                    : tint == Gold ? WritingTone.Honey
-                    : tint == Sky ? WritingTone.Aqua
-                    : WritingTone.Ivory;
-                ApplyWritingFrame(image, tone);
-                return;
-            }
-            image.sprite = woodFrame;
-            if (woodFrame != null) image.type = Image.Type.Sliced;
-            image.color = tint;
+            WritingTone tone = tint == Green ? WritingTone.Leaf
+                : tint == Gold ? WritingTone.Honey
+                : tint == Sky ? WritingTone.Aqua
+                : WritingTone.Ivory;
+            ApplyWritingFrame(image, tone);
         }
 
         private Button WoodButton(string text, float l, float b, float r, float t, Color color, UnityEngine.Events.UnityAction action, int size = 33)
@@ -289,7 +293,7 @@ namespace Taltalk
                 : new Color32(118, 66, 31, 255);
             var caption = Label(frame, text, size, .065f, .16f, .935f, .94f, Color.clear);
             caption.color = textColor;
-            caption.fontStyle = FontStyle.Bold;
+            StyleMenuText(caption);
             var highlight = caption.gameObject.AddComponent<Shadow>();
             highlight.effectColor = new Color32(255, 250, 228, 155);
             highlight.effectDistance = new Vector2(0, -1.6f);

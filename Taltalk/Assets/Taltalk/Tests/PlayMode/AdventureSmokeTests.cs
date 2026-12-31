@@ -103,7 +103,13 @@ namespace Taltalk.Tests
             if (GameObject.Find("Toy render stage") != null)
                 foreach (string key in new[] { "G", "N", "Vowel", "1", "2", "3", "A", "B", "C" })
                     Assert.That(GameObject.Find("Blender Portal" + key), Is.Not.Null);
-            Assert.That(FindButton("영어 모험"), Is.Not.Null);
+            foreach (string route in new[] { "한글 모험", "수학 탐험", "영어 모험" })
+            {
+                var image = FindButton(route).GetComponent<Image>();
+                Assert.That(image.sprite.texture.name, Is.EqualTo("Canopy"));
+                Assert.That(image.type, Is.EqualTo(Image.Type.Sliced));
+                Assert.That(image.sprite.rect.width, Is.EqualTo(512));
+            }
             Assert.That(FindButton("오늘의 학습"), Is.Not.Null);
             Assert.That(FindButton("자유 따라쓰기"), Is.Not.Null);
             garden.GetComponent<Button>().onClick.Invoke();
@@ -1327,6 +1333,13 @@ namespace Taltalk.Tests
                 Assert.That(clip, Is.Not.Null, cue);
                 Assert.That(clip.channels, Is.EqualTo(1), cue);
             }
+            var pathShader = Resources.Load<Shader>("Taltalk/TrailGround");
+            Assert.That(pathShader, Is.Not.Null);
+            Assert.That(Resources.Load<Font>("Taltalk/ForestTitle"), Is.Not.Null);
+            foreach (string art in new[] { "MoonHollow", "SkyTerrace", "HoneyVale", "StarWorkshop",
+                "StarHarbor", "SteamHills", "WillowCreek", "VelvetStage", "OrchardBridge",
+                "AdventureGrove", "SunMeadow", "AlphabetGarden" })
+                Assert.That(Resources.Load<Texture2D>("Taltalk/" + art).width, Is.GreaterThanOrEqualTo(1024), art);
             foreach (string art in new[] { "Launch", "Meadow", "OrchardClean", "FruitForest", "RailwayMeadow", "TrainClean", "SpaceClean", "CreekClean",
                 "Apple", "MoriPortrait", "PandaPortrait", "Rest", "StickerLantern", "StickerTrain",
                 "StickerBridge", "StickerFruit", "StickerRocket", "StickerSeesaw" })

@@ -13,8 +13,7 @@ namespace Taltalk
         private static readonly Color Gold = new Color32(244, 202, 132, 255);
         private static readonly Color Green = new Color32(164, 215, 162, 255);
         private RectTransform safe, page;
-        private Image daylight;
-        private Font font;
+        private Font font, displayFont;
         private Sprite woodFrame;
         private PracticeSession session;
         private int category, item;
@@ -58,6 +57,7 @@ namespace Taltalk
                 Application.targetFrameRate = 60;
             }
             font = Resources.Load<Font>("Taltalk/NotoSansKR");
+            displayFont = Resources.Load<Font>("Taltalk/ForestTitle");
             var frame = Resources.Load<Texture2D>("Taltalk/ButtonFrame");
             if (frame != null)
                 woodFrame = Sprite.Create(frame, new UnityEngine.Rect(0, 0, frame.width, frame.height),
@@ -78,10 +78,6 @@ namespace Taltalk
 
             backdrop = canvas.AddComponent<RawImage>();
             backdrop.raycastTarget = false;
-            daylight = Rect(canvas.transform, "Daylight behind the adventure cards", .5f, 0, 1, 1).gameObject.AddComponent<Image>();
-            daylight.color = new Color32(255, 242, 213, 255);
-            daylight.raycastTarget = false;
-            daylight.enabled = false;
             if (FindAnyObjectByType<EventSystem>() == null)
             {
                 var events = new GameObject("Touch and mouse", typeof(EventSystem), typeof(StandaloneInputModule));
@@ -147,7 +143,6 @@ namespace Taltalk
             Vector2 min = available.center - half, max = available.center + half;
             safe.anchorMin = new Vector2(min.x / size.x, min.y / size.y);
             safe.anchorMax = new Vector2(max.x / size.x, max.y / size.y);
-            daylight.rectTransform.anchorMin = new Vector2(available.center.x / size.x, 0);
             AlignPauseToSafeArea();
             FrameBackdrop();
             FrameLaunchPresentation();
@@ -172,7 +167,6 @@ namespace Taltalk
             questionActive = false;
             adventureTrail = null;
             adventureMove = null;
-            daylight.enabled = false;
             activityReplay = null;
             completedQuestionCue = null;
             completedPraiseCue = null;
@@ -205,8 +199,7 @@ namespace Taltalk
             Heading("자유 따라쓰기", .21f, .838f, .83f, .981f);
 
             var panel = Rect(page, "Catalog", .09f, .117f, .91f, .812f);
-            var surface = panel.gameObject.AddComponent<WritingStatusPlate>();
-            surface.raycastTarget = false;
+            PaperPanel(panel);
             for (int i = 0; i < GlyphCatalog.Categories.Length; i++)
             {
                 int tab = i;
@@ -300,7 +293,7 @@ namespace Taltalk
             float statusLeft = wideGlyph ? .397f : .372f;
             const float statusRight = .651f;
             var statusPlate = Rect(page, "Writing progress plate", statusLeft, .708f, statusRight, .807f);
-            statusPlate.gameObject.AddComponent<WritingStatusPlate>().raycastTarget = false;
+            PaperPanel(statusPlate);
             status = Label(statusPlate, "", 31, .013f, .104f, .987f, .968f, Color.clear);
             status.color = new Color32(117, 69, 35, 255);
             status.fontStyle = FontStyle.Bold;
@@ -472,7 +465,7 @@ namespace Taltalk
             var bundle = Resources.Load<Texture2D>("Taltalk/StickerFruit");
             if (fruit == null || bundle == null) return;
             var panel = Rect(page, "Place value", .043f, .218f, .334f, .656f);
-            panel.gameObject.AddComponent<WritingStatusPlate>().raycastTarget = false;
+            PaperPanel(panel);
             Group("열 묶음", bundle, item / 10, .541f);
             Group("낱개", fruit, item % 10, .06f);
 
@@ -585,11 +578,29 @@ namespace Taltalk
             return rect;
         }
 
+        // Jua has a limited Hangul repertoire. Keep a complete caption in one typeface.
+        private void StyleMenuText(Text label)
+        {
+            if (displayFont != null && label.text.Length > 1)
+            {
+                foreach (char c in label.text)
+                {
+                    if (displayFont.HasCharacter(c)) continue;
+                    label.fontStyle = FontStyle.Bold;
+                    return;
+                }
+                label.font = displayFont;
+                label.fontStyle = FontStyle.Normal;
+            }
+            else label.fontStyle = FontStyle.Bold;
+        }
+
         private Text Label(Transform parent, string text, int size, float l, float b, float r, float t, Color backing)
         {
             var rect = Rect(parent, text, l, b, r, t);
             var image = rect.gameObject.AddComponent<Image>();
-            image.color = backing;
+            if (backing == Cream) ApplyWritingFrame(image, WritingTone.Paper);
+            else image.color = backing;
             image.raycastTarget = false;
             var label = Rect(rect, "Text", .04f, .06f, .96f, .94f).gameObject.AddComponent<Text>();
             label.font = font;

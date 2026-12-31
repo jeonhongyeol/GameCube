@@ -65,7 +65,7 @@ namespace Taltalk
             Place(hub.Route(0), "한글 모험", WritingTone.Honey, ShowHangulMap, routeFont, WritingIcon.Kind.Book, true);
             Place(hub.Route(1), "수학 탐험", WritingTone.Aqua, ShowMath, routeFont, WritingIcon.Kind.Number, true);
             Place(hub.Route(2), "영어 모험", WritingTone.Leaf, ShowEnglishMap, routeFont, WritingIcon.Kind.Book, true);
-            var daily = Place(hub.Shortcut(1), "오늘의 학습", WritingTone.Honey, ShowToday, 27, WritingIcon.Kind.Play, true);
+            var daily = Place(hub.Shortcut(1), "오늘의 학습", WritingTone.Leaf, ShowToday, 27, WritingIcon.Kind.Play, true);
             GuideToward((RectTransform)daily.transform);
             Place(hub.Shortcut(0), "자유 따라쓰기", WritingTone.Ivory, ShowCatalog, 23, WritingIcon.Kind.Pencil);
             Place(hub.Shortcut(2), "친구 변경", WritingTone.Ivory, () => ShowCompanionPicker(), 23, WritingIcon.Kind.Reset);
@@ -92,7 +92,6 @@ namespace Taltalk
             overviewTablet = hub.Tablet;
             overviewHome = navigable;
             SetBackdrop("AdventureGrove");
-            daylight.enabled = !navigable;
             void Portal(int i, string name, string art, Color32 trim, UnityAction action)
             {
                 var box = hub.World(i);
@@ -103,7 +102,7 @@ namespace Taltalk
             if (navigable)
             {
                 Portal(0, "반딧불 초원", "SunMeadow", green, ShowHangulMap);
-                Portal(1, "과일 숲", "FruitForest", gold, ShowMath);
+                Portal(1, "과일 숲", "OrchardBridge", gold, ShowMath);
                 Portal(2, "알파벳 정원", "AlphabetGarden", new Color32(170, 221, 250, 255), ShowEnglishMap);
             }
             else
@@ -195,7 +194,7 @@ namespace Taltalk
             surface.color = border;
             surface.raycastTarget = false;
             var art = Rect(frame, "World", .025f, .028f, .975f, .972f).gameObject.AddComponent<FittedArtwork>();
-            art.texture = Resources.Load<Texture2D>("Taltalk/" + background);
+            art.texture = SceneArt(background);
             art.Fill = true;
             art.Rounded = true;
             art.raycastTarget = open != null;
@@ -214,7 +213,7 @@ namespace Taltalk
             ApplyWritingFrame(sign, WritingTone.Honey);
             sign.raycastTarget = false;
             var label = Label(sign.transform, title, nameplate.HasValue ? 23 : 25, .028f, .11f, .972f, .97f, Color.clear);
-            label.fontStyle = FontStyle.Bold;
+            StyleMenuText(label);
         }
 
         private void ShowToday()
@@ -260,6 +259,13 @@ namespace Taltalk
             SetBackdrop("Orchard");
             ReadMenu(MathSkill == 0 ? "MathMapGuide" : "GuideMathNext");
             AnimateScenery("Orchard");
+            if (stage != null)
+            {
+                stage.Companion(WithPanda, !ReduceMotion, .18f, .39f, 1.53f, welcome: true);
+                stage.Fruit(FruitKind.Apple, .115f, .731f, .78f);
+                stage.Fruit(FruitKind.Pear, .23f, .783f, .64f);
+            }
+            else ShowStoryPortrait(.034f, .128f, .328f, .73f);
             WritingButton(page, "홈", .025f, .86f, .142f, .975f, WritingTone.Ivory, ShowHome, 24, WritingIcon.Kind.Home);
             StoryHeading("수학 탐험", .35f, .827f, .95f, .97f, size: 47);
             string prompt = MathSkill == 0 ? "과일을 하나씩 세어 보자!" :
@@ -529,23 +535,13 @@ namespace Taltalk
             ShowCurrentLesson();
         }
 
-        private void Heading(string title, float l, float b, float r, float t)
-        {
-            Text label = Label(page, title, 54, l, b, r, t, Color.clear);
-            label.fontStyle = FontStyle.Bold;
-            label.gameObject.AddComponent<WritingTitleColor>();
-            var outline = label.gameObject.AddComponent<Outline>();
-            outline.effectColor = Wood;
-            outline.effectDistance = new Vector2(2.8f, -2.8f);
-            var shadow = label.gameObject.AddComponent<Shadow>();
-            shadow.effectColor = new Color32(70, 48, 31, 160);
-            shadow.effectDistance = new Vector2(0, -3);
-        }
+        private void Heading(string title, float l, float b, float r, float t) =>
+            StoryHeading(title, l, b, r, t, size: 54);
 
         private void StoryHeading(string title, float l, float b, float r, float t, int accentLength = 0, bool portalPalette = false, int size = 58)
         {
             var label = Label(page, title, size, l, b, r, t, Color.clear);
-            label.fontStyle = FontStyle.Bold;
+            StyleMenuText(label);
             var palette = label.gameObject.AddComponent<WritingTitleColor>();
             palette.GlyphLength = accentLength;
             palette.Portal = portalPalette;

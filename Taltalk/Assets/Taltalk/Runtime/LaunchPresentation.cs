@@ -47,7 +47,7 @@ namespace Taltalk
         private void LaunchWord(string word, Color color, int size, float left, float bottom, float right, float top)
         {
             Text label = Label(launchSafeArea, word, size, left, bottom, right, top, Color.clear);
-            label.fontStyle = FontStyle.Bold;
+            StyleMenuText(label);
             label.color = color;
             var outline = label.gameObject.AddComponent<Outline>();
             outline.effectColor = Wood;

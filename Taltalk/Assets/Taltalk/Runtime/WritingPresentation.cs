@@ -7,35 +7,30 @@ namespace Taltalk
 {
     public sealed partial class PracticeApp
     {
-        private enum WritingTone { Ivory, Honey, Leaf, Aqua }
-        private Sprite writingFrame;
-        private Material honeyFrame, leafFrame, aquaFrame;
+        // Figma Forest sheet: two columns, three rows. Sprite.Create uses a bottom-left origin.
+        private enum WritingTone { Ivory, Honey, Leaf, Aqua, Rose, Paper }
+        private readonly Sprite[] canopy = new Sprite[6];
 
         private void LoadWritingSkin()
         {
-            var texture = Resources.Load<Texture2D>("Taltalk/WritingFrame");
-            if (texture != null)
+            var sheet = Resources.Load<Texture2D>("Taltalk/Canopy");
+            if (sheet == null) return;
+            int w = sheet.width / 2, h = sheet.height / 3;
+            float scale = w / 512f;
+            for (int i = 0; i < canopy.Length; i++)
             {
-                writingFrame = Sprite.Create(texture, new UnityEngine.Rect(0, 0, texture.width, texture.height),
-                    new Vector2(.5f, .5f), 470, 0, SpriteMeshType.FullRect, new Vector4(109, 109, 109, 109));
+                var slice = new UnityEngine.Rect(i % 2 * w, (2 - i / 2) * h, w, h);
+                var border = new Vector4(76, 81, 76, 73) * scale;
+                canopy[i] = Sprite.Create(sheet, slice, new Vector2(.5f, .5f), 323 * scale,
+                    0, SpriteMeshType.FullRect, border);
+                canopy[i].name = "Canopy " + (WritingTone)i;
             }
-
-            var shader = Resources.Load<Shader>("Taltalk/WritingWood");
-            if (shader == null || !shader.isSupported) return;
-            honeyFrame = new Material(shader);
-            honeyFrame.SetColor("_FaceTint", new Color(1, .878f, .68f));
-            leafFrame = new Material(shader);
-            leafFrame.SetColor("_FaceTint", new Color(.81f, 1, .78f));
-            aquaFrame = new Material(shader);
-            aquaFrame.SetColor("_FaceTint", new Color(.64f, .91f, 1));
         }
 
         private void ReleaseWritingSkin()
         {
-            if (writingFrame != null) Destroy(writingFrame);
-            if (honeyFrame != null) Destroy(honeyFrame);
-            if (leafFrame != null) Destroy(leafFrame);
-            if (aquaFrame != null) Destroy(aquaFrame);
+            foreach (var sprite in canopy)
+                if (sprite != null) Destroy(sprite);
         }
 
         private void ShowWritingCompanion()
@@ -61,31 +56,25 @@ namespace Taltalk
 
         private void ApplyWritingFrame(Image image, WritingTone tone)
         {
-            if (writingFrame == null)
-            {
-                ApplyWoodSurface(image, tone == WritingTone.Leaf ? Green : tone == WritingTone.Honey ? Gold : tone == WritingTone.Aqua ? Sky : Cream);
-                return;
-            }
-
-            image.sprite = writingFrame;
-            image.type = Image.Type.Sliced;
-            image.color = Color.white;
+            var skin = canopy[(int)tone];
             image.material = null;
-            if (tone == WritingTone.Leaf)
+            image.sprite = skin != null ? skin : woodFrame;
+            image.type = Image.Type.Sliced;
+            image.color = skin != null ? Color.white : tone switch
             {
-                if (leafFrame != null) image.material = leafFrame;
-                else image.color = Green;
-            }
-            if (tone == WritingTone.Honey)
-            {
-                if (honeyFrame != null) image.material = honeyFrame;
-                else image.color = Gold;
-            }
-            if (tone == WritingTone.Aqua)
-            {
-                if (aquaFrame != null) image.material = aquaFrame;
-                else image.color = Sky;
-            }
+                WritingTone.Leaf => Green,
+                WritingTone.Honey => Gold,
+                WritingTone.Aqua => Sky,
+                WritingTone.Rose => new Color32(255, 171, 142, 255),
+                _ => Cream
+            };
+        }
+
+        private void PaperPanel(RectTransform panel)
+        {
+            var image = panel.gameObject.AddComponent<Image>();
+            ApplyWritingFrame(image, WritingTone.Paper);
+            image.raycastTarget = false;
         }
 
         private Button WritingButton(Transform parent, string caption, float left, float bottom, float right, float top,
@@ -94,12 +83,12 @@ namespace Taltalk
             var shell = Rect(parent, caption, left, bottom, right, top);
             var image = shell.gameObject.AddComponent<Image>();
             ApplyWritingFrame(image, tone);
-            Color textColor = tone == WritingTone.Leaf ? new Color32(43, 84, 46, 255) : tone == WritingTone.Aqua
-                ? new Color32(31, 78, 99, 255) : new Color32(118, 66, 31, 255);
+            Color textColor = tone == WritingTone.Leaf ? new Color32(31, 72, 45, 255) : tone == WritingTone.Aqua
+                ? new Color32(19, 71, 93, 255) : new Color32(99, 51, 26, 255);
             var label = Label(shell, caption, size, icon.HasValue && !iconOnRight ? .25f : .09f,
                 .16f, icon.HasValue && iconOnRight ? .75f : .92f, .92f, Color.clear);
             label.color = textColor;
-            label.fontStyle = FontStyle.Bold;
+            StyleMenuText(label);
             var highlight = label.gameObject.AddComponent<Shadow>();
             highlight.effectColor = new Color32(255, 250, 228, 155);
             highlight.effectDistance = new Vector2(0, -1.6f);
@@ -213,21 +202,6 @@ namespace Taltalk
         }
     }
 
-    internal sealed class WritingStatusPlate : MaskableGraphic
-    {
-        protected override void OnPopulateMesh(VertexHelper mesh)
-        {
-            mesh.Clear();
-            Rect panel = rectTransform.rect;
-            float radius = Mathf.Min(26, panel.height * .29f);
-            StrokePad.Box(mesh, new Rect(panel.x - 3, panel.y - 7, panel.width + 6, panel.height + 3), radius + 3,
-                new Color32(78, 54, 34, 46));
-            StrokePad.Box(mesh, new Rect(panel.x - 2, panel.y - 2, panel.width + 4, panel.height + 4), radius + 2,
-                new Color32(215, 165, 102, 255), new Color32(186, 132, 74, 255));
-            StrokePad.Box(mesh, panel, radius, new Color32(255, 253, 238, 255), new Color32(252, 241, 211, 255));
-        }
-    }
-
     internal sealed class WoodButtonFeedback : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
     {
         private bool pressed, active;
@@ -274,8 +248,8 @@ namespace Taltalk
                 float lo = Mathf.Min(top, bottom), hi = Mathf.Max(top, bottom);
                 int index = i / 4;
                 bool lessonGlyph = index < GlyphLength || Portal && index == 0;
-                Color low = lessonGlyph ? new Color32(244, 116, 101, 255) : new Color32(254, 190, 68, 255);
-                Color high = lessonGlyph ? new Color32(255, 183, 159, 255) : new Color32(255, 231, 153, 255);
+                Color low = lessonGlyph ? new Color32(244, 116, 101, 255) : new Color32(255, 173, 48, 255);
+                Color high = lessonGlyph ? new Color32(255, 183, 159, 255) : new Color32(255, 247, 186, 255);
                 if (Portal && index == 1)
                 {
                     low = new Color32(91, 194, 217, 255);

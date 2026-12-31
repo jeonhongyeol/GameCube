@@ -61,7 +61,7 @@ namespace Taltalk
             LeaveLesson();
             clawAfterStage = afterStage;
             NewPage();
-            SetBackdrop("Garden");
+            SetBackdrop("StarWorkshop");
             ReadMenu(AvailableStars() > 0 ? "ClawGuide" : "ClawEmpty");
 
             int prize = Dolls().Choose(Random.Range(1, int.MaxValue));
@@ -213,7 +213,7 @@ namespace Taltalk
             var machine = page;
             page = pauseOverlay;
             var panel = Rect(page, "Prize modal", .12f, .042f, .88f, .958f).gameObject.AddComponent<Image>();
-            ApplyWritingFrame(panel, WritingTone.Ivory);
+            ApplyWritingFrame(panel, WritingTone.Paper);
             var title = ClawLayout.PrizePopup[1];
             PlacePlaque(title, (fresh ? "새 인형!  " : "또 만났어요!  ") + card.Name + " · " + look.RarityName, 26, Gold);
             var area = ClawLayout.PrizePopup[0];
@@ -245,28 +245,29 @@ namespace Taltalk
             var look = DollCatalog.Get(id);
             var card = look.Card;
             NewPage();
-            SetBackdrop("Garden");
+            SetBackdrop("StarWorkshop");
             StoryHeading(fromPull ? (fresh ? "새 인형 카드!" : "또 만난 카드!") : "인형 카드", .28f, .842f, .72f, .989f);
             Place(ClawLayout.PrizeCard[0], "홈", WritingTone.Ivory, ShowHome, 24, WritingIcon.Kind.Home);
 
             var frame = Rect(page, "Prize card", ClawLayout.PrizeCard[2].Left, ClawLayout.PrizeCard[2].Bottom,
                 ClawLayout.PrizeCard[2].Right, ClawLayout.PrizeCard[2].Top);
             var border = frame.gameObject.AddComponent<Image>();
-            border.color = GradeColor(look.Rarity);
+            ApplyWritingFrame(border, WritingTone.Paper);
             var face = Rect(frame, "Card face", .03f, .03f, .97f, .97f);
-            var paper = face.gameObject.AddComponent<Image>();
-            paper.color = new Color32(255, 248, 232, 255);
-            paper.raycastTarget = false;
+            var ribbon = Rect(face, "Grade ribbon", .08f, .864f, .92f, .872f).gameObject.AddComponent<Image>();
+            ribbon.color = GradeColor(look.Rarity);
+            ribbon.raycastTarget = false;
 
             var back = Rect(frame, "Card back", .03f, .03f, .97f, .97f);
             var backImage = back.gameObject.AddComponent<Image>();
-            backImage.color = GradeColor(look.Rarity);
+            ApplyWritingFrame(backImage, WritingTone.Honey);
             backImage.raycastTarget = false;
             Label(back, "인형 카드", 28, .10f, .42f, .90f, .62f, Color.clear).fontStyle = FontStyle.Bold;
 
             Label(face, "No. " + (id + 1).ToString("000"), 18, .06f, .88f, .40f, .97f, Color.clear);
             var badge = Label(face, look.RarityName, 20, .62f, .88f, .94f, .97f, Color.clear);
             badge.fontStyle = FontStyle.Bold;
+            ApplyWritingFrame(badge.transform.parent.GetComponent<Image>(), look.Rarity >= 4 ? WritingTone.Rose : WritingTone.Aqua);
             var portrait = Rect(face, "Card portrait", .22f, .52f, .78f, .87f);
             var icon = Rect(portrait, "Card icon", 0, 0, 1, 1).gameObject.AddComponent<RawImage>();
             icon.texture = DollArt.Load(id);
@@ -328,7 +329,7 @@ namespace Taltalk
         {
             var look = DollCatalog.Get(id);
             NewPage();
-            SetBackdrop("Garden");
+            SetBackdrop("StarWorkshop");
             stage = ToyStage.Attach(page, sound, renderQuality, behindArtwork: false);
             StoryHeading(look.Name + " · " + look.RarityName, .20f, .85f, .80f, .985f);
             Place(ClawLayout.Reveal[0], "홈", WritingTone.Ivory, ShowHome, 24, WritingIcon.Kind.Home);
@@ -372,7 +373,7 @@ namespace Taltalk
         {
             LeaveLesson();
             NewPage();
-            SetBackdrop("Meadow");
+            SetBackdrop("StarWorkshop");
             ReadMenu("DollBookGuide");
             StoryHeading("인형 도감", .28f, .842f, .62f, .989f);
             Place(ClawLayout.Collection[0], "홈", WritingTone.Ivory, ShowHome, 24, WritingIcon.Kind.Home);

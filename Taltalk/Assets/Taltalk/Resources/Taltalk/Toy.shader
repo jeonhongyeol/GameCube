@@ -12,6 +12,8 @@ Shader "Taltalk/Toy"
         {
             CGPROGRAM
             #pragma multi_compile_local _ PLUSH_FABRIC MAPLE_SHELF
+            #pragma multi_compile_instancing
+            #pragma target 3.0
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
@@ -20,7 +22,7 @@ Shader "Taltalk/Toy"
             #if defined(PLUSH_FABRIC)
             half4 _Fabric0, _Fabric1, _Fabric2, _Fabric3, _Fabric4, _Fabric5;
             #endif
-            struct Input { float4 vertex : POSITION; half3 normal : NORMAL; fixed4 color : COLOR; };
+            struct Input { float4 vertex : POSITION; half3 normal : NORMAL; fixed4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct Output
             {
                 float4 pos : SV_POSITION;
@@ -31,6 +33,7 @@ Shader "Taltalk/Toy"
             };
             Output vert(Input input)
             {
+                UNITY_SETUP_INSTANCE_ID(input);
                 Output o;
                 o.pos = UnityObjectToClipPos(input.vertex);
                 o.normal = UnityObjectToWorldNormal(input.normal);
@@ -92,11 +95,18 @@ Shader "Taltalk/Toy"
                 cotton += half3(1,.97,.94) * bead * spec * .68;
                 return fixed4(cotton, 1);
                 #endif
-                half grain = sin(input.model.y * 32 + sin(input.model.x * 15 + input.model.z * 9) * 2);
+                // Filter fine grain at distance and wrap skylight around rounded silhouettes.
+                half detailFade = saturate(1 - length(fwidth(input.model)) * 7);
+                half grain = sin(input.model.y * 32 + sin(input.model.x * 15 + input.model.z * 9) * 2) * detailFade;
                 half variation = .985 + grain * .011;
                 half3 shade = lerp(half3(.83,.81,.94), half3(1.11,1.04,.89), saturate(dot(n,key)*.6 + .45));
                 half3 surface = input.tint * shade * diffuse * variation;
-                surface += half3(1,.93,.76) * (.11 * rim + spec);
+                half sky = saturate(n.y * .5 + .5);
+                half backLight = saturate(dot(n, half3(.44,.72,.53)));
+                surface += input.tint * lerp(half3(.085,.047,.025), half3(.04,.063,.089),sky);
+                surface += half3(1,.93,.76) * (.2 * rim + .15 * backLight * edge + spec * .78);
+                half aerial = smoothstep(15,41,length(input.view)) * .42;
+                surface = lerp(surface, half3(.78,.83,.90), aerial);
                 return fixed4(surface, 1);
             }
             ENDCG

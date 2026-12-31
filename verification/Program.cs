@@ -1042,6 +1042,7 @@ Check(!clawPlay.Contains("SpinPrize") && !clawPlay.Contains("STOP") && !clawPlay
     && clawPlay.Contains("ClawLayout.Pose(") && clawPlay.Contains("DisplayPrize(id,"),
     "Automatically lift the awarded doll into the result dialog without a reel");
 foreach (string name in new[] { "ClawCabinet", "ClawHead", "ClawLeft", "ClawRight",
+    "DaisyBank", "AsterBank", "WoodlandFence", "TrailLight",
     "PortalG", "PortalN", "PortalVowel", "Portal1", "Portal2", "Portal3", "PortalA", "PortalB", "PortalC" })
 {
     using var stream = File.OpenRead(Path.Combine(dollRoot, "..", "Models", name + ".bytes"));
@@ -1053,7 +1054,9 @@ foreach (string name in new[] { "ClawCabinet", "ClawHead", "ClawLeft", "ClawRigh
     stream.Position += vertices * 28;
     for (int i = 0; i < indices; i++) Check(reader.ReadUInt16() < vertices, name + " triangle");
 }
-foreach (string scene in new[] { "AdventureGrove", "SunMeadow", "AlphabetGarden" })
+string importer = File.ReadAllText(Path.Combine(RepoRoot(), "Taltalk/Assets/Taltalk/Editor/AndroidBuild.cs"));
+foreach (string scene in new[] { "AdventureGrove", "SunMeadow", "AlphabetGarden", "OrchardBridge",
+    "MoonHollow", "HoneyVale", "SkyTerrace", "StarWorkshop", "StarHarbor", "SteamHills", "WillowCreek", "VelvetStage" })
 {
     using var file = File.OpenRead(Path.Combine(dollRoot, "..", scene + ".png"));
     using var reader = new BinaryReader(file);
@@ -1062,8 +1065,18 @@ foreach (string scene in new[] { "AdventureGrove", "SunMeadow", "AlphabetGarden"
     int width = System.Net.IPAddress.NetworkToHostOrder(reader.ReadInt32());
     int height = System.Net.IPAddress.NetworkToHostOrder(reader.ReadInt32());
     Check(width >= 1024 && height >= 800, scene + " source resolution");
+    Check(importer.Contains("\"" + scene + "\""), scene + " full-resolution import");
 }
-Console.WriteLine("Verified 9 carved portal meshes and the three sunny garden textures.");
+using (var sheet = File.OpenRead(Path.Combine(dollRoot, "..", "Canopy.png")))
+{
+    using var reader = new BinaryReader(sheet);
+    sheet.Position = 16;
+    Check(System.Net.IPAddress.NetworkToHostOrder(reader.ReadInt32()) == 1024 &&
+        System.Net.IPAddress.NetworkToHostOrder(reader.ReadInt32()) == 576, "Six Figma UI slices");
+    sheet.Position = 25;
+    Check(reader.ReadByte() == 6, "RGBA control sheet");
+}
+Console.WriteLine("Verified 9 portal models, 4 roadside models, 12 landscapes and the Figma sheet.");
 foreach (string view in new[] { "CabinetView", "GripperView" })
 {
     var bytes = File.ReadAllBytes(Path.Combine(dollRoot, "..", "Models", view + ".bytes"));

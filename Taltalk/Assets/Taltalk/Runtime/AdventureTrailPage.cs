@@ -146,6 +146,7 @@ namespace Taltalk
 
         private float orbitAngle, flee;
         private Transform walkerShadow;
+        private Material trailGround;
         private bool recenter;
         internal void FaceTrail() => recenter = true;
 
@@ -189,8 +190,26 @@ namespace Taltalk
                 new Color32(94,155,149,255), new Color32(156,211,136,255) };
             stageCamera.backgroundColor = skies[season];
             var grove = Root("Forest clearing", .5f, .5f, 1);
-            Piece(grove, PrimitiveType.Cube, 0,-.53f,6, 78,1,78,fields[season]);
-            Piece(grove, PrimitiveType.Cube, 0,-.1f,6, 3.7f,.2f,66,new Color32(226,185,119,255));
+            var pathShader = Resources.Load<Shader>("Taltalk/TrailGround");
+            if (pathShader != null && pathShader.isSupported)
+            {
+                trailGround = new Material(pathShader);
+                trailGround.SetColor("_Grass", fields[season]);
+                trailGround.SetColor("_Dust", season == 2 ? new Color32(172, 156, 161, 255) : new Color32(245, 201, 137, 255));
+                trailGround.SetColor("_Mist", skies[season]);
+                var ground = Model(grove, "Sunlit footpath", ShadowQuad(), Color.white);
+                ground.localPosition = Vector3.forward * 6;
+                ground.localRotation = Quaternion.Euler(90, 0, 0);
+                ground.localScale = new Vector3(78,78,1);
+                ground.GetComponent<MeshRenderer>().sharedMaterial = trailGround;
+                walkerShadow.gameObject.SetActive(false);
+                monsterRing.gameObject.SetActive(false);
+            }
+            else
+            {
+                Piece(grove, PrimitiveType.Cube, 0,-.53f,6, 78,1,78,fields[season]);
+                Piece(grove, PrimitiveType.Cube, 0,-.1f,6, 3.7f,.2f,66,new Color32(226,185,119,255));
+            }
             var random = new System.Random(seed);
             float Range(float low, float high) => Mathf.Lerp(low, high, (float)random.NextDouble());
             for (int i = 0; i < 64; i++)
@@ -214,12 +233,19 @@ namespace Taltalk
                     Piece(grove, PrimitiveType.Sphere, x*1.7f,Range(6,10),6+(z-6)*1.7f, 6,1.8f,3,(Color)skies[season]*.45f+Color.white*.55f);
                 }
             }
-            for (int i = 0; i < 40; i++)
+            // Keep the orbit lane clear. Each bank shares its Blender mesh across the trail.
+            for (int side = -1; side <= 1; side += 2)
             {
-                float x = (i%2 == 0 ? 1 : -1)*Range(2, 4);
-                float z = Range(-7, 25);
-                Piece(grove,PrimitiveType.Sphere,x,.04f,z,.37f,.22f,.32f,(Color)fields[season]*.8f);
-                Piece(grove,PrimitiveType.Sphere,x,.17f,z,.17f,.16f,.17f,i%3==0 ? Color.white : new Color32(255,165,75,255));
+                for (int i = 0; i < 12; i++)
+                {
+                    float z = -6 + i * 2.8f + Range(-.28f, .28f);
+                    AttachModel(grove, (i + season) % 3 == 0 ? "AsterBank" : "DaisyBank",
+                        new Vector3(side * Range(2.42f, 2.82f), 0, z), new Vector3(side, Range(.83f, 1.2f), 1));
+                    if (i % 4 != 2)
+                        AttachModel(grove, "WoodlandFence", new Vector3(side * 4.6f, 0, -6 + i * 3), Vector3.one);
+                    else
+                        AttachModel(grove, "TrailLight", new Vector3(side * 4.6f, 0, -6 + i * 3), Vector3.one);
+                }
             }
             BakeRigidPieces(grove.Root);
         }
@@ -295,7 +321,12 @@ namespace Taltalk
             adventureMonster.Root.localPosition = marker + Vector3.up*bounce;
             adventureMonster.Root.localRotation = Quaternion.Euler(0, Mathf.SmoothStep(0, 198, run*4), 0);
             if (run >= .97f) adventureMonster.Root.gameObject.SetActive(false);
-            monsterRing.gameObject.SetActive(run < .97f);
+            if (trailGround != null)
+            {
+                trailGround.SetVector("_Walker", new Vector4(foot.x, foot.z, 0, 0));
+                trailGround.SetVector("_Visitor", new Vector4(marker.x, marker.z, 1 - Mathf.SmoothStep(0, 1, run), 0));
+            }
+            else monsterRing.gameObject.SetActive(run < .97f);
 
             if (trail.IsWalking && adventureMotion) adventureStride += delta * 14;
             float stride = trail.IsWalking && adventureMotion ? Mathf.Sin(adventureStride) : 0;

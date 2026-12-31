@@ -19,10 +19,19 @@ namespace Taltalk
             StoryHeading("함께 갈 친구를 골라 봐!", .15f, .808f, .85f, .978f);
             var foxCard = CompanionCard(false, .155f, .452f);
             var pandaCard = CompanionCard(true, .548f, .845f);
-            AnimatePortrait(CompanionFullPortrait(foxCard, false, .08f, .07f, .92f, .95f, "Mori"));
-            AnimatePortrait(CompanionFullPortrait(pandaCard, true, .08f, .07f, .92f, .95f, "Panda"));
-            stage = ToyStage.Attach(page, sound, renderQuality, behindArtwork: false, sceneryOnly: true);
-            stage?.Decorate("Meadow", !ReduceMotion);
+            stage = ToyStage.Attach(page, sound, renderQuality, behindArtwork: false);
+            if (stage != null)
+            {
+                float size = CurrentHub.Tablet ? 1.19f : 1.42f;
+                stage.Companion(false, !ReduceMotion, .3035f, .481f, size, welcome: true, cheerHeight: .18f);
+                stage.Companion(true, !ReduceMotion, .6965f, .481f, size, welcome: true, cheerHeight: .18f);
+                stage.Decorate("Meadow", !ReduceMotion);
+            }
+            else
+            {
+                AnimatePortrait(CompanionFullPortrait(foxCard, false, .08f, .07f, .92f, .95f, "Mori"));
+                AnimatePortrait(CompanionFullPortrait(pandaCard, true, .08f, .07f, .92f, .95f, "Panda"));
+            }
             var firstFriend = WritingButton(page, "모리와 탐험", .174f, .174f, .433f, .301f,
                 WritingTone.Honey, () => JoinCompanion(false), 34);
             WritingButton(page, "판다와 탐험", .567f, .174f, .826f, .301f,
@@ -42,6 +51,10 @@ namespace Taltalk
             var card = Rect(page, panda ? "판다 그림" : "모리 그림", left, .252f, right, .799f);
             var frame = card.gameObject.AddComponent<Image>();
             ApplyWritingFrame(frame, panda ? WritingTone.Aqua : WritingTone.Honey);
+            var scene = Rect(card, "Habitat", .045f, .064f, .955f, .952f).gameObject.AddComponent<FittedArtwork>();
+            scene.texture = SceneArt(panda ? "CreekClean" : "SunMeadow");
+            scene.Fill = scene.Rounded = true;
+            scene.raycastTarget = false;
             var cardTarget = card.gameObject.AddComponent<Button>();
             cardTarget.targetGraphic = frame;
             cardTarget.onClick.AddListener(() => JoinCompanion(panda));

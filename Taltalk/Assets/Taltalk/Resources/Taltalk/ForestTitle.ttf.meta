@@ -1,0 +1,12 @@
+fileFormatVersion: 2
+guid: feb81cd50f2643efa5f78fe7a7c047aa
+TrueTypeFontImporter:
+  serializedVersion: 4
+  fontSize: 32
+  fontTextureCase: -2
+  includeFontData: 1
+  fontNames:
+  - Jua
+  fallbackFontReferences: []
+  customCharacters:
+  fontRenderingMode: 0

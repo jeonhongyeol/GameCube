@@ -105,7 +105,7 @@ namespace Taltalk
             var box = CurrentHub.Dialog;
             var card = Rect(modal, "Star invitation", box.Left, box.Bottom, box.Right, box.Top);
             var frame = card.gameObject.AddComponent<Image>();
-            ApplyWritingFrame(frame, WritingTone.Ivory);
+            ApplyWritingFrame(frame, WritingTone.Paper);
             frame.raycastTarget = true;
             // Show a familiar doll so children can recognise the destination before reading.
             var portrait = Rect(card, "Doll preview", .045f, .425f, .275f, .93f);
@@ -176,7 +176,7 @@ namespace Taltalk
             var outer = Rect(page, "Rest story frame", .08f, .075f, .92f, .925f).gameObject.AddComponent<Image>();
             ApplyWoodSurface(outer, Gold);
             var art = Rect(page, "Rest glade", .107f, .12f, .893f, .903f).gameObject.AddComponent<RawImage>();
-            art.texture = Resources.Load<Texture2D>("Taltalk/Rest");
+            art.texture = SceneArt("Meadow");
             art.enabled = art.texture != null;
             art.raycastTarget = false;
             if (art.texture == null)
@@ -191,14 +191,14 @@ namespace Taltalk
             AnimatePortrait(CompanionFullPortrait(page, WithPanda, .675f, .165f, .885f, .605f, "Rest companion"));
 
             var title = Label(page, "잠깐 쉬어 갈까?", 46, .277f, .617f, .688f, .746f, Color.clear);
-            title.fontStyle = FontStyle.Bold;
+            StyleMenuText(title);
             title.gameObject.AddComponent<WritingTitleColor>();
             var titleOutline = title.gameObject.AddComponent<Outline>();
             titleOutline.effectColor = Wood;
             titleOutline.effectDistance = new Vector2(2.5f, -2.5f);
             string progress = lessonMode == LessonMode.Today ? $"완료 {checkpoint.Attempts}개 · 건너뛰기 {checkpoint.Skipped}개" :
                 $"완료 {lesson.Index}개 · 전체 {lesson.Items.Count}개";
-            Label(page, progress, 24, .285f, .53f, .68f, .62f, Color.clear);
+            Label(page, progress, 23, .285f, .542f, .68f, .621f, Color.clear).color = Cream;
             var keepGoing = WritingButton(page, "이어 하기", .30f, .42f, .665f, .535f, WritingTone.Leaf, ResumeLesson, 29, WritingIcon.Kind.Play);
             HighlightContinue(keepGoing);
             WritingButton(page, "자유 따라쓰기", .30f, .310f, .531f, .416f, WritingTone.Honey, PracticeFromLesson, 24, WritingIcon.Kind.Pencil);
