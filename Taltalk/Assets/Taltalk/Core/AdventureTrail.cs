@@ -48,8 +48,6 @@ namespace Taltalk.Core
         public float Position { get; private set; }
         public float MonsterZ { get; }
         private float Destination { get; set; }
-        private int lane;
-        public float LaneOffset { get; private set; }
         public bool Arrived => Position >= MonsterZ - MeetDistance;
         public bool IsWalking => Position < Destination;
 
@@ -59,19 +57,11 @@ namespace Taltalk.Core
             if (!IsWalking && !Arrived) Destination = MonsterZ - MeetDistance;
         }
 
-        public void ChangeLane(int direction)
-        {
-            if (!Arrived) lane = Math.Clamp(lane + Math.Sign(direction), -1, 1);
-        }
-
         public void Advance(float seconds)
         {
             if (!(seconds > 0)) return;
             float delta = Math.Min(seconds, .10f);
             Position = Math.Min(Position + delta * Speed, Destination);
-            float target = lane * .59f;
-            float remaining = target - LaneOffset;
-            LaneOffset += Math.Sign(remaining) * Math.Min(Math.Abs(remaining), delta * 3);
         }
     }
 }

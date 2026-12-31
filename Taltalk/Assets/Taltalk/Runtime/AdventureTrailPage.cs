@@ -8,7 +8,7 @@ namespace Taltalk
     public sealed partial class PracticeApp
     {
         private AdventureTrail adventureTrail;
-        private Button adventureMove, adventureLeft, adventureRight;
+        private Button adventureMove;
         private Text adventureHint;
         private Text adventureMoveCaption;
 
@@ -50,26 +50,24 @@ namespace Taltalk
             }
             adventureHint = Plaque(clearedEncounter ? "길이 열렸어! 다음 모험을 계속하자." : "앞으로 가서 몬스터를 만나 봐!",
                 25, .29f, .193f, .71f, .273f);
-            adventureMove = Direction("앞으로", .5f, 90, MoveOrChallenge);
+            adventureMove = WritingButton(page, "앞으로", .39f, .024f, .61f, .173f,
+                WritingTone.Leaf, MoveOrChallenge, 26);
             adventureMoveCaption = adventureMove.GetComponentInChildren<Text>(true);
-            adventureLeft = Direction("왼쪽", .365f, 180, () => adventureTrail?.ChangeLane(-1));
-            adventureRight = Direction("오른쪽", .635f, 0, () => adventureTrail?.ChangeLane(1));
+            var go = Resources.Load<Sprite>("Taltalk/TrailGo");
+            if (go != null)
+            {
+                var face = adventureMove.image;
+                face.type = Image.Type.Simple;
+                face.sprite = go;
+                face.preserveAspect = true;
+                face.color = Color.white;
+                adventureMoveCaption.enabled = false;
+            }
+            else adventureMoveCaption.text = "GO!";
             HighlightContinue(adventureMove);
             SetActivityInstruction("GuideDailyRepeat");
             GuideToward((RectTransform)adventureMove.transform);
             ReplayButton(.82f, .875f, .975f, .977f, ReplayActivityInstruction, 23);
-        }
-
-        private Button Direction(string name, float x, int angle, UnityEngine.Events.UnityAction action)
-        {
-            var button = WritingButton(page, name, x-.061f, .024f, x+.061f, .173f,
-                angle == 90 ? WritingTone.Leaf : WritingTone.Ivory, action, 22, WritingIcon.Kind.Next);
-            button.GetComponentInChildren<Text>().enabled = false;
-            var icon = button.GetComponentInChildren<WritingIcon>().rectTransform;
-            icon.anchorMin = new Vector2(.08f, .09f);
-            icon.anchorMax = new Vector2(.92f, .94f);
-            icon.localRotation = Quaternion.Euler(0, 0, angle);
-            return button;
         }
 
         private void MoveOrChallenge()
@@ -107,18 +105,15 @@ namespace Taltalk
                 return;
             }
             if (Input.GetKey(KeyCode.UpArrow) || Input.GetKey(KeyCode.W)) trail.WalkForward();
-            if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A)) trail.ChangeLane(-1);
-            if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D)) trail.ChangeLane(1);
             bool wasAtEncounter = trail.Arrived;
             trail.Advance(Time.unscaledDeltaTime);
             if (!wasAtEncounter && trail.Arrived)
             {
                 adventureHint.text = "몬스터가 길을 막았어. 문제를 풀어 길을 열자!";
                 adventureMoveCaption.text = "도전하기";
-                adventureMoveCaption.rectTransform.anchorMin = new Vector2(.06f, .16f);
+                adventureMove.image.preserveAspect = false;
+                ApplyWritingFrame(adventureMove.image, WritingTone.Leaf);
                 adventureMoveCaption.enabled = true;
-                adventureMove.GetComponentInChildren<WritingIcon>().gameObject.SetActive(false);
-                adventureLeft.interactable = adventureRight.interactable = false;
                 AccessibilityName(adventureMove, adventureMoveCaption.text);
                 ChangeChildGuide("GuideDailyRepeat", speakWhenQuiet: true);
             }
@@ -310,7 +305,7 @@ namespace Taltalk
             var trail = trackedTrail;
 
             adventureAge += Mathf.Min(delta, .05f);
-            Vector3 foot = new Vector3(trail.LaneOffset, 0, trail.Position);
+            Vector3 foot = new Vector3(0, 0, trail.Position);
             walkerShadow.localPosition = foot + Vector3.up * .014f;
             float run = adventureMotion ? flee : (flee > .6f ? 1 : 0);
             float distance = Mathf.SmoothStep(0, 1, run);

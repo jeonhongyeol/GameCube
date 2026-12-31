@@ -181,7 +181,9 @@ namespace Taltalk.Tests
             Assert.That(FindButton("도전하기"), Is.Null);
             var camera = GameObject.Find("Toy camera")?.transform;
             Vector3 start = camera != null ? camera.position : Vector3.zero;
-            Tap("오른쪽");
+            Assert.That(FindButton("왼쪽"), Is.Null);
+            Assert.That(FindButton("오른쪽"), Is.Null);
+            Assert.That(FindButton("앞으로").image.sprite.name, Is.EqualTo("TrailGo"));
             Tap("앞으로");
             yield return new WaitForSecondsRealtime(.25f);
             if (camera != null) Assert.That(Vector3.Distance(start, camera.position), Is.GreaterThan(.1f));

@@ -1112,17 +1112,16 @@ foreach (int question in new[] { 0, 1, 2, 9, 55 })
     trail.WalkForward();
     for (int step = 0; step < 220 && !trail.Arrived; step++)
     {
-        trail.ChangeLane(1);
         trail.Advance(.016f);
     }
-    Check(trail.Arrived && trail.Position < trail.MonsterZ && trail.LaneOffset <= .59f,
-        "Forward input approaches the monster without passing it, even at the trail edge");
+    Check(trail.Arrived && trail.Position < trail.MonsterZ,
+        "One tap approaches the monster without passing it");
     float stoppedZ = trail.Position;
     trail.WalkForward();
     trail.Advance(1);
     Check(trail.Position == stoppedZ && !trail.IsWalking, "A reached encounter blocks further movement");
 }
-Console.WriteLine("Verified adventure movement, lane limits and monster proximity gating.");
+Console.WriteLine("Verified single-tap adventure movement and monster proximity gating.");
 
 for (int seed = 0; seed < 100; seed++)
 {
