@@ -970,6 +970,11 @@ for (int id = 0; id < DollCatalog.Count; id++)
         int vertices = reader.ReadInt32(), indices = reader.ReadInt32();
         Check(vertices > 0 && vertices < 65536 && indices > 0 && indices % 3 == 0 &&
             stream.Length == 12 + vertices * 28 + indices * 2, "Plush buffer " + part);
+        using var fit = new BinaryReader(File.OpenRead(Path.Combine(dollRoot, "..", "Rigs", "Fit"+part+".bytes")));
+        Check(fit.ReadUInt32() == 0x31544946 && fit.ReadInt32() == vertices, "Plush skin " + part);
+        var links = fit.ReadBytes(vertices+1);
+        Check((links.Length == 1 || links.Length == vertices) && links.All(j => j < 11), "Plush joints " + part);
+        if (part == "Base") Check(new HashSet<byte>(links).SetEquals(new byte[] {0,1,2,3,6,7,9,10}), "Full body");
         for (int v = 0; v < vertices; v++)
         {
             for (int n = 0; n < 6; n++) Check(float.IsFinite(reader.ReadSingle()), "Plush coordinate");
@@ -1128,6 +1133,26 @@ foreach (int question in new[] { 0, 1, 2, 9, 55 })
 Console.WriteLine("Verified single-tap adventure movement and monster proximity gating.");
 
 string rigs = Path.Combine(dollRoot, "..", "Rigs");
+foreach (var (name,joints,frames) in new[] { ("PlushPose",11,120), ("GuideWalk",10,12), ("GroveWind",3,120) })
+{
+    using var poses = new BinaryReader(File.OpenRead(Path.Combine(rigs,name + ".bytes")));
+    Check(poses.ReadUInt32() == 0x31534F50 && poses.ReadInt32() == joints && poses.ReadInt32() == frames, name);
+    for (int i = 0; i < joints; i++)
+    {
+        int parent = poses.ReadSByte();
+        Check(parent < i && parent >= (i == 0 ? -1 : 0), name+" parent");
+        for (int c = 0; c < 3; c++) Check(Math.Abs(poses.ReadSingle()) < 2, name+" rest pivot");
+    }
+    var moving = new HashSet<int>();
+    for (int k = 0; k < frames*joints; k++)
+    {
+        float x=poses.ReadSingle(), y=poses.ReadSingle(), z=poses.ReadSingle(), w=poses.ReadSingle(), sy=poses.ReadSingle();
+        Check(Math.Abs(x*x+y*y+z*z+w*w-1) < .001 && sy > .05 && sy < 1.1, name+" normalized");
+        if (Math.Abs(x)+Math.Abs(y)+Math.Abs(z)>.001 || sy<.8) moving.Add(k%joints);
+    }
+    Check(moving.Count == joints && poses.BaseStream.Position == poses.BaseStream.Length, name+" complete");
+}
+Console.WriteLine("Verified Blender walk, plush gestures, plant wind and all catalog part weights.");
 using (var poses = new BinaryReader(File.OpenRead(Path.Combine(rigs, "Motion.bytes"))))
 {
     Check(poses.ReadUInt32() == 0x31544341 && poses.ReadInt32() == 14 && poses.ReadInt32() == 24 &&

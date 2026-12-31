@@ -10,7 +10,7 @@ namespace Taltalk
 
         // Every shelf number has its own six fabrics and a fitted set of Blender pieces.
         // Meshes are shared within a page. Changing the palette never mutates another doll.
-        internal Toy ShowDoll(int id, float x, float y, float size)
+        internal Toy ShowDoll(int id, float x, float y, float size, bool animate, bool featured = false)
         {
             var style = DollCatalog.Get(id);
             var doll = Root("Doll " + style.Name, x, y, size);
@@ -27,21 +27,31 @@ namespace Taltalk
                 palette.SetVector("_Fabric" + slot, linear ? paint.linear : paint);
             }
 
+            plushClip ??= CastPose.Load("PlushPose", 11, 120);
+            PlushActor actor = null;
+            if (animate && plushClip != null)
+            {
+                actor = new PlushActor(doll.Root, plushClip, featured ? 0 : Mathf.Repeat(id * .618034f, 1));
+                plushActors.Add(actor);
+            }
             foreach (string part in style.Parts)
             {
                 string model = "Plush" + part;
-                if (!importedModels.TryGetValue(model, out Mesh mesh))
+                string cacheKey = actor == null ? "Still" + model : model;
+                if (!importedModels.TryGetValue(cacheKey, out Mesh mesh))
                 {
-                    mesh = ReadModel(model, plush: true);
+                    mesh = ReadModel(model, plush: true, keepReadable: true);
                     if (mesh == null)
                     {
                         Debug.LogError("Missing plush mesh " + model);
                         continue;
                     }
-                    importedModels.Add(model, mesh);
+                    plushParents[cacheKey] = actor == null ? 0 : FitPlush(part, mesh);
+                    mesh.UploadMeshData(true);
+                    importedModels.Add(cacheKey, mesh);
                     rigidMeshes.Add(mesh);
                 }
-                var renderer = Model(doll, part, mesh, Color.white).GetComponent<MeshRenderer>();
+                var renderer = PlushPart(doll, actor, part, mesh, plushParents[cacheKey]);
                 renderer.sharedMaterial = plushPaint;
                 renderer.SetPropertyBlock(palette);
             }

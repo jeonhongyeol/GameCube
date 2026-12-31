@@ -86,7 +86,7 @@ namespace Taltalk
                 float x = ClawLayout.Slot(i);
                 if (stage != null)
                 {
-                    var doll = stage.ShowDoll(id, x, center, scale);
+                    var doll = stage.ShowDoll(id, x, center, scale, !ReduceMotion);
                     if (i == slot) winner = doll;
                 }
                 else
@@ -314,7 +314,7 @@ namespace Taltalk
 
         private void DisplayPrize(int id, ToyStage display, float x, float y, float size, float left, float right)
         {
-            var doll = display.ShowDoll(id, x, y, size);
+            var doll = display.ShowDoll(id, x, y, size, !ReduceMotion, featured: true);
             var pad = Rect(page, "Doll turn pad", left, .155f, right, .84f);
             var hit = pad.gameObject.AddComponent<Image>();
             hit.color = Color.clear;
@@ -411,7 +411,7 @@ namespace Taltalk
                 if (stage != null)
                 {
                     stage.ShelfShadow(x, card.Bottom + .06f, .92f);
-                    stage.ShowDoll(id, x, card.Bottom + .15f, .92f);
+                    stage.ShowDoll(id, x, card.Bottom + .15f, .92f, !ReduceMotion);
                 }
                 else
                 {

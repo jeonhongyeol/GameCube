@@ -23,6 +23,7 @@ Shader "Taltalk/StageLandscape"
             #include "UnityCG.cginc"
             half _Sky;
             half _Night;
+            float _Daylight;
             half _GroundShadow;
             fixed4 _Horizon;
             struct Input { float4 vertex : POSITION; half3 normal : NORMAL; fixed4 color : COLOR; };
@@ -55,7 +56,13 @@ Shader "Taltalk/StageLandscape"
                 half3 ambient = lerp(half3(.61,.65,.67), half3(.55,.62,.73), _Night);
                 half3 sunlight = lerp(half3(.52,.46,.36), half3(.46,.44,.39), _Night);
                 half3 surface = input.tint * (ambient + sunlight * facingLight + rim);
-                surface *= 1 + .055 * patch * (.3 + .7 * saturate(n.y));
+                // Soft passing cloud shadows in world space. No camera-dependent texture drift.
+                float shadeWave = sin(input.local.x*.65 + input.local.z*.41 + _Daylight*.33);
+                half pool = smoothstep(.15,1.1,patch*.62 + shadeWave*.8);
+                half skyWrap = saturate(n.y*.5+.5);
+                surface *= 1 + .055 * patch * (.3 + .7 * skyWrap);
+                surface *= 1 - .09 * pool * skyWrap * (1-_Night);
+                surface += input.tint * lerp(half3(.058,.022,.01),half3(.018,.046,.065),skyWrap);
                 if (_Night > .5)
                 {
                     float3 arch = input.local - float3(-5.6,-.02,12.62);

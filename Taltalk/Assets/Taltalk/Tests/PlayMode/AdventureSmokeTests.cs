@@ -1284,8 +1284,8 @@ namespace Taltalk.Tests
             GameObject.Find("Doll slot 41").GetComponent<Button>().onClick.Invoke();
             yield return null;
             var doll = GameObject.Find("Doll 민트꽃콩").transform;
-            Assert.That(doll.Find("Daisy"), Is.Not.Null);
-            Assert.That(doll.Find("Ear1"), Is.Null);
+            Assert.That(doll.GetComponentsInChildren<Renderer>().Any(r => r.name == "Daisy"), Is.True);
+            Assert.That(doll.GetComponentsInChildren<Renderer>().Any(r => r.name == "Ear1"), Is.False);
             Assert.That(PlayerPrefs.GetInt("Taltalk.dolls.spent"), Is.EqualTo(spent));
             Tap("인형 도감");
             yield return null;
@@ -1331,8 +1331,18 @@ namespace Taltalk.Tests
                 .Single(child => child.name.StartsWith("Doll "));
             var body = prize.Find("Base");
             Assert.That(body, Is.Not.Null);
-            Assert.That(body.GetComponent<MeshFilter>().sharedMesh.vertexCount, Is.GreaterThan(1000));
-            Assert.That(body.GetComponent<MeshRenderer>().sharedMaterial.IsKeywordEnabled("PLUSH_FABRIC"), Is.True);
+            var skin = body.GetComponent<SkinnedMeshRenderer>();
+            if (PlayerPrefs.GetInt("Taltalk.settings.reduceMotion", 0) == 0)
+            {
+                Assert.That(skin, Is.Not.Null);
+                Assert.That(skin.bones.Length, Is.EqualTo(11));
+                Assert.That(skin.sharedMesh.vertexCount, Is.GreaterThan(1000));
+                var beforePose = skin.bones[1].localRotation;
+                yield return new WaitForSecondsRealtime(.24f);
+                Assert.That(skin.bones[1].localRotation, Is.Not.EqualTo(beforePose));
+            }
+            else Assert.That(body.GetComponent<MeshFilter>().sharedMesh.vertexCount, Is.GreaterThan(1000));
+            Assert.That(body.GetComponent<Renderer>().sharedMaterial.IsKeywordEnabled("PLUSH_FABRIC"), Is.True);
             var parts = prize.Cast<Transform>().Select(t => t.name).ToArray();
             string name = prize.name;
             float size = prize.localScale.y;

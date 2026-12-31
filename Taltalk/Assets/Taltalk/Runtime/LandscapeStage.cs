@@ -186,6 +186,7 @@ namespace Taltalk
         {
             if (landscapes == null || !landscapeMotion) return;
             landscapeTime += Mathf.Min(.05f, delta);
+            if (groundPaint != null) groundPaint.SetFloat("_Daylight", landscapeTime);
             if (millRotor != null) millRotor.localRotation = Quaternion.Euler(0, 0, landscapeTime * 23);
             ApplyLandscapeCamera();
         }

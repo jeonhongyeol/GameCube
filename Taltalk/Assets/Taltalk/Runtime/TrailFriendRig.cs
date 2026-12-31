@@ -163,7 +163,7 @@ namespace Taltalk
                 bones[i].localPosition = p < 0 ? pivots[i] : pivots[i] - pivots[p];
             }
             var skin = root.AddComponent<SkinnedMeshRenderer>();
-            skin.sharedMaterial = VertexPaint;
+            skin.sharedMaterial = CoatPaint;
             skin.bones = bones;
             skin.rootBone = root.transform;
             skin.quality = SkinQuality.Bone2;

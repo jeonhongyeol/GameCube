@@ -54,7 +54,10 @@ Shader "Taltalk/TrailGround"
                     float bank = sin(q.x*.78+sin(q.y)) + sin(q.y*1.6) + .29*cos(q.x*2.8-q.y);
                     half clouds = smoothstep(.77,1.55,bank)*smoothstep(.04,.15,ray.y);
                     half sun = saturate(dot(ray,normalize(float3(.76,.18,.67))));
-                    return fixed4(lerp(sky,half3(1,.99,.93),.74*clouds) + half3(1,.83,.42)*.48*pow(sun,68),1);
+                    half lining = smoothstep(.48,.96,bank) * (1-clouds) * smoothstep(.07,.2,ray.y);
+                    sky = lerp(sky,half3(1,.99,.93),.74*clouds);
+                    sky += half3(1,.87,.61) * (.12*lining*sun + (.41-.17*clouds)*pow(sun,68));
+                    return fixed4(sky,1);
                 }
                 float2 p = t.ground;
                 float distanceToEye = length(t.eye);

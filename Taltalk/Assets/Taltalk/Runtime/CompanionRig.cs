@@ -9,7 +9,7 @@ namespace Taltalk
         private sealed class CompanionActor
         {
             internal Toy Body, Pedestal;
-            internal Transform Head, Tail, Jaw;
+            internal Transform Head, Tail, Jaw, Pouch;
             internal Vector3 MouthRest;
             internal readonly Transform[] Eyes = new Transform[2];
             internal readonly Transform[] Pupils = new Transform[2];
@@ -82,7 +82,7 @@ namespace Taltalk
                 AddArm(actor, side, coat, panda ? FurBlue : Cocoa);
                 if (welcome && !animate) actor.Arms[side < 0 ? 0 : 1].localRotation = Quaternion.Euler(0, 0, side * 55f);
             }
-            AddSatchel(body);
+            actor.Pouch = AddSatchel(body);
 
             actor.Head = Joint("Head pivot", body.Root, new Vector3(0, .202f, -.025f));
             var head = new Toy { Root = actor.Head };
@@ -145,6 +145,9 @@ namespace Taltalk
             leaf.localPosition = panda ? new Vector3(-.29f, .464f, -.204f) : new Vector3(.268f, .438f, -.302f);
             leaf.localRotation = Quaternion.Euler(12, -9, panda ? 46 : -31);
             BakeRigidPieces(body.Root);
+            foreach (var surface in body.Root.GetComponentsInChildren<MeshRenderer>())
+                if (surface.enabled && surface.sharedMaterial == VertexPaint)
+                    surface.sharedMaterial = CoatPaint;
             PoseMouth(actor, 0f);
         }
 
@@ -282,14 +285,16 @@ namespace Taltalk
             Piece(eye, PrimitiveType.Sphere, .050f, -.052f, -.145f, .028f, .03f, .014f, Color.white);
         }
 
-        private void AddSatchel(Toy body)
+        private Transform AddSatchel(Toy body)
         {
             Piece(body, PrimitiveType.Cube, .058f, -.229f, -.268f, .072f, .624f, .034f, Satchel, -43f);
-            var bag = Piece(body, PrimitiveType.Cube, -.207f, -.456f, -.279f, .316f, .278f, .169f, Satchel, -12f);
+            var pocket = new Toy { Root = Joint("Bag pivot", body.Root, new Vector3(-.153f, -.348f, -.28f)) };
+            var bag = Piece(pocket, PrimitiveType.Cube, -.054f, -.108f, .001f, .316f, .278f, .169f, Satchel, -12f);
             bag.localRotation = Quaternion.Euler(0, 10f, -12f);
-            Piece(body, PrimitiveType.Cube, -.205f, -.399f, -.363f, .292f, .139f, .057f,
+            Piece(pocket, PrimitiveType.Cube, -.052f, -.051f, -.083f, .292f, .139f, .057f,
                 new Color32(208, 147, 87, 255), -12f);
-            Piece(body, PrimitiveType.Sphere, -.19f, -.441f, -.395f, .065f, .068f, .034f, TrainGold);
+            Piece(pocket, PrimitiveType.Sphere, -.037f, -.093f, -.115f, .065f, .068f, .034f, TrainGold);
+            return pocket.Root;
         }
 
         private Transform AddFoxEar(Toy head, int side)
@@ -487,6 +492,7 @@ namespace Taltalk
                     3 * breath - 12 * cheer + 4 * enterStep);
                 actor.Head.localRotation = Quaternion.Euler(2 * breath + 14 * nod - 7 * cheer + 18 * actor.Gaze.y,
                     -8 * nod - turn * .68f + 7 * sway, 5 * breath - 7 * cheer + 13 * thinking + 5 * sway);
+                actor.Pouch.localRotation = Quaternion.Euler(-7 * cheer, 0, 2.5f * sway + 8 * settle - 6 * hop);
                 PoseMouth(actor, .88f * speech + .68f * cheer + .24f * thinking);
                 actor.Pupils[0].localPosition = actor.Pupils[1].localPosition =
                     new Vector3(Mathf.Clamp(actor.Gaze.x * .052f, -.028f, .023f),

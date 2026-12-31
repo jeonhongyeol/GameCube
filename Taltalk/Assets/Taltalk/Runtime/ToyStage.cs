@@ -477,6 +477,7 @@ namespace Taltalk
             if (landscapes != null)
                 foreach (Toy toy in toys)
                     if (toy.IsChoiceBlock || toy.StageDepth != 0) Position(toy);
+            AnimatePlush(dt);
             AnimateCompanion(dt);
             AnimatePortalToys(dt);
             TickAdventureModels(dt);
@@ -545,6 +546,8 @@ namespace Taltalk
             if (stageComposite != null) Destroy(stageComposite);
             if (starMesh != null) Destroy(starMesh);
             ReleaseCompanionMeshes();
+            if (coatPaint != null) Destroy(coatPaint);
+            if (plantPaint != null) Destroy(plantPaint);
             if (plushPaint != null) Destroy(plushPaint);
             if (shelfPaint != null) Destroy(shelfPaint);
             if (trailGround != null) Destroy(trailGround);

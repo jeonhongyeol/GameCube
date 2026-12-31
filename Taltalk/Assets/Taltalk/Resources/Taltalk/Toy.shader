@@ -11,7 +11,7 @@ Shader "Taltalk/Toy"
         Pass
         {
             CGPROGRAM
-            #pragma multi_compile_local _ PLUSH_FABRIC MAPLE_SHELF
+            #pragma multi_compile_local _ PLUSH_FABRIC MAPLE_SHELF SOFT_COAT CANOPY
             #pragma multi_compile_instancing
             #pragma target 3.0
             #pragma vertex vert
@@ -21,6 +21,9 @@ Shader "Taltalk/Toy"
             half _VertexPaint;
             #if defined(PLUSH_FABRIC)
             half4 _Fabric0, _Fabric1, _Fabric2, _Fabric3, _Fabric4, _Fabric5;
+            #endif
+            #if defined(CANOPY)
+            float4 _Plant, _Wind, _Gust;
             #endif
             struct Input { float4 vertex : POSITION; half3 normal : NORMAL; fixed4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct Output
@@ -35,6 +38,18 @@ Shader "Taltalk/Toy"
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 Output o;
+                #if defined(CANOPY)
+                // Linearized three-joint bend. Different phases travel through the same grove.
+                float h = max(.01,_Plant.x);
+                float3 lever = max(0, input.vertex.y - h * float3(0,.36,.70));
+                float phase = .5 + .5 * sin(_Plant.z);
+                float3 bend = lerp(_Wind.xyz, _Gust.xyz, phase) * _Plant.y;
+                float lean = dot(bend,lever);
+                float slope = dot(bend, smoothstep(0,h*.2,lever));
+                input.vertex.x -= lean;
+                input.vertex.z += lean * .45;
+                input.normal.y += slope * (input.normal.x - .45 * input.normal.z);
+                #endif
                 o.pos = UnityObjectToClipPos(input.vertex);
                 o.normal = UnityObjectToWorldNormal(input.normal);
                 o.model = input.vertex.xyz;
@@ -60,7 +75,23 @@ Shader "Taltalk/Toy"
                 half glossy = smoothstep(.66, 1, dot(n, normalize(key + view)));
                 half coat = saturate(dot(n, normalize(key + view)));
                 half spec = glossy * glossy * .14 + pow(coat, 48) * .16;
-                #if defined(MAPLE_SHELF)
+                #if defined(SOFT_COAT)
+                // Broad cloth highlights and a cooler edge on the shadow side.
+                half warmth = saturate(dot(n,key)*.54+.54);
+                half3 bounce = lerp(half3(.82,.81,.94),half3(1.08,1.025,.95),warmth);
+                half3 felt = input.tint * bounce * (.23 + .79 * diffuse);
+                half shine = 1 - smoothstep(.08,.36,max(max(input.tint.r,input.tint.g),input.tint.b));
+                half fuzz = edge * edge * (.045 + .14 * saturate(n.y+.25));
+                felt += half3(1,.89,.73) * (fuzz + spec * (.15+.65*shine));
+                return fixed4(felt,1);
+                #elif defined(CANOPY)
+                half height = saturate(input.model.y / max(.01,_Plant.x));
+                half3 leaf = input.tint * (.32 + .73 * diffuse);
+                leaf *= lerp(half3(.64,.72,.76),half3(1.10,1.07,.92),sqrt(height));
+                half sunThrough = saturate(dot(-n,key)) * height;
+                leaf += input.tint * half3(.33,.23,.072) * sunThrough + half3(1,.96,.67)*.11*rim;
+                return fixed4(lerp(leaf,half3(.76,.84,.88),.48*smoothstep(13,36,length(input.view))),1);
+                #elif defined(MAPLE_SHELF)
                 // Rear planks run vertically, the shelf edges horizontally.
                 float2 panel = input.model.xy;
                 half rear = step(3.14, input.model.z);
@@ -78,16 +109,18 @@ Shader "Taltalk/Toy"
                 return fixed4(timber, 1);
                 #elif defined(PLUSH_FABRIC)
                 // Object-space nap stays attached while the child turns the doll.
-                float3 cell = floor(input.model * 285.0);
+                float3 cell = floor(input.model * 142.0);
                 float3 hash = frac(cell * float3(.1031, .1030, .0973));
                 hash += dot(hash, hash.yzx + 33.33);
                 half fleck = frac((hash.x + hash.y) * hash.z) - .5;
-                half detail = saturate(1.0 - length(fwidth(input.model)) * 48.0);
+                half detail = 1 - smoothstep(.002,.012,length(fwidth(input.model)));
                 half underChin = 1.0 - .19 * saturate(1.0 - abs(input.model.y + .185) * 7.0)
                                     * saturate(1.4 - abs(input.model.x) * 3.0);
                 half3 cotton = input.tint * (.39 + .60 * diffuse + fleck * detail * .19) * underChin;
                 cotton *= lerp(half3(1,.91,.91), half3(1,1,.99), saturate(n.y+.55));
-                cotton += half3(1, .88, .80) * (.18 * edge * edge + .035 * spec);
+                half nap = edge * edge * (.09 + .13 * saturate(dot(n,fill)+.2));
+                cotton += half3(1,.90,.83) * (nap + .05 * spec);
+                cotton += input.tint * half3(.045,.035,.055) * saturate(-n.y);
                 // The polished bead eyes keep their glint at oblique viewing angles.
                 float2 lens = (abs(input.model.xy) - float2(.188,.19)) * float2(11.2,8.9);
                 half bead = step(.428,-input.model.z) * step(0,input.model.y) *

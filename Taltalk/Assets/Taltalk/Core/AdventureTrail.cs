@@ -74,7 +74,8 @@ namespace Taltalk.Core
         }
 
         private float StartZ { get; }
-        public float Progress => (Position - StartZ) / (MonsterZ - MeetDistance - StartZ);
+        public float DistanceWalked => Position - StartZ;
+        public float Progress => DistanceWalked / (MonsterZ - MeetDistance - StartZ);
         public float Position { get; private set; }
         public float MonsterZ { get; }
         private float Destination { get; set; }

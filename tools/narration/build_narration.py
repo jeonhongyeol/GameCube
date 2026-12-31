@@ -1,18 +1,11 @@
 #!/usr/bin/env python3
-"""Rebuild Taltalk narration with a warm Korean female teacher, native English female teacher,
-and distinct Mori & Panda character voices.
-
-- Language, counting, writing, and instructional prompts use Microsoft ``ko-KR-SunHiNeural``
-  mastered as a warm, kind Korean female kindergarten teacher.
-- English letters and picture words use Microsoft ``en-US-AvaNeural`` (warm native female teacher).
-- Greetings and menu invitations use character voices; questions, hints and reactions share the teacher:
-  - Mori (base ``Taltalk/Audio/{cue}.ogg``): bright, energetic young fox friend.
-  - Panda (``Taltalk/Audio/Panda/{cue}.ogg``): cozy, gentle panda friend.
-- The chime stays untouched. Output is 24 kHz mono Vorbis, matching the app.
+"""Stage 24 kHz mono Vorbis narration in output_audio before quality review.
+Korean cues share one teacher. Preserve native English readings and timed stories.
 """
 
 from __future__ import annotations
 
+import os
 import argparse
 import asyncio
 import json
@@ -45,35 +38,34 @@ COUNTER = [
 ]
 
 # Only greetings and menu invitations are companion-specific.
-# Base clips use Mori's cheerful voice; matching Panda variants are generated under Audio/Panda/.
+# The words change for Panda, while the voice stays the same.
 CHARACTER_CUES = {
     "GuideHome", "GuideCompanion", "GalleryGuide", "Rest", "GuideRest", "CompanionJoin",
 }
 
 PANDA_CUSTOM_TEXT = {
-    "CompanionJoin": "안녕! 나 판다야! 우리 천천히 재미있게 떠나자!",
-    "GuideHome": "안녕, 반가워! 오늘은 어디로 떠나 볼까? 초록색 버튼을 누르면 같이 놀 수 있어!",
-    "Rest": "잠깐 쉬어 가도 괜찮아. 준비되면 초록색 버튼을 눌러 줘!",
+    "CompanionJoin": "판다가 기다리고 있었어요. 같이 출발해 볼까요?",
+    "GuideHome": "만나서 반가워요! 오늘은 판다랑 어디로 가 볼까요? 초록색 버튼을 톡, 눌러 봐요.",
+    "Rest": "잠깐 쉬어도 괜찮아요. 준비되면 초록색 버튼을 눌러 주세요.",
 }
 
 VOICE_PROFILES = {
-    "teacher_short": ("ko-KR-SunHiNeural", "+0%", "+5Hz",
+    "teacher_short": ("ko-KR-SunHiNeural", "-10%", "+5Hz",
                       "highpass=f=85,equalizer=f=240:width_type=q:w=1.2:g=1.2,equalizer=f=3200:width_type=q:w=1.4:g=1.5,acompressor=threshold=-18dB:ratio=2.4:attack=12:release=120"),
-    "teacher":       ("ko-KR-SunHiNeural", "+0%", "+5Hz",
+    "teacher":       ("ko-KR-SunHiNeural", "-10%", "+5Hz",
                       "highpass=f=80,equalizer=f=240:width_type=q:w=1.2:g=1,acompressor=threshold=-17dB:ratio=1.5:attack=20:release=160"),
     "en":            ("en-US-AvaNeural", "-4%", "+2Hz",
                       "highpass=f=85,equalizer=f=240:width_type=q:w=1.2:g=1.0,equalizer=f=3400:width_type=q:w=1.4:g=1.2,acompressor=threshold=-18dB:ratio=2.4:attack=12:release=120"),
-    "mori":          ("ko-KR-SunHiNeural", "+6%", "+20Hz", "highpass=f=100"),
-    "panda":         ("ko-KR-SunHiNeural", "-3%", "-6Hz", "highpass=f=85,equalizer=f=280:width_type=q:w=1.1:g=1.5"),
 }
+VOICE_PROFILES["mori"] = VOICE_PROFILES["panda"] = VOICE_PROFILES["teacher"]
 
 # One continuous reading with exactly the same profile as the questions.
 REACTIONS = {
     "Good": "우와, 딱 맞혔어요!",
-    "Nice": "와, 어떻게 알았어요?",
+    "Nice": "와, 잘 찾았어요!",
     "PraiseFound": "어머, 딱 찾았네요!",
     "PraiseGreat": "이야, 정말 멋진데요?",
-    "PraiseRetry": "다시 해 보더니, 해냈네요!",
+    "PraiseRetry": "한 번 더 해 보니까, 해냈네요!",
     "PraiseRetryAgain": "우와, 끝까지 해냈어요!",
     "PraiseWord": "짠, 낱말이 완성됐어요!",
     "PraiseWordAgain": "와, 글자가 딱 맞네요!",
@@ -207,12 +199,12 @@ def sentences() -> dict[str, tuple[str, str]]:
     }
 
     ko_character = {
-        "CompanionJoin": "안녕! 나 모리야! 우리 같이 신나게 탐험하자!",
-        "GuideHome": "안녕, 반가워! 오늘은 어디로 모험을 떠나 볼까? 초록색 버튼을 눌러 봐!",
-        "GuideCompanion": "함께 모험할 친구를 골라 봐! 모리와 판다가 기다리고 있어!",
-        "GalleryGuide": "짜잔! 여기 우리가 모은 스티커가 있어! 어떤 모험을 했는지 볼까?",
-        "Rest": "잠깐 쉬어도 좋아! 준비되면 초록색 버튼을 눌러 줘!",
-        "GuideRest": "준비됐니? 초록색 이어 하기를 누르면 다시 같이 놀 수 있어!",
+        "CompanionJoin": "모리가 기다리고 있었어요. 같이 출발해 볼까요?",
+        "GuideHome": "만나서 반가워요! 오늘은 모리랑 어디로 가 볼까요? 초록색 버튼을 톡, 눌러 봐요.",
+        "GuideCompanion": "모리와 판다가 기다리고 있어요. 누구랑 같이 갈까요?",
+        "GalleryGuide": "짜잔, 우리가 모은 스티커예요! 하나씩 살펴볼까요?",
+        "Rest": "우리 잠깐 쉬어 갈까요? 준비되면 초록색 버튼을 눌러 주세요.",
+        "GuideRest": "다시 놀 준비가 됐나요? 초록색 이어 하기를 눌러 봐요.",
         "CountAgain": "좋아요, 우리 처음부터 다시 세어 봐요.",
         "CountEmpty": "어라, 접시가 비었네요. 그럼 몇 개일까요?",
         "GuideWordHint": "반짝이는 블록을 눌러 봐요. 기차에 쏙 들어가요!",
@@ -502,18 +494,25 @@ async def synth_one(sem: asyncio.Semaphore, text: str, profile: str, target: Pat
     async with sem:
         for attempt in range(4):
             try:
-                await edge_tts.Communicate(text, voice=voice, rate=rate, pitch=pitch).save(str(mp3_path))
+                await edge_tts.Communicate(text, voice=voice, rate=rate, pitch=pitch, proxy=os.getenv("HTTPS_PROXY")).save(str(mp3_path))
                 if mp3_path.exists() and mp3_path.stat().st_size > 200:
                     break
             except Exception:
                 if attempt == 3:
                     raise
                 await asyncio.sleep(1.5 * (attempt + 1))
-    await asyncio.to_thread(master_and_write_ogg, mp3_path, target, af)
+    # Publish only fully decoded files so an interrupted job can be resumed.
+    staged = target.with_suffix(".partial.ogg")
+    await asyncio.to_thread(master_and_write_ogg, mp3_path, staged, af)
+    staged.replace(target)
 
 
 async def render_all(jobs: list[tuple[str, str, Path, str]]) -> None:
-    sem = asyncio.Semaphore(6)
+    sem = asyncio.Semaphore(8)
+    if os.getenv("HTTPS_PROXY"):
+        from edge_tts.network import SSL_CTX
+        SSL_CTX.load_default_certs()
+    failed = []
     completed = 0
     total = len(jobs)
     with tempfile.TemporaryDirectory(prefix="taltalk-voice-") as tmp:
@@ -521,12 +520,21 @@ async def render_all(jobs: list[tuple[str, str, Path, str]]) -> None:
 
         async def run_job(text: str, profile: str, target: Path, tag: str) -> None:
             nonlocal completed
-            await synth_one(sem, text, profile, target, tmp_dir, tag)
+            try:
+                await synth_one(sem, text, profile, target, tmp_dir, tag)
+            except Exception as error:
+                failed.append(tag)
+                print(tag, type(error).__name__, flush=True)
+                return
             completed += 1
             if completed % 25 == 0 or completed == total:
                 print(f"{completed}/{total} {tag}", flush=True)
 
         await asyncio.gather(*(run_job(t, p, out, tag) for t, p, out, tag in jobs))
+
+
+    if failed:
+        raise SystemExit(f"{len(failed)} failed. Retry with --resume.")
 
 
 def main() -> None:
@@ -535,6 +543,9 @@ def main() -> None:
     parser.add_argument("--limit", type=int, default=0, help="render only the first N clips")
     parser.add_argument("--only-missing", action="store_true", help="render only clips not yet on disk")
     parser.add_argument("--dialogue", action="store_true", help="render Korean sentences, keeping isolated sounds and English unchanged")
+    parser.add_argument("--output", type=Path, default=ROOT / "output_audio")
+    parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--korean", action="store_true")
     args = parser.parse_args()
     lines = sentences()
     coverage(lines)
@@ -544,7 +555,9 @@ def main() -> None:
         return
 
     jobs: list[tuple[str, str, Path, str]] = []
-    out_base = Path("/tmp/taltalk-narration")
+    out_base = args.output.resolve()
+    if out_base == AUDIO.resolve():
+        raise ValueError("Use a staging folder")
     out_panda = out_base / "Panda"
     out_base.mkdir(parents=True, exist_ok=True)
     out_panda.mkdir(parents=True, exist_ok=True)
@@ -554,6 +567,8 @@ def main() -> None:
         items = items[:args.limit]
     for cue in items:
         text, profile = lines[cue]
+        if args.korean and profile in ("en", "storybook"):
+            continue
         if args.dialogue and profile not in ("teacher", "mori"):
             continue
         if not args.only_missing or not (AUDIO / f"{cue}.ogg").exists():
@@ -563,22 +578,22 @@ def main() -> None:
                 panda_text = PANDA_CUSTOM_TEXT.get(cue, text)
                 jobs.append((panda_text, "panda", out_panda / f"{cue}.ogg", f"Panda_{cue}"))
 
-    if not jobs:
-        print("All clips already exist.")
-        return
-    asyncio.run(render_all(jobs))
-    if not args.limit:
-        copied_base = 0
-        copied_panda = 0
-        for _, _, target, _ in jobs:
-            if target.parent == out_panda:
-                PANDA_AUDIO.mkdir(parents=True, exist_ok=True)
-                (PANDA_AUDIO / target.name).write_bytes(target.read_bytes())
-                copied_panda += 1
-            else:
-                (AUDIO / target.name).write_bytes(target.read_bytes())
-                copied_base += 1
-        print(f"wrote {copied_base} base clips + {copied_panda} Panda clips")
+    import hashlib
+    def signature(text, profile):
+        return hashlib.sha256(repr((text, VOICE_PROFILES[profile])).encode()).hexdigest()
+    manifest = out_base / "scripts.json"
+    previous = json.loads(manifest.read_text()) if manifest.exists() else {}
+    pending = []
+    for job in sorted(jobs, key=lambda j: j[3].startswith("Book")):
+        text, profile, path, tag = job
+        name = str(path.relative_to(out_base))
+        entry = {"text": text, "profile": profile, "signature": signature(text, profile)}
+        if not (args.resume and previous.get(name) == entry and path.exists() and path.stat().st_size > 1000):
+            path.unlink(missing_ok=True)
+            pending.append(job)
+        previous[name] = entry
+    manifest.write_text(json.dumps(previous, ensure_ascii=False, indent=2))
+    asyncio.run(render_all(pending))
 
 
 if __name__ == "__main__":
