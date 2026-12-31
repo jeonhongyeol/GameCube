@@ -9,6 +9,12 @@ namespace Taltalk
         private readonly Dictionary<string, Mesh> importedModels = new Dictionary<string, Mesh>();
 
         private bool AttachModel(Toy toy, string model, Vector3 offset, Vector3 scale)
+            => AttachMesh(toy, model, offset, scale) != null;
+
+        private Transform AttachRegionModel(Toy toy, string model, Vector3 offset, float scale)
+            => AttachMesh(toy, model, offset, Vector3.one * scale);
+
+        private Transform AttachMesh(Toy toy, string model, Vector3 offset, Vector3 scale)
         {
             if (!importedModels.TryGetValue(model, out Mesh mesh))
             {
@@ -16,13 +22,13 @@ namespace Taltalk
                 importedModels.Add(model, mesh);
                 if (mesh != null) rigidMeshes.Add(mesh);
             }
-            if (mesh == null) return false;
+            if (mesh == null) return null;
 
             var piece = Model(toy, "Blender " + model, mesh, Color.white);
             piece.localPosition = offset;
             piece.localScale = scale;
             piece.GetComponent<MeshRenderer>().sharedMaterial = VertexPaint;
-            return true;
+            return piece;
         }
 
         private static Mesh ReadModel(string model, bool plush = false)

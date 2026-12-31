@@ -395,7 +395,8 @@ namespace Taltalk
                 PersistLesson();
             }
 
-            currentRoute = adventureTrail ?? new AdventureTrail(lesson.Index, checkpoint.DailyRound, checkpoint.DeckSeed);
+            currentRoute = adventureTrail ?? new AdventureTrail(lesson.Index, checkpoint.DailyRound,
+                checkpoint.DeckSeed, lessonMode == LessonMode.Today ? DailyOffset : 0);
             if (!checkpoint.EncounterReached)
             {
                 ShowAdventureTrail(clearedEncounter);
@@ -500,12 +501,13 @@ namespace Taltalk
         private static bool DailyGoalReached(Checkpoint saved) => saved.DailyRound > 0 ||
             saved.Index >= LessonPlan.RecommendedDailyCount(saved.Minutes) || saved.Seconds >= saved.Minutes * 60;
 
+        private long DailyOffset => checkpoint.DailyRound <= 0 ? 0 :
+            LessonPlan.RecommendedDailyCount(checkpoint.Minutes) +
+            ((long)checkpoint.DailyRound - 1) * LessonPlan.DailyContinuationCount;
+
         private string DailyStepLabel()
         {
-            long step = displayedIndex + 1;
-            if (checkpoint.DailyRound > 0)
-                step += LessonPlan.RecommendedDailyCount(checkpoint.Minutes) +
-                    ((long)checkpoint.DailyRound - 1) * LessonPlan.DailyContinuationCount;
+            long step = DailyOffset + displayedIndex + 1;
             return DailyGoalReached(checkpoint) ? $"{step}번째 · 계속 학습" : $"{step}번째 · 추천 {checkpoint.Minutes}분";
         }
 

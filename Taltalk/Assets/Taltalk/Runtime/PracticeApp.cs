@@ -260,7 +260,8 @@ namespace Taltalk
         private void ShowBoard(bool readPrompt = true)
         {
             NewPage(forWriting: true);
-            SetBackdrop("WritingGarden");
+            SetBackdrop(guideInLesson && checkpoint?.EncounterReached == true && currentRoute != null
+                ? currentRoute.Vista : "WritingGarden");
             ShowWritingCompanion();
             if (guideInLesson && lessonMode == LessonMode.HangulWriting)
                 stage?.WritingProgress(lesson.Items.Count, lesson.Index);

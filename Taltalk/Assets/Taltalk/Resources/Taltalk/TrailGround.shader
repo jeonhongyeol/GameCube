@@ -2,6 +2,13 @@ Shader "Taltalk/TrailGround"
 {
     Properties
     {
+        _Zenith ("Sky", Color) = (.4,.77,1,1)
+        _Region ("Region", Float) = 0
+        _Breeze ("Ambient seconds", Float) = 0
+        _Dome ("Sky dome", Float) = 0
+        _Border ("Region boundary", Float) = 20
+        _Beyond ("Next field", Color) = (.55, .78, .42, 1)
+        _NextPath ("Next trail", Color) = (.96, .78, .54, 1)
         _Grass ("Season", Color) = (.56, .78, .35, 1)
         _Dust ("Path", Color) = (.94, .76, .48, 1)
         _Mist ("Horizon", Color) = (.6,.8,.97,1)
@@ -19,7 +26,8 @@ Shader "Taltalk/TrailGround"
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
-            half3 _Grass, _Dust, _Mist;
+            half3 _Grass, _Dust, _Mist, _Zenith, _Beyond, _NextPath;
+            float _Region, _Breeze, _Dome, _Border;
             float4 _Walker, _Visitor;
             struct Trail { float4 pos : SV_POSITION; float2 ground : TEXCOORD0; float3 eye : TEXCOORD1; };
             Trail vert(appdata_base v)
@@ -38,18 +46,39 @@ Shader "Taltalk/TrailGround"
             }
             fixed4 frag(Trail t) : SV_Target
             {
+                if (_Dome > .5)
+                {
+                    float3 ray = normalize(-t.eye);
+                    half3 sky = lerp(_Mist,_Zenith,smoothstep(-.02,.27,ray.y));
+                    float2 q = ray.xz / max(.045,ray.y) + float2(.13,.03)*_Breeze;
+                    float bank = sin(q.x*.78+sin(q.y)) + sin(q.y*1.6) + .29*cos(q.x*2.8-q.y);
+                    half clouds = smoothstep(.77,1.55,bank)*smoothstep(.04,.15,ray.y);
+                    half sun = saturate(dot(ray,normalize(float3(.76,.18,.67))));
+                    return fixed4(lerp(sky,half3(1,.99,.93),.74*clouds) + half3(1,.83,.42)*.48*pow(sun,68),1);
+                }
                 float2 p = t.ground;
                 float distanceToEye = length(t.eye);
                 float fade = 1 - smoothstep(6,19,distanceToEye);
                 float edge = abs(p.x - .17*sin(p.y*.48)) - 1.78 - .12*sin(p.y*1.3);
                 edge += fade*(.035*sin(p.y*9.3)+.02*cos(p.y*22));
                 half grass = smoothstep(-.09,.09,edge);
-                float dapples = sin(p.x*2.1+p.y*.6)*cos(p.y*1.6) + .53*sin(p.y*3.4-p.x*1.9);
+                float wind = .42*sin(_Breeze*1.2+p.y*.4);
+                float dapples = sin(p.x*2.1+p.y*.6+wind)*cos(p.y*1.6+wind) + .53*sin(p.y*3.4-p.x*1.9);
                 float2 cell = frac(float2(p.x*6+p.y*2,p.y*8))-.5;
                 half flecks = (1-smoothstep(.006,.061,dot(cell,cell))) * fade;
                 half3 surface = lerp(_Dust,_Grass,grass);
+                half blend = smoothstep(_Border-2,_Border+4,p.y+.84*sin(p.x*1.4));
+                surface = lerp(surface,lerp(_NextPath,_Beyond,grass),blend);
                 surface *= 1 + .044*dapples + .07*flecks - .11*saturate(1-abs(edge)*2.6);
                 surface *= 1 - .25*smoothstep(3,10,abs(p.x)) - .10*smoothstep(.1,1.3,dapples);
+                if (abs(_Region-1) < .5)
+                {
+                    // Wind ripples on the sand, fading before they alias at the horizon.
+                    float ripple = sin(p.x*3.5+p.y*16+sin(p.x*3)+wind);
+                    surface *= 1 + .066*ripple*grass*fade;
+                }
+                if (_Region > 2.5)
+                    surface *= .93 + .1*cos(p.x*4+wind)*sin(p.y*4+wind)*fade;
                 float2 visitor = p - _Visitor.xy;
                 half ring = 1-smoothstep(.014,.063,abs(length(visitor)-.91));
                 surface = lerp(surface,half3(1,.86,.39),ring*_Visitor.z);

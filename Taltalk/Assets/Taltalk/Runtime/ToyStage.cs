@@ -548,6 +548,7 @@ namespace Taltalk
             if (plushPaint != null) Destroy(plushPaint);
             if (shelfPaint != null) Destroy(shelfPaint);
             if (trailGround != null) Destroy(trailGround);
+            if (trailSky != null) Destroy(trailSky);
             ReleaseRigidMeshes();
             ReleaseSurfaces();
             ReleaseLandscape();

@@ -30,11 +30,11 @@ namespace Taltalk
             escaping = escape;
             escapeTime = 0;
             adventureTrail = currentRoute;
-            SetBackdrop(currentRoute.Forest == 2 ? "Meadow" : "OrchardClean");
+            SetBackdrop(currentRoute.Vista);
             stage = ToyStage.Attach(page, sound, renderQuality);
             if (stage != null)
             {
-                stage.SetUpAdventure(WithPanda, !ReduceMotion, currentRoute, checkpoint.DeckSeed);
+                stage.SetUpAdventure(WithPanda, !ReduceMotion, currentRoute);
                 var area = Rect(page, "Forest orbit", 0, .18f, 1, .85f);
                 area.gameObject.AddComponent<Image>().color = Color.clear;
                 area.gameObject.AddComponent<ForestOrbit>().Stage = stage;
@@ -152,7 +152,7 @@ namespace Taltalk
         }
         internal void Flee(float progress) => flee = progress;
 
-        internal void SetUpAdventure(bool panda, bool animate, AdventureTrail trail, int seed)
+        internal void SetUpAdventure(bool panda, bool animate, AdventureTrail trail)
         {
             trackedTrail = trail;
             adventureMotion = animate;
@@ -165,7 +165,7 @@ namespace Taltalk
             stageCamera.orthographic = false;
             stageCamera.farClipPlane = 65;
             stageCamera.fieldOfView = 46;
-            BuildForest(trail.Forest, seed ^ (int)(trail.MonsterZ * 100));
+            BuildRegion(trail.Forest, trail.LayoutSeed);
             FrameAdventure(0);
         }
 
@@ -176,22 +176,48 @@ namespace Taltalk
             return disc.Root;
         }
 
-        private void BuildForest(int season, int seed)
+        private readonly System.Collections.Generic.List<Transform> sails = new();
+        private readonly System.Collections.Generic.List<Transform> leaves = new();
+        private Material trailSky;
+        private Transform skyDome;
+        private Color horizon, zenith;
+
+        private void BuildRegion(int region, int seed)
         {
-            string[] trees = { "Grove", "Maple", "Pine", "Blossom" };
-            Color32[] skies = { new Color32(140,218,253,255), new Color32(255,206,148,255),
-                new Color32(85,105,169,255), new Color32(251,205,227,255) };
-            Color32[] fields = { new Color32(166,203,87,255), new Color32(210,178,78,255),
-                new Color32(94,155,149,255), new Color32(156,211,136,255) };
-            stageCamera.backgroundColor = skies[season];
-            var grove = Root("Forest clearing", .5f, .5f, 1);
+            Color32[] skies = { new(117,202,250,255), new(89,197,237,255), new(121,159,240,255), new(85,186,187,255) };
+            Color32[] haze = { new(255,245,200,255), new(255,240,182,255), new(255,234,204,255), new(199,245,217,255) };
+            Color32[] fields = { new(132,189,81,255), new(230,160,83,255), new(167,206,96,255), new(59,148,103,255) };
+            Color32[] paths = { new(239,198,135,255), new(255,220,147,255), new(239,209,150,255), new(206,151,91,255) };
+            int next = trackedTrail.NextRegion;
+            float border = trackedTrail.MonsterZ + 2;
+            var random = new System.Random(seed);
+            float Range(float low, float high) => Mathf.Lerp(low, high, (float)random.NextDouble());
+            zenith = skies[region];
+            horizon = Color.Lerp(haze[region], zenith, Range(.08f,.36f));
+            stageCamera.backgroundColor = horizon;
+            var grove = Root("Trail • " + trackedTrail.Vista, .5f, .5f, 1);
+            void Plant(string model, Vector3 position, float scale)
+            {
+                var plant = AttachRegionModel(grove, model, position, scale);
+                if (plant != null && adventureMotion) leaves.Add(plant);
+            }
             var pathShader = Resources.Load<Shader>("Taltalk/TrailGround");
             if (pathShader != null && pathShader.isSupported)
             {
                 trailGround = new Material(pathShader);
-                trailGround.SetColor("_Grass", fields[season]);
-                trailGround.SetColor("_Dust", season == 2 ? new Color32(172, 156, 161, 255) : new Color32(245, 201, 137, 255));
-                trailGround.SetColor("_Mist", skies[season]);
+                trailGround.SetColor("_Grass", fields[region]);
+                trailGround.SetColor("_Dust", paths[region]);
+                trailGround.SetColor("_Mist", horizon);
+                trailGround.SetFloat("_Region", region);
+                trailGround.SetFloat("_Border", border);
+                trailGround.SetColor("_Beyond", fields[next]);
+                trailGround.SetColor("_NextPath", paths[next]);
+                trailSky = new Material(trailGround);
+                trailSky.SetFloat("_Dome", 1);
+                trailSky.SetColor("_Zenith", zenith);
+                skyDome = Model(grove, "Moving sky", ToySphere(), Color.white);
+                skyDome.localScale = Vector3.one * 112;
+                skyDome.GetComponent<MeshRenderer>().sharedMaterial = trailSky;
                 var ground = Model(grove, "Sunlit footpath", ShadowQuad(), Color.white);
                 ground.localPosition = Vector3.forward * 6;
                 ground.localRotation = Quaternion.Euler(90, 0, 0);
@@ -202,44 +228,83 @@ namespace Taltalk
             }
             else
             {
-                Piece(grove, PrimitiveType.Cube, 0,-.53f,6, 78,1,78,fields[season]);
-                Piece(grove, PrimitiveType.Cube, 0,-.1f,6, 3.7f,.2f,66,new Color32(226,185,119,255));
+                Piece(grove, PrimitiveType.Cube, 0,-.53f,6, 78,1,78,fields[region]);
+                Piece(grove, PrimitiveType.Cube, 0,-.1f,6, 3.7f,.2f,66,paths[region]);
             }
-            var random = new System.Random(seed);
-            float Range(float low, float high) => Mathf.Lerp(low, high, (float)random.NextDouble());
-            for (int i = 0; i < 64; i++)
+            // Stagger distant ridges around the full orbit, leaving the camera corridor clear.
+            for (int i = 0; i < 24; i++)
             {
-                float angle = i * 2.4f;
-                float radius = Range(12, 23);
-                float x = Mathf.Sin(angle)*radius;
-                float z = 6 + Mathf.Cos(angle)*radius;
-                if (i < 24)
-                {
-                    x = (i%2 == 0 ? 1 : -1)*Range(8.6f, 11);
-                    z = -10 + i*1.48f;
-                }
-                if (Mathf.Abs(x) < 8.5f && z > -10 && z < 24) continue;
-                float size = Range(.83f, 1.6f);
-                AttachModel(grove, trees[i%5 == 0 ? (season+1)%4 : season],
-                    new Vector3(x, -.04f, z), Vector3.one*size);
-                if (i%4 == 0)
-                {
-                    Piece(grove, PrimitiveType.Sphere, x*1.8f,-1,6+(z-6)*1.8f, 14,Range(6,13),14,fields[season]);
-                    Piece(grove, PrimitiveType.Sphere, x*1.7f,Range(6,10),6+(z-6)*1.7f, 6,1.8f,3,(Color)skies[season]*.45f+Color.white*.55f);
-                }
+                float a = i * Mathf.PI / 12;
+                float x = Mathf.Sin(a), z = Mathf.Cos(a);
+                float r = Range(28,34);
+                float h = region == 2 ? Range(9,19) : Range(6,12);
+                Piece(grove, PrimitiveType.Sphere, x*r,-1,6+z*r, Range(14,20),h,16,
+                    Color.Lerp(fields[region], horizon, Range(.08f,.37f)));
+                if (region == 1 && i%2 == 0)
+                    AttachModel(grove, "RedMesa", new Vector3(x*25,-.1f,6+z*25), Vector3.one*Range(1.4f,2.9f));
             }
-            // Keep the orbit lane clear. Each bank shares its Blender mesh across the trail.
+
             for (int side = -1; side <= 1; side += 2)
             {
-                for (int i = 0; i < 12; i++)
+                // The region ahead comes into view beyond the monster before the next walk.
+                for (int j = 0; j < 4; j++)
                 {
-                    float z = -6 + i * 2.8f + Range(-.28f, .28f);
-                    AttachModel(grove, (i + season) % 3 == 0 ? "AsterBank" : "DaisyBank",
-                        new Vector3(side * Range(2.42f, 2.82f), 0, z), new Vector3(side, Range(.83f, 1.2f), 1));
-                    if (i % 4 != 2)
-                        AttachModel(grove, "WoodlandFence", new Vector3(side * 4.6f, 0, -6 + i * 3), Vector3.one);
+                    string plant = next switch
+                    {
+                        1 => "BloomCactus", 2 => "AsterBank", 3 => "Heliconia", _ => "DaisyBank"
+                    };
+                    AttachModel(grove,plant,new Vector3(side*Range(3.6f,5.1f),0,border+j*2.4f),Vector3.one*Range(.68f,1.04f));
+                }
+                for (int i = 0; i < 13; i++)
+                {
+                    float z = -10 + i * 3 + Range(-.6f,.6f);
+                    float x = side * Range(9,12);
+                    if (z > border + 1)
+                    {
+                        string landmark = next switch
+                        {
+                            1 => "RedMesa", 2 => "Pine", 3 => "RainCanopy", _ => "Grove"
+                        };
+                        AttachModel(grove,landmark,new Vector3(x,0,z),Vector3.one*Range(1.02f,1.58f));
+                        continue;
+                    }
+                    if (region == 2)
+                    {
+                        Piece(grove, PrimitiveType.Sphere, x*1.4f,-1,z,14,Range(5,9),11,fields[region]);
+                        if (i%4 == 1)
+                        {
+                            float scale = Range(.95f,1.5f);
+                            var tower = new Vector3(x,0,z);
+                            AttachModel(grove,"WindTower",tower,Vector3.one*scale);
+                            var rotor = AttachRegionModel(grove, "WindSails", tower + new Vector3(0,3.15f,-1.16f)*scale, scale);
+                            if (rotor != null) sails.Add(rotor);
+                        }
+                        else AttachModel(grove,"Pine",new Vector3(x,0,z),Vector3.one*Range(.55f,1.04f));
+                    }
+                    else if (region == 1)
+                    {
+                        Piece(grove, PrimitiveType.Sphere, x*1.35f,-.7f,z,13,Range(3,6),10,fields[region]);
+                        if (i%3 == 1) AttachModel(grove,"RedMesa",new Vector3(x*1.52f,0,z),Vector3.one*Range(1.1f,2));
+                    }
                     else
-                        AttachModel(grove, "TrailLight", new Vector3(side * 4.6f, 0, -6 + i * 3), Vector3.one);
+                    {
+                        AttachModel(grove,region == 3 ? "RainCanopy" : "Grove",new Vector3(x,0,z),Vector3.one*Range(.88f,1.36f));
+                        AttachModel(grove,region == 3 ? "FanPalm" : "Pine",new Vector3(x*1.57f,0,z+1),Vector3.one*Range(1.25f,2));
+                    }
+                    // Low foreground silhouettes can cross the orbit without covering the player.
+                    float nearZ = -7 + i*2.58f + Range(-.38f,.38f);
+                    string bank = region switch
+                    {
+                        1 => "Agave", 2 => i%3 == 0 ? "DaisyBank" : "AsterBank",
+                        3 => "Heliconia", _ => i%3 == 1 ? "Toadstools" : "DaisyBank"
+                    };
+                    Plant(bank, new Vector3(side*Range(2.4f,3.15f),0,nearZ), Range(.68f,1.09f));
+                    if (region == 1 && i%2 == 0)
+                        AttachModel(grove,"BloomCactus",new Vector3(side*Range(4.5f,6.3f),0,z),Vector3.one*Range(.48f,.87f));
+                    if (region == 2 || region == 0 && i%4 == 1)
+                        AttachModel(grove,region == 2 ? "WoodlandFence" : "TrailLight",new Vector3(side*4.7f,0,-10+i*3),Vector3.one);
+                    if (region == 3)
+                        Plant("Heliconia", new Vector3(side*Range(4.4f,6.9f),0,z), Range(1,1.55f));
                 }
             }
             BakeRigidPieces(grove.Root);
@@ -336,9 +401,30 @@ namespace Taltalk
             actor.Arms[1].localRotation = Quaternion.Euler(19 * stride, 0, 10);
             if (recenter)
                 orbitAngle = Mathf.MoveTowardsAngle(orbitAngle, 0, adventureMotion ? 220 * delta : 360);
-            Vector3 offset = Quaternion.Euler(0, orbitAngle, 0) * new Vector3(-3.25f, 3.65f, -4.45f);
-            Vector3 target = foot + Quaternion.Euler(0, orbitAngle, 0)*new Vector3(.45f, .96f, 1.45f);
-            stageCamera.transform.localPosition = foot + offset;
+            Vector3 offset = Quaternion.Euler(0, orbitAngle, 0) * new Vector3(-2.75f, 2.94f, -4.93f);
+            Vector3 target = foot + Quaternion.Euler(0, orbitAngle, 0)*new Vector3(.45f, 1.25f, 1.45f);
+            // Follow the departing monster a little way into the next landscape.
+            var follow = Vector3.forward * (distance * 1.35f);
+            stageCamera.transform.localPosition = foot + offset + follow;
+            target += follow;
+            if (skyDome != null)
+            {
+                skyDome.localPosition = stageCamera.transform.localPosition;
+                float time = adventureMotion ? adventureAge : 0;
+                trailSky.SetFloat("_Breeze", time);
+                trailGround.SetFloat("_Breeze", time);
+                float morning = Mathf.SmoothStep(0,1,trail.Progress);
+                trailSky.SetColor("_Zenith", Color.Lerp(zenith,horizon,.25f*morning));
+            }
+            if (adventureMotion)
+            {
+                foreach (var rotor in sails) rotor.localRotation = Quaternion.Euler(0,0,-adventureAge*29);
+                foreach (var plant in leaves)
+                {
+                    float phase = adventureAge*1.9f + plant.localPosition.z*.59f + plant.localPosition.x*.3f;
+                    plant.localRotation = Quaternion.Euler(0,0,3.5f*Mathf.Sin(phase));
+                }
+            }
             stageCamera.transform.localRotation = Quaternion.LookRotation(target - stageCamera.transform.localPosition, Vector3.up);
         }
     }

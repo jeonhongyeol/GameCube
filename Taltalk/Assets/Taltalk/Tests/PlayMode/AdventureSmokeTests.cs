@@ -179,6 +179,9 @@ namespace Taltalk.Tests
             See("앞으로 가서 몬스터를 만나 봐!");
             Assert.That(GameObject.Find("사과 1"), Is.Null);
             Assert.That(FindButton("도전하기"), Is.Null);
+            var backdrop = GameObject.Find("Taltalk canvas").GetComponent<RawImage>();
+            var originalRegion = backdrop.texture.name;
+            StringAssert.StartsWith("TrailVista", originalRegion);
             var camera = GameObject.Find("Toy camera")?.transform;
             Vector3 start = camera != null ? camera.position : Vector3.zero;
             Assert.That(FindButton("왼쪽"), Is.Null);
@@ -189,6 +192,7 @@ namespace Taltalk.Tests
             if (camera != null) Assert.That(Vector3.Distance(start, camera.position), Is.GreaterThan(.1f));
 
             yield return EnterChallenge();
+            Assert.That(backdrop.texture.name, Is.EqualTo(originalRegion));
             Tap("2");
             See("1번째 · 전체 6");
             Assert.That(FindButton("앞으로"), Is.Null);
@@ -200,7 +204,9 @@ namespace Taltalk.Tests
             Tap("3");
 
             yield return WaitForLabel("몬스터가 도망갔어!");
+            Assert.That(backdrop.texture.name, Is.EqualTo(originalRegion));
             yield return WaitForLabel("길이 열렸어! 다음 모험을 계속하자.");
+            Assert.That(backdrop.texture.name, Is.Not.EqualTo(originalRegion));
             Assert.That(FindButton("앞으로"), Is.Not.Null);
             Assert.That(FindButton("도전하기"), Is.Null);
         }

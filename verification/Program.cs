@@ -1042,6 +1042,7 @@ Check(!clawPlay.Contains("SpinPrize") && !clawPlay.Contains("STOP") && !clawPlay
     && clawPlay.Contains("ClawLayout.Pose(") && clawPlay.Contains("DisplayPrize(id,"),
     "Automatically lift the awarded doll into the result dialog without a reel");
 foreach (string name in new[] { "ClawCabinet", "ClawHead", "ClawLeft", "ClawRight",
+    "BloomCactus", "Agave", "Heliconia", "FanPalm", "WindTower", "WindSails", "RedMesa", "RainCanopy", "Toadstools",
     "DaisyBank", "AsterBank", "WoodlandFence", "TrailLight",
     "PortalG", "PortalN", "PortalVowel", "Portal1", "Portal2", "Portal3", "PortalA", "PortalB", "PortalC" })
 {
@@ -1076,7 +1077,7 @@ using (var sheet = File.OpenRead(Path.Combine(dollRoot, "..", "Canopy.png")))
     sheet.Position = 25;
     Check(reader.ReadByte() == 6, "RGBA control sheet");
 }
-Console.WriteLine("Verified 9 portal models, 4 roadside models, 12 landscapes and the Figma sheet.");
+Console.WriteLine("Verified 9 portal models, 13 roadside models, 12 landscapes and the Figma sheet.");
 foreach (string view in new[] { "CabinetView", "GripperView" })
 {
     var bytes = File.ReadAllBytes(Path.Combine(dollRoot, "..", "Models", view + ".bytes"));
@@ -1109,12 +1110,15 @@ foreach (int question in new[] { 0, 1, 2, 9, 55 })
     float startZ = trail.Position;
     trail.Advance(1);
     Check(!trail.Arrived && trail.Position == startZ, "Reaching a monster must require player movement");
+    Check(trail.Progress == 0, "Trail starts at zero");
     trail.WalkForward();
     for (int step = 0; step < 220 && !trail.Arrived; step++)
     {
+        float before = trail.Progress;
         trail.Advance(.016f);
+        Check(trail.Progress >= before && trail.Progress <= 1, "Lighting follows the walk");
     }
-    Check(trail.Arrived && trail.Position < trail.MonsterZ,
+    Check(trail.Arrived && trail.Progress == 1 && trail.Position < trail.MonsterZ,
         "One tap approaches the monster without passing it");
     float stoppedZ = trail.Position;
     trail.WalkForward();
@@ -1125,17 +1129,27 @@ Console.WriteLine("Verified single-tap adventure movement and monster proximity 
 
 for (int seed = 0; seed < 100; seed++)
 {
+    int dailyEnd = LessonPlan.RecommendedDailyCount(15);
+    var lastStop = new AdventureTrail(dailyEnd - 1, 0, seed);
+    var continuation = new AdventureTrail(0, 1, seed, dailyEnd);
+    Check(continuation.Forest == lastStop.NextRegion && continuation.Forest != lastStop.Forest,
+        "Daily continuation keeps the scenery sequence");
     var routes = Enumerable.Range(0, 12).Select(i => new AdventureTrail(i, 0, seed)).ToArray();
+    Check(routes.Select(r => r.LayoutSeed).Distinct().Count() == routes.Length, "New layout each walk");
+    foreach (var route in routes.Take(4))
+        Check(File.Exists(Path.Combine(dollRoot, "..", route.Vista + ".jpg")), "Missing encounter backdrop");
     Check(routes.Take(6).Select(route => route.Species).Distinct().Count() == 6, "Six distinct encounters");
-    Check(routes.Take(4).Select(route => route.Forest).Distinct().Count() == 4, "Four distinct forests");
+    Check(routes.Take(4).Select(route => route.Forest).Distinct().Count() == 4, "Four distinct regions");
     for (int i = 0; i < routes.Length; i++)
     {
         if (i > 0)
-            Check(routes[i].Species != routes[i-1].Species && routes[i].Forest != routes[i-1].Forest,
+            Check(routes[i].Species != routes[i-1].Species && routes[i].Forest != routes[i-1].Forest &&
+                routes[i].Forest == routes[i-1].NextRegion,
                 "Adjacent encounters change forest and species across bag boundaries");
         var resume = new AdventureTrail(i, 0, seed);
         resume.Meet();
-        Check(resume.Arrived && resume.Species == routes[i].Species && resume.Forest == routes[i].Forest,
+        Check(resume.Arrived && resume.Species == routes[i].Species && resume.Forest == routes[i].Forest &&
+            resume.LayoutSeed == routes[i].LayoutSeed && resume.Progress == 1,
             "Return to the same encounter after solving or resuming");
     }
 }

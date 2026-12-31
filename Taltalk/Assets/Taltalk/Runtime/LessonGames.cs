@@ -22,8 +22,11 @@ namespace Taltalk
 
         private void CreateStage(string cleanBackground, bool aboveHint = false, bool finale = false)
         {
-            bool painted = SceneArt(cleanBackground) != null;
-            if (painted) SetBackdrop(cleanBackground);
+            // Keep the landmark from the walk while preserving the activity's camera and props.
+            bool encounter = !finale && checkpoint?.EncounterReached == true && currentRoute != null;
+            string artwork = encounter ? currentRoute.Vista : cleanBackground;
+            bool painted = SceneArt(artwork) != null;
+            if (painted) SetBackdrop(artwork);
             stage = ToyStage.Attach(page, sound, renderQuality);
             if (stage == null)
             {
@@ -34,7 +37,7 @@ namespace Taltalk
             stage.FramePainting(backdrop);
             stage.Companion(WithPanda, !ReduceMotion, x: .154f, y: aboveHint ? .377f : .35f,
                 size: aboveHint ? 1.58f : 1.70f, cheerHeight: aboveHint ? .43f : .49f);
-            if (!finale && checkpoint?.EncounterReached == true) stage.ShowChallenger(ChallengerVariant);
+            if (encounter) stage.ShowChallenger(ChallengerVariant);
             stage.Decorate(cleanBackground, !ReduceMotion);
             if (!finale)
             {
