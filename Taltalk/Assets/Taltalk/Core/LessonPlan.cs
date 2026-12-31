@@ -89,6 +89,9 @@ namespace Taltalk.Core
             return item.RotateChoices(Math.Abs(seed) % 3);
         }
 
+        internal LessonItem AsPictureWord() => new LessonItem(Activity.PictureWord, Cue,
+            options: Options, answer: Answer, artwork: Cue, wordText: Options[Answer]);
+
         internal static LessonItem PictureToWord(WordEntry entry, int seed)
         {
             var wrong = WordCatalog.WordDistractors(entry, seed);
@@ -455,6 +458,102 @@ namespace Taltalk.Core
             return LessonItem.WordBlank(entry, blank, (int)syllableIndex + 1);
         }
 
+        private static readonly Activity[] DailySets =
+        {
+            Activity.Listen, Activity.Word, Activity.Count, Activity.Trace,
+            Activity.Sequence, Activity.PictureWord, Activity.WordToPicture, Activity.More,
+            Activity.EquationAdd, Activity.InitialSound, Activity.WordBuild, Activity.Trace,
+            Activity.Add, Activity.Remove, Activity.Fewer, Activity.EquationSub,
+            Activity.Larger, Activity.Smaller
+        };
+
+        // Advance by sets, not by individual problems. Matching sounds and words share a row.
+        internal static LessonItem DailyAdventureItem(long index, int skill, int seed)
+        {
+            const int size = LessonDeck.SetSize;
+            long set = index / size;
+            int slot = (int)(index % size);
+            int step = (int)(set % DailySets.Length);
+            long cycle = set / DailySets.Length;
+            long n = cycle * size + slot;
+            int shift = (int)((uint)seed % size);
+            long syllable = cycle * size + (slot + shift) % size;
+            int key = (int)((n + (uint)seed) % 10000);
+            switch (DailySets[step])
+            {
+                case Activity.Listen: return ListenForSyllable(syllable).RotateChoices(key);
+                case Activity.Word: return PairedWordForSyllable(syllable).RotateChoices(key);
+                case Activity.Count:
+                    var fruit = cycle == 0 ? Counting[slot] : LargeCounting[(int)((n-size) % LargeCounting.Length)];
+                    return seed == 0 ? fruit : LessonItem.Count(new FruitQuestion((FruitKind)(key % 3),
+                        fruit.Fruit.Quantity, fruit.Fruit.Choices.Skip(key%3).Concat(fruit.Fruit.Choices.Take(key%3)).ToArray()));
+                case Activity.Trace:
+                    int tab = step == 3 ? (cycle % 2 == 0 ? 2 : 0) : (cycle % 2 == 0 ? 1 : 3);
+                    return LessonItem.Trace(tab, (int)((cycle / 2 * size + slot) % GlyphCatalog.For(tab).Count));
+                case Activity.Sequence: return SequenceWorld[(int)(n % SequenceWorld.Length)].RotateChoices(key);
+                case Activity.PictureWord: return PictureWordAt(n).RotateChoices(key);
+                case Activity.WordToPicture: return WordToPictureAt(n).RotateChoices(key);
+                case Activity.InitialSound: return InitialSoundAt(n).RotateChoices(key);
+                case Activity.WordBuild: return WordBuildAt(n).RotateChoices(key);
+                case Activity.EquationAdd:
+                case Activity.EquationSub:
+                    bool subtract = DailySets[step] == Activity.EquationSub;
+                    if (cycle > 0) return BuildProgressiveEquation(subtract, n + 30, 3);
+                    var equations = EquationWorld.Where(item => item.Activity == DailySets[step]).ToArray();
+                    return equations[slot + (skill > 0 ? (subtract ? 2 : 3) : 0)].RotateChoices(key);
+                case Activity.Add:
+                case Activity.Remove:
+                    var operations = Operations.Where(item => item.Activity == DailySets[step]).ToList();
+                    ExtendPractice(operations);
+                    return operations[slot].RotateChoices(key);
+                default: return ComparePractice(DailySets[step], slot);
+            }
+        }
+
+        private static LessonItem ComparePractice(Activity activity, int slot)
+        {
+            int[] left = { 3, 4, 1, 5, 2 };
+            int[] right = { 5, 1, 2, 3, 4 };
+            return LessonItem.Compare(activity, left[slot], right[slot]);
+        }
+
+        internal static void ExtendPractice(List<LessonItem> bank)
+        {
+            Activity type = bank[0].Activity;
+            void Include(IEnumerable<LessonItem> pool)
+            {
+                foreach (var item in pool)
+                {
+                    if (bank.Count >= LessonDeck.SetSize) break;
+                    if (item.Activity == type && !bank.Contains(item)) bank.Add(item);
+                }
+            }
+            switch (type)
+            {
+                case Activity.Add:
+                case Activity.Remove:
+                    Include(Operations.Where(item => !bank.Any(b => b.Left == item.Left && b.Right == item.Right)));
+                    Include(new[] {
+                        LessonItem.Transfer(false, 1, 1, 0, "2", "3", "4"),
+                        LessonItem.Transfer(false, 2, 2, 1, "3", "4", "5"),
+                        LessonItem.Transfer(true, 3, 2, 0, "1", "2", "3"),
+                        LessonItem.Transfer(true, 4, 2, 2, "1", "3", "2")
+                    });
+                    break;
+                case Activity.More: case Activity.Fewer: case Activity.Larger: case Activity.Smaller:
+                    Include(Enumerable.Range(0, LessonDeck.SetSize).Select(i => ComparePractice(type, i))
+                        .Where(item => !bank.Any(b => b.Left == item.Left && b.Right == item.Right)));
+                    break;
+                case Activity.Trace: Include(Writing); break;
+                case Activity.Listen: Include(Listening.Skip(bank.Count)); break;
+                case Activity.Count: Include(Counting.Skip(bank.Count)); break;
+                case Activity.Sequence: Include(SequenceWorld.Skip(bank.Count)); break;
+                case Activity.InitialSound: Include(InitialSoundWorld.Skip(bank.Count)); break;
+                case Activity.EquationAdd: case Activity.EquationSub:
+                    Include(EquationWorld.Where(i => i.Activity == type).Skip(bank.Count)); break;
+            }
+        }
+
         private static IReadOnlyList<LessonItem> BuildDaily(int minutes, int skill, int round)
         {
             int recommended = RecommendedDailyCount(minutes);
@@ -700,10 +799,11 @@ namespace Taltalk.Core
         }
 
         public static bool CanContinueDaily(string savedDay, string today, int index, int minutes, bool hasActivity,
-            int round = 0, bool previousPlan = false)
+            int round = 0, bool previousPlan = false, bool grouped = false)
         {
             if (string.IsNullOrEmpty(savedDay) || round < 0) return false;
-            int count = previousPlan ? OpeningCount(OpeningLength(minutes)) :
+            int count = grouped ? (round == 0 ? LessonDeck.DailyQuestions(minutes) : LessonDeck.ExtraQuestions) :
+                previousPlan ? OpeningCount(OpeningLength(minutes)) :
                 round == 0 ? RecommendedDailyCount(minutes) : DailyContinuationCount;
             if (index < 0 || index > count) return false;
             return savedDay == today || (round == 0 && index < count && (index > 0 || hasActivity));
@@ -715,6 +815,8 @@ namespace Taltalk.Core
         public int Index { get; private set; }
         public IReadOnlyList<LessonItem> Items { get; }
         public bool Finished => Index == Items.Count;
+        public int EncounterIndex => Index / LessonDeck.SetSize;
+        public bool WithinEncounter => !Finished && Index % LessonDeck.SetSize != 0;
         public LessonItem Current => Items[Index];
 
         public LessonProgress(IReadOnlyList<LessonItem> items, int index = 0)

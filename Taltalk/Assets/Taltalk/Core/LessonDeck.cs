@@ -6,6 +6,56 @@ namespace Taltalk.Core
 {
     public static class LessonDeck
     {
+        public const int SetSize = 5;
+        public const int ExtraQuestions = 15;
+
+        public static int DailyQuestions(int minutes) => RoundUp(LessonPlan.RecommendedDailyCount(minutes));
+        private static int RoundUp(int count) => (count + SetSize - 1) / SetSize * SetSize;
+
+        public static long DailyOffset(int minutes, int round) => round <= 0 ? 0 :
+            DailyQuestions(minutes) + ((long)round - 1) * ExtraQuestions;
+
+        // Keep the original decks as content banks and as a reference for migrating old saves.
+        public static IReadOnlyList<LessonItem> DealAdventure(LessonMode mode, int seed = 0, int minutes = 15,
+            int skill = 0, ReviewSkill focus = ReviewSkill.Sounds, int dailyRound = 0, Activity challenge = Activity.Listen)
+        {
+            if (mode == LessonMode.Today)
+            {
+                int length = dailyRound == 0 ? DailyQuestions(minutes) : ExtraQuestions;
+                long first = DailyOffset(minutes, dailyRound);
+                return Enumerable.Range(0, length)
+                    .Select(i => LessonPlan.DailyAdventureItem(first + i, skill, seed)).ToArray();
+            }
+
+            if (mode == LessonMode.EnglishPictures && seed != 0)
+                return EnglishLessons.Deal(new Random(seed), RoundUp(EnglishLessons.Pictures.Count));
+
+            var source = Deal(mode, seed, minutes, skill, focus, dailyRound, challenge);
+            if (mode == LessonMode.HangulPictures)
+                source = source.Select(item => item.Activity == Activity.Listen
+                    ? item.AsPictureWord() : item).ToArray();
+
+            if (mode == LessonMode.Review)
+            {
+                var target = source.Any(q => q.Activity == challenge) ? challenge : source[0].Activity;
+                source = source.Where(q => q.Activity == target).Take(SetSize).ToArray();
+            }
+            var result = new List<LessonItem>();
+            foreach (var group in source.GroupBy(item => item.Activity))
+            {
+                var bank = group.ToList();
+                int length = RoundUp(bank.Count);
+                if (bank.Count < SetSize)
+                    LessonPlan.ExtendPractice(bank);
+                for (int i = 0; i < length; i++)
+                {
+                    var item = bank[i % bank.Count];
+                    result.Add(i < bank.Count ? item : item.RotateChoices(1 + i % 2));
+                }
+            }
+            return result;
+        }
+
         // Seed zero represents the fixed decks in saves from before randomized lessons.
         public static IReadOnlyList<LessonItem> Deal(LessonMode mode, int seed, int minutes = 15, int skill = 0,
             ReviewSkill focus = ReviewSkill.Sounds, int dailyRound = 0, Activity challenge = Activity.Listen)

@@ -53,7 +53,7 @@ namespace Taltalk
                 PictureCard("Apple", left + .054f, .49f, left + width - .054f, .717f, "apple");
                 StoryHeading("apple", left + .029f, .35f, left + width - .029f, .496f, 5, size: 40);
             }
-            var items = LessonPlan.Build(mode);
+            var items = LessonDeck.DealAdventure(mode);
             var saved = ReadCheckpoint(mode);
             int answered = Mathf.Clamp(saved?.Index ?? 0, 0, items.Count);
             if (answered > 0)

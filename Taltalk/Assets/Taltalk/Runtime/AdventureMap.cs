@@ -96,6 +96,7 @@ namespace Taltalk
             if (previous == null || previous.Index < offset) return null;
             int length = LessonPlan.Build(mode).Count;
             int index = Mathf.Clamp(previous.Index - offset, 0, length);
+            if (index == length) index = LessonDeck.DealAdventure(mode).Count;
             return new Checkpoint
             {
                 Version = SaveVersion,
@@ -112,7 +113,7 @@ namespace Taltalk
             if ((PlayerPrefs.GetInt(AwardsKey, 0) & (1 << (int)mode)) != 0) return true;
             if ((mode == LessonMode.Counting && MathSkill >= 1) || (mode == LessonMode.Operations && MathSkill >= 2))
                 return true;
-            return ReadCheckpoint(mode)?.Index == LessonPlan.Build(mode).Count;
+            return ReadCheckpoint(mode)?.Index == LessonDeck.DealAdventure(mode).Count;
         }
 
         private static void RecordAward(LessonMode mode)
@@ -124,7 +125,7 @@ namespace Taltalk
         }
 
         private void StartWorld(LessonMode world) =>
-            OpenLesson(world, ReadCheckpoint(world)?.Index == LessonPlan.Build(world).Count);
+            OpenLesson(world, ReadCheckpoint(world)?.Index == LessonDeck.DealAdventure(world).Count);
 
         private void ShowHangulMap()
         {

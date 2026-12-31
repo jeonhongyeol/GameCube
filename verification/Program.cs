@@ -1154,3 +1154,54 @@ for (int seed = 0; seed < 100; seed++)
     }
 }
 Console.WriteLine("Verified encounter variety and replay across 100 seeds.");
+
+static void CheckAdventureSets(IReadOnlyList<LessonItem> items)
+{
+    Check(items.Count > 0 && items.Count % 5 == 0, "No incomplete encounter");
+    var cursor = new LessonProgress(items);
+    for (int i = 0; i < items.Count; i++)
+    {
+        var q = cursor.Current;
+        Check(q.Activity == items[i / 5 * 5].Activity, $"One activity per encounter, index {i}");
+        Check(cursor.EncounterIndex == i / 5, "Monster index");
+        if (q.Activity == Activity.WordBuild)
+            Check(string.Concat(q.Options).OrderBy(c => c).SequenceEqual(q.WordText.OrderBy(c => c)), "All syllable tiles present");
+        else if (q.Options.Length > 0)
+            Check(q.Answer >= 0 && q.Answer < q.Options.Length && q.Options.Distinct().Count() == q.Options.Length,
+                $"Answer choices for {q.Activity}");
+        if (q.Activity is Activity.Add or Activity.Remove or Activity.EquationAdd or Activity.EquationSub)
+            Check(int.Parse(q.Options[q.Answer]) == (q.Activity is Activity.Add or Activity.EquationAdd ?
+                q.Left + q.Right : q.Left - q.Right), "Arithmetic answer");
+        Check(cursor.TryCommit(i) && !cursor.TryCommit(i), "One correct answer per slot");
+        Check(cursor.WithinEncounter == (i % 5 != 4), "Only leave after question five");
+        Check(new LessonProgress(items, i + 1).WithinEncounter == cursor.WithinEncounter, "Resume same group");
+    }
+}
+
+foreach (int setSeed in new[] { 0, 1, 7817, int.MaxValue })
+{
+    foreach (LessonMode mode in Enum.GetValues(typeof(LessonMode)))
+        CheckAdventureSets(LessonDeck.DealAdventure(mode, setSeed));
+    foreach (Activity challenge in Enum.GetValues(typeof(Activity)))
+    {
+        var reviewSet = LessonDeck.DealAdventure(LessonMode.Review, setSeed, skill: 2,
+            focus: ReviewHistory.FromActivity(challenge), challenge: challenge);
+        Check(reviewSet.Count == 5, "Five review questions");
+        CheckAdventureSets(reviewSet);
+    }
+    foreach (int minutes in new[] { 10, 15, 20 })
+    foreach (int level in new[] { 0, 1, 2 })
+    {
+        long groupOffset = 0;
+        for (int round = 0; round < 16; round++)
+        {
+            var groupDeck = LessonDeck.DealAdventure(LessonMode.Today, setSeed, minutes, level, dailyRound: round);
+            CheckAdventureSets(groupDeck);
+            Check(LessonDeck.DailyOffset(minutes, round) == groupOffset, "Continuous daily progress");
+            Check(LessonPlan.CanContinueDaily(today, today, groupDeck.Count, minutes, true, round, grouped: true),
+                "Save the completed set before starting the next daily round");
+            groupOffset += groupDeck.Count;
+        }
+    }
+}
+Console.WriteLine("Verified five-question encounters, resuming, reviews and continuous daily sets.");

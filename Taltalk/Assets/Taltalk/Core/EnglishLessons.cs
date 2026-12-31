@@ -60,12 +60,13 @@ namespace Taltalk.Core
                 Original[(i + 2) % Original.Length].Word,
                 Original[(i + 5) % Original.Length].Word).RotateChoices(i % 3)).ToArray());
 
-        internal static IReadOnlyList<LessonItem> Deal(Random random)
+        internal static IReadOnlyList<LessonItem> Deal(Random random, int count = 0)
         {
+            if (count == 0) count = Pictures.Count;
             var deck = Vocabulary.OrderBy(_ => random.Next()).ToArray();
-            return deck.Take(Pictures.Count).Select((item, i) =>
+            return deck.Take(count).Select((item, i) =>
                 LessonItem.EnglishPicture(item.Cue, item.Art, item.Meaning, item.Word,
-                    deck[i + Pictures.Count].Word, deck[i + 2 * Pictures.Count].Word)
+                    deck[i + count].Word, deck[i + 2 * count].Word)
                     .RotateChoices(random.Next(3))).ToArray();
         }
 

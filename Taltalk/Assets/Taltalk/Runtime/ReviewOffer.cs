@@ -32,7 +32,7 @@ namespace Taltalk
         {
             var saved = ReadCheckpoint(LessonMode.Review);
             bool continueReview = saved != null &&
-                saved.Index >= 0 && saved.Index < LessonPlan.Build(LessonMode.Review, saved.Minutes, saved.Skill,
+                saved.Index >= 0 && saved.Index < LessonDeck.DealAdventure(LessonMode.Review, saved.DeckSeed, saved.Minutes, saved.Skill,
                     saved.ReviewFocus, challenge: saved.ReviewChallenge).Count;
             ReviewSkill? recommended = continueReview ? saved.ReviewFocus : ReviewProfile().Recommend(MathSkill);
             if (!recommended.HasValue) return null;

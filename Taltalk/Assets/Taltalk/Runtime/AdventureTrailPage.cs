@@ -109,7 +109,7 @@ namespace Taltalk
             trail.Advance(Time.unscaledDeltaTime);
             if (!wasAtEncounter && trail.Arrived)
             {
-                adventureHint.text = "몬스터가 길을 막았어. 문제를 풀어 길을 열자!";
+                adventureHint.text = "다섯 문제를 풀어 길을 열자!";
                 adventureMoveCaption.text = "도전하기";
                 adventureMove.image.preserveAspect = false;
                 ApplyWritingFrame(adventureMove.image, WritingTone.Leaf);
@@ -322,6 +322,7 @@ namespace Taltalk
         private Toy BuildTrailMonster(float x, float y, float size, int variant)
         {
             var monster = Root("Trail monster", x, y, size);
+            monster.KeepOnRefresh = true;
             string[] species = { "Sprout", "Bunny", "Puffin", "Toadstool", "Dragon", "Bee" };
             if (AttachModel(monster, species[variant], Vector3.zero, Vector3.one)) return monster;
             var fur = variant switch

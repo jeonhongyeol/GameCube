@@ -87,9 +87,9 @@ namespace Taltalk
             };
             string repeat = english || pictures ? instruction : "GuideListenTap";
             string target = exercise.Options[exercise.Answer];
-            // Move between sets every three cards without changing scenery on resume.
+            // Move between encounters without changing scenery on resume.
             int scene = checkpoint.DeckSeed == 0 ? 0 :
-                (checkpoint.DeckSeed % 3 + displayedIndex / 3 + checkpoint.DailyRound % 3) % 3;
+                (checkpoint.DeckSeed % 3 + lesson.EncounterIndex + checkpoint.DailyRound % 3) % 3;
             string backdropKey = scene == 1 ? "Garden" : scene == 2 ? "CreekClean" : "Meadow";
             if (english)
                 backdropKey = scene == 1 ? "SunMeadow" : scene == 2 ? "AdventureGrove" : "AlphabetGarden";
@@ -136,25 +136,8 @@ namespace Taltalk
                 EnglishLetterCard(exercise.CardText, exercise.Cue, () => ShowFeedback(PairName(exercise.CardText), true));
             else stage?.AddLantern(.088f, .605f, .89f, !ReduceMotion);
             int retries = 0;
-            int lit = 0, lights = 0;
-            for (int i = 0; i < lesson.Items.Count; i++)
-            {
-                if (lesson.Items[i].Activity != Activity.Listen && lesson.Items[i].Activity != Activity.PictureWord) continue;
-                lights++;
-                if (i < displayedIndex) lit++;
-            }
-            if (lessonMode == LessonMode.Today)
-            {
-                lights = 5;
-                lit %= lights;
-            }
-            else if (english || lights > 5)
-            {
-                int groupStart = (lit / 5) * 5;
-                lights = Mathf.Min(5, lights - groupStart);
-                lit -= groupStart;
-            }
-            stage?.MeadowProgress(lights, lit);
+            int lit = displayedIndex % LessonDeck.SetSize;
+            stage?.MeadowProgress(LessonDeck.SetSize, lit);
 
             RectTransform answerBubble = null;
             GuideToward((RectTransform)activityReplay.transform);

@@ -10,7 +10,7 @@ namespace Taltalk
 {
     public sealed partial class PracticeApp
     {
-        private const int SaveVersion = 2;
+        private const int SaveVersion = 3;
         private const string MinutesKey = "Taltalk.daily.minutes";
         private const string SkillKey = "Taltalk.math.skill";
         private const string MotionKey = "Taltalk.settings.reduceMotion";
@@ -320,9 +320,10 @@ namespace Taltalk
             if (restart && HasAward(mode)) RecordAward(mode);
             lessonMode = mode;
             checkpoint = LoadCheckpoint(mode, restart, focus);
-            var items = LessonDeck.Deal(mode, checkpoint.DeckSeed, checkpoint.Minutes, checkpoint.Skill, checkpoint.ReviewFocus,
+            var items = LessonDeck.DealAdventure(mode, checkpoint.DeckSeed, checkpoint.Minutes, checkpoint.Skill, checkpoint.ReviewFocus,
                 checkpoint.DailyRound, checkpoint.ReviewChallenge);
             lesson = new LessonProgress(items, checkpoint.Index);
+            if (lesson.WithinEncounter) checkpoint.EncounterReached = true;
             PersistLesson();
             ShowCurrentLesson(returning);
         }
@@ -351,9 +352,18 @@ namespace Taltalk
             }
             catch (ArgumentException) { return null; }
             if (saved == null || saved.Version < 1 || saved.Version > SaveVersion) return null;
-            if (mode != LessonMode.Today) return saved;
+            if (mode != LessonMode.Today)
+            {
+                // A completed older chapter must stay completed after rounding up its last set.
+                if (saved.Version < 3 && mode != LessonMode.Hangul && saved.Index > 0 &&
+                    saved.Index == LessonPlan.Build(mode, saved.Minutes, saved.Skill, saved.ReviewFocus,
+                        challenge: saved.ReviewChallenge).Count)
+                    saved.Index = LessonDeck.DealAdventure(mode, saved.DeckSeed, saved.Minutes, saved.Skill,
+                        saved.ReviewFocus, challenge: saved.ReviewChallenge).Count;
+                return saved;
+            }
             if (!LessonPlan.CanContinueDaily(saved.Day, includePast ? saved.Day : Day, saved.Index,
-                saved.Minutes, saved.Seconds > 0, saved.DailyRound, previousPlan: saved.Version == 1)) return null;
+                saved.Minutes, saved.Seconds > 0, saved.DailyRound, previousPlan: saved.Version == 1, grouped: saved.Version >= 3)) return null;
             if (saved.Version == 1) saved.Attempts = Math.Max(saved.Attempts, saved.Index);
             return saved;
         }
@@ -390,13 +400,13 @@ namespace Taltalk
                 }
                 checkpoint.DailyRound = checkpoint.DailyRound == int.MaxValue ? 1 : checkpoint.DailyRound + 1;
                 if (checkpoint.DeckSeed == 0) checkpoint.DeckSeed = UnityEngine.Random.Range(1, int.MaxValue);
-                lesson = new LessonProgress(LessonDeck.Deal(LessonMode.Today, checkpoint.DeckSeed, checkpoint.Minutes, checkpoint.Skill,
+                lesson = new LessonProgress(LessonDeck.DealAdventure(LessonMode.Today, checkpoint.DeckSeed, checkpoint.Minutes, checkpoint.Skill,
                     dailyRound: checkpoint.DailyRound));
                 PersistLesson();
             }
 
-            currentRoute = adventureTrail ?? new AdventureTrail(lesson.Index, checkpoint.DailyRound,
-                checkpoint.DeckSeed, lessonMode == LessonMode.Today ? DailyOffset : 0);
+            currentRoute = adventureTrail ?? new AdventureTrail(lesson.EncounterIndex, checkpoint.DailyRound,
+                checkpoint.DeckSeed, lessonMode == LessonMode.Today ? DailyOffset / LessonDeck.SetSize : 0);
             if (!checkpoint.EncounterReached)
             {
                 ShowAdventureTrail(clearedEncounter);
@@ -452,30 +462,27 @@ namespace Taltalk
                 24, .322f, .868f, .705f, .975f);
             progress.fontStyle = FontStyle.Bold;
             if (daily) DailySkipButton(writing: false);
-            else
+            progress.rectTransform.anchorMax = new Vector2(.56f, .94f);
+            var track = Rect(progress.transform.parent, "Progress rail", .582f, .42f, .928f, .60f).gameObject.AddComponent<ProgressRail>();
+            track.raycastTarget = false;
+            const int groupSize = LessonDeck.SetSize;
+            int firstBead = lesson.EncounterIndex * groupSize;
+            int beads = Mathf.Min(groupSize, lesson.Items.Count - firstBead);
+            int doneInGroup = Mathf.Clamp(displayedIndex - firstBead, 0, beads);
+            track.FillFraction = beads > 1 ? (float)doneInGroup / (beads - 1) : 1f;
+            for (int i = 0; i < beads; i++)
             {
-                progress.rectTransform.anchorMax = new Vector2(.56f, .94f);
-                var track = Rect(progress.transform.parent, "Progress rail", .582f, .42f, .928f, .60f).gameObject.AddComponent<ProgressRail>();
-                track.raycastTarget = false;
-                int groupSize = LessonPlan.IsEnglish(lessonMode) ? 5 : lesson.Items.Count > 10 ? 8 : lesson.Items.Count;
-                int firstBead = groupSize > 0 ? displayedIndex / groupSize * groupSize : 0;
-                int beads = Mathf.Min(groupSize, lesson.Items.Count - firstBead);
-                int doneInGroup = Mathf.Clamp(displayedIndex - firstBead, 0, beads);
-                track.FillFraction = beads > 1 ? (float)doneInGroup / (beads - 1) : 1f;
-                for (int i = 0; i < beads; i++)
-                {
-                    int question = firstBead + i;
-                    float span = .35f / beads;
-                    float left = .582f + i * span;
-                    var bead = Rect(progress.transform.parent, "Lesson progress bead", left, .32f, left + span * .78f, .70f);
-                    var light = bead.gameObject.AddComponent<LessonProgressBead>();
-                    light.raycastTarget = false;
-                    light.Current = question == displayedIndex;
-                    light.color = question < displayedIndex ? new Color32(246, 186, 48, 255)
-                        : question == displayedIndex ? new Color32(106, 206, 108, 255) : new Color32(226, 194, 144, 255);
-                }
-                JourneyBadge(.714f, .875f, .812f, .975f);
+                int question = firstBead + i;
+                float span = .35f / beads;
+                float left = .582f + i * span;
+                var bead = Rect(progress.transform.parent, "Lesson progress bead", left, .32f, left + span * .78f, .70f);
+                var light = bead.gameObject.AddComponent<LessonProgressBead>();
+                light.raycastTarget = false;
+                light.Current = question == displayedIndex;
+                light.color = question < displayedIndex ? new Color32(246, 186, 48, 255)
+                    : question == displayedIndex ? new Color32(106, 206, 108, 255) : new Color32(226, 194, 144, 255);
             }
+            if (!daily) JourneyBadge(.714f, .875f, .812f, .975f);
             if (woodenSign)
             {
                 for (int side = 0; side < 2; side++)
@@ -499,11 +506,9 @@ namespace Taltalk
         }
 
         private static bool DailyGoalReached(Checkpoint saved) => saved.DailyRound > 0 ||
-            saved.Index >= LessonPlan.RecommendedDailyCount(saved.Minutes) || saved.Seconds >= saved.Minutes * 60;
+            saved.Index >= LessonDeck.DailyQuestions(saved.Minutes) || saved.Seconds >= saved.Minutes * 60;
 
-        private long DailyOffset => checkpoint.DailyRound <= 0 ? 0 :
-            LessonPlan.RecommendedDailyCount(checkpoint.Minutes) +
-            ((long)checkpoint.DailyRound - 1) * LessonPlan.DailyContinuationCount;
+        private long DailyOffset => LessonDeck.DailyOffset(checkpoint.Minutes, checkpoint.DailyRound);
 
         private string DailyStepLabel()
         {
@@ -528,7 +533,7 @@ namespace Taltalk
             if (lessonMode != LessonMode.Today || lesson == null || !AcceptingAnswer || !lesson.TryCommit(displayedIndex)) return;
             questionActive = false;
             checkpoint.Skipped++;
-            checkpoint.EncounterReached = false;
+            checkpoint.EncounterReached = lesson.WithinEncounter;
             if (checkpoint.Retries > 0 || checkpoint.RequestedHelp)
                 RecordReview(lesson.Items[displayedIndex].Activity);
             checkpoint.Retries = 0;
@@ -564,7 +569,7 @@ namespace Taltalk
             EndChildGuide();
             if (activityReplay != null) activityReplay.interactable = false;
             checkpoint.Attempts++;
-            checkpoint.EncounterReached = false;
+            checkpoint.EncounterReached = lesson.WithinEncounter;
             bool retried = checkpoint.Retries > 0;
             if (checkpoint.CurrentHelp) checkpoint.Helped++;
             checkpoint.CurrentHelp = false;
@@ -593,9 +598,10 @@ namespace Taltalk
             if (dailyRecommendation) sound.Then("GuideDailyMore");
             if (lessonMode == LessonMode.HangulWriting) stage?.PlaceBridgeStep(displayedIndex, !ReduceMotion);
             CelebrateStage();
-            stage?.ClearChallenger(!ReduceMotion);
+            if (!lesson.WithinEncounter) stage?.ClearChallenger(!ReduceMotion);
 
-            pendingAdvance = StartCoroutine(AdvanceAfterFeedback(page, feedbackTime, ShowEscape));
+            Action next = lesson.WithinEncounter ? () => ShowCurrentLesson() : ShowEscape;
+            pendingAdvance = StartCoroutine(AdvanceAfterFeedback(page, feedbackTime, next));
         }
 
         private void UseHelp(bool requested = true)
