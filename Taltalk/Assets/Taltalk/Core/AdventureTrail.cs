@@ -4,6 +4,22 @@ namespace Taltalk.Core
 {
     public sealed class AdventureTrail
     {
+        // Foot-level pivots. Small wings, tall ears and long necks stay in proportion.
+        private static readonly (string Model, float Scale)[] Friends =
+        {
+            ("Bunny", .84f), ("Koala", .94f), ("LionCub", 1.03f), ("Puffin", .86f),
+            ("TigerCub", 1.02f), ("Duckling", .73f), ("Elephant", 1.14f), ("Otter", .83f),
+            ("Calf", 1.06f), ("PandaCub", 1.04f), ("Giraffe", 1.01f), ("Bee", .69f),
+            ("Seal", .91f), ("StarFox", .89f), ("Puppy", .92f), ("Lamb", .95f)
+        };
+        public static int SpeciesCount => Friends.Length;
+        public string FriendModel => Friends[Species].Model;
+        public float FriendScale { get; }
+        public bool Hovers => FriendModel == "Bee" || FriendModel == "StarFox";
+
+        public float QuizScale(float width, float height) =>
+            Math.Min(.63f * FriendScale, Math.Min(1.06f / width, 1.12f / height));
+
         private const float TrailStart = -2;
         private const float MeetDistance = 2.1f;
         private const float Speed = 4.5f;
@@ -14,11 +30,12 @@ namespace Taltalk.Core
             StartZ = Position;
             MonsterZ = Position + 7.4f + ((questionIndex % 4 + round % 4) % 4) * .85f;
 
-            Species = Pick(questionIndex, seed ^ round, 6);
             LayoutSeed = unchecked(seed * 397 ^ questionIndex * 7919 ^ round * 104729);
             long step = regionOffset + questionIndex;
-            Forest = RegionAt(step, seed);
-            NextRegion = RegionAt(step + 1, seed);
+            Species = ShuffledAt(step, seed, SpeciesCount);
+            FriendScale = Friends[Species].Scale * (.95f + new Random(LayoutSeed ^ 0x7193).Next(11) * .01f);
+            Forest = ShuffledAt(step, seed ^ 0x53AC, 4);
+            NextRegion = ShuffledAt(step + 1, seed ^ 0x53AC, 4);
         }
 
         public int Species { get; }
@@ -27,37 +44,28 @@ namespace Taltalk.Core
         public int Forest { get; }
         public int NextRegion { get; }
 
-        // Each quartet has its own seed. A boundary swap never changes its last entry,
-        // so even a very long daily run only needs the previous and current quartet.
-        private static int RegionAt(long step, int seed)
+        // Only swap the first two slots at a repeat boundary. The previous bag's
+        // last slot is thus stable even when resuming across daily rounds.
+        private static int ShuffledAt(long step, int seed, int count)
         {
-            long group = step / 4;
-            int SeedFor(long index) => unchecked((int)(index * 7919) ^ seed ^ 0x53AC);
-            int offset = (int)(step % 4);
-            int key = SeedFor(group);
-            if (group > 0 && offset < 2 && Pick(0, key, 4) == Pick(3, SeedFor(group - 1), 4))
-                offset = 1 - offset;
-            return Pick(offset, key, 4);
-        }
-
-        // Rebuild the short shuffled bags from the saved deck seed on resume.
-        private static int Pick(int index, int seed, int count)
-        {
-            var random = new Random(seed);
-            var order = new int[count];
-            for (int i = 0; i < count; i++) order[i] = i;
-            int last = -1;
-            for (int batch = 0; batch <= index / count; batch++)
+            long group = step / count;
+            int offset = (int)(step % count);
+            int[] Bag(long index)
             {
+                var random = new Random(unchecked((int)(index * 7919) ^ seed));
+                var order = new int[count];
+                for (int i = 0; i < count; i++) order[i] = i;
                 for (int i = count - 1; i > 0; i--)
                 {
                     int j = random.Next(i + 1);
                     (order[i], order[j]) = (order[j], order[i]);
                 }
-                if (order[0] == last) (order[0], order[1]) = (order[1], order[0]);
-                last = order[count - 1];
+                return order;
             }
-            return order[index % count];
+            var bag = Bag(group);
+            if (group > 0 && offset < 2 && bag[0] == Bag(group - 1)[count - 1])
+                offset = 1 - offset;
+            return bag[offset];
         }
 
         public void Meet()

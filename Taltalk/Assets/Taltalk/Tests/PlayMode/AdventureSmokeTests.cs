@@ -182,6 +182,10 @@ namespace Taltalk.Tests
             var backdrop = GameObject.Find("Taltalk canvas").GetComponent<RawImage>();
             var originalRegion = backdrop.texture.name;
             StringAssert.StartsWith("TrailVista", originalRegion);
+            var firstFriend = GameObject.Find("Trail monster");
+            string model = firstFriend == null ? null : firstFriend.transform.GetChild(0).name;
+            float trailSize = firstFriend == null ? 0 : firstFriend.transform.localScale.x;
+            if (model != null) StringAssert.StartsWith("Blender ", model);
             var camera = GameObject.Find("Toy camera")?.transform;
             Vector3 start = camera != null ? camera.position : Vector3.zero;
             Assert.That(FindButton("왼쪽"), Is.Null);
@@ -211,13 +215,27 @@ namespace Taltalk.Tests
                     Assert.That(FindButton("도전하기"), Is.Null);
                     Assert.That(backdrop.texture.name, Is.EqualTo(originalRegion));
                 }
+                if (model != null)
+                {
+                    var guest = GameObject.Find("Trail monster").transform;
+                    Assert.That(guest.GetChild(0).name, Is.EqualTo(model));
+                    Assert.That(guest.localScale.x, Is.LessThan(trailSize));
+                }
                 Tap(answers[i]);
             }
 
             yield return WaitForLabel("몬스터가 도망갔어!");
+            if (model != null)
+            {
+                var visitor = GameObject.Find("Trail monster").transform;
+                Assert.That(visitor.GetChild(0).name, Is.EqualTo(model));
+                Assert.That(visitor.localScale.x, Is.EqualTo(trailSize).Within(.001f));
+            }
             Assert.That(backdrop.texture.name, Is.EqualTo(originalRegion));
             yield return WaitForLabel("길이 열렸어! 다음 모험을 계속하자.");
             Assert.That(backdrop.texture.name, Is.Not.EqualTo(originalRegion));
+            if (model != null)
+                Assert.That(GameObject.Find("Trail monster").transform.GetChild(0).name, Is.Not.EqualTo(model));
             Assert.That(FindButton("앞으로"), Is.Not.Null);
             Assert.That(FindButton("도전하기"), Is.Null);
         }

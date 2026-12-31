@@ -1127,18 +1127,44 @@ foreach (int question in new[] { 0, 1, 2, 9, 55 })
 }
 Console.WriteLine("Verified single-tap adventure movement and monster proximity gating.");
 
+var friendBounds = new Dictionary<string, (float width, float height)>();
+Check(AdventureTrail.SpeciesCount == 16, "Full animal roster");
+for (int i = 0; i < AdventureTrail.SpeciesCount; i++)
+{
+    var friend = new AdventureTrail(i, 0);
+    string model = friend.FriendModel;
+    using var data = new BinaryReader(File.OpenRead(Path.Combine(dollRoot, "..", "Models", model + ".bytes")));
+    Check(data.ReadUInt32() == 0x314E5254, model + " game mesh");
+    int vertices = data.ReadInt32(), indices = data.ReadInt32();
+    Check(vertices > 100 && vertices < 65536 && indices > 0 && indices % 3 == 0 &&
+          data.BaseStream.Length == 12L + 28L * vertices + 2L * indices, model + " mesh length");
+    float left = float.MaxValue, right = float.MinValue, bottom = float.MaxValue, top = float.MinValue;
+    for (int vertex = 0; vertex < vertices; vertex++)
+    {
+        float x = data.ReadSingle(), y = data.ReadSingle();
+        left = Math.Min(left, x); right = Math.Max(right, x);
+        bottom = Math.Min(bottom, y); top = Math.Max(top, y);
+        data.BaseStream.Position += 20;
+    }
+    for (int j = 0; j < indices; j++) Check(data.ReadUInt16() < vertices, model + " mesh index");
+    Check(Math.Abs(bottom) < .02f, model + " feet sit on the path");
+    friendBounds.Add(model, (right - left, top - bottom));
+}
+
 for (int seed = 0; seed < 100; seed++)
 {
-    int dailyEnd = LessonPlan.RecommendedDailyCount(15);
+    int dailyEnd = LessonDeck.DailyQuestions(15) / LessonDeck.SetSize;
     var lastStop = new AdventureTrail(dailyEnd - 1, 0, seed);
     var continuation = new AdventureTrail(0, 1, seed, dailyEnd);
-    Check(continuation.Forest == lastStop.NextRegion && continuation.Forest != lastStop.Forest,
+    Check(continuation.Species == new AdventureTrail(dailyEnd, 0, seed).Species &&
+        continuation.Forest == lastStop.NextRegion && continuation.Forest != lastStop.Forest,
         "Daily continuation keeps the scenery sequence");
-    var routes = Enumerable.Range(0, 12).Select(i => new AdventureTrail(i, 0, seed)).ToArray();
+    var routes = Enumerable.Range(0, 3 * AdventureTrail.SpeciesCount).Select(i => new AdventureTrail(i, 0, seed)).ToArray();
     Check(routes.Select(r => r.LayoutSeed).Distinct().Count() == routes.Length, "New layout each walk");
     foreach (var route in routes.Take(4))
         Check(File.Exists(Path.Combine(dollRoot, "..", route.Vista + ".jpg")), "Missing encounter backdrop");
-    Check(routes.Take(6).Select(route => route.Species).Distinct().Count() == 6, "Six distinct encounters");
+    foreach (var bag in routes.Select((route,index) => (index, route)).GroupBy(x => x.index / AdventureTrail.SpeciesCount))
+        Check(bag.Select(x => x.route.FriendModel).Distinct().Count() == AdventureTrail.SpeciesCount, "Every friend once per bag");
     Check(routes.Take(4).Select(route => route.Forest).Distinct().Count() == 4, "Four distinct regions");
     for (int i = 0; i < routes.Length; i++)
     {
@@ -1146,14 +1172,22 @@ for (int seed = 0; seed < 100; seed++)
             Check(routes[i].Species != routes[i-1].Species && routes[i].Forest != routes[i-1].Forest &&
                 routes[i].Forest == routes[i-1].NextRegion,
                 "Adjacent encounters change forest and species across bag boundaries");
+        var route = routes[i];
+        var bounds = friendBounds[route.FriendModel];
+        float quiz = route.QuizScale(bounds.width, bounds.height);
+        Check(bounds.height * route.FriendScale is > 1.15f and < 2.36f && bounds.width * route.FriendScale < 2.4f,
+            "Trail friend size " + route.FriendModel);
+        Check(bounds.width * quiz <= 1.061f && bounds.height * quiz <= 1.121f && bounds.height * quiz > .72f,
+            "Quiz friend footprint " + route.FriendModel);
         var resume = new AdventureTrail(i, 0, seed);
+        Check(resume.FriendScale == route.FriendScale, "Resume the same size");
         resume.Meet();
         Check(resume.Arrived && resume.Species == routes[i].Species && resume.Forest == routes[i].Forest &&
             resume.LayoutSeed == routes[i].LayoutSeed && resume.Progress == 1,
             "Return to the same encounter after solving or resuming");
     }
 }
-Console.WriteLine("Verified encounter variety and replay across 100 seeds.");
+Console.WriteLine("Verified all 16 animal meshes, trail and quiz sizes, shuffled encounters and replay across 100 seeds.");
 
 static void CheckAdventureSets(IReadOnlyList<LessonItem> items)
 {

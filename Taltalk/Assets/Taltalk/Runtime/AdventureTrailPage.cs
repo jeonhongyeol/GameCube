@@ -13,7 +13,6 @@ namespace Taltalk
         private Text adventureMoveCaption;
 
         private AdventureTrail currentRoute;
-        private int ChallengerVariant => currentRoute.Species;
         private bool escaping;
         private float escapeTime;
 
@@ -135,6 +134,7 @@ namespace Taltalk
         private CompanionActor adventureActor;
         private Toy adventureMonster;
         private Transform monsterRing;
+        private float friendScale, ringScale;
         private float adventureAge, adventureStride;
         private bool adventureMotion;
         private float monsterClearElapsed = -1;
@@ -159,8 +159,9 @@ namespace Taltalk
             Companion(panda, animate, size: 1.22f);
             adventureActor = companions[companions.Count - 1];
             adventureActor.Pedestal.Root.gameObject.SetActive(false);
-            adventureMonster = BuildTrailMonster(.5f, .5f, 1, trail.Species);
+            adventureMonster = BuildTrailMonster(trail, false);
             monsterRing = ShadowDisc("Encounter trail marker", new Color32(246, 204, 102, 255));
+            monsterRing.localScale = Vector3.one * ringScale;
             walkerShadow = ShadowDisc("Walking shadow", new Color32(144, 112, 69, 255));
             stageCamera.orthographic = false;
             stageCamera.farClipPlane = 65;
@@ -310,7 +311,7 @@ namespace Taltalk
             BakeRigidPieces(grove.Root);
         }
 
-        internal void ShowChallenger(int variant) => adventureMonster = BuildTrailMonster(.28f, .25f, .66f, variant);
+        internal void ShowChallenger(AdventureTrail route) => adventureMonster = BuildTrailMonster(route, true);
 
         internal void ClearChallenger(bool animate)
         {
@@ -319,18 +320,18 @@ namespace Taltalk
             else adventureMonster.Root.gameObject.SetActive(false);
         }
 
-        private Toy BuildTrailMonster(float x, float y, float size, int variant)
+        private Toy BuildTrailMonster(AdventureTrail route, bool quiz)
         {
-            var monster = Root("Trail monster", x, y, size);
+            var monster = Root("Trail monster", quiz ? .28f : .5f, quiz ? .25f : .5f, 1);
             monster.KeepOnRefresh = true;
-            string[] species = { "Sprout", "Bunny", "Puffin", "Toadstool", "Dragon", "Bee" };
-            if (AttachModel(monster, species[variant], Vector3.zero, Vector3.one)) return monster;
-            var fur = variant switch
-            {
-                0 => new Color32(110, 160, 125, 255),
-                1 => new Color32(165, 126, 209, 255),
-                _ => new Color32(213, 140, 68, 255)
-            };
+            bool loaded = AttachModel(monster, route.FriendModel, Vector3.zero, Vector3.one);
+            Vector3 extent = loaded ? importedModels[route.FriendModel].bounds.size : new Vector3(1.8f, 1.6f, 1);
+            friendScale = quiz ? route.QuizScale(extent.x, extent.y) : route.FriendScale;
+            monster.Root.localScale = Vector3.one * friendScale;
+            ringScale = Mathf.Clamp(extent.x * friendScale / 1.62f, .72f, 1.29f);
+            if (loaded) return monster;
+
+            var fur = new Color32(213, 140, 68, 255);
             var belly = new Color32(255, 231, 173, 255);
             var dark = new Color32(63, 36, 51, 255);
             Piece(monster, PrimitiveType.Sphere, 0, .68f, 0, 1.49f, 1.31f, 1.13f, fur);
@@ -357,7 +358,7 @@ namespace Taltalk
             if (monsterClearElapsed < 0 || adventureMonster == null) return;
             monsterClearElapsed += Mathf.Min(delta, .05f);
             float progress = Mathf.Clamp01(monsterClearElapsed / .42f);
-            adventureMonster.Root.localScale = Vector3.one * (.66f * (1 - Mathf.SmoothStep(0, 1, progress)));
+            adventureMonster.Root.localScale = Vector3.one * (friendScale * (1 - Mathf.SmoothStep(0, 1, progress)));
             if (progress >= 1)
             {
                 adventureMonster.Root.gameObject.SetActive(false);
@@ -375,17 +376,24 @@ namespace Taltalk
             walkerShadow.localPosition = foot + Vector3.up * .014f;
             float run = adventureMotion ? flee : (flee > .6f ? 1 : 0);
             float distance = Mathf.SmoothStep(0, 1, run);
-            Vector3 marker = new Vector3(-.7f + 2.8f*distance, .018f, trail.MonsterZ+8*distance);
+            Vector3 marker = new Vector3(-1.12f + 3.22f*distance, .018f, trail.MonsterZ+8*distance);
             monsterRing.localPosition = marker;
-            float bounce = adventureMotion ? .06f*(1+Mathf.Sin(adventureAge*3.2f)) +
-                .46f*Mathf.Abs(Mathf.Sin(run*5*Mathf.PI)) : 0;
-            adventureMonster.Root.localPosition = marker + Vector3.up*bounce;
-            adventureMonster.Root.localRotation = Quaternion.Euler(0, Mathf.SmoothStep(0, 198, run*4), 0);
+            float beat = adventureAge * 3.2f / friendScale;
+            float tilt = 0;
+            float lift = trail.Hovers ? .19f : 0;
+            if (adventureMotion)
+            {
+                tilt = 3.2f * Mathf.Sin(beat) * (1 - run);
+                if (trail.Hovers) lift += .085f * Mathf.Sin(beat);
+                else lift += .38f * Mathf.Abs(Mathf.Sin(run * 5 * Mathf.PI));
+            }
+            adventureMonster.Root.localPosition = marker + Vector3.up * lift;
+            adventureMonster.Root.localRotation = Quaternion.Euler(0, Mathf.SmoothStep(0, 198, run*4), tilt);
             if (run >= .97f) adventureMonster.Root.gameObject.SetActive(false);
             if (trailGround != null)
             {
                 trailGround.SetVector("_Walker", new Vector4(foot.x, foot.z, 0, 0));
-                trailGround.SetVector("_Visitor", new Vector4(marker.x, marker.z, 1 - Mathf.SmoothStep(0, 1, run), 0));
+                trailGround.SetVector("_Visitor", new Vector4(marker.x, marker.z, 1 - Mathf.SmoothStep(0, 1, run), ringScale));
             }
             else monsterRing.gameObject.SetActive(run < .97f);
 

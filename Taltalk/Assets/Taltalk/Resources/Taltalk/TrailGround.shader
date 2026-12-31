@@ -79,7 +79,7 @@ Shader "Taltalk/TrailGround"
                 }
                 if (_Region > 2.5)
                     surface *= .93 + .1*cos(p.x*4+wind)*sin(p.y*4+wind)*fade;
-                float2 visitor = p - _Visitor.xy;
+                float2 visitor = (p - _Visitor.xy) / max(.01, _Visitor.w);
                 half ring = 1-smoothstep(.014,.063,abs(length(visitor)-.91));
                 surface = lerp(surface,half3(1,.86,.39),ring*_Visitor.z);
                 surface *= 1 - trailContact(p-_Walker.xy) - trailContact(visitor)*_Visitor.z;

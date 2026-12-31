@@ -37,7 +37,7 @@ namespace Taltalk
             stage.FramePainting(backdrop);
             stage.Companion(WithPanda, !ReduceMotion, x: .154f, y: aboveHint ? .377f : .35f,
                 size: aboveHint ? 1.58f : 1.70f, cheerHeight: aboveHint ? .43f : .49f);
-            if (encounter) stage.ShowChallenger(ChallengerVariant);
+            if (encounter) stage.ShowChallenger(currentRoute);
             stage.Decorate(cleanBackground, !ReduceMotion);
             if (!finale)
             {
