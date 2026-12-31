@@ -103,3 +103,15 @@ Unity의 Test Runner에서 PlayMode 테스트를 실행하면 움직이는 그�
 - [게임 설계 및 UX/UI 인계 명세 211~220쪽](docs/taltalk-game-plan-211-220.pdf)
 - [사과 세 개 화면 시안](docs/images/fruit-counting.jpg)
 - [새 리소스로 만든 화면 배치 검토 이미지](docs/images/visual-review.jpg)
+
+### 모험 동물의 Blender 리깅과 Unity 재생
+
+`artwork/TrailFriends.blend`에서 동물 16종이 뼈대별로 같은 액션을 사용한다. 타임라인은 24fps이고 대기 1–72, 인사 73–108, 축하 109–132, 달리기 133–148 프레임이다. Bunny의 공유 액션을 편집하고 저장한 뒤 아래 명령으로 내보낸다. 기본 뼈대의 방향과 부모 관계, 정점 순서는 유지하고 정점당 최대 두 개의 가중치를 정규화한다. 회전은 쿼터니언, 크기는 뼈의 로컬 Y축만 지원한다.
+
+```sh
+blender -b artwork/TrailFriends.blend --python-exit-code 1 -P artwork/rig_friends.py -- export
+```
+
+기존 TRN1 메시에서 뼈대와 액션을 처음부터 다시 만들 때만 `blender -b --python-exit-code 1 -P artwork/rig_friends.py`를 실행한다. 이 명령은 편집한 .blend 파일을 덮어쓴다.
+
+Unity의 `TrailFriendRig.cs`가 Resources/Taltalk/Rigs의 RIG1 가중치와 ACT1 동작을 읽고 SkinnedMeshRenderer로 재생한다. 이동 중과 문제 화면에서 각각 움직임 줄이기 설정을 따른다. 리깅 파일이 없으면 기존 메시를 사용한다.

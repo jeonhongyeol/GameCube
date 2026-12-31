@@ -406,6 +406,7 @@ namespace Taltalk
 
         internal void Celebrate()
         {
+            friendRig?.Cheer();
             foreach (var actor in companions)
             {
                 if (!actor.Motion) continue;

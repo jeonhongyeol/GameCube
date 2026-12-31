@@ -185,7 +185,15 @@ namespace Taltalk.Tests
             var firstFriend = GameObject.Find("Trail monster");
             string model = firstFriend == null ? null : firstFriend.transform.GetChild(0).name;
             float trailSize = firstFriend == null ? 0 : firstFriend.transform.localScale.x;
-            if (model != null) StringAssert.StartsWith("Blender ", model);
+            if (model != null)
+            {
+                StringAssert.StartsWith("Blender ", model);
+                var skin = firstFriend.GetComponentInChildren<SkinnedMeshRenderer>();
+                Assert.That(skin, Is.Not.Null);
+                Assert.That(skin.bones.Length, Is.EqualTo(14));
+                Assert.That(skin.bones[6].parent, Is.EqualTo(skin.bones[1]));
+                Assert.That(skin.bones[3].localRotation, Is.Not.EqualTo(Quaternion.identity));
+            }
             var camera = GameObject.Find("Toy camera")?.transform;
             Vector3 start = camera != null ? camera.position : Vector3.zero;
             Assert.That(FindButton("왼쪽"), Is.Null);

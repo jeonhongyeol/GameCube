@@ -324,7 +324,8 @@ namespace Taltalk
         {
             var monster = Root("Trail monster", quiz ? .28f : .5f, quiz ? .25f : .5f, 1);
             monster.KeepOnRefresh = true;
-            bool loaded = AttachModel(monster, route.FriendModel, Vector3.zero, Vector3.one);
+            bool loaded = TryAttachRig(monster, route.FriendModel, quiz) ||
+                          AttachModel(monster, route.FriendModel, Vector3.zero, Vector3.one);
             Vector3 extent = loaded ? importedModels[route.FriendModel].bounds.size : new Vector3(1.8f, 1.6f, 1);
             friendScale = quiz ? route.QuizScale(extent.x, extent.y) : route.FriendScale;
             monster.Root.localScale = Vector3.one * friendScale;
@@ -355,9 +356,11 @@ namespace Taltalk
         {
             if (adventureActor != null && trackedTrail != null)
                 FrameAdventure(delta);
+            if (friendRig != null && (trackedTrail != null ? adventureMotion : landscapeMotion))
+                friendRig.Tick(Mathf.Min(delta, .05f), flee > 0);
             if (monsterClearElapsed < 0 || adventureMonster == null) return;
             monsterClearElapsed += Mathf.Min(delta, .05f);
-            float progress = Mathf.Clamp01(monsterClearElapsed / .42f);
+            float progress = Mathf.Clamp01((monsterClearElapsed - (friendRig == null ? 0 : .55f)) / .42f);
             adventureMonster.Root.localScale = Vector3.one * (friendScale * (1 - Mathf.SmoothStep(0, 1, progress)));
             if (progress >= 1)
             {
@@ -383,7 +386,7 @@ namespace Taltalk
             float lift = trail.Hovers ? .19f : 0;
             if (adventureMotion)
             {
-                tilt = 3.2f * Mathf.Sin(beat) * (1 - run);
+                if (friendRig == null) tilt = 3.2f * Mathf.Sin(beat) * (1 - run);
                 if (trail.Hovers) lift += .085f * Mathf.Sin(beat);
                 else lift += .38f * Mathf.Abs(Mathf.Sin(run * 5 * Mathf.PI));
             }

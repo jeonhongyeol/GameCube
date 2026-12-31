@@ -1127,6 +1127,23 @@ foreach (int question in new[] { 0, 1, 2, 9, 55 })
 }
 Console.WriteLine("Verified single-tap adventure movement and monster proximity gating.");
 
+string rigs = Path.Combine(dollRoot, "..", "Rigs");
+using (var poses = new BinaryReader(File.OpenRead(Path.Combine(rigs, "Motion.bytes"))))
+{
+    Check(poses.ReadUInt32() == 0x31544341 && poses.ReadInt32() == 14 && poses.ReadInt32() == 24 &&
+          poses.ReadBytes(4).SequenceEqual(new byte[] {72,36,24,16}), "Blender action layout");
+    var active = new HashSet<int>();
+    for (int f = 0; f < 148; f++)
+    for (int j = 0; j < 14; j++)
+    {
+        float x = poses.ReadSingle(), y = poses.ReadSingle(), z = poses.ReadSingle(), w = poses.ReadSingle();
+        float stretch = poses.ReadSingle();
+        Check(Math.Abs(x*x+y*y+z*z+w*w-1) < .001f && stretch > .05f && stretch < 1.2f, "finite bone pose");
+        if (j == 6 || j == 7) Check((stretch < .1f) == (f == 48), "synchronized blink");
+        if (Math.Abs(w) < .99999f || stretch != 1) active.Add(j);
+    }
+    Check(active.Count == 14 && poses.BaseStream.Position == poses.BaseStream.Length, "complete motion");
+}
 var friendBounds = new Dictionary<string, (float width, float height)>();
 Check(AdventureTrail.SpeciesCount == 16, "Full animal roster");
 for (int i = 0; i < AdventureTrail.SpeciesCount; i++)
@@ -1148,6 +1165,21 @@ for (int i = 0; i < AdventureTrail.SpeciesCount; i++)
     }
     for (int j = 0; j < indices; j++) Check(data.ReadUInt16() < vertices, model + " mesh index");
     Check(Math.Abs(bottom) < .02f, model + " feet sit on the path");
+    using var rig = new BinaryReader(File.OpenRead(Path.Combine(rigs, model + ".bytes")));
+    Check(rig.ReadUInt32() == 0x31474952 && rig.ReadInt32() == vertices && rig.ReadInt32() == 14, model + " skin");
+    foreach (int parent in new[] {-1,0,0,0,0,0,1,1,0,0,1,1,0,1})
+    {
+        Check(rig.ReadSByte() == parent, model + " hierarchy");
+        for (int k = 0; k < 3; k++) Check(Math.Abs(rig.ReadSingle()) < 3, "pivot");
+    }
+    var usedBones = new HashSet<int>();
+    for (int v = 0; v < vertices; v++)
+    {
+        int mainBone = rig.ReadByte(), second = rig.ReadByte(), weight = rig.ReadByte();
+        Check(mainBone < 14 && second < 14 && weight >= 128, "ordered skin weights");
+        usedBones.Add(mainBone);
+    }
+    Check(Enumerable.Range(0,8).All(usedBones.Contains) && rig.BaseStream.Position == rig.BaseStream.Length, model + " joints");
     friendBounds.Add(model, (right - left, top - bottom));
 }
 

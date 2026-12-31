@@ -31,7 +31,7 @@ namespace Taltalk
             return piece;
         }
 
-        private static Mesh ReadModel(string model, bool plush = false)
+        private static Mesh ReadModel(string model, bool plush = false, bool keepReadable = false)
         {
             var asset = Resources.Load<TextAsset>("Taltalk/Models/" + model);
             if (asset == null) return null;
@@ -70,7 +70,7 @@ namespace Taltalk
 
             var mesh = new Mesh { name = model, vertices = positions, normals = normals, colors32 = colors };
             mesh.SetTriangles(indices, 0);
-            mesh.UploadMeshData(true);
+            if (!keepReadable) mesh.UploadMeshData(true);
             return mesh;
         }
     }
