@@ -125,7 +125,7 @@ namespace Taltalk.Editor
 
     internal sealed class ToyAssetImport : AssetPostprocessor
     {
-        public override uint GetVersion() => 6;
+        public override uint GetVersion() => 7;
 
         private void OnPreprocessTexture()
         {
@@ -153,6 +153,31 @@ namespace Taltalk.Editor
             }
 
             string name = Path.GetFileNameWithoutExtension(assetPath);
+            bool sky = name.StartsWith("NatureSky", StringComparison.Ordinal);
+            bool leaves = name == "TrailFoliage";
+            bool surface = name is "TrailSoil" or "TrailMoss" or "TrailSand";
+            bool channels = name is "TrailSoilDetail" or "TrailMossDetail" or "TrailSandDetail"
+                or "TrailVariation" or "NatureDetail";
+            if (sky || leaves || surface || channels)
+            {
+                // Packed AO and roughness aren't transparency. Colour dilation or
+                // gamma correction would corrupt the normal and roughness channels.
+                importer.mipmapEnabled = true;
+                importer.sRGBTexture = !channels;
+                importer.alphaSource = channels || leaves ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
+                importer.alphaIsTransparency = leaves;
+                importer.wrapModeU = leaves ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+                importer.wrapModeV = sky || leaves ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+                importer.filterMode = FilterMode.Trilinear;
+                importer.anisoLevel = surface || channels ? 2 : 1;
+                var mobile = importer.GetPlatformTextureSettings("Android");
+                mobile.overridden = true;
+                mobile.maxTextureSize = 1024;
+                mobile.format = channels || leaves ? TextureImporterFormat.ETC2_RGBA8 : TextureImporterFormat.ETC2_RGB4;
+                mobile.compressionQuality = 100;
+                importer.SetPlatformTextureSettings(mobile);
+                return;
+            }
             bool portrait = name.EndsWith("Portrait", StringComparison.Ordinal);
             // Opaque landscape paintings need their own budget. Never compress the
             // transparent sprite sheet, cut-out characters or lesson pictures as RGB.

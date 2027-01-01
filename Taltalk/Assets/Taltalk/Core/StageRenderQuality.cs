@@ -10,6 +10,9 @@ namespace Taltalk.Core
 
         public float Scale => level == 0 ? 1f : level == 1 ? .85f : .70f;
 
+        public static bool RecommendHigh(int shortEdge, int memoryMb, int shaderLevel) =>
+            shortEdge >= 1080 && memoryMb >= 6144 && shaderLevel >= 35;
+
         public void Advance(float delta)
         {
             if (!(delta > 0) || float.IsInfinity(delta)) return;

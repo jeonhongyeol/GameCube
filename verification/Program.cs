@@ -486,6 +486,10 @@ Check(pictures.Take(3).Select(q => q.Options[q.Answer]).SequenceEqual(new[] { "ë
 Check(LessonPlan.HangulWorlds.SequenceEqual(new[] { LessonMode.HangulSounds, LessonMode.HangulWords, LessonMode.HangulWriting }),
     "Picture listening leaves the established advancement and saved routes intact");
 
+Check(StageRenderQuality.RecommendHigh(1080, 6144, 35) &&
+    !StageRenderQuality.RecommendHigh(1079, 6144, 35) &&
+    !StageRenderQuality.RecommendHigh(1080, 6143, 35) &&
+    !StageRenderQuality.RecommendHigh(1080, 6144, 34), "All three mobile quality thresholds are required");
 Check(StageRenderQuality.WidthCap(1536, true, 6144) == 1536 &&
     StageRenderQuality.WidthCap(1536, false, 6144) == 2048 &&
     StageRenderQuality.WidthCap(1536, false, 3072) == 1600 &&

@@ -129,6 +129,7 @@ namespace Taltalk.Core
 
     public sealed class LandscapeScene
     {
+        public List<(Vector3 Root, float Scale)> Oaks { get; } = new List<(Vector3, float)>();
         public StageMesh Sky { get; } = new StageMesh();
         public StageMesh Land { get; } = new StageMesh();
         public StageMesh Props { get; } = new StageMesh();
@@ -219,7 +220,7 @@ namespace Taltalk.Core
             else
             {
                 Hills(scene.Land, night);
-                Trees(scene.Props, scene.Shadows, kind, aspect);
+                Trees(scene, kind, aspect);
                 GardenEdge(scene.Props, night, random);
                 MeadowGrass(scene.Props, night, random);
                 if (kind == Landscape.Meadow || kind == Landscape.Orchard)
@@ -323,22 +324,18 @@ namespace Taltalk.Core
             mesh.Breeze(start, p, .49f * scale, .12f, true);
         }
 
-        private static void Trees(StageMesh mesh, StageMesh shadows, Landscape kind, float aspect)
+        // The Unity layer batches lobed, branching trees into a single cutout mesh.
+        private static void Trees(LandscapeScene scene, Landscape kind, float aspect)
         {
-            bool night = kind == Landscape.Meadow, fruit = kind == Landscape.Orchard;
-            for (int i = 0; i < 12; i++)
+            for (int i = 0; i < 6; i++)
             {
                 int side = i % 2 == 0 ? -1 : 1;
-                float z = (i < 2 ? 1.9f : 5.7f + i * 1.35f);
-                float x = side * (aspect * (i < 2 ? 3.30f : 2.12f) * (1 + z / InteractionDistance) + (i < 2 ? .1f : i % 4 * .91f));
-                float h = i < 2 ? 5.4f : 2.7f + i % 3 * .53f;
-                float width = i < 2 ? 1.64f : 1.12f + i % 3 * .14f;
-                var basePoint = new Vector3(x, Ground(x, z), z);
-                if (i >= 2 && (i % 5 == 2 || i % 5 == 4))
-                    Fir(mesh, basePoint, h * 1.18f, width, night);
-                else
-                    Tree(mesh, basePoint, h, width, night, fruit && (i % 3 != 0), foreground: i < 2);
-                Shadow(shadows, x + width*.52f, z+width*.81f, width*1.58f, width*1.93f, night ? 75 : 104);
+                float z = i < 2 ? 1.9f : 5.7f + i * 2.25f;
+                float x = side * (aspect * (i < 2 ? 3.42f : 2.16f) * (1 + z / InteractionDistance));
+                float size = i < 2 ? 1.05f : .78f + .05f * i;
+                scene.Oaks.Add((new Vector3(x, Ground(x,z), z), size));
+                Shadow(scene.Shadows, x + size*.47f, z+size*.65f, size*2.27f, size*2.7f,
+                    kind == Landscape.Meadow ? 75 : 104);
             }
         }
 
@@ -361,45 +358,6 @@ namespace Taltalk.Core
                 mesh.Triangle(center,b,a);
                 mesh.Triangle(b,a+parts,a);
                 mesh.Triangle(b,b+parts,a+parts);
-            }
-        }
-
-        private static void Fir(StageMesh mesh, Vector3 foot, float height, float width, bool night)
-        {
-            mesh.Branch(foot, foot + Vector3.UnitY * height * .70f, width * .17f, width * .08f, 0x876549);
-            // Rounded skirt, shoulder, and taper of each overlapping bough.
-            ReadOnlySpan<float> widths = stackalloc float[] { .78f, .94f, 1, .96f, .73f, .42f, .13f };
-            ReadOnlySpan<float> levels = stackalloc float[] { -.03f, -.02f, .015f, .067f, .165f, .262f, .367f };
-            for (int layer = 0; layer < 3; layer++)
-            {
-                float radius = width * (1.12f - .24f * layer);
-                var baseRing = foot + Vector3.UnitY * height * (.23f + .205f * layer);
-                uint tint = Tint(night ? 0x376558u : 0x55935Cu, 1 + layer * .09f);
-                const int sides = 20;
-                int first = mesh.Vertices.Count;
-                for (int ring = 0; ring < widths.Length; ring++)
-                for (int i = 0; i < sides; i++)
-                {
-                    float angle = i * 2 * MathF.PI / sides + layer * .28f;
-                    float scallop = .92f + .08f * MathF.Cos(angle * 5);
-                    float r = radius * scallop * widths[ring];
-                    float y = height * levels[ring];
-                    mesh.Vertex(baseRing + new Vector3(r * MathF.Cos(angle), y, r * MathF.Sin(angle)),
-                        Tint(tint, .74f + .42f * MathF.Sqrt(ring / (float)(widths.Length - 1))));
-                }
-                int tip = mesh.Vertex(baseRing + Vector3.UnitY * height * .43f, Tint(tint, 1.18f));
-                int underside = mesh.Vertex(baseRing, Tint(tint, .62f));
-                for (int i = 0; i < sides; i++)
-                {
-                    int a = first + i, b = first + (i + 1) % sides;
-                    mesh.Triangle(underside, a, b);
-                    for (int ring = 0; ring < widths.Length - 1; ring++, a += sides, b += sides)
-                    {
-                        mesh.Triangle(a, a + sides, b);
-                        mesh.Triangle(b, a + sides, b + sides);
-                    }
-                    mesh.Triangle(a, tip, b);
-                }
             }
         }
 
@@ -426,59 +384,6 @@ namespace Taltalk.Core
                     mesh.Breeze(left, basePoint, .22f, 2.4f + .13f * blade);
                 }
             }
-        }
-
-        private static void Tree(StageMesh mesh, Vector3 bottom, float height, float width, bool night, bool fruit, bool foreground)
-        {
-            int start = mesh.Vertices.Count;
-            uint wood = night ? 0x5E4D46u : 0x967049u;
-            uint leaves = night ? 0x477455u : 0x80AC45u;
-            mesh.Oval(bottom + new Vector3(.07f, height*.39f, 0), new Vector3(width*.23f,height*.43f,width*.25f), wood, foreground ? 20 : 12, foreground ? 12 : 7);
-            mesh.Branch(bottom + new Vector3(0,height*.43f,.02f), bottom+new Vector3(-width*.64f,height*.78f,.15f),
-                width*.13f,width*.052f,wood);
-            mesh.Branch(bottom + new Vector3(.08f,height*.51f,0), bottom+new Vector3(width*.64f,height*.84f,.34f),
-                width*.12f,width*.045f,wood);
-            for (int i = 0; i < 5; i++)
-            {
-                float angle = i * 2 * MathF.PI / 5;
-                var offset = new Vector3(MathF.Cos(angle)*width*.55f, height*(.76f+i%3*.05f), MathF.Sin(angle)*width*.45f);
-                mesh.Oval(bottom+offset, new Vector3(width*.74f,height*.23f,width*.62f),
-                    Tint(leaves,.86f+i*.062f), foreground ? 20 : 12, foreground ? 10 : 7);
-                // Raised leaf pairs follow the outside of each canopy lobe.
-                var outward = new Vector3(MathF.Cos(angle), 0, MathF.Sin(angle));
-                var tangent = new Vector3(-outward.Z, 0, outward.X);
-                for (int pair = 0; pair < 3; pair++)
-                {
-                    var spray = bottom + offset + outward * width * .57f
-                        + tangent * width * ((pair - 1) * .24f) + Vector3.UnitY * height * (.045f + (pair % 2) * .046f);
-                    for (int side = -1; side <= 1; side += 2)
-                    {
-                        var axis = tangent * side + Vector3.UnitY * .82f + outward * .48f;
-                        Leaf(mesh, spray, axis * width * .23f, outward, Tint(leaves, 1.15f + pair * .055f));
-                    }
-                }
-                if (fruit && i < 4)
-                    mesh.Oval(bottom+offset+new Vector3(0,-height*.17f,-width*.49f),
-                        new Vector3(width*.11f,height*.037f,width*.11f), 0xDD5546, 8, 5);
-            }
-            mesh.Oval(bottom + Vector3.UnitY * (height*.95f), new Vector3(width*.67f,height*.23f,width*.61f),
-                Tint(leaves,1.15f), foreground ? 20 : 12, foreground ? 10 : 7);
-            mesh.Breeze(start, bottom, .033f, 1.15f);
-        }
-
-        private static void Leaf(StageMesh mesh, Vector3 root, Vector3 axis, Vector3 facing, uint color)
-        {
-            var cross = Vector3.Normalize(Vector3.Cross(facing, axis)) * axis.Length() * .23f;
-            var center = root + axis * .46f;
-            int baseVertex = mesh.Vertex(root, Tint(color,.8f));
-            int left = mesh.Vertex(center - cross, color);
-            int ridge = mesh.Vertex(center + facing * axis.Length() * .11f, Tint(color,1.1f));
-            int right = mesh.Vertex(center + cross, Tint(color,.86f));
-            int tip = mesh.Vertex(root + axis, color);
-            mesh.Triangle(baseVertex, left, ridge);
-            mesh.Triangle(left, tip, ridge);
-            mesh.Triangle(ridge, tip, right);
-            mesh.Triangle(baseVertex, ridge, right);
         }
 
         private static void GardenEdge(StageMesh mesh, bool night, Random random)

@@ -27,7 +27,10 @@ namespace Taltalk
             var piece = Model(toy, "Blender " + model, mesh, Color.white);
             piece.localPosition = offset;
             piece.localScale = scale;
-            piece.GetComponent<MeshRenderer>().sharedMaterial = VertexPaint;
+            bool wood = model.StartsWith("Passage") || model.StartsWith("Latch") ||
+                model is "WindTower" or "WindSails" or "WoodlandFence";
+            piece.GetComponent<MeshRenderer>().sharedMaterial = model == "TrailLight" ? Weathered(true) :
+                wood ? Weathered(false) : VertexPaint;
             return piece;
         }
 

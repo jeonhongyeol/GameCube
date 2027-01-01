@@ -22,6 +22,35 @@ namespace Taltalk
         private readonly Dictionary<Mesh, MeshData> sourceMeshes = new Dictionary<Mesh, MeshData>();
         private readonly List<Mesh> rigidMeshes = new List<Mesh>();
         private Material vertexPaint;
+        private int probeRegion;
+        private Material timber, lantern;
+
+        private void NatureLight(Material paint)
+        {
+            paint.SetTexture("_Environment", Resources.Load<Texture2D>("Taltalk/NatureSky" + probeRegion));
+            paint.SetTexture("_Detail", Resources.Load<Texture2D>("Taltalk/NatureDetail"));
+            paint.SetFloat("_High", highDetail ? 1 : 0);
+        }
+
+        private void UseProbe(int region)
+        {
+            if (probeRegion == region) return;
+            probeRegion = region;
+            if (vertexPaint) NatureLight(vertexPaint);
+            if (coatPaint) NatureLight(coatPaint);
+        }
+
+        private Material Weathered(bool lamp)
+        {
+            if (lamp && lantern) return lantern;
+            if (!lamp && timber) return timber;
+            var paint = new Material(VertexPaint);
+            paint.EnableKeyword("OUTDOOR");
+            paint.SetFloat("_Lamp", lamp ? 1 : 0);
+            if (lamp) lantern = paint;
+            else timber = paint;
+            return paint;
+        }
 
         private Material VertexPaint
         {
@@ -31,6 +60,7 @@ namespace Taltalk
                 {
                     vertexPaint = new Material(shader);
                     vertexPaint.SetFloat("_VertexPaint", 1);
+                    NatureLight(vertexPaint);
                     vertexPaint.enableInstancing = SystemInfo.supportsInstancing;
                 }
                 return vertexPaint;
@@ -110,6 +140,8 @@ namespace Taltalk
         {
             foreach (var mesh in rigidMeshes) Destroy(mesh);
             if (vertexPaint != null) Destroy(vertexPaint);
+            if (timber != null) Destroy(timber);
+            if (lantern != null) Destroy(lantern);
         }
     }
 }

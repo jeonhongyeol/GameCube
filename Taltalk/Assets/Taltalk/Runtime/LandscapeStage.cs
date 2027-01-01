@@ -10,6 +10,7 @@ namespace Taltalk
         {
             internal Mesh Sky, Land, Props, Shadows;
             internal Color32 Horizon;
+            internal List<(System.Numerics.Vector3 Root, float Scale)> Oaks;
         }
 
         private readonly Dictionary<(Landscape Kind, int Width), Region> regions =
@@ -23,6 +24,7 @@ namespace Taltalk
             var region = new Region
             {
                 Sky = Import("Sky and distant light", scenery.Sky),
+                Oaks = scenery.Oaks,
                 Land = Import("Ground and distant hills", scenery.Land),
                 Props = Import("Foreground trees and structures", scenery.Props),
                 Shadows = scenery.Shadows.Vertices.Count > 0 ? Import("Ground shadow mesh", scenery.Shadows, shadows: true) : null,
@@ -81,6 +83,8 @@ namespace Taltalk
         private LandscapeMeshes landscapes;
         private Landscape landscape;
         private MeshFilter skyShape, landShape, propShape, shadowShape;
+        private MeshFilter oakShape;
+        private LandscapeMeshes.Region oakRegion;
         private Transform millRotor;
         private Material groundPaint, skyPaint, shadowPaint;
         private float landscapeTime;
@@ -114,16 +118,34 @@ namespace Taltalk
         private void BuildScenery(Shader worldShader)
         {
             groundPaint = new Material(worldShader);
+            NatureLight(groundPaint);
+            bool outdoor = landscape != Landscape.Space && landscape != Landscape.Clouds;
+            groundPaint.SetFloat("_Outdoor", outdoor ? 1 : 0);
+            if (outdoor)
+                groundPaint.SetTexture("_Ground", Resources.Load<Texture2D>("Taltalk/TrailMoss"));
             groundPaint.SetFloat("_Night", landscape == Landscape.Meadow ? 1 : 0);
             skyPaint = new Material(worldShader);
             skyPaint.SetFloat("_Sky", 1);
+            string vista = landscape switch
+            {
+                Landscape.Meadow => "MoonHollow", Landscape.Orchard => "HoneyVale",
+                Landscape.Railway => "TrailVista2", Landscape.Space => "StarHarbor",
+                Landscape.Clouds => "SkyTerrace", _ => "WillowCreek"
+            };
+            skyPaint.SetTexture("_Environment", Resources.Load<Texture2D>("Taltalk/" + vista));
             var root = new GameObject("Interactive 3D landscape").transform;
             root.SetParent(world.transform, false);
             skyShape = RenderRegion(root, "3D sky", skyPaint);
             landShape = RenderRegion(root, "3D terrain", groundPaint);
             propShape = RenderRegion(root, "3D landscape props", groundPaint);
-            if (landscape != Landscape.Space && landscape != Landscape.Clouds)
+            if (outdoor)
             {
+                var foliage = Resources.Load<Shader>("Taltalk/TrailBotany");
+                if (foliage && foliage.isSupported)
+                {
+                    botanyPaint = new Material(foliage) { mainTexture = Resources.Load<Texture2D>("Taltalk/TrailFoliage") };
+                    oakShape = RenderRegion(root, "Oak canopy", botanyPaint);
+                }
                 shadowPaint = new Material(worldShader) { renderQueue = 2990 };
                 shadowPaint.SetFloat("_GroundShadow", 1);
                 shadowPaint.SetFloat("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
@@ -187,6 +209,20 @@ namespace Taltalk
             propShape.sharedMesh = mesh.Props;
             if (shadowShape != null) shadowShape.sharedMesh = mesh.Shadows;
             groundPaint.SetColor("_Horizon", mesh.Horizon);
+            if (oakShape && oakRegion != mesh)
+            {
+                oakRegion = mesh;
+                var trees = new TrailPlants(landscape == Landscape.Railway ? 2 : 0, 101 + (int)landscape, highDetail);
+                foreach (var tree in mesh.Oaks)
+                {
+                    var p = tree.Root;
+                    if (!highDetail && p.Z > 13) continue;
+                    trees.Tree(new Vector3(p.X, p.Y, p.Z), p.X < 0 ? -1 : 1, tree.Scale);
+                }
+                if (oakShape.sharedMesh != null) Destroy(oakShape.sharedMesh);
+                oakShape.sharedMesh = trees.Surface();
+                botanyPaint.SetColor("_Mist", mesh.Horizon);
+            }
         }
 
         private void AnimateLandscapeProps(float delta)
@@ -194,6 +230,7 @@ namespace Taltalk
             if (landscapes == null || !landscapeMotion) return;
             landscapeTime += Mathf.Min(.05f, delta);
             if (groundPaint != null) groundPaint.SetFloat("_Daylight", landscapeTime);
+            if (botanyPaint != null) botanyPaint.SetFloat("_Seconds", landscapeTime);
             if (millRotor != null) millRotor.localRotation = Quaternion.Euler(0, 0, landscapeTime * 23);
         }
 
@@ -251,6 +288,7 @@ namespace Taltalk
 
         private void ReleaseLandscape()
         {
+            if (oakShape && oakShape.sharedMesh) Destroy(oakShape.sharedMesh);
             if (groundPaint != null) Destroy(groundPaint);
             if (skyPaint != null) Destroy(skyPaint);
             if (shadowPaint != null) Destroy(shadowPaint);

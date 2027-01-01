@@ -5,6 +5,11 @@ Shader "Taltalk/StageLandscape"
         _Sky ("Sky", Float) = 0
         _Horizon ("Horizon", Color) = (.72,.82,.76,1)
         _Night ("Night", Float) = 0
+        _High ("Detail", Float) = 0
+        _Outdoor ("Outdoor", Float) = 0
+        _Ground ("Moss", 2D) = "white" {}
+        _Environment ("Distant vista", 2D) = "gray" {}
+        _Detail ("Microstructure", 2D) = "gray" {}
         [HideInInspector] _GroundShadow ("Ground shadows", Float) = 0
         [HideInInspector] _SrcBlend ("Source blend", Float) = 1
         [HideInInspector] _DstBlend ("Destination blend", Float) = 0
@@ -19,9 +24,12 @@ Shader "Taltalk/StageLandscape"
             ZWrite [_DepthWrite]
             CGPROGRAM
             #pragma vertex vert
+            #pragma target 3.0
             #pragma fragment frag
             #include "UnityCG.cginc"
             half _Sky;
+            half _High, _Outdoor;
+            sampler2D _Environment, _Ground, _Detail;
             half _Night;
             float _Daylight;
             half _GroundShadow;
@@ -49,10 +57,15 @@ Shader "Taltalk/StageLandscape"
             }
             fixed4 frag(Surface input) : SV_Target
             {
-                if (_Sky > .5) return fixed4(input.tint,1);
+                if (_Sky > .5)
+                {
+                    float2 uv = float2(.5,.53) + input.local.xy / float2(79,47);
+                    half3 backdrop = tex2D(_Environment,saturate(uv)).rgb;
+                    return fixed4(lerp(backdrop,input.tint,.13),1);
+                }
                 if (_GroundShadow > .5) return fixed4(.12,.12,.07,input.tint.r);
                 half3 n = normalize(input.normal);
-                half facingLight = saturate(dot(n, half3(-.37,.83,-.42)));
+                half facingLight = saturate(dot(n, half3(-.65,.67,-.36)));
                 half rim = .08 * saturate(dot(n, half3(.63,.25,.42)));
                 // Broad patches read as grass or painted wood without flickering as the camera moves.
                 half patch = sin(input.local.x * .8 + input.local.z * .54) *
@@ -75,7 +88,19 @@ Shader "Taltalk/StageLandscape"
                     half window = saturate(1 - dot(cottage,cottage) * .14);
                     surface += half3(.32,.175,.055) * (glow * glow + .62 * window * window) * input.glow;
                 }
-                half haze = .48 * smoothstep(5, 44, input.local.z);
+                if (_Outdoor > .5)
+                {
+                    half turf = smoothstep(.57,.84,n.y) * (1-smoothstep(.07,.33,abs(input.local.y+2.76)))
+                        * smoothstep(.01,.12,input.tint.g-input.tint.r);
+                    half3 moss = tex2D(_Ground,input.local.xz*.19).rgb;
+                    surface = lerp(surface,moss * (.51+.64*facingLight),.78*turf);
+                    if (_High>.5)
+                    {
+                        half4 grain = tex2D(_Detail,input.local.xy*.67+input.local.z*float2(.46,.26));
+                        surface *= .77 + .26*grain.b + .2*grain.g;
+                    }
+                }
+                half haze = 1-exp2(-.033*max(0,input.local.z-4));
                 return fixed4(lerp(surface, _Horizon.rgb, haze), 1);
             }
             ENDCG

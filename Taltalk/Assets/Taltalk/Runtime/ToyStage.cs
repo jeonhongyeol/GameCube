@@ -28,6 +28,11 @@ namespace Taltalk
         private float nextTargetRecovery, nextResizeRetry;
         private StageRenderQuality renderQuality;
         private bool sceneryOnly, renderPaused;
+        internal const string QualityKey = "Taltalk.NatureDetail";
+        internal static bool HighQuality => PlayerPrefs.GetInt(QualityKey,
+            StageRenderQuality.RecommendHigh(Mathf.Min(Screen.width, Screen.height),
+                SystemInfo.systemMemorySize, SystemInfo.graphicsShaderLevel) ? 1 : 0) == 1;
+        private bool highDetail;
 
         internal sealed class Toy
         {
@@ -78,6 +83,7 @@ namespace Taltalk
         private bool Setup(Shader toyShader)
         {
             shader = toyShader;
+            highDetail = HighQuality;
             image = GetComponent<RawImage>();
             image.raycastTarget = false;
             var composite = Resources.Load<Shader>("Taltalk/ToyStageComposite");
@@ -121,6 +127,7 @@ namespace Taltalk
             int cap = StageRenderQuality.WidthCap(Mathf.Min(Screen.width, Screen.height),
                 sceneryOnly, SystemInfo.systemMemorySize);
             float scale = Application.isMobilePlatform ? renderQuality.Scale : 1f;
+            if (!highDetail) cap = Mathf.Min(cap, sceneryOnly ? 960 : 1440);
             int width = StageRenderQuality.SurfaceWidth(Mathf.RoundToInt(view.width * canvasScale),
                 cap, scale);
             int height = Mathf.Max(170, Mathf.RoundToInt(width * Mathf.Max(1, view.height) / Mathf.Max(1, view.width)));
@@ -131,11 +138,16 @@ namespace Taltalk
             if (target != null && !differentRequest && Mathf.Approximately(lastAspect, aspect) && (!needsSurface || !canAllocate))
                 return true;
             requestedSize = size;
+            if (stageComposite != null)
+            {
+                if (highDetail && !sceneryOnly && scale >= .99f) stageComposite.EnableKeyword("SOFT_BLOOM");
+                else stageComposite.DisableKeyword("SOFT_BLOOM");
+            }
             if (needsSurface && canAllocate)
             {
                 var descriptor = new RenderTextureDescriptor(width, height, RenderTextureFormat.ARGB32, 16)
                 {
-                    msaaSamples = scale < 1f ? (sceneryOnly ? 1 : 2) :
+                    msaaSamples = !highDetail || scale < 1f ? (sceneryOnly ? 1 : 2) :
                         (!sceneryOnly && (width <= 1200 || cap == 2048 && SystemInfo.systemMemorySize >= 6144) ? 4 : 2),
                     useMipMap = false
                 };
@@ -527,6 +539,8 @@ namespace Taltalk
             ReleaseCompanionMeshes();
             if (coatPaint != null) Destroy(coatPaint);
             if (plantPaint != null) Destroy(plantPaint);
+            if (botanyPaint != null) Destroy(botanyPaint);
+            if (canopyShade != null) Destroy(canopyShade);
             if (plushPaint != null) Destroy(plushPaint);
             if (shelfPaint != null) Destroy(shelfPaint);
             if (trailGround != null) Destroy(trailGround);

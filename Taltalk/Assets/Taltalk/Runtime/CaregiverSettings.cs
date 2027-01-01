@@ -49,7 +49,13 @@ namespace Taltalk
                 ShowSettings();
                 if (!ReduceMotion) CelebrateStage();
             }, 26);
-            WoodButton("보호자 설정", .40f, .23f, .84f, .39f, Gold, () => ShowCaregiverGate());
+            WoodButton(ToyStage.HighQuality ? "그래픽 · 높음" : "그래픽 · 보통", .28f, .23f, .59f, .39f, Cream, () =>
+            {
+                PlayerPrefs.SetInt(ToyStage.QualityKey, ToyStage.HighQuality ? 0 : 1);
+                PlayerPrefs.Save();
+                ShowSettings();
+            }, 25);
+            WoodButton("보호자 설정", .63f, .23f, .94f, .39f, Gold, () => ShowCaregiverGate(), 25);
         }
 
         private void ShowCaregiverGate(bool retry = false)

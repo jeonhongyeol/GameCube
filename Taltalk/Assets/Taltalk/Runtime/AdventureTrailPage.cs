@@ -133,6 +133,7 @@ namespace Taltalk
         internal void SetUpAdventure(bool panda, bool animate, AdventureTrail trail)
         {
             trackedTrail = trail;
+            UseProbe(trail.Forest);
             adventureMotion = animate;
             Companion(panda, animate, size: 1.14f);
             adventureActor = companions[companions.Count - 1];
@@ -179,7 +180,7 @@ namespace Taltalk
             Color32[] fields = { new(132,189,81,255), new(230,160,83,255), new(167,206,96,255), new(59,148,103,255) };
             Color32[] paths = { new(239,198,135,255), new(255,220,147,255), new(239,209,150,255), new(206,151,91,255) };
             int next = trackedTrail.NextRegion;
-            float border = trackedTrail.MonsterZ + 2;
+            float border = trackedTrail.GateZ + 1.4f;
             var random = new System.Random(seed);
             float Range(float low, float high) => Mathf.Lerp(low, high, (float)random.NextDouble());
             zenith = skies[region];
@@ -193,13 +194,14 @@ namespace Taltalk
             var plantInfo = new MaterialPropertyBlock();
             void Plant(string model, Vector3 position, float scale)
             {
+                if (position.z < trackedTrail.StartZ - 4 || position.z > trackedTrail.GateZ + 9) return;
                 var plant = AttachRegionModel(grove, model, position, scale);
                 if (!plant) return;
                 var surface = plant.GetComponent<MeshRenderer>();
                 surface.sharedMaterial = plantPaint;
                 float height = Mathf.Max(.05f, importedModels[model].bounds.max.y);
                 float stiffness = model == "BloomCactus" ? .22f : height > 2 ? .75f : 1.75f;
-                plantInfo.SetVector("_Plant", new Vector4(height, stiffness, position.z*.43f+position.x*.24f, 0));
+                plantInfo.SetVector("_Plant", new Vector4(height, stiffness, position.z*.43f+position.x*.24f, model == "Toadstools" ? 1 : 0));
                 surface.SetPropertyBlock(plantInfo);
             }
             BuildPassage(grove, trackedTrail);
@@ -207,6 +209,15 @@ namespace Taltalk
             if (pathShader != null && pathShader.isSupported)
             {
                 trailGround = new Material(pathShader);
+                trailGround.SetTexture("_Environment", Resources.Load<Texture2D>("Taltalk/NatureSky" + region));
+                trailGround.SetTexture("_Vista", Resources.Load<Texture2D>("Taltalk/" + trackedTrail.Vista));
+                trailGround.SetFloat("_High", highDetail ? 1 : 0);
+                trailGround.SetFloat("_NextRegion", next);
+                foreach (string map in new[] { "Soil", "SoilDetail", "Moss", "MossDetail", "Variation", "Sand", "SandDetail" })
+                {
+                    if (region != 1 && next != 1 && map.StartsWith("Sand")) continue;
+                    trailGround.SetTexture("_" + map, Resources.Load<Texture2D>("Taltalk/Trail" + map));
+                }
                 trailGround.SetColor("_Grass", fields[region]);
                 trailGround.SetColor("_Dust", paths[region]);
                 trailGround.SetColor("_Mist", horizon);
@@ -217,7 +228,7 @@ namespace Taltalk
                 trailSky = new Material(trailGround);
                 trailSky.SetFloat("_Dome", 1);
                 trailSky.SetColor("_Zenith", zenith);
-                skyDome = Model(grove, "Moving sky", ToySphere(), Color.white);
+                skyDome = Model(grove, "Regional skyline", ToySphere(), Color.white);
                 skyDome.localScale = Vector3.one * 112;
                 skyDome.GetComponent<MeshRenderer>().sharedMaterial = trailSky;
                 var ground = Model(grove, "Sunlit footpath", ShadowQuad(), Color.white);
@@ -233,18 +244,7 @@ namespace Taltalk
                 Piece(grove, PrimitiveType.Cube, 0,-.53f,6, 78,1,78,fields[region]);
                 Piece(grove, PrimitiveType.Cube, 0,-.1f,6, 3.7f,.2f,66,paths[region]);
             }
-            // Stagger distant ridges around the horizon, leaving the camera corridor clear.
-            for (int i = 0; i < 24; i++)
-            {
-                float a = i * Mathf.PI / 12;
-                float x = Mathf.Sin(a), z = Mathf.Cos(a);
-                float r = Range(28,34);
-                float h = region == 2 ? Range(9,19) : Range(6,12);
-                Piece(grove, PrimitiveType.Sphere, x*r,-1,6+z*r, Range(14,20),h,16,
-                    Color.Lerp(fields[region], horizon, Range(.08f,.37f)));
-                if (region == 1 && i%2 == 0)
-                    AttachModel(grove, "RedMesa", new Vector3(x*25,-.1f,6+z*25), Vector3.one*Range(1.4f,2.9f));
-            }
+            BuildBotany(region, seed, highDetail);
 
             for (int side = -1; side <= 1; side += 2)
             {
@@ -263,20 +263,10 @@ namespace Taltalk
                 {
                     float z = -10 + i * 3 + Range(-.6f,.6f);
                     float x = side * Range(9,12);
-                    if (z > border + 1)
-                    {
-                        string landmark = next switch
-                        {
-                            1 => "RedMesa", 2 => "Pine", 3 => "RainCanopy", _ => "Grove"
-                        };
-                        float beyondScale = Range(1.02f,1.58f);
-                        if (next == 1) AttachModel(grove,landmark,new Vector3(x,0,z),Vector3.one*beyondScale);
-                        else Plant(landmark,new Vector3(x,0,z),beyondScale);
-                        continue;
-                    }
+                    if (z < trackedTrail.StartZ - 4 || z > trackedTrail.GateZ + 9) continue;
+                    if (z > border + 1) continue;
                     if (region == 2)
                     {
-                        Piece(grove, PrimitiveType.Sphere, x*1.4f,-1,z,14,Range(5,9),11,fields[region]);
                         if (i%4 == 1)
                         {
                             float scale = Range(.95f,1.5f);
@@ -285,14 +275,13 @@ namespace Taltalk
                             var rotor = AttachRegionModel(grove, "WindSails", tower + new Vector3(0,3.15f,-1.16f)*scale, scale);
                             if (rotor != null) sails.Add(rotor);
                         }
-                        else Plant("Pine",new Vector3(x,0,z),Range(.55f,1.04f));
+                        else if (!botanyPaint) Plant("Pine",new Vector3(x,0,z),Range(.55f,1.04f));
                     }
                     else if (region == 1)
                     {
-                        Piece(grove, PrimitiveType.Sphere, x*1.35f,-.7f,z,13,Range(3,6),10,fields[region]);
                         if (i%3 == 1) AttachModel(grove,"RedMesa",new Vector3(x*1.52f,0,z),Vector3.one*Range(1.1f,2));
                     }
-                    else
+                    else if (botanyPaint == null)
                     {
                         Plant(region == 3 ? "RainCanopy" : "Grove",new Vector3(x,0,z),Range(.88f,1.36f));
                         Plant(region == 3 ? "FanPalm" : "Pine",new Vector3(x*1.57f,0,z+1),Range(1.25f,2));
@@ -319,6 +308,7 @@ namespace Taltalk
 
         internal void ShowChallenger(AdventureTrail route)
         {
+            UseProbe(route.Forest);
             adventureMonster = BuildTrailMonster(route, true);
             if (!landscapeMotion || skyShape != null) return;
             // Two small silhouettes in front of the painted vista, outside the play area.
@@ -420,6 +410,9 @@ namespace Taltalk
             var trail = trackedTrail;
 
             adventureAge += Mathf.Min(delta, .05f);
+            if (botanyPaint != null) botanyPaint.SetFloat("_Seconds", adventureMotion ? adventureAge : 0);
+            if (canopyShade != null) canopyShade.SetFloat("_Seconds", adventureMotion ? adventureAge : 0);
+            if (lantern != null) lantern.SetFloat("_Seconds", adventureMotion ? adventureAge : 0);
             Vector3 foot = new Vector3(trail.GuideX, 0, trail.Position);
             walkerShadow.localPosition = foot + Vector3.up * .014f;
             float run = adventureMotion ? flee : (flee > .6f ? 1 : 0);
