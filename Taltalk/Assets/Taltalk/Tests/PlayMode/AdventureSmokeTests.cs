@@ -273,6 +273,9 @@ namespace Taltalk.Tests
             Tap("한글 모험");
             Tap("반딧불 초원");
             yield return EnterChallenge();
+            See("어떤 소리가 들리니?");
+            CheckCompanionGuide();
+            CheckNoBanner();
             var body = GameObject.Find("Mori").transform;
             if (GameObject.Find("Toy render stage") == null)
             {
@@ -376,7 +379,7 @@ namespace Taltalk.Tests
             Assert.That(scroll.horizontalNormalizedPosition, Is.EqualTo(.5f).Within(.01f));
             Tap("그림 방울");
             yield return EnterChallenge();
-            Assert.That(GameObject.Find("Companion speech"), Is.Null);
+            CheckCompanionGuide();
             CheckNoBanner();
             Assert.That(GameObject.Find("Picture").GetComponent<RawImage>().texture.name, Is.EqualTo("Butterfly"));
             var answer = (RectTransform)FindButton("나비").transform;
@@ -420,7 +423,7 @@ namespace Taltalk.Tests
             var firstPicture = GameObject.Find("Picture").GetComponent<RawImage>().texture.name;
             Assert.That(GameObject.Find("Hanging lesson sign"), Is.Null);
             Assert.That(GameObject.Find("Bottom prompt pill"), Is.Null);
-            Assert.That(GameObject.Find("Companion speech"), Is.Null);
+            CheckCompanionGuide();
             CheckNoBanner();
             Tap("낱말 힌트");
             string target = BubbleAnswer();
@@ -1533,13 +1536,27 @@ namespace Taltalk.Tests
         private static string BubbleAnswer() =>
             GameObject.Find("Listening target").GetComponentInChildren<Text>().text;
 
+        private static void CheckCompanionGuide()
+        {
+            var guide = GameObject.Find("Companion speech");
+            Assert.That(guide, Is.Not.Null);
+            Assert.That(guide.transform.Find("Speaker"), Is.Not.Null);
+            var rect = (RectTransform)guide.transform;
+            Assert.That(rect.anchorMin, Is.EqualTo(new Vector2(.023f, .735f)));
+            Assert.That(rect.anchorMax, Is.EqualTo(new Vector2(.276f, .835f)));
+            var replay = guide.GetComponent<Button>();
+            Assert.That(replay.IsInteractable(), Is.True);
+            replay.onClick.Invoke();
+        }
+
         private static void CheckNoBanner()
         {
-            foreach (string name in new[] { "Companion speech", "Hanging lesson sign", "Bottom prompt pill", "Sign rope" })
+            foreach (string name in new[] { "Hanging lesson sign", "Bottom prompt pill", "Sign rope" })
                 Assert.That(GameObject.Find(name), Is.Null, name);
-            Assert.That(FindTextLabels().Any(t => t.text.Contains("길이 열렸어") ||
-                t.text.Contains("다섯 문제를") || t.text.Contains("찾아 봐!") ||
-                t.text.Contains("세어 봐!") || t.text.Contains("터뜨려 봐!")), Is.False);
+            var guide = GameObject.Find("Companion speech");
+            Assert.That(FindTextLabels().Any(t => (guide == null || !t.transform.IsChildOf(guide.transform)) &&
+                (t.text.Contains("길이 열렸어") || t.text.Contains("다섯 문제를") || t.text.Contains("찾아 봐!") ||
+                 t.text.Contains("세어 봐!") || t.text.Contains("터뜨려 봐!"))), Is.False);
         }
 
         private static IEnumerator WaitForEscape()

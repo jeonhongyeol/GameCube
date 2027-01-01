@@ -88,6 +88,8 @@ namespace Taltalk
                 backdropKey = scene == 1 ? "SunMeadow" : scene == 2 ? "AdventureGrove" : "AlphabetGarden";
             BeginActivity(backdropKey, instruction, exercise.Cue);
             CreateStage(backdropKey, aboveHint: true);
+            Text hint = StoryPrompt(letters ? "알파벳 짝을 찾아 봐!" :
+                pictures ? "그림과 어울리는 낱말은?" : "어떤 소리가 들리니?");
             Text revealed = null;
             void Reveal(string value)
             {
@@ -224,7 +226,7 @@ namespace Taltalk
                     string answer = letters ? $"{PairName(target)}! 맞았어!" : englishPictures ? $"{target} · {exercise.Meaning}" :
                         $"{target}! 맞았어!";
                     if (revealed != null) revealed.transform.parent.gameObject.SetActive(false);
-                    CompleteQuestion(answer, null, exercise.Cue, feedbackTime: 1.25f);
+                    CompleteQuestion(answer, hint, exercise.Cue, feedbackTime: 1.25f);
                     storyEffects?.Burst(motion == null ? center : motion.Center);
                 });
             }
@@ -246,6 +248,7 @@ namespace Taltalk
             var train = stage?.WordTrain(!ReduceMotion, word.Length);
             stage?.LetterTray();
             string art = exercise.Artwork ?? exercise.Cue;
+            Text hint = StoryPrompt("알맞은 글자 블록을 톡 눌러 봐!");
             var picture = three
                 ? PictureCard(art, .330f, .492f, .446f, .716f, word)
                 : PictureCard(art, .372f, .484f, .512f, .732f, word);
@@ -311,11 +314,13 @@ namespace Taltalk
                     string expectedChar = exercise.Options[exercise.Answer];
                     CountRetry();
                     VibrateWrong();
+                    string particle = LessonSound.HasKoreanBatchim(expectedChar) ? "을" : "를";
                     if (!ReduceMotion)
                     {
                         stage?.Tap(blocks[index]);
                         WrongShakeEffect.Trigger(tiles[index], () => stage?.FollowTile(blocks[index], tiles[index]));
                     }
+                    hint.text = $"방금 누른 건 ‘{tapped}’! ‘{expectedChar}’{particle} 다시 찾아 봐!";
                     sound.SpeakWrong(tapped, expectedChar, LessonSound.OptionSpeechCue(expectedChar), isWord: false);
                     ChangeChildGuide("GuideWordPick", exercise.Cue);
                     if (++retries >= 2)
@@ -344,7 +349,7 @@ namespace Taltalk
                 {
                     socket.gameObject.SetActive(false);
                     stage?.SparkleAt(new Vector2(slotX[blankIndex], .550f), !ReduceMotion);
-                    CompleteQuestion($"낱말 완성! {word}", null, exercise.Cue,
+                    CompleteQuestion($"낱말 완성! {word}", hint, exercise.Cue,
                         feedbackTime: ReduceMotion ? 1.15f : 1.43f);
                     if (ReduceMotion || stage == null) return;
                     fixedBlocks.Add(blocks[index]);
@@ -483,6 +488,8 @@ namespace Taltalk
             var round = new TransferRound(exercise);
             // The operator and quantity are part of the problem, including when muted.
             StoryHeading($"{exercise.Left} {(remove ? "−" : "+")} {exercise.Right} = ?", .33f, .68f, .89f, .82f, size: 42);
+            string initial = remove ? $"블록 {exercise.Right}개를 덜어 봐!" : $"블록 {exercise.Right}개를 더 담아 봐!";
+            Text hint = StoryPrompt(initial);
             RectTransform tokens = null;
             bool moving = false;
             var choiceCue = Rect(page, "Block answer cue", .594f, .275f, .594f, .275f);
@@ -539,6 +546,7 @@ namespace Taltalk
             void FinishMove()
             {
                 moving = false;
+                hint.text = round.Ready ? (remove ? "남은 블록만 세어 봐." : "모두 몇 개일까?") : "한 개씩 더 옮겨 봐.";
                 Draw();
                 if (!ReduceMotion)
                 {
@@ -559,6 +567,7 @@ namespace Taltalk
                     if (!AcceptingAnswer || moving) return;
                     if (!round.Ready)
                     {
+                        hint.text = initial;
                         ChildCueNow(round.Moved > 0 ? "GuideMoveOne" : goalCue);
                         PointChildGuide();
                         return;
@@ -566,13 +575,14 @@ namespace Taltalk
                     if (answer != exercise.Answer)
                     {
                         CountRetry();
+                        hint.text = remove ? "남은 블록만 다시 세어 봐." : "블록을 하나씩 다시 세어 봐.";
                         ChildCueNow("GuideBlocksRetry");
                         ChangeChildGuide(answerCue);
                         return;
                     }
                     stage?.SparkleAt(new Vector2(.4865f + answer * .14f, .181f), !ReduceMotion);
                     CompleteQuestion(remove ? $"{round.Remaining}개가 남았어!" : $"모두 {round.Remaining}개야!",
-                        null, LessonSound.TotalCue(round.Remaining));
+                        hint, LessonSound.TotalCue(round.Remaining));
                 });
             }
         }
@@ -625,6 +635,7 @@ namespace Taltalk
             StoryHeading(comparison, .33f, .68f, .89f, .82f, size: 39);
             CreateStage("CreekClean");
             GuideToward(Rect(page, "Compare choices cue", .609f, .265f, .609f, .265f));
+            Text hint = StoryPrompt(numerals ? "숫자 카드를 골라 봐!" : "블록이 있는 쪽을 눌러 봐!");
             if (numerals)
             {
                 WoodButton(exercise.Left.ToString(), .382f, .385f, .555f, .60f, Gold, () => Choose(0), 67);
@@ -659,6 +670,7 @@ namespace Taltalk
                 if (side != exercise.Answer)
                 {
                     CountRetry();
+                    hint.text = numerals ? "두 숫자를 다시 살펴봐." : "양쪽을 하나씩 다시 세어 봐.";
                     ChildCueNow(numerals ? "GuideCompareDigitsRetry" : "GuideCompareRetry");
                     ChangeChildGuide(compareCue);
                     return;
@@ -677,7 +689,7 @@ namespace Taltalk
                 bool greater = exercise.Activity == Activity.More || exercise.Activity == Activity.Larger;
                 string relation = numerals ? (greater ? "더 커!" : "더 작아!") : (greater ? "더 많아!" : "더 적어!");
                 string solvedCue = (side == 0 ? "CompareLeft" : "CompareRight") + exercise.Activity;
-                CompleteQuestion($"{(side == 0 ? "왼쪽이" : "오른쪽이")} {relation}", null, solvedCue);
+                CompleteQuestion($"{(side == 0 ? "왼쪽이" : "오른쪽이")} {relation}", hint, solvedCue);
             }
         }
     }

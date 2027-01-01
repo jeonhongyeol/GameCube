@@ -565,8 +565,7 @@ namespace Taltalk
                 (lesson.Finished && checkpoint.DailyRound == 0 || DailyGoalReached(checkpoint));
             if (dailyRecommendation) checkpoint.DailyRecommendationSpoken = true;
             PersistLesson();
-            if (feedback != null) feedback.text = message;
-            else ShowAnswer(message);
+            feedback.text = message;
             completedQuestionCue = solvedCue;
             bool last = lesson.Finished && (lessonMode != LessonMode.Today || checkpoint.DailyRound == 0);
             completedPraiseCue = praise.Next(lesson.Items[displayedIndex].Activity, retried, last);

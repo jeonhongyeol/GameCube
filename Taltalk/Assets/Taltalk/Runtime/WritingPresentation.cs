@@ -146,14 +146,22 @@ namespace Taltalk
             shadow.effectColor = new Color32(71, 44, 30, 170);
         }
 
-        // Feedback appears only after an answer. Never cover the scene with an instruction panel.
-        private void ShowAnswer(string copy)
+        private Text StoryPrompt(string copy)
         {
-            var text = Label(page, copy, 26, .026f, .70f, .292f, .82f, Color.clear);
-            text.transform.parent.name = "Answer";
+            var speech = Rect(page, "Companion speech", .023f, .735f, .276f, .835f);
+            var surface = speech.gameObject.AddComponent<StorySpeech>();
+            var button = speech.gameObject.AddComponent<Button>();
+            button.targetGraphic = surface;
+            button.transition = Selectable.Transition.None;
+            button.onClick.AddListener(() => { if (AcceptingAnswer) ReplayActivityInstruction(); });
+            AccessibilityName(button, "캐릭터 안내 다시 듣기");
+            var speaker = Rect(speech, "Speaker", .028f, .22f, .177f, .78f).gameObject.AddComponent<WritingIcon>();
+            speaker.Symbol = WritingIcon.Kind.Sound;
+            speaker.color = new Color32(137, 83, 44, 255);
+            speaker.raycastTarget = false;
+            var text = Label(speech, copy, 28, .171f, .025f, .982f, .975f, Color.clear);
             text.fontStyle = FontStyle.Bold;
-            text.color = Color.white;
-            text.gameObject.AddComponent<Outline>().effectColor = Wood;
+            return text;
         }
     }
 
@@ -180,6 +188,38 @@ namespace Taltalk
                 box.width - rim * 1.52f, box.height - rim * 1.52f);
             StrokePad.Box(mesh, inset, radius - rim * .76f, new Color32(99, 55, 27, 255),
                 (Color32)Color.Lerp(color, new Color32(156, 92, 41, 255), .64f));
+        }
+    }
+
+    internal sealed class StorySpeech : MaskableGraphic
+    {
+        protected override void OnPopulateMesh(VertexHelper mesh)
+        {
+            mesh.Clear();
+            Rect box = rectTransform.rect;
+            float radius = Mathf.Min(box.height * .32f, box.width * .15f);
+            var border = new Color32(198, 138, 76, 255);
+            var creamTop = new Color32(255, 254, 243, 255);
+            var creamBottom = new Color32(255, 243, 207, 255);
+            // Soft drop shadow + warm wooden outer rim + creamy pillow fill + outlined pointer tail.
+            StrokePad.Box(mesh, new Rect(box.x - 2, box.y - 7, box.width + 4, box.height + 3),
+                radius + 2, new Color32(64, 41, 22, 58));
+            float x = box.xMin + box.width * .28f;
+            int shadowTip = mesh.currentVertCount;
+            mesh.AddVert(new Vector2(x - 3, box.yMin + 1), border, Vector2.zero);
+            mesh.AddVert(new Vector2(x + box.width * .16f + 3, box.yMin + 1), border, Vector2.zero);
+            mesh.AddVert(new Vector2(x + box.width * .035f, box.yMin - box.height * .26f - 2), border, Vector2.zero);
+            mesh.AddTriangle(shadowTip, shadowTip + 1, shadowTip + 2);
+            StrokePad.Box(mesh, new Rect(box.x - 2.5f, box.y - 2.5f, box.width + 5f, box.height + 5f),
+                radius + 2.5f, new Color32(220, 162, 95, 255), border);
+            StrokePad.Box(mesh, box, radius, creamTop, creamBottom);
+            StrokePad.Box(mesh, new Rect(box.x + 8, box.yMax - 6, Mathf.Max(0, box.width - 16), 3.5f),
+                1.75f, new Color32(255, 255, 255, 195));
+            int tip = mesh.currentVertCount;
+            mesh.AddVert(new Vector2(x, box.yMin + 3), creamBottom, Vector2.zero);
+            mesh.AddVert(new Vector2(x + box.width * .16f, box.yMin + 3), creamBottom, Vector2.zero);
+            mesh.AddVert(new Vector2(x + box.width * .035f, box.yMin - box.height * .23f), creamBottom, Vector2.zero);
+            mesh.AddTriangle(tip, tip + 1, tip + 2);
         }
     }
 
