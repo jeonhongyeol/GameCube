@@ -60,18 +60,31 @@ namespace Taltalk
             private Clip clip;
             private float frame;
             private float transition;
+            private readonly Vector3 rest;
+            private float age, puzzled = -1, excited = -1;
             private readonly Quaternion[] previous = new Quaternion[FriendMotion.Count];
             private readonly float[] previousY = new float[FriendMotion.Count];
 
             public FriendRig(Transform[] bones, FriendMotion source, bool quiz)
             {
                 joints = bones;
+                rest = joints[0].localPosition;
                 motion = source;
                 clip = quiz ? Clip.Idle : Clip.Wave;
                 Tick(0, false);
             }
 
-            public void Cheer() => Begin(Clip.Cheer);
+            public void Cheer()
+            {
+                puzzled = -1;
+                excited = 0;
+                Begin(Clip.Cheer);
+            }
+
+            public void Encourage()
+            {
+                if (puzzled < 0 || puzzled > .85f) puzzled = 0;
+            }
 
             private void Begin(Clip target)
             {
@@ -87,6 +100,14 @@ namespace Taltalk
 
             public void Tick(float dt, bool leaving)
             {
+                age += dt;
+                if (puzzled >= 0) puzzled += dt;
+                if (excited >= 0) excited += dt;
+                float question = Gesture(puzzled, .89f);
+                float hop = Gesture(excited - .14f, .52f);
+                float settle = Gesture(excited - .61f, .22f);
+                float glance = clip == Clip.Idle ? Gesture(Mathf.Repeat(age + 2, 7.7f), 1.64f) : 0;
+                joints[0].localPosition = rest + Vector3.up * (.31f * hop);
                 if (leaving && clip != Clip.Run)
                     Begin(Clip.Run);
                 frame += dt * motion.Fps;
@@ -114,8 +135,18 @@ namespace Taltalk
                     float height = Mathf.Lerp(motion.Stretch[a], motion.Stretch[b], t);
                     // Keep the face round during a deep breath or landing. Only the
                     // blink pivots can squash the eyes, never slide them across the face.
-                    if (i == 0) height = Mathf.Lerp(1, height, .48f);
-                    if (i == Head) rotation = Quaternion.Slerp(Quaternion.identity, rotation, .72f);
+                    if (i == 0) height = Mathf.Lerp(1, height, .48f) - .047f * settle;
+                    if (i == Head)
+                        rotation = Quaternion.Slerp(Quaternion.identity, rotation, .72f) *
+                            Quaternion.Euler(4 * question - 5 * hop, -9 * glance, 12 * question);
+                    // Secondary motion trails the head, without changing facial pivots.
+                    if (i == 10 || i == 11)
+                    {
+                        float delay = i == 10 ? .08f : .16f;
+                        float perk = Gesture(puzzled - delay, .64f) - Gesture(excited - delay, .53f);
+                        rotation *= Quaternion.Euler(5 * perk, 0, (i == 10 ? 9 : -9) * perk);
+                    }
+                    if (i == 12) rotation *= Quaternion.Euler(0, 11 * Mathf.Sin(age * 4.2f) * (glance + hop), 0);
                     if (i == LeftEye || i == RightEye) rotation = Quaternion.identity;
                     joints[i].localRotation = transition > 0 ? Quaternion.Slerp(previous[i], rotation, blend) : rotation;
                     joints[i].localScale = new Vector3(1, transition > 0 ? Mathf.Lerp(previousY[i], height, blend) : height, 1);

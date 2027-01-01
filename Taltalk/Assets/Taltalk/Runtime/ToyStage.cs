@@ -24,7 +24,6 @@ namespace Taltalk
         private Material stageComposite;
         private Toy scaleBeam;
         private float lastAspect;
-        private float finaleCameraTime = 1;
         private Vector2Int requestedSize;
         private float nextTargetRecovery, nextResizeRetry;
         private StageRenderQuality renderQuality;
@@ -475,12 +474,7 @@ namespace Taltalk
             AnimateStoryMotion(dt);
             AnimateSteam(dt);
             PlaceSeesawWeights();
-            AnimateFinaleCamera(dt);
-            AnimateLandscapeCamera(dt);
-            // Parallax moves the camera even when the buttons are idle.
-            if (landscapes != null)
-                foreach (Toy toy in toys)
-                    if (toy.IsChoiceBlock || toy.StageDepth != 0) Position(toy);
+            AnimateLandscapeProps(dt);
             AnimatePlush(dt);
             AnimateCompanion(dt);
             AnimatePortalToys(dt);
@@ -497,26 +491,6 @@ namespace Taltalk
             stageCamera.targetTexture = target;
             image.texture = target;
             image.SetMaterialDirty();
-        }
-
-        internal void BeginFinaleCamera()
-        {
-            finaleCameraTime = 0;
-            AnimateFinaleCamera(0);
-        }
-
-        private void AnimateFinaleCamera(float delta)
-        {
-            if (finaleCameraTime >= 1) return;
-            finaleCameraTime = Mathf.Min(1, finaleCameraTime + delta / .87f);
-            if (landscapes != null)
-            {
-                ApplyLandscapeCamera();
-                return;
-            }
-            float remaining = 1 - Mathf.SmoothStep(0, 1, finaleCameraTime);
-            stageCamera.orthographicSize = StageHeight * .5f * (1 + remaining * .09f);
-            stageCamera.transform.localPosition = new Vector3(-.31f * remaining, .17f * remaining, -CameraDistance);
         }
 
         private void ReleaseTarget()

@@ -23,8 +23,10 @@ Shader "Taltalk/ToyContact"
             fixed4 frag(Output input) : SV_Target
             {
                 float2 center = input.uv * 2 - 1;
-                float opacity = pow(saturate(1 - dot(center, center)), 2) * .39;
-                return fixed4(.16, .09, .046, opacity);
+                half penumbra = saturate(1 - dot(center, center));
+                half core = saturate(1 - 3.7 * dot(center, center));
+                half opacity = .31 * penumbra * penumbra + .23 * core * core;
+                return fixed4(.115, .079, .082, opacity);
             }
             ENDCG
         }

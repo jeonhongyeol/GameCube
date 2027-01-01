@@ -211,7 +211,8 @@ namespace Taltalk.Tests
             Assert.That(FindButton("앞으로").image.sprite.name, Is.EqualTo("TrailGo"));
             Tap("앞으로");
             yield return new WaitForSecondsRealtime(.25f);
-            if (camera != null) Assert.That(Vector3.Distance(start, camera.position), Is.GreaterThan(.1f));
+            if (camera != null) Assert.That(camera.position, Is.EqualTo(start));
+            Assert.That(GameObject.Find("Forest orbit"), Is.Null);
 
             yield return EnterChallenge();
             Assert.That(backdrop.texture.name, Is.EqualTo(originalRegion));
@@ -347,7 +348,7 @@ namespace Taltalk.Tests
         }
 
         [UnityTest]
-        public IEnumerator OrchardCameraMovesThroughDepthWhileFruitControlsStayInPlace()
+        public IEnumerator OrchardCameraPaintingAndFruitControlsStayInPlace()
         {
             yield return WaitForHome();
             Tap("수학 탐험");
@@ -359,8 +360,13 @@ namespace Taltalk.Tests
             Assert.That(GameObject.Find("Mori"), Is.Not.Null);
             var camera = GameObject.Find("Toy camera").GetComponent<Camera>();
             Vector3 cameraStart = camera.transform.position;
+            var painting = GameObject.Find("Taltalk canvas").GetComponent<RawImage>();
+            var crop = painting.uvRect;
+            var projection = camera.projectionMatrix;
             yield return new WaitForSecondsRealtime(.35f);
-            Assert.That(camera.transform.position, Is.Not.EqualTo(cameraStart));
+            Assert.That(camera.transform.position, Is.EqualTo(cameraStart));
+            Assert.That(camera.projectionMatrix, Is.EqualTo(projection));
+            Assert.That(painting.uvRect, Is.EqualTo(crop));
             Assert.That(fruitButton.position, Is.EqualTo(control));
             Assert.That(GameObject.Find("Apple").transform.Find("Fruit body").GetComponent<MeshRenderer>(), Is.Not.Null);
             Tap("3");

@@ -50,7 +50,7 @@ Shader "Taltalk/TrailGround"
                 {
                     float3 ray = normalize(-t.eye);
                     half3 sky = lerp(_Mist,_Zenith,smoothstep(-.02,.27,ray.y));
-                    float2 q = ray.xz / max(.045,ray.y) + float2(.13,.03)*_Breeze;
+                    float2 q = ray.xz / max(.045,ray.y) + float2(.055,.012)*_Breeze;
                     float bank = sin(q.x*.78+sin(q.y)) + sin(q.y*1.6) + .29*cos(q.x*2.8-q.y);
                     half clouds = smoothstep(.77,1.55,bank)*smoothstep(.04,.15,ray.y);
                     half sun = saturate(dot(ray,normalize(float3(.76,.18,.67))));
@@ -94,7 +94,15 @@ Shader "Taltalk/TrailGround"
                 // with the animal. A jump spreads the penumbra and softens its centre.
                 half airborne = saturate(_Walker.z * 2.3);
                 half guest = trailContact(visitor / (1 + .38 * airborne)) * (1 - .53 * airborne);
-                surface *= (1 - trailContact(p-_Walker.xy)) * (1 - guest);
+                half leap = saturate(_Walker.w * 2.3);
+                surface *= (1 - trailContact((p-_Walker.xy)/(1+.34*leap))*(1-.54*leap)) * (1 - guest);
+                if (_Region < .5)
+                {
+                    // TrailLight pairs are spaced twelve units apart, starting at z=-7.
+                    float2 lamp = float2(abs(p.x)-4.7, frac((p.y+13)/12)*12-6);
+                    half pool = saturate(1-dot(lamp,lamp)*.42);
+                    surface += half3(.21,.12,.032)*pool*pool*(.85+.15*sin(_Breeze*4.4+p.y));
+                }
                 return fixed4(lerp(surface,_Mist,.74*smoothstep(16,40,distanceToEye)),1);
             }
             ENDCG

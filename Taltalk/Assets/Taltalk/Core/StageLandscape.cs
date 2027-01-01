@@ -11,10 +11,23 @@ namespace Taltalk.Core
         public readonly List<Vector3> Vertices = new List<Vector3>();
         public readonly List<int> Triangles = new List<int>();
         public readonly List<uint> Colors = new List<uint>();
+        // UV0 stores local wind amplitude, angular speed and phase. Rigid geometry stays zero.
+        public readonly List<Vector3> Motion = new List<Vector3>();
+
+        internal void Breeze(int first, Vector3 root, float bend, float speed, bool floating = false)
+        {
+            float phase = root.X * .83f + root.Z * .47f;
+            for (int i = first; i < Vertices.Count; i++)
+            {
+                float height = floating ? 1 : Math.Max(0, Vertices[i].Y - root.Y);
+                Motion[i] = new Vector3(height * bend, speed, phase);
+            }
+        }
 
         internal int Vertex(Vector3 position, uint color)
         {
             Vertices.Add(position);
+            Motion.Add(Vector3.Zero);
             Colors.Add(color);
             return Vertices.Count - 1;
         }
@@ -302,10 +315,12 @@ namespace Taltalk.Core
 
         private static void Cloud(StageMesh mesh, Vector3 p, float scale, bool clouds)
         {
+            int start = mesh.Vertices.Count;
             uint tint = clouds ? 0xF4FCFFu : 0xEEF8F2u;
             mesh.Oval(p, new Vector3(1.65f, .46f, .61f) * scale, tint, 32, 16);
             mesh.Oval(p + new Vector3(-.56f,.20f,.07f)*scale, new Vector3(.8f,.58f,.58f)*scale, tint, 24, 12);
             mesh.Oval(p + new Vector3(.38f,.30f,.02f)*scale, new Vector3(.84f,.72f,.63f)*scale, tint, 24, 12);
+            mesh.Breeze(start, p, .49f * scale, .12f, true);
         }
 
         private static void Trees(StageMesh mesh, StageMesh shadows, Landscape kind, float aspect)
@@ -408,12 +423,14 @@ namespace Taltalk.Core
                     int tip = mesh.Vertex(basePoint + new Vector3(lean,h,.04f), Tint(color,1.21f));
                     mesh.Triangle(left, tip, fold);
                     mesh.Triangle(fold, tip, right);
+                    mesh.Breeze(left, basePoint, .22f, 2.4f + .13f * blade);
                 }
             }
         }
 
         private static void Tree(StageMesh mesh, Vector3 bottom, float height, float width, bool night, bool fruit, bool foreground)
         {
+            int start = mesh.Vertices.Count;
             uint wood = night ? 0x5E4D46u : 0x967049u;
             uint leaves = night ? 0x477455u : 0x80AC45u;
             mesh.Oval(bottom + new Vector3(.07f, height*.39f, 0), new Vector3(width*.23f,height*.43f,width*.25f), wood, foreground ? 20 : 12, foreground ? 12 : 7);
@@ -446,6 +463,7 @@ namespace Taltalk.Core
             }
             mesh.Oval(bottom + Vector3.UnitY * (height*.95f), new Vector3(width*.67f,height*.23f,width*.61f),
                 Tint(leaves,1.15f), foreground ? 20 : 12, foreground ? 10 : 7);
+            mesh.Breeze(start, bottom, .033f, 1.15f);
         }
 
         private static void Leaf(StageMesh mesh, Vector3 root, Vector3 axis, Vector3 facing, uint color)
@@ -483,6 +501,7 @@ namespace Taltalk.Core
 
         private static void Flower(StageMesh mesh, Vector3 stem, float size, uint petals)
         {
+            int start = mesh.Vertices.Count;
             var top = stem + new Vector3(size * .19f, size * 1.48f, 0);
             mesh.Branch(stem,top,size*.10f,size*.065f,0x668D4F);
             mesh.Oval(stem+new Vector3(-size*.17f,size*.61f,0),new Vector3(size*.33f,size*.13f,size*.19f),0x7BA654,8,4);
@@ -493,6 +512,7 @@ namespace Taltalk.Core
                 var offset=new Vector3(MathF.Cos(angle),-.14f,MathF.Sin(angle))*size*.36f;
                 mesh.Oval(top+offset,new Vector3(size*.245f,size*.075f,size*.245f),petals,8,4);
             }
+            mesh.Breeze(start, stem, .15f, 2.1f);
         }
 
         private static void Mushrooms(StageMesh mesh, float aspect)
@@ -505,6 +525,7 @@ namespace Taltalk.Core
                 float x=side*(edge*(i%2==0 ? .94f : 1.02f));
                 float size=i%2==0 ? .81f : .48f;
                 var baseOfMushroom=new Vector3(x,Ground(x,z),z);
+                int start = mesh.Vertices.Count;
                 mesh.Oval(baseOfMushroom+Vector3.UnitY*(size*.45f),new Vector3(.18f,.48f,.19f)*size,0xD7BD9F,12,6);
                 var cap=baseOfMushroom+Vector3.UnitY*(size*.93f);
                 mesh.Oval(cap,new Vector3(.60f,.23f,.48f)*size,0x96635C,14,7);
@@ -515,6 +536,7 @@ namespace Taltalk.Core
                     var offset=new Vector3(MathF.Cos(angle)*.34f,.398f,MathF.Sin(angle)*.26f)*size;
                     mesh.Oval(cap+offset,new Vector3(.071f,.035f,.065f)*size,0xFDE7AE,8,5);
                 }
+                mesh.Breeze(start, baseOfMushroom, .052f, 1.65f);
             }
         }
 
@@ -625,7 +647,9 @@ namespace Taltalk.Core
             {
                 float t=i/15f;
                 var p=Vector3.Lerp(a,b,t);
+                int start = mesh.Vertices.Count;
                 mesh.Oval(p + new Vector3(0,.018f,1.2f+i%3*.4f),new Vector3(.53f,.025f,.12f),0xB7E4D4,8,4);
+                mesh.Breeze(start, p, .39f, 1.1f, true);
             }
             var crossing = new Vector3(6.35f, GroundLevel, 12.1f);
             for (int i=0;i<13;i++)

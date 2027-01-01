@@ -72,9 +72,12 @@ Shader "Taltalk/Toy"
                 half diffuse = .46 + .48 * saturate(dot(n,key) * .82 + .18) + .16 * saturate(dot(n,fill));
                 half edge = saturate(1 - dot(n,view));
                 half rim = edge * edge * edge * saturate(n.y + .45);
-                half glossy = smoothstep(.66, 1, dot(n, normalize(key + view)));
                 half coat = saturate(dot(n, normalize(key + view)));
+                half glossy = smoothstep(.66, 1, coat);
                 half spec = glossy * glossy * .14 + pow(coat, 48) * .16;
+                // Hemispherical light and a soft occlusion proxy on downward-facing folds.
+                half occlusion = 1 - .18 * saturate(-n.y - .08);
+                diffuse *= occlusion;
                 #if defined(SOFT_COAT)
                 // Broad cloth highlights and a cooler edge on the shadow side.
                 half warmth = saturate(dot(n,key)*.54+.54);
@@ -84,13 +87,14 @@ Shader "Taltalk/Toy"
                 // Gentle sky fill on the shaded side. Keep dark facial features
                 // dark at grazing angles instead of drawing a bright halo around them.
                 half fuzz = edge * edge * (.035 + .115 * saturate(n.y+.25)) * (1-.7*shine);
-                felt += input.tint * half3(.045,.06,.085) * (1-warmth);
-                felt += half3(1,.89,.73) * (fuzz + spec * (.13+.47*shine));
+                felt += input.tint * half3(.042,.067,.10) * (1-warmth) * occlusion;
+                half kicker = saturate(dot(n,half3(.68,.65,.33))) * edge;
+                felt += half3(1,.89,.73) * (fuzz + .12*kicker*(1-shine) + spec * (.15+.55*shine));
                 return fixed4(felt,1);
                 #elif defined(CANOPY)
                 half height = saturate(input.model.y / max(.01,_Plant.x));
                 half3 leaf = input.tint * (.32 + .73 * diffuse);
-                leaf *= lerp(half3(.64,.72,.76),half3(1.10,1.07,.92),sqrt(height));
+                leaf *= lerp(half3(.56,.63,.69),half3(1.10,1.07,.92),sqrt(height));
                 half sunThrough = saturate(dot(-n,key)) * height;
                 leaf += input.tint * half3(.33,.23,.072) * sunThrough + half3(1,.96,.67)*.11*rim;
                 return fixed4(lerp(leaf,half3(.76,.84,.88),.48*smoothstep(13,36,length(input.view))),1);

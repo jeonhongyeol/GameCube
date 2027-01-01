@@ -34,7 +34,6 @@ namespace Taltalk
             }
             if (animate)
             {
-                stage?.BeginFinaleCamera();
                 CelebrateStage();
             }
         }

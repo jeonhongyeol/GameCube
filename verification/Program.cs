@@ -795,8 +795,15 @@ foreach (Landscape world in Enum.GetValues<Landscape>())
 foreach (float aspect in new[] { 4f / 3, 16f / 9, 22f / 9 })
 {
     var landscape = StageLandscape.Build(world, aspect);
+    Check(landscape.Sky.Motion.All(m => m == System.Numerics.Vector3.Zero), "Never move the sky mesh");
+    if (world != Landscape.Space)
+        Check(landscape.Props.Motion.Where(m => m.X > 0).Select(m => m.Z).Distinct().Count() > 1,
+            $"Give {world} props independent local motion");
     foreach (var mesh in new[] { landscape.Sky, landscape.Land, landscape.Props })
     {
+        Check(mesh.Motion.Count == mesh.Vertices.Count &&
+            mesh.Motion.All(m => m.X >= 0 && m.X < 1.5f && m.Y >= 0 && float.IsFinite(m.Z)),
+            $"Bound wind displacement in {world}");
         Check(mesh.Vertices.Count > 4 && mesh.Vertices.Count < 20000 && mesh.Colors.Count == mesh.Vertices.Count &&
             mesh.Triangles.Count % 3 == 0 && mesh.Triangles.All(i => i >= 0 && i < mesh.Vertices.Count),
             $"Build a valid, bounded mesh for {world} at {aspect}");
@@ -1131,6 +1138,18 @@ foreach (int round in new[] { 0, 1, int.MaxValue })
 foreach (int question in new[] { 0, 1, 2, 9, 55 })
 {
     var trail = new AdventureTrail(question, round);
+    var tripod = trail.CameraSeat;
+    var viewAxis = System.Numerics.Vector3.Normalize(AdventureTrail.ViewDirection);
+    var rightAxis = System.Numerics.Vector3.Normalize(System.Numerics.Vector3.Cross(System.Numerics.Vector3.UnitY, viewAxis));
+    var upAxis = System.Numerics.Vector3.Cross(viewAxis, rightAxis);
+    float ScreenY(float x, float y, float z)
+    {
+        var ray = new System.Numerics.Vector3(x,y,z) - tripod;
+        return .5f + .5f * System.Numerics.Vector3.Dot(ray,upAxis) /
+            (System.Numerics.Vector3.Dot(ray,viewAxis) * MathF.Tan(AdventureTrail.FieldOfView * MathF.PI / 360));
+    }
+    Check(ScreenY(trail.GuideX, 0, trail.Position) > .18f, "Guide feet above GO");
+    Check(ScreenY(-1.12f, 3, trail.MonsterZ) < .85f, "Keep visitor below title");
     float startZ = trail.Position;
     trail.Advance(1);
     Check(!trail.Arrived && trail.Position == startZ, "Reaching a monster must require player movement");
@@ -1140,7 +1159,9 @@ foreach (int question in new[] { 0, 1, 2, 9, 55 })
     {
         float before = trail.Progress;
         trail.Advance(.016f);
-        Check(trail.Progress >= before && trail.Progress <= 1, "Lighting follows the walk");
+        Check(trail.Progress >= before && trail.Progress <= 1, "Approach is monotone");
+        Check(trail.CameraSeat == tripod && ScreenY(trail.GuideX, 0, trail.Position) > .18f &&
+            ScreenY(trail.GuideX, 2.6f, trail.Position) < .85f, "Fixed camera frames walk and gate jump");
     }
     Check(trail.Arrived && trail.Progress == 1 && trail.Position < trail.MonsterZ,
         "One tap approaches the monster without passing it");
@@ -1149,7 +1170,7 @@ foreach (int question in new[] { 0, 1, 2, 9, 55 })
     trail.Advance(1);
     Check(trail.Position == stoppedZ && !trail.IsWalking, "A reached encounter blocks further movement");
 }
-Console.WriteLine("Verified single-tap adventure movement and monster proximity gating.");
+Console.WriteLine("Verified fixed trail camera, GO clearance, single-tap movement and encounter gating.");
 
 string rigs = Path.Combine(dollRoot, "..", "Rigs");
 foreach (var (name,joints,frames) in new[] { ("PlushPose",11,120), ("GuideWalk",10,12), ("GroveWind",3,120) })

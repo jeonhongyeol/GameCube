@@ -423,6 +423,7 @@ namespace Taltalk
 
         internal void Encourage()
         {
+            friendRig?.Encourage();
             foreach (var actor in companions)
                 if (actor.Motion && (actor.Thinking < 0 || actor.Thinking > .65f))
                     actor.Thinking = 0;
@@ -461,7 +462,8 @@ namespace Taltalk
                 float settle = Gesture(actor.Cheer - .80f, .22f);
                 float point = Gesture(actor.Guide, 1.25f) * (1 - thinking) * (1 - catching);
                 float idle = (1 - thinking) * (1 - catching) * (1 - point);
-                float sway = Mathf.Sin(age * 2.85f) * idle;
+                float glance = Gesture(Mathf.Repeat(age, 8.7f) - 3.3f, 1.78f) * idle;
+                float sway = Mathf.Sin(age * 2.15f) * idle * .56f;
                 float hop = actor.Welcome ? Gesture(waveAge - 1.75f, .70f) * idle : 0;
                 float speech = narration != null ? narration.SpeechLevel : 0;
                 if (actor.Nod >= 0) actor.Nod += delta;
@@ -473,7 +475,7 @@ namespace Taltalk
                 float arrive = Mathf.SmoothStep(0, 1, Mathf.Clamp01(actor.Age / .62f));
                 float enterStep = Gesture(actor.Age, .62f) * Mathf.Sin(actor.Age * 13f);
                 Vector2 focus = actor.Look * point + new Vector2(.45f, .28f) * catching
-                    + new Vector2(.14f, .36f) * thinking;
+                    + new Vector2(.14f, .36f) * thinking + new Vector2(.29f, -.07f) * glance;
                 actor.Gaze = Vector2.Lerp(actor.Gaze, focus, 1 - Mathf.Exp(-12 * delta));
                 float turn = Mathf.Clamp(actor.Gaze.x * 55f, -22f, 22f);
                 float reach = Mathf.Clamp(36f + actor.Gaze.y * 77f, 13f, 56f) * point;
@@ -507,9 +509,10 @@ namespace Taltalk
                 actor.Feet[1].localRotation = Quaternion.Euler(-38 * cheer + 24 * enterStep, 0, -15 * cheer);
                 if (actor.Tail != null)
                 {
-                    actor.Tail.localRotation = Quaternion.Euler(0, 13 * Mathf.Sin(age * 3.3f), 6 * breath - 14 * cheer);
+                    float follow = Gesture(actor.Cheer - .34f, .71f);
+                    actor.Tail.localRotation = Quaternion.Euler(0, (13 + 11 * follow) * Mathf.Sin(age * 3.3f), 6 * breath - 19 * follow);
                     float twitch = Gesture(Mathf.Repeat(age + 1.4f, 5.3f), .6f);
-                    actor.Ears[0].localRotation = Quaternion.Euler(-6 * cheer, -8, 17 + 6 * twitch - 5 * nod);
+                    actor.Ears[0].localRotation = Quaternion.Euler(-9 * follow, -8, 17 + 6 * twitch - 5 * nod + 8 * settle);
                     actor.Ears[1].localRotation = Quaternion.Euler(-9 * cheer, 8, -17 - 6 * wave + 7 * point);
                 }
                 else

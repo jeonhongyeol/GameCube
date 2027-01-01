@@ -24,6 +24,7 @@ namespace Taltalk
         private float burstAge = float.PositiveInfinity;
         private Vector2 burstOrigin;
         internal bool Night;
+        internal bool OpenSky;
         internal bool Festive;
 
         protected override void OnEnable()
@@ -52,6 +53,32 @@ namespace Taltalk
             var view = rectTransform.rect;
             if (view.width <= 0 || view.height <= 0) return;
             float unit = Mathf.Min(view.width, view.height);
+            if (OpenSky)
+            {
+                // Three gliding silhouettes share the existing UI mesh. Keep clear of the controls.
+                float flight = Mathf.Repeat(age + 1.9f, 18) / 12;
+                for (int i = 0; i < 3 && flight < 1; i++)
+                {
+                    float x = flight * 1.24f - .09f - .045f * i;
+                    if (x < .02f || x > .98f) continue;
+                    float y = .775f + .036f * Mathf.Sin(5 * x) + (i == 1 ? .025f : -.013f * i);
+                    var center = Rect.NormalizedToPoint(view, new Vector2(x, y));
+                    float beat = age * 8.6f + i * .97f;
+                    float flap = .19f + .49f * Mathf.Sin(beat) * Mathf.SmoothStep(0, 1, .5f + Mathf.Sin(age * 2 + i));
+                    float size = unit * (.016f - .002f * i);
+                    foreach (int side in WingSides)
+                    {
+                        int first = mesh.currentVertCount;
+                        var feather = new Color32(68, 77, 99, 159);
+                        mesh.AddVert(center, feather, Vector2.zero);
+                        mesh.AddVert(center + new Vector2(side * .46f, .27f + flap * .5f) * size, feather, Vector2.zero);
+                        mesh.AddVert(center + new Vector2(side, flap) * size, feather, Vector2.zero);
+                        mesh.AddVert(center + new Vector2(side * .45f, .10f + flap * .5f) * size, feather, Vector2.zero);
+                        mesh.AddTriangle(first, first+1, first+3);
+                        mesh.AddTriangle(first+1, first+2, first+3);
+                    }
+                }
+            }
 
             if (Night)
             {

@@ -26,17 +26,21 @@ Shader "Taltalk/StageLandscape"
             float _Daylight;
             half _GroundShadow;
             fixed4 _Horizon;
-            struct Input { float4 vertex : POSITION; half3 normal : NORMAL; fixed4 color : COLOR; };
+            struct Input { float4 vertex : POSITION; half3 normal : NORMAL; fixed4 color : COLOR; float3 wind : TEXCOORD0; };
             struct Surface
             {
                 float4 position : SV_POSITION;
                 half3 normal : TEXCOORD0;
                 float3 local : TEXCOORD1;
                 fixed3 tint : TEXCOORD2;
+                half glow : TEXCOORD3;
             };
             Surface vert(Input input)
             {
                 Surface output;
+                float wave = _Daylight * input.wind.y + input.wind.z;
+                input.vertex.x += input.wind.x * (.81 * sin(wave) + .19 * sin(wave * 2.13));
+                output.glow = 1 + .16 * sin(_Daylight * 3.4 + input.vertex.x * .65);
                 output.position = UnityObjectToClipPos(input.vertex);
                 output.normal = UnityObjectToWorldNormal(input.normal);
                 output.local = input.vertex.xyz;
@@ -69,9 +73,9 @@ Shader "Taltalk/StageLandscape"
                     float3 cottage = input.local - float3(8.25,-1.11,14.05);
                     half glow = saturate(1 - dot(arch,arch) * .062);
                     half window = saturate(1 - dot(cottage,cottage) * .14);
-                    surface += half3(.28,.155,.041) * (glow * glow + .62 * window * window);
+                    surface += half3(.32,.175,.055) * (glow * glow + .62 * window * window) * input.glow;
                 }
-                half haze = .42 * smoothstep(5, 47, input.local.z);
+                half haze = .48 * smoothstep(5, 44, input.local.z);
                 return fixed4(lerp(surface, _Horizon.rgb, haze), 1);
             }
             ENDCG

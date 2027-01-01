@@ -73,11 +73,15 @@ namespace Taltalk.Core
             Position = Destination = MonsterZ - MeetDistance;
         }
 
-        private float StartZ { get; }
+        public float StartZ { get; }
+        public const float FieldOfView = 46;
+        public System.Numerics.Vector3 CameraSeat => new System.Numerics.Vector3(-1.65f, 3.24f, StartZ - 5.55f);
+        public static System.Numerics.Vector3 ViewDirection => new System.Numerics.Vector3(1.53f, -2.47f, 8.52f);
+        // Approach on the right so the guide does not hide the smaller visitor or the escape route.
+        public float GuideX => .62f * Progress * Progress * (3 - 2 * Progress);
         public float DistanceWalked => Position - StartZ;
         public float Progress => DistanceWalked / (MonsterZ - MeetDistance - StartZ);
-        // The camera orbits 5.65 units from the guide. Keep the arch beyond that
-        // orbit, even during the 1.35-unit camera push after the last answer.
+        // Leave enough clearance for the widest animal between the doors.
         public const float Hinge = 1.93f;
         public const float GateOffset = 5.35f;
         public float GateZ => MonsterZ + GateOffset;

@@ -1,6 +1,5 @@
 using Taltalk.Core;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Taltalk
@@ -33,12 +32,6 @@ namespace Taltalk
             if (stage != null)
             {
                 stage.SetUpAdventure(WithPanda, !ReduceMotion, currentRoute);
-                if (!escape)
-                {
-                    var area = Rect(page, "Forest orbit", 0, .18f, 1, .85f);
-                    area.gameObject.AddComponent<Image>().color = Color.clear;
-                    area.gameObject.AddComponent<ForestOrbit>().Stage = stage;
-                }
             }
             else ShowStoryPortrait(.08f, .14f, .31f, .57f);
             LessonNavigation();
@@ -80,7 +73,6 @@ namespace Taltalk
                 return;
             }
             childGuide?.Clock.ObserveInput();
-            stage?.FaceTrail();
             adventureTrail.WalkForward();
         }
 
@@ -118,15 +110,6 @@ namespace Taltalk
         }
     }
 
-    internal sealed class ForestOrbit : MonoBehaviour, IDragHandler
-    {
-        internal ToyStage Stage;
-        public void OnDrag(PointerEventData data)
-        {
-            if (Stage != null) Stage.Orbit(data.delta.x * 360f / Mathf.Max(1, Screen.width));
-        }
-    }
-
     internal sealed partial class ToyStage
     {
         private AdventureTrail trackedTrail;
@@ -138,19 +121,14 @@ namespace Taltalk
         private bool adventureMotion;
         private float monsterClearElapsed = -1;
 
-        private float orbitAngle, orbitVelocity, flee;
+        private float flee;
         private Transform walkerShadow;
         private Material trailGround;
-        private bool recenter;
-        internal void FaceTrail() => recenter = true;
-
-        internal void Orbit(float degrees)
+        internal void Flee(float progress)
         {
-            recenter = false;
-            orbitVelocity = 0;
-            orbitAngle = Mathf.Repeat(orbitAngle + degrees, 360);
+            if (flee == 0 && progress > 0 && adventureMotion) adventureActor.Cheer = 0;
+            flee = progress;
         }
-        internal void Flee(float progress) => flee = progress;
 
         internal void SetUpAdventure(bool panda, bool animate, AdventureTrail trail)
         {
@@ -169,8 +147,15 @@ namespace Taltalk
             walkerShadow = ShadowDisc("Walking shadow", new Color32(144, 112, 69, 255));
             stageCamera.orthographic = false;
             stageCamera.farClipPlane = 65;
-            stageCamera.fieldOfView = 46;
+            stageCamera.fieldOfView = AdventureTrail.FieldOfView;
             BuildRegion(trail.Forest, trail.LayoutSeed);
+            // Use the same tripod for the walk and the gate cutaway, even on resume.
+            var seat = trail.CameraSeat;
+            var aim = AdventureTrail.ViewDirection;
+            var tripod = new Vector3(seat.X, seat.Y, seat.Z);
+            stageCamera.transform.localPosition = tripod;
+            stageCamera.transform.localRotation = Quaternion.LookRotation(new Vector3(aim.X, aim.Y, aim.Z));
+            if (skyDome != null) skyDome.localPosition = tripod;
             FrameAdventure(0);
         }
 
@@ -248,7 +233,7 @@ namespace Taltalk
                 Piece(grove, PrimitiveType.Cube, 0,-.53f,6, 78,1,78,fields[region]);
                 Piece(grove, PrimitiveType.Cube, 0,-.1f,6, 3.7f,.2f,66,paths[region]);
             }
-            // Stagger distant ridges around the full orbit, leaving the camera corridor clear.
+            // Stagger distant ridges around the horizon, leaving the camera corridor clear.
             for (int i = 0; i < 24; i++)
             {
                 float a = i * Mathf.PI / 12;
@@ -312,7 +297,7 @@ namespace Taltalk
                         Plant(region == 3 ? "RainCanopy" : "Grove",new Vector3(x,0,z),Range(.88f,1.36f));
                         Plant(region == 3 ? "FanPalm" : "Pine",new Vector3(x*1.57f,0,z+1),Range(1.25f,2));
                     }
-                    // Low foreground silhouettes can cross the orbit without covering the player.
+                    // Low foreground silhouettes frame the path without covering the player.
                     float nearZ = -7 + i*2.58f + Range(-.38f,.38f);
                     string bank = region switch
                     {
@@ -332,7 +317,38 @@ namespace Taltalk
             BakeRigidPieces(grove.Root);
         }
 
-        internal void ShowChallenger(AdventureTrail route) => adventureMonster = BuildTrailMonster(route, true);
+        internal void ShowChallenger(AdventureTrail route)
+        {
+            adventureMonster = BuildTrailMonster(route, true);
+            if (!landscapeMotion || skyShape != null) return;
+            // Two small silhouettes in front of the painted vista, outside the play area.
+            string model = route.Forest switch
+            {
+                1 => "Agave", 2 => "AsterBank", 3 => "Heliconia", _ => "DaisyBank"
+            };
+            windClip ??= CastPose.Load("GroveWind", 3, 120);
+            plantPaint = new Material(VertexPaint);
+            plantPaint.EnableKeyword("CANOPY");
+            var info = new MaterialPropertyBlock();
+            for (int i = 0; i < 2; i++)
+            {
+                var bank = Root("Foreground leaves", i == 0 ? .012f : .986f, .01f, 1);
+                bank.KeepOnRefresh = true;
+                bank.StageDepth = -1.8f;
+                Position(bank);
+                var plant = AttachRegionModel(bank, model, Vector3.zero, 1);
+                if (!plant) continue;
+                var bounds = importedModels[model].bounds;
+                float h = Mathf.Max(.05f, bounds.max.y);
+                float size = Mathf.Min(.72f / h, .88f / bounds.size.x);
+                plant.localScale = Vector3.one * (i == 0 ? size * .78f : size);
+                plant.localRotation = Quaternion.Euler(0, i == 0 ? 18 : 163, 0);
+                var renderer = plant.GetComponent<MeshRenderer>();
+                renderer.sharedMaterial = plantPaint;
+                info.SetVector("_Plant", new Vector4(h, 2.1f, i == 0 ? -1.42f : 1.45f, 0));
+                renderer.SetPropertyBlock(info);
+            }
+        }
 
         internal void ClearChallenger(bool animate)
         {
@@ -380,6 +396,13 @@ namespace Taltalk
                 FrameAdventure(delta);
             if (friendRig != null && (trackedTrail != null ? adventureMotion : landscapeMotion))
                 friendRig.Tick(Mathf.Min(delta, .05f), flee > 0);
+            if (plantPaint != null && windClip != null && (adventureMotion || landscapeMotion))
+            {
+                float cycleTime = (trackedTrail != null ? adventureAge : landscapeTime) / 5;
+                float strength = trackedTrail != null ? windStrength : 1.12f;
+                plantPaint.SetVector("_Wind", windClip.Wind(cycleTime, strength));
+                plantPaint.SetVector("_Gust", windClip.Wind(cycleTime + .31f, strength));
+            }
             if (monsterClearElapsed < 0 || adventureMonster == null) return;
             monsterClearElapsed += Mathf.Min(delta, .05f);
             float progress = Mathf.Clamp01((monsterClearElapsed - (friendRig == null ? 0 : .55f)) / .42f);
@@ -397,12 +420,11 @@ namespace Taltalk
             var trail = trackedTrail;
 
             adventureAge += Mathf.Min(delta, .05f);
-            Vector3 foot = new Vector3(0, 0, trail.Position);
+            Vector3 foot = new Vector3(trail.GuideX, 0, trail.Position);
             walkerShadow.localPosition = foot + Vector3.up * .014f;
             float run = adventureMotion ? flee : (flee > .6f ? 1 : 0);
             TurnLatches(run);
             var path = AdventureTrail.EscapePose(run);
-            float distance = path.Distance;
             Vector3 marker = new Vector3(path.X, .018f, trail.MonsterZ + path.Z);
             monsterRing.localPosition = marker;
             float beat = adventureAge * 3.2f / friendScale;
@@ -416,9 +438,11 @@ namespace Taltalk
             }
             adventureMonster.Root.localPosition = marker + Vector3.up * lift;
             adventureMonster.Root.localRotation = Quaternion.Euler(0, Mathf.SmoothStep(0, path.Heading, run*5), tilt);
+            float victory = adventureMotion ? Gesture(adventureActor.Cheer - .17f, .65f) : 0;
+            float jump = .39f * victory;
             if (trailGround != null)
             {
-                trailGround.SetVector("_Walker", new Vector4(foot.x, foot.z, lift, 0));
+                trailGround.SetVector("_Walker", new Vector4(foot.x, foot.z, lift, jump));
                 trailGround.SetVector("_Visitor", new Vector4(marker.x, marker.z, 1 - Mathf.SmoothStep(0, 1, run*4), ringScale));
             }
             else monsterRing.gameObject.SetActive(run < .97f);
@@ -429,12 +453,13 @@ namespace Taltalk
             float stride = Mathf.Sin(cycle * Mathf.PI * 2) * strideWeight;
             var actor = adventureActor;
             var avatar = actor.Body.Root;
-            avatar.localScale = Vector3.one * actor.DesignSize;
-            avatar.localPosition = foot + Vector3.up * (actor.DesignSize * .80f + .084f * stride * stride);
-            avatar.localRotation = Quaternion.Euler(0, 180, 0);
+            float rest = adventureMotion ? (1 - strideWeight) * Mathf.Sin(adventureAge * 1.87f) : 0;
+            avatar.localScale = new Vector3(1, 1 + .017f * rest, 1) * actor.DesignSize;
+            avatar.localPosition = foot + Vector3.up * (avatar.localScale.y * .80f + .084f * stride * stride + jump);
+            avatar.localRotation = Quaternion.Euler(0, 180, 2 * rest - 6 * victory);
             // AnimateCompanion supplies facial expressions and the resting ear angles.
-            actor.Arms[0].localRotation = Quaternion.Euler(0, 0, -10);
-            actor.Arms[1].localRotation = Quaternion.Euler(0, 0, 10);
+            actor.Arms[0].localRotation = Quaternion.Euler(0, 0, -10 - 63 * victory);
+            actor.Arms[1].localRotation = Quaternion.Euler(0, 0, 10 + 68 * victory);
             actor.Feet[0].localRotation = actor.Feet[1].localRotation = Quaternion.identity;
             if (actor.Tail == null) actor.Ears[0].localRotation = actor.Ears[1].localRotation = Quaternion.identity;
             if (walkClip != null && strideWeight > 0)
@@ -444,41 +469,16 @@ namespace Taltalk
                 actor.Feet[0].localRotation = Quaternion.Euler(24 * stride, 0, 0);
                 actor.Feet[1].localRotation = Quaternion.Euler(-24 * stride, 0, 0);
             }
-            if (recenter && (delta > 0 || !adventureMotion))
-                orbitAngle = adventureMotion
-                    ? Mathf.SmoothDampAngle(orbitAngle, 0, ref orbitVelocity, .21f, 260, Mathf.Min(delta, .05f))
-                    : 0;
-            Quaternion orbit = Quaternion.Euler(0, orbitAngle, 0);
-            Vector3 offset = orbit * new Vector3(-2.75f, 2.94f, -4.93f);
-            // Leave room for the paws above GO and bring small visitors into view on approach.
-            float approach = Mathf.SmoothStep(0, 1, trail.Progress);
-            Vector3 target = foot + orbit * new Vector3(.45f, 1.10f + .045f * approach, 1.45f);
-            // Follow the departing monster a little way into the next landscape.
-            var follow = Vector3.forward * (adventureMotion ? distance * 1.35f : 0);
-            stageCamera.transform.localPosition = foot + offset + follow;
-            target += follow;
-            if (run > 0 && adventureMotion)
-                target = Vector3.Lerp(target, marker + Vector3.up * 1.05f, .54f * distance);
             if (skyDome != null)
             {
-                skyDome.localPosition = stageCamera.transform.localPosition;
                 float time = adventureMotion ? adventureAge : 0;
                 trailSky.SetFloat("_Breeze", time);
                 trailGround.SetFloat("_Breeze", time);
-                float morning = Mathf.SmoothStep(0,1,trail.Progress);
-                trailSky.SetColor("_Zenith", Color.Lerp(zenith,horizon,.25f*morning));
             }
             if (adventureMotion)
             {
                 foreach (var rotor in sails) rotor.localRotation = Quaternion.Euler(0,0,-adventureAge*29);
-                if (windClip != null)
-                {
-                    float cycleTime = adventureAge / 5;
-                    plantPaint.SetVector("_Wind", windClip.Wind(cycleTime, windStrength));
-                    plantPaint.SetVector("_Gust", windClip.Wind(cycleTime + .31f, windStrength));
-                }
             }
-            stageCamera.transform.localRotation = Quaternion.LookRotation(target - stageCamera.transform.localPosition, Vector3.up);
         }
     }
 }

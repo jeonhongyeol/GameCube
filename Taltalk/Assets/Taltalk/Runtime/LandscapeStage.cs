@@ -57,7 +57,16 @@ namespace Taltalk
                 colors[i] = linear ? tint.linear : tint;
             }
             var mesh = new Mesh { name = name, vertices = positions, colors32 = colors };
+            if (!shadows && data.Motion.Exists(m => m.X != 0))
+            {
+                var motion = new List<Vector3>(positions.Length);
+                foreach (var m in data.Motion) motion.Add(new Vector3(m.X, m.Y, m.Z));
+                mesh.SetUVs(0, motion);
+            }
             mesh.SetTriangles(data.Triangles, 0);
+            var bounds = mesh.bounds;
+            bounds.Expand(new Vector3(3, 0, 0));
+            mesh.bounds = bounds;
             mesh.RecalculateNormals();
             mesh.UploadMeshData(true);
             return mesh;
@@ -76,8 +85,6 @@ namespace Taltalk
         private Material groundPaint, skyPaint, shadowPaint;
         private float landscapeTime;
         private bool landscapeMotion;
-        private UnityEngine.UI.RawImage painting;
-        private Rect paintingWindow;
         private Rect canvasSize, designSize, canvasSafeArea;
         private Vector4 sceneryWindow = new Vector4(-6.4f, 6.4f, -3.6f, 3.6f);
 
@@ -182,46 +189,22 @@ namespace Taltalk
             groundPaint.SetColor("_Horizon", mesh.Horizon);
         }
 
-        private void AnimateLandscapeCamera(float delta)
+        private void AnimateLandscapeProps(float delta)
         {
             if (landscapes == null || !landscapeMotion) return;
             landscapeTime += Mathf.Min(.05f, delta);
             if (groundPaint != null) groundPaint.SetFloat("_Daylight", landscapeTime);
             if (millRotor != null) millRotor.localRotation = Quaternion.Euler(0, 0, landscapeTime * 23);
-            ApplyLandscapeCamera();
         }
 
-        internal void FramePainting(UnityEngine.UI.RawImage background)
-        {
-            if (!landscapeMotion || skyShape != null || background.texture == null) return;
-            painting = background;
-            paintingWindow = background.uvRect;
-        }
-
+        // Reframe only on layout changes. The touch plane and painted background stay registered.
         private void ApplyLandscapeCamera()
         {
             if (adventureActor != null) return;
-            float sway = landscapeMotion ? .43f * Mathf.Sin(landscapeTime * .81f) : 0;
-            float rise = landscapeMotion ? .12f * Mathf.Sin(landscapeTime * .67f) : 0;
-            if (painting != null)
-            {
-                // Drift only the distant layer; the off-axis camera keeps the touch plane fixed.
-                // Stay inside the crop to avoid sampling the opposite edge of a repeating texture.
-                float catchBeat = catcher != null ? Gesture(catcher.Cheer, 1.05f) : 0;
-                float margin = .011f + .008f * catchBeat;
-                var crop = paintingWindow;
-                crop.x += crop.width * (margin - .019f * sway);
-                crop.y += crop.height * (margin - .045f * rise);
-                crop.size *= 1 - 2 * margin;
-                painting.uvRect = crop;
-            }
-            float introduction = 1 - Mathf.SmoothStep(0, 1, finaleCameraTime);
-            stageCamera.transform.localPosition = new Vector3(sway, rise, -CameraDistance - 1.1f * introduction);
-            // Offset the projection by the camera translation to keep the touch plane
-            // fixed while scenery at other depths naturally moves against it.
+            stageCamera.transform.localPosition = Vector3.back * CameraDistance;
             float near = stageCamera.nearClipPlane;
             var window = new System.Numerics.Vector4(sceneryWindow.x, sceneryWindow.y, sceneryWindow.z, sceneryWindow.w);
-            var edges = StageLandscape.NearPlane(window, new System.Numerics.Vector2(sway, rise), near);
+            var edges = StageLandscape.NearPlane(window, System.Numerics.Vector2.Zero, near);
             stageCamera.projectionMatrix = Matrix4x4.Frustum(edges.X, edges.Y, edges.Z, edges.W, near, stageCamera.farClipPlane);
         }
 
