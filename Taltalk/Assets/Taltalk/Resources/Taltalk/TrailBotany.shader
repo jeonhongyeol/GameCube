@@ -56,7 +56,7 @@ Shader "Taltalk/TrailBotany"
                 if (i.uv.x > 1.2)
                 {
                     // Dusty areole. Dark hair vanished into the ridge; a brighter card printed a tile.
-                    half3 hair = half3(.60, .56, .37) * (.96 + .04 * i.light.g);
+                    half3 hair = half3(.78, .74, .50) * (.96 + .04 * i.light.g);
                     return fixed4(lerp(hair, _Mist, i.light.a), 1);
                 }
                 // Full-stem wrap. The old atlas stamp crushed ridge spines into ticks.
@@ -85,18 +85,18 @@ Shader "Taltalk/TrailBotany"
                 half3 albedo = texel.rgb;
                 albedo *= lerp(half3(1,1,1), half3(.78,.72,.62), bark);
                 albedo *= 1 - bark * .08;
-                // Rib grooves stay visible without dropping the stem below the vista olive.
-                half groove = saturate((.36 - texel.g) * 1.8 + (.32 - texel.b));
-                albedo *= 1 - cactus * groove * .10;
+                // Ridge depth has to read at trail distance. A shallow groove left a smooth cylinder.
+                half groove = saturate((.42 - texel.g) * 2.2 + (.36 - texel.b));
+                albedo *= 1 - cactus * groove * .28;
                 half luma = (texel.r + texel.g + texel.b) * .333;
-                // Painted ridge ticks stay in the wrap. Leaving them brighter than the flesh reprints a dashed line.
-                half spine = saturate((luma - .40) * 1.6) * saturate((texel.r - texel.b) * 1.1) * cactus;
-                albedo = lerp(albedo, albedo * half3(.90, .93, .86) + half3(.012, .014, .006), spine * .70);
+                // The wrap carries flesh and ribs. Spine cards supply the pale areole clusters.
+                half spine = saturate((luma - .52) * 1.8) * saturate((texel.r - texel.b) * 1.2) * cactus;
+                albedo = lerp(albedo, albedo * half3(.94, .95, .90) + half3(.010, .012, .006), spine * .28);
                 // Dusty sunlit olive. Red stays beside green so the stem is not forest flesh.
-                albedo = lerp(albedo, albedo * half3(1.00, 1.02, .94) + half3(.004, .008, .002), cactus * (1 - groove) * .22);
-                // Dedicated skin reads brighter than the vista stem. Settle the whole stem near that olive.
-                albedo *= lerp(1, .872, cactus);
-                albedo = max(albedo, cactus * half3(.26, .24, .14));
+                albedo = lerp(albedo, albedo * half3(1.02, 1.03, .96) + half3(.006, .010, .003), cactus * (1 - groove) * .18);
+                // Keep the photographed contrast. The old .872 crush flattened the stem into a toy tube.
+                albedo *= lerp(1, .96, cactus);
+                albedo = max(albedo, cactus * half3(.22, .23, .13));
                 // Fly-agaric caps stay matte. View wrap and a bright texel otherwise read as plastic.
                 half cap = saturate((texel.r - texel.g - .12) * 2.4) * saturate(texel.r - .28);
                 half capPeak = max(albedo.r, max(albedo.g, albedo.b));
@@ -166,7 +166,7 @@ Shader "Taltalk/TrailBotany"
                 float broken = step(.64, frac(sin(dot(i.uv, float2(37.1, 19.7))) * 24634.6345));
                 clip(crest * broken - .40);
                 fixed4 texel = tex2D(_MainTex, i.uv);
-                half3 hair = lerp(texel.rgb, half3(.34, .36, .22), .55) * i.light.rgb;
+                half3 hair = lerp(texel.rgb, half3(.76, .72, .48), .62) * i.light.rgb;
                 return fixed4(lerp(hair, _Mist, i.light.a), 1);
             }
             ENDCG

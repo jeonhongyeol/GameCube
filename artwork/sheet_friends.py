@@ -715,19 +715,19 @@ def sculpt(name, folder):
         if not bodyish or v[5] > .34:
             continue
         # Wide uneven fade. A compact ellipse left a cream panel with a readable rim.
-        wobble = .34 * math.sin(v[0] * 2.4 + v[1] * 1.6) + .18 * math.sin(v[1] * 4.8 - v[0] * 2.8)
+        wobble = .48 * math.sin(v[0] * 2.4 + v[1] * 1.6) + .28 * math.sin(v[1] * 4.8 - v[0] * 2.8)
         if name == 'Dragonling':
-            wobble = .62 * math.sin(v[0] * 3.1 + v[1] * 2.2) + .38 * math.sin(v[1] * 5.4 - v[0] * 3.6)
+            wobble = .78 * math.sin(v[0] * 3.1 + v[1] * 2.2) + .46 * math.sin(v[1] * 5.4 - v[0] * 3.6)
         if name == 'Dragonling':
-            dx = v[0] / .30
-            dy = (v[1] - .30) / .26
+            dx = v[0] / .34
+            dy = (v[1] - .28) / .30
         else:
-            dx = v[0] / 1.05
-            dy = (v[1] - .38) / .86
+            dx = v[0] / 1.12
+            dy = (v[1] - .36) / .94
         radial = math.sqrt(dx * dx + dy * dy)
         # Cream stays in the middle. The rim reaches coat colour before the side.
-        edge = (1.62 if name == 'Dragonling' else 2.35) + wobble * (.34 if name == 'Dragonling' else 1.0)
-        inner = .18 if name == 'Dragonling' else .08
+        edge = (2.28 if name == 'Dragonling' else 2.70) + wobble * (.52 if name == 'Dragonling' else 1.0)
+        inner = .08 if name == 'Dragonling' else .04
         if radial < edge:
             t = 1.0 if radial < inner else (edge - radial) / (edge - inner)
             t = t * t * (3.0 - 2.0 * t)
@@ -742,7 +742,7 @@ def sculpt(name, folder):
         else:
             neck = 1.0 if v[1] < .46 else max(0.0, (.70 - v[1]) / .24)
         neck = neck * neck * (3.0 - 2.0 * neck)
-        mix = .46 if name == 'Dragonling' else .48
+        mix = .34 if name == 'Dragonling' else .38
         t *= mix * front * neck * (.88 + .12 * grain)
         if t <= .012:
             continue

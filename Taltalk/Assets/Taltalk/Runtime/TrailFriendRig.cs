@@ -421,12 +421,12 @@ namespace Taltalk
                 float fluff = luma > .78f && paint.r > paint.b + 12 ? 1.12f : 1f;
                 // Short coat tips. Long cards read as spikes once the quiz shrinks the friend.
                 // Quiz scale needs a readable fringe. These stay short enough not to read as spikes.
-                float len = ((face ? .072f : .098f) + .024f * Next()) * fluff;
-                float wide = face ? .0280f : .0360f;
+                float len = ((face ? .080f : .108f) + .026f * Next()) * fluff;
+                float wide = face ? .0300f : .0380f;
                 Vector3 root = positions[i] - n * .0008f;
                 // Root and tip stay close to the coat colour so the fringe does not hatch.
                 Color32 rootPaint = Shade(paint, .97f);
-                Color32 tipPaint = Shade(paint, 1.18f);
+                Color32 tipPaint = Shade(paint, 1.08f);
                 float lift = len * (.78f + .14f * Next());
                 Vector3 tip = root + n * lift + comb * (len * .16f)
                     + side * ((Next() - .5f) * .010f);
