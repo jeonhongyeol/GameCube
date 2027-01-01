@@ -120,7 +120,8 @@ namespace Taltalk
             int columns = Mathf.Min(quantity > 10 ? 10 : 5, quantity);
             int rows = (quantity + columns - 1) / columns;
             float cell = Mathf.Min(.176f, .70f / columns);
-            const float topEdge = .746f, bottomEdge = .36f, divider = .5795f;
+            // Speech bubble occupies y .716-.840. Fruit hits used to reach .746 and cover the replay target.
+            const float topEdge = .688f, bottomEdge = .36f, divider = .5795f;
             float artHeight = rows == 1 ? .26f : .122f;
             for (int i = 0; i < quantity; i++)
             {

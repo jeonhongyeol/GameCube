@@ -107,7 +107,7 @@ namespace Taltalk
             {
                 stage?.AddLantern(.341f, .568f, 1.68f, animate: false);
                 string art = exercise.Artwork ?? exercise.Cue;
-                var card = englishPictures ? PictureCard(art, .286f, .452f, .425f, .690f, exercise.Meaning)
+                var card = englishPictures ? PictureCard(art, .286f, .452f, .425f, .678f, exercise.Meaning)
                     : PictureCard(art, .287f, .476f, .395f, .650f, target);
                 if (englishPictures) EnglishReplayCard(card, "그림 단어 듣기와 뜻 보기", exercise.Cue, () => Reveal($"{target} · {exercise.Meaning}"));
                 if (!ReduceMotion && art == "Butterfly")
@@ -250,8 +250,8 @@ namespace Taltalk
             string art = exercise.Artwork ?? exercise.Cue;
             Text hint = StoryPrompt("알맞은 글자 블록을 톡 눌러 봐!");
             var picture = three
-                ? PictureCard(art, .330f, .492f, .446f, .716f, word)
-                : PictureCard(art, .372f, .484f, .512f, .732f, word);
+                ? PictureCard(art, .356f, .492f, .454f, .690f, word)
+                : PictureCard(art, .372f, .484f, .512f, .700f, word);
 
             float[] slotX = three ? new[] { .502f, .598f, .694f } : new[] { .576f, .694f };
             float halfW = three ? .044f : .053f;
@@ -488,10 +488,10 @@ namespace Taltalk
             var round = new TransferRound(exercise);
             // The operator and quantity are part of the problem, including when muted.
             // Night StarHarbor keeps a floating gold equation readable; still seat it on ivory.
-            var equationPlate = Rect(page, "Equation heading", .33f, .68f, .89f, .82f);
+            var equationPlate = Rect(page, "Equation heading", .364f, .668f, .89f, .812f);
             ApplyWritingFrame(equationPlate.gameObject.AddComponent<Image>(), WritingTone.Ivory);
             equationPlate.GetComponent<Image>().raycastTarget = false;
-            StoryHeading($"{exercise.Left} {(remove ? "−" : "+")} {exercise.Right} = ?", .348f, .692f, .872f, .808f, size: 40);
+            StoryHeading($"{exercise.Left} {(remove ? "−" : "+")} {exercise.Right} = ?", .380f, .680f, .872f, .800f, size: 40);
             string initial = remove ? $"블록 {exercise.Right}개를 덜어 봐!" : $"블록 {exercise.Right}개를 더 담아 봐!";
             Text hint = StoryPrompt(initial);
             RectTransform tokens = null;
@@ -637,10 +637,10 @@ namespace Taltalk
                 Activity.Larger => "더 큰 수", _ => "더 작은 수"
             };
             // WillowCreek sky and leaves wash out a floating gold heading.
-            var comparePlate = Rect(page, "Compare heading", .33f, .68f, .89f, .82f);
+            var comparePlate = Rect(page, "Compare heading", .364f, .668f, .89f, .812f);
             ApplyWritingFrame(comparePlate.gameObject.AddComponent<Image>(), WritingTone.Ivory);
             comparePlate.GetComponent<Image>().raycastTarget = false;
-            StoryHeading(comparison, .348f, .692f, .872f, .808f, size: 37);
+            StoryHeading(comparison, .380f, .680f, .872f, .800f, size: 37);
             CreateStage("CreekClean");
             GuideToward(Rect(page, "Compare choices cue", .609f, .265f, .609f, .265f));
             Text hint = StoryPrompt(numerals ? "숫자 카드를 골라 봐!" : "블록이 있는 쪽을 눌러 봐!");

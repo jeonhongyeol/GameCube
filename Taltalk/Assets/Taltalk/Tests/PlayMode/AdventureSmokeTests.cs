@@ -1548,8 +1548,8 @@ namespace Taltalk.Tests
             Assert.That(guide, Is.Not.Null);
             Assert.That(guide.transform.Find("Speaker"), Is.Not.Null);
             var rect = (RectTransform)guide.transform;
-            Assert.That(rect.anchorMin, Is.EqualTo(new Vector2(.023f, .735f)));
-            Assert.That(rect.anchorMax, Is.EqualTo(new Vector2(.276f, .835f)));
+            Assert.That(rect.anchorMin, Is.EqualTo(new Vector2(.023f, .716f)));
+            Assert.That(rect.anchorMax, Is.EqualTo(new Vector2(.348f, .840f)));
             var replay = guide.GetComponent<Button>();
             Assert.That(replay.IsInteractable(), Is.True);
             replay.onClick.Invoke();
