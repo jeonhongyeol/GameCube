@@ -112,7 +112,8 @@ Shader "Taltalk/Toy"
                 half fiber = nap.r - .5;
                 half undercoat = nap.a - .5;
                 half tuft = clump.r - .5;
-                half shine = 1 - smoothstep(.08,.36,max(max(input.tint.r,input.tint.g),input.tint.b));
+                // Only the darkest face paint stays glossy. Cocoa feet and warm stripes keep fur.
+                half shine = 1 - smoothstep(.04,.16,max(max(input.tint.r,input.tint.g),input.tint.b));
                 half3 ambient = half3(.48,.51,.38);
                 if (_High > .5)
                 {
@@ -148,15 +149,15 @@ Shader "Taltalk/Toy"
                 half warmth = saturate(dot(strand,key) * .38 + .62);
                 half3 bounce = lerp(half3(.94,.88,.90), half3(1.04,1.01,.96), warmth);
                 half3 felt = input.tint * bounce * (.14 + .79 * furLight);
-                half breakup = (fiber * .62 + tuft * .29 + undercoat * .08) * coatMask;
+                half breakup = (fiber * .74 + tuft * .34 + undercoat * .10) * coatMask;
                 felt *= 1 + breakup;
-                felt *= 1 - coatMask * saturate(-fiber) * .18;
-                felt *= 1 - coatMask * saturate(-tuft) * .20;
+                felt *= 1 - coatMask * saturate(-fiber) * .22;
+                felt *= 1 - coatMask * saturate(-tuft) * .24;
                 felt = lerp(felt, felt * half3(1.07,1.05,1.02) + input.tint * .07, belly * .55);
                 felt += input.tint * ambient * (.11 - .05 * warmth);
                 // Rim fuzz and a wide sheen. Tight highlights stay on dark face paint only.
                 half fuzzNoise = .70 + .55 * saturate(fiber + tuft + .5);
-                half fuzz = pow(edge, 1.35) * (.10 + .26 * saturate(n.y + .22)) * coatMask * fuzzNoise;
+                half fuzz = pow(edge, 1.22) * (.14 + .32 * saturate(n.y + .22)) * coatMask * fuzzNoise;
                 felt += input.tint * half3(.055,.072,.095) * (1 - warmth) * occlusion;
                 half kicker = saturate(dot(n, half3(.56,.66,.38))) * edge;
                 half sheen = pow(saturate(dot(strand, normalize(key + view))), 6)

@@ -131,6 +131,9 @@ Shader "Taltalk/TrailGround"
                     sand *= lerp(half3(1.00,.93,.78),half3(.82,.70,.52),grass);
                     half grit = tex2D(_SandDetail,sandUV*1.7).g;
                     sand *= .88 + .18*grit;
+                    // Wind ripples across the compacted path and the loose verge.
+                    half ripple = sin(p.y * 7.4 + terrain.r * 3.6) * sin(p.x * 1.55 + wear.g);
+                    sand *= 1 + .055 * ripple;
                     sand += (wear.r-.5)*half3(.06,.04,.02)*desert;
                     albedo = lerp(albedo,sand,desert);
                     material = lerp(material,tex2D(_SandDetail,sandUV),desert);
@@ -149,6 +152,7 @@ Shader "Taltalk/TrailGround"
                 albedo *= 1 - .08*desert*saturate(wear.b);
 
                 half2 slope = (material.rg*2-1) * (1.1 + .32*desert);
+                slope += desert * half2(.07 * sin(p.y * 7.4 + terrain.r * 3.6), .045 * cos(p.y * 7.4));
                 half3 normal = normalize(half3(slope.x,sqrt(max(.01,1-dot(slope,slope))),slope.y));
                 half3 lightDir = normalize(half3(-.57,.82,.48));
                 half roughness = clamp(material.b-.15*jungle + .08*desert,.4,1);
