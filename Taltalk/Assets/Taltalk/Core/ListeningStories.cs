@@ -46,12 +46,21 @@ namespace Taltalk.Core
         public readonly string Caption, Expression;
         public readonly float Start, End;
         public bool IsFocus => Expression != null;
-        public string FindQuestion => Expression switch
+        public string FindQuestion(string meaning) => Expression switch
         {
+            "orange" when meaning == "오렌지" => "Can you find the orange?",
             "Bori" or "Dad" or "Grandma" or "Teddy" or "Earth" or "red" or "blue" or "yellow" or "green" or "orange" or "purple"
                 => $"Can you find {Expression}?",
             _ => $"Can you find the {Expression}?"
         };
+
+        public string KoreanQuestion()
+        {
+            if (!IsFocus) throw new InvalidOperationException("Expected a picture word.");
+            int syllable = Expression[Expression.Length - 1] - '가';
+            string particle = syllable >= 0 && syllable <= '힣' - '가' && syllable % 28 != 0 ? "을" : "를";
+            return $"그림에서 <color=#00665F><b>{Expression}</b></color>{particle} 찾아볼까요?";
+        }
 
         internal StoryLine(string caption)
         {
@@ -178,7 +187,7 @@ namespace Taltalk.Core
             new ListeningStory("Baking", "쿠키를 구워요", "Let's Bake Cookies", 4, 2),
             new ListeningStory("MiniStretch", "보리의 아침 체조", "Stretch, Bori!", 1, 1, "Morning", 0, 1, 2, 3),
             new ListeningStory("MiniBreakfast", "팬케이크 아침", "Pancake Morning", 1, 1, "Morning", 3, 4, 5, 6),
-            new ListeningStory("MiniTeddy", "테디는 어디 있지?", "Where Is Teddy?", 1, 1, "Bedtime", 2, 3, 4, 5),
+            new ListeningStory("MiniTeddy", "테디는 어디 있지?", "Where Is Teddy?", 1, 1, "Bedtime", 2, 3, 4, 7),
 
             new ListeningStory("Rain", "비 오는 날", "A Rainy Day", 3, 1),
             new ListeningStory("Park", "공원에서 놀자", "At the Park", 2, 1),
@@ -206,7 +215,7 @@ namespace Taltalk.Core
             new ListeningStory("Family", "우리 가족 찰칵!", "A Family Photo", 5, 2),
             new ListeningStory("Halloween", "깜짝 할로윈", "Boo! Halloween!", 3, 2),
             new ListeningStory("Christmas", "크리스마스 선물", "Merry Christmas!", 1, 2),
-            new ListeningStory("MiniColors", "물고기를 그려요", "Paint a Fish", 1, 1, "Colors", 0, 1, 2, 7),
+            new ListeningStory("MiniColors", "물고기를 그려요", "Paint a Fish", 1, 1, "Colors", 0, 1, 5, 7),
             new ListeningStory("MiniSnacks", "간식 바구니", "The Snack Basket", 1, 1, "Numbers", 0, 1, 2, 3),
             new ListeningStory("MiniAcorn", "다람쥐의 도토리", "An Acorn for Squirrel", 1, 1, "Numbers", 4, 5, 6, 7),
 
@@ -217,7 +226,7 @@ namespace Taltalk.Core
             new ListeningStory("Jobs", "오늘은 무슨 일을 할까?", "Let's Pretend!", 3, 2),
             new ListeningStory("Space", "달나라 대모험", "To the Moon!", 5, 2),
             new ListeningStory("MiniTicket", "기차를 찾았어요!", "Here Comes the Train", 1, 1, "Train", 0, 1, 2, 3),
-            new ListeningStory("MiniDuck", "오리는 어디로 갈까?", "Follow the Duck", 1, 1, "Bus", 3, 4, 5, 6),
+            new ListeningStory("MiniDuck", "오리는 어디로 갈까?", "Follow the Duck", 1, 1, "Bus", 4, 5, 6, 7),
             new ListeningStory("MiniSky", "하늘에서 본 친구들", "Friends in the Sky", 1, 1, "Balloon", 0, 1, 2, 3),
         });
     }

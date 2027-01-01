@@ -681,6 +681,11 @@ foreach (var episode in stories)
         float screenY = shot.ObjectY + (shot.ObjectY - shot.FaceY) * shot.FaceZoom;
         Check(screenX > 0 && screenX < 1 && screenY > 0 && screenY < 1, "Object in view: " + episode.Art(page));
         var focus = page * ListeningStory.LinesPerPage;
+        var meaning = translations[focus];
+        string question = lines[focus].FindQuestion(meaning.Expression);
+        if (meaning.Expression == "오렌지") Check(question == "Can you find the orange?", "Fruit question");
+        if (meaning.Expression == "주황색") Check(question == "Can you find orange?", "Color question");
+        Check(meaning.KoreanQuestion().Contains(meaning.Expression), "Translation prompt: " + episode.Art(page));
         Check(lines[focus].Expression != lines[focus + 2].Expression, "Two different words: " + episode.Art(page));
         Check(File.Exists(Path.Combine(audioDir, episode.Cue(focus) + "Find.ogg")), "Question: " + episode.Art(page));
         Check(File.Exists(Path.Combine(audioDir, episode.Cue(focus) + "FindKo.ogg")), "Korean question: " + episode.Art(page));

@@ -90,7 +90,11 @@ namespace Taltalk
                 }
             }
 
+            // Preserve the original renderers if the device cannot index this many vertices.
+            bool wide = positions.Count > 65535;
+            if (wide && !SystemInfo.supports32bitsIndexBuffer) return;
             var combined = new Mesh { name = "Batched toy surfaces" };
+            if (wide) combined.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             combined.SetVertices(positions);
             combined.SetNormals(normals);
             combined.SetColors(colors);

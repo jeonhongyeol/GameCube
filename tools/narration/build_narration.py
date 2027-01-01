@@ -122,7 +122,9 @@ def decode_stem(stem: str) -> str:
 VOICE_PROFILES["storybook"] = ("en-US-AvaNeural", "-13%", "+2Hz", VOICE_PROFILES["en"][3])
 
 
-def find_prompt(word: str) -> str:
+def find_prompt(word: str, meaning: str) -> str:
+    if word == "orange" and meaning == "오렌지":
+        return "Can you find the orange?"
     bare = {"Bori", "Dad", "Grandma", "Teddy", "Earth", "red", "blue", "yellow", "green", "orange", "purple"}
     return f"Can you find {'' if word in bare else 'the '}{word}?"
 
@@ -342,8 +344,8 @@ def sentences() -> dict[str, tuple[str, str]]:
                     word = marked.split("*")[1].strip()
                     lines[cue + "Key"] = (word + ".", "storybook")
                     if beat == 0:
-                        lines[cue + "Find"] = (find_prompt(word), "storybook")
                         target = korean[beat].split("*")[1].strip()
+                        lines[cue + "Find"] = (find_prompt(word, target), "storybook")
                         particle = "을" if has_batchim(target) else "를"
                         lines[cue + "FindKo"] = (f"그림에서 {target}{particle} 찾아볼까요?", "teacher")
 

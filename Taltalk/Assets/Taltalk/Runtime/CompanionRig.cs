@@ -189,7 +189,7 @@ namespace Taltalk
 
         private static Mesh UpperSmileRim()
         {
-            const int steps = 28;
+            const int steps = 40;
             const float halfWidth = .118f;
             var vertices = new Vector3[(steps + 1) * 2];
             var normals = new Vector3[vertices.Length];
@@ -228,7 +228,7 @@ namespace Taltalk
 
         private static Mesh SmileFill()
         {
-            const int outline = 32;
+            const int outline = 56;
             var vertices = new Vector3[outline + 1];
             var normals = new Vector3[vertices.Length];
             var triangles = new int[outline * 3];
@@ -350,7 +350,7 @@ namespace Taltalk
 
         private static Mesh SoftLoft(string title, float thickness, float secondColor, params Vector4[] profile)
         {
-            const int around = 24;
+            const int around = 36;
             const int samplesPerBand = 8;
             int steps = (profile.Length - 1) * samplesPerBand;
             int end = steps * around;

@@ -404,8 +404,9 @@ namespace Taltalk
                             {
                                 asking = true;
                                 var word = lines[PageStart()];
-                                englishMark.SetLine(word.FindQuestion);
-                                koreanMark.SetLine($"그림에서 ‘<color=#00665F><b>{korean[PageStart()].Expression}</b></color>’ 찾기");
+                                var meaning = korean[PageStart()];
+                                englishMark.SetLine(word.FindQuestion(meaning.Expression));
+                                koreanMark.SetLine(meaning.KoreanQuestion());
                                 ReadCaption();
                             }
                             float position = sound.StoryVoiceProgress(cue);
