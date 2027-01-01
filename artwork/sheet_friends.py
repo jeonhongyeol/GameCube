@@ -394,7 +394,7 @@ def sculpt(name, folder):
     ink='301826'
     blush='ff8891'
     oval(0,body,0,.51,0,.461,.496,.409,0,.12,16,density=1580)
-    oval(0,cream,0,.436,-.267 if name=='LilacBunny' else -.214,.355,.347,.219,0,.08,18 if name=='LilacBunny' else 14,density=1580)
+    # Cream belly is painted on the body. A second oval left a hard rim in front of the coat.
     face = dark if name in ('SnowYeti','Lamb') else body
     oval(1,face,0,1.13,0,.668,.56,.535,0,.14 if name=='LilacBunny' else .08,22,density=7450)
     if name=='LilacBunny':
@@ -677,6 +677,25 @@ def sculpt(name, folder):
         for i, v in enumerate(vertices):
             if v[9] == 255:
                 vertices[i] = v[:9] + (236,)
+    # Soft cream patch on the body itself. The edge fades into the coat instead of an oval rim.
+    body_rgb = bytes.fromhex(body)
+    cream_rgb = bytes.fromhex(cream)
+    for i, v in enumerate(vertices):
+        if v[9] < 240 or v[2] > -.06 or v[1] < .16 or v[1] > .76 or abs(v[0]) > .34:
+            continue
+        paint = v[6:9]
+        bodyish = abs(paint[0] - body_rgb[0]) < 36 and abs(paint[1] - body_rgb[1]) < 36 and abs(paint[2] - body_rgb[2]) < 36
+        if not bodyish or v[5] > -.08:
+            continue
+        dx = v[0] / .30
+        dy = (v[1] - .43) / .30
+        radial = math.sqrt(dx*dx + dy*dy)
+        if radial > 1.22:
+            continue
+        t = 1.0 if radial < .58 else max(0.0, (1.22 - radial) / .64)
+        t = t * t * (3 - 2 * t)
+        mixed = tuple(int(round(body_rgb[k] * (1 - t) + cream_rgb[k] * t)) for k in range(3))
+        vertices[i] = v[:6] + mixed + (v[9],)
     assert len(vertices)<65535
     path=folder/(name+'.bytes')
     with path.open('wb') as f:

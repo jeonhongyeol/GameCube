@@ -340,6 +340,8 @@ Shader "Taltalk/Toy"
                 half peak = max(felt.r, max(felt.g, felt.b));
                 half excess = max(0, peak - .76);
                 felt *= 1 - excess * excess / ((.24 + excess) * max(.76, peak));
+                // Wings are drawn in the transparent pass so the trail shows through.
+                clip(.5 - wingPaint);
                 return fixed4(felt,1);
                 #elif defined(CANOPY)
                 half height = input.plant.x;
@@ -508,6 +510,7 @@ Shader "Taltalk/Toy"
                 half coat : TEXCOORD2;
                 half3 normal : TEXCOORD3;
                 half mark : TEXCOORD4;
+                half3 view : TEXCOORD5;
             };
             FurOut furVert(FurIn input)
             {
@@ -531,11 +534,13 @@ Shader "Taltalk/Toy"
                 #endif
                 half nap = frac(sin(dot(floor(float2(input.vertex.x * 48.0, input.vertex.y * 18.0)), float2(127.1, 311.7))) * 43758.5453);
                 half luma = dot(tint, half3(.30, .59, .11));
-                half belly = saturate((luma - .72) / .16) * coat;
                 half wing = step(input.color.a, .92) * step(.78, input.color.a);
                 half smoothSkin = step(.915, input.color.a) * step(input.color.a, .945);
+                // Paw pads stay inside the foot. A long cream shell read as a white halo.
+                half pad = step(.78, luma) * step(input.vertex.y, .30);
                 // Short silhouette fringe. Wing membranes and smooth skin stay clean.
-                float len = (.011 + .003 * nap + .003 * belly) * coat * (1 - wing) * (1 - smoothSkin);
+                // Quiz-size coats need a visible rim. The old .011 shell was about two pixels.
+                float len = (.046 + .008 * nap) * coat * (1 - wing) * (1 - smoothSkin) * (1 - pad);
                 input.vertex.xyz += input.normal * len;
                 o.pos = UnityObjectToClipPos(input.vertex);
                 o.model = input.vertex.xyz;
@@ -543,21 +548,82 @@ Shader "Taltalk/Toy"
                 o.coat = coat;
                 o.normal = UnityObjectToWorldNormal(input.normal);
                 o.mark = input.color.a;
+                o.view = UnityWorldSpaceViewDir(mul(unity_ObjectToWorld, input.vertex).xyz);
                 return o;
             }
             fixed4 furFrag(FurOut input) : SV_Target
             {
                 clip(input.coat - .42);
-                float u = input.model.x * 54.0 + input.model.z * 7.0;
-                float uid = floor(u);
-                float uf = abs(u - uid - .5);
-                half nap = frac(sin(dot(float2(uid, floor(input.model.y * 28.0)), float2(127.1, 311.7))) * 43758.5453);
-                // Soft silhouette fringe. A short continuous rim reads as fuzz, not teeth.
-                clip(nap + .35 - uf * .18);
                 half3 n = normalize(input.normal);
-                half lit = .42 + .58 * saturate(dot(n, normalize(half3(-.65, .67, -.36))));
-                half3 tip = input.tint * (lit + .16) + input.tint * .04;
+                half3 view = normalize(input.view);
+                // A full offset shell covers the coat and reads as a smooth oval.
+                clip(.62 - abs(dot(n, view)));
+                // Soft continuous rim. Hash holes read as a torn edge, not short fur.
+                half lit = .48 + .52 * saturate(dot(n, normalize(half3(-.65, .67, -.36))));
+                half3 tip = input.tint * (lit + .10) + input.tint * .03;
                 return fixed4(tip, 1);
+            }
+            ENDCG
+        }
+        // Leaf wings let the trail show through. The body pass clips these sheets.
+        Pass
+        {
+            Tags { "Queue"="Transparent" "RenderType"="Transparent" }
+            Blend SrcAlpha OneMinusSrcAlpha
+            ZWrite Off
+            Cull Off
+            CGPROGRAM
+            #pragma multi_compile_local _ SOFT_COAT
+            #pragma target 3.0
+            #pragma vertex wingVert
+            #pragma fragment wingFrag
+            #include "UnityCG.cginc"
+            fixed4 _Color;
+            half _VertexPaint;
+            struct WingIn { float4 vertex : POSITION; half3 normal : NORMAL; fixed4 color : COLOR; };
+            struct WingOut
+            {
+                float4 pos : SV_POSITION;
+                half3 normal : TEXCOORD0;
+                float3 model : TEXCOORD1;
+                fixed3 tint : TEXCOORD2;
+                float3 view : TEXCOORD3;
+                half mark : TEXCOORD4;
+            };
+            WingOut wingVert(WingIn input)
+            {
+                WingOut o;
+                o.pos = UnityObjectToClipPos(input.vertex);
+                o.normal = UnityObjectToWorldNormal(input.normal);
+                o.model = input.vertex.xyz;
+                o.tint = lerp(_Color.rgb, input.color.rgb, _VertexPaint);
+                o.view = UnityWorldSpaceViewDir(mul(unity_ObjectToWorld, input.vertex).xyz);
+                o.mark = input.color.a;
+                return o;
+            }
+            fixed4 wingFrag(WingOut input) : SV_Target
+            {
+                #if !defined(SOFT_COAT)
+                clip(-1);
+                #endif
+                half wing = step(input.mark, .92) * step(.78, input.mark);
+                clip(wing - .5);
+                half3 n = normalize(input.normal);
+                half3 key = normalize(half3(-.65,.67,-.36));
+                half3 fill = normalize(half3(.76,.25,-.52));
+                half3 view = normalize(input.view);
+                half edge = saturate(1 - dot(n, view));
+                half luma = dot(input.tint, half3(.30,.59,.11));
+                half vein = saturate((.70 - luma) / .16);
+                half lit = .46 + .28 * saturate(dot(n, key)) + .14 * saturate(dot(n, fill));
+                half3 leaf = input.tint * lit;
+                half3 glow = input.tint * half3(1.08, 1.16, .72) + half3(.08, .12, .03);
+                leaf = lerp(leaf, glow, saturate(.28 + edge * .46) * (1 - vein * .55));
+                leaf += glow * pow(edge, 1.4) * .22 * (1 - vein);
+                // Blade stays thin. Veins keep more of the leaf colour.
+                half alpha = lerp(.38, .78, vein);
+                alpha = lerp(alpha, .62, edge * .35);
+                return fixed4(leaf, alpha);
             }
             ENDCG
         }

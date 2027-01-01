@@ -387,7 +387,7 @@ namespace Taltalk
                 float luma = (paint.r * .30f + paint.g * .59f + paint.b * .11f) / 255f;
                 // Cream belly, muzzle and paw pads grow a little longer so they read as fluff.
                 float fluff = luma > .78f && paint.r > paint.b + 12 ? 1.12f : 1f;
-                float len = ((face ? .008f : .012f) + .003f * Next()) * fluff;
+                float len = ((face ? .014f : .024f) + .004f * Next()) * fluff;
                 float wide = face ? .0022f : .0028f;
                 Vector3 root = positions[i] - n * .0008f;
                 // Root and tip stay close to the coat colour so the fringe does not hatch.
