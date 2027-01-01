@@ -137,6 +137,34 @@ namespace Taltalk
                 cactusIndices.Add(a); cactusIndices.Add(c); cactusIndices.Add(d);
             }
 
+            // Cream areole hairs stand off the ridge. Painted ticks stayed inside the stem.
+            private void SpineCluster(Vector3 root, Vector3 radial, Vector3 along, float bend, Color flesh)
+            {
+                radial.Normalize();
+                along.Normalize();
+                Vector3 side = Vector3.Cross(along, radial);
+                if (side.sqrMagnitude < 1e-6f) side = Vector3.Cross(Vector3.up, radial);
+                side.Normalize();
+                Color hair = Color.Lerp(flesh, new Color(.78f, .74f, .54f), .46f);
+                int hairs = high ? 6 : 4;
+                for (int h = 0; h < hairs; h++)
+                {
+                    float lean = Range(-.78f, .78f);
+                    // Short radial tufts. Long cards on the ridge read as ticks.
+                    float reach = Range(high ? .014f : .010f, high ? .026f : .018f);
+                    float wide = high ? .0044f : .0032f;
+                    Vector3 origin = root + along * Range(-.006f, .006f) + side * Range(-.004f, .004f);
+                    Vector3 tip = origin + radial * reach + side * lean * reach * .72f + along * Range(-.007f, .007f);
+                    int first = cactusPoints.Count;
+                    SkinVertex(origin - side * wide, 1.5f, .5f, hair, bend);
+                    SkinVertex(origin + side * wide, 1.5f, .5f, hair, bend);
+                    SkinVertex(tip, 1.5f, .35f, hair * 1.02f, bend);
+                    cactusIndices.Add(first);
+                    cactusIndices.Add(first + 1);
+                    cactusIndices.Add(first + 2);
+                }
+            }
+
             private static void Quad(List<int> triangles, int a, int b, int c, int d)
             {
                 triangles.Add(a); triangles.Add(b); triangles.Add(c);
@@ -444,7 +472,14 @@ namespace Taltalk
                         float sun = Mathf.Clamp01(.52f - radial.x * .58f + radial.y * .46f - radial.z * .22f);
                         float ridge = Mathf.Clamp01(flute / Mathf.Max(fluteHere, .001f));
                         var light = tint * (.92f + .08f * sun + .04f * ridge - .03f * (1f - ridge));
-                        SkinVertex(center + radial * (radius * (1f + flute)), u, t, light, bend * t);
+                        Vector3 skin = center + radial * (radius * (1f + flute));
+                        SkinVertex(skin, u, t, light, bend * t);
+                        int step = high ? 2 : 3;
+                        // Jitter the areoles. A fixed station grid reads as a dashed ridge.
+                        int wobble = (i * 3 + station * 5 + (int)(phase * 10f)) & 3;
+                        // Irregular areole tufts on the ridges. A fixed side-only grid left the face as dashes.
+                        if (wave > .62f && i < sides && ((station * 3 + i * 5 + wobble) % (step + 2)) < 2)
+                            SpineCluster(skin, radial, axis, bend * t, tint);
                     }
                     if (previous >= 0)
                     {
@@ -536,7 +571,12 @@ namespace Taltalk
                         float sun = Mathf.Clamp01(.52f - radial.x * .58f + radial.y * .46f - radial.z * .22f);
                         float ridge = Mathf.Clamp01(flute / Mathf.Max(fluteHere, .001f));
                         var light = tint * (.92f + .08f * sun + .04f * ridge - .03f * (1f - ridge));
-                        SkinVertex(centers[station] + radial * (radii[station] * (1 + flute)), u, v, light, bend * v);
+                        Vector3 skin = centers[station] + radial * (radii[station] * (1 + flute));
+                        SkinVertex(skin, u, v, light, bend * v);
+                        int step = high ? 2 : 3;
+                        int wobble = (i * 3 + station * 5 + (int)(phase * 10f)) & 3;
+                        if (wave > .62f && i < sides && ((station * 3 + i * 5 + wobble) % (step + 2)) < 2)
+                            SpineCluster(skin, radial, axis, bend * v, tint);
                     }
                     if (previous >= 0)
                     {

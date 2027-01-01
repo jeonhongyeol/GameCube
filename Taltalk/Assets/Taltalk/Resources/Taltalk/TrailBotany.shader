@@ -52,6 +52,13 @@ Shader "Taltalk/TrailBotany"
             fixed4 frag(Output i) : SV_Target
             {
                 #if defined(CACTUS_SKIN)
+                // Spine cards sit outside the wrap. They keep the vista cream tuft.
+                if (i.uv.x > 1.2)
+                {
+                    // Pale areole tufts. The vista spines are cream, not a darker tick.
+                    half3 hair = max(i.light.rgb, half3(.74, .70, .52));
+                    return fixed4(lerp(hair, _Mist, i.light.a), 1);
+                }
                 // Full-stem wrap. The old atlas stamp crushed ridge spines into ticks.
                 half cactus = 1;
                 fixed4 texel = tex2D(_MainTex, i.uv);
@@ -82,9 +89,9 @@ Shader "Taltalk/TrailBotany"
                 half groove = saturate((.36 - texel.g) * 1.8 + (.32 - texel.b));
                 albedo *= 1 - cactus * groove * .10;
                 half luma = (texel.r + texel.g + texel.b) * .333;
-                // Pale ridge fringe. Keep the warm hair colour; a white lift reads as a racing stripe.
-                half spine = saturate((luma - .38) * 2.8) * saturate((texel.r - texel.b) * 2.4) * cactus;
-                albedo = lerp(albedo, max(albedo, half3(.74, .70, .54)), spine * .62);
+                // Dusty areole tufts. A strong pale lift turns the clusters into yellow dashes.
+                half spine = saturate((luma - .36) * 2.0) * saturate((texel.r - texel.b) * 1.3) * cactus;
+                albedo = lerp(albedo, max(albedo, half3(.72, .68, .50)), spine * .30);
                 // Dusty sunlit olive. Red stays beside green so the stem is not forest flesh.
                 albedo = lerp(albedo, albedo * half3(1.00, 1.02, .94) + half3(.004, .008, .002), cactus * (1 - groove) * (1 - spine) * .22);
                 // Small lift only. The dedicated skin already carries the vista olive.
@@ -135,8 +142,8 @@ Shader "Taltalk/TrailBotany"
             {
                 FringeOut o;
                 #if defined(CACTUS_SKIN)
-                float crest = pow(saturate(cos(v.uv.x * 12.0 * 6.2831853)), 3.0);
-                v.vertex.xyz += normalize(v.normal) * (.022 * crest);
+                float crest = v.uv.x > 1.2 ? 0 : pow(saturate(cos(v.uv.x * 12.0 * 6.2831853)), 3.0);
+                v.vertex.xyz += normalize(v.normal) * (.034 * crest);
                 #else
                 v.vertex.xyz += v.normal * 0;
                 #endif
@@ -151,11 +158,12 @@ Shader "Taltalk/TrailBotany"
                 #if !defined(CACTUS_SKIN)
                 clip(-1);
                 #endif
+                if (i.uv.x > 1.2) clip(-1);
                 fixed4 texel = tex2D(_MainTex, i.uv);
                 half luma = (texel.r + texel.g + texel.b) * .333;
-                half spine = saturate((luma - .36) * 3.0) * saturate((texel.r - texel.b) * 2.2);
-                clip(spine - .10);
-                half3 hair = max(texel.rgb, half3(.62, .58, .42)) * i.light.rgb;
+                half spine = saturate((luma - .30) * 2.4) * saturate((texel.r - texel.b) * 1.4);
+                clip(spine - .04);
+                half3 hair = lerp(texel.rgb, half3(.72, .68, .50), .42) * i.light.rgb;
                 return fixed4(lerp(hair, _Mist, i.light.a), 1);
             }
             ENDCG
