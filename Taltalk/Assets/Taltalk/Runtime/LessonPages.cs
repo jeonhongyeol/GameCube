@@ -63,7 +63,7 @@ namespace Taltalk
             var hub = AdventureOverview("어디로 모험을 떠날까?");
             int routeFont = hub.Tablet ? 28 : 29;
             Place(hub.Route(0), "한글 모험", WritingTone.Honey, ShowHangulMap, routeFont, WritingIcon.Kind.Book, true);
-            Place(hub.Route(1), "수학 탐험", WritingTone.Ivory, ShowMath, routeFont, WritingIcon.Kind.Number, true);
+            Place(hub.Route(1), "수학 탐험", WritingTone.Aqua, ShowMath, routeFont, WritingIcon.Kind.Number, true);
             Place(hub.Route(2), "영어 모험", WritingTone.Leaf, ShowEnglishMap, routeFont, WritingIcon.Kind.Book, true);
             var daily = Place(hub.Shortcut(1), "오늘의 학습", WritingTone.Leaf, ShowToday, 27, WritingIcon.Kind.Play, true);
             GuideToward((RectTransform)daily.transform);
@@ -299,7 +299,7 @@ namespace Taltalk
                 else StartWorld(LessonMode.Operations);
             }, 30, WritingIcon.Kind.Play);
             var compare = WritingButton(page, "많고 적음 비교", .67f, .29f, .93f, .44f,
-                MathSkill >= 2 ? WritingTone.Honey : WritingTone.Ivory, () =>
+                MathSkill >= 2 ? WritingTone.Aqua : WritingTone.Ivory, () =>
             {
                 if (MathSkill < 2)
                 {
@@ -310,7 +310,7 @@ namespace Taltalk
             }, 27, WritingIcon.Kind.Star);
             var suggested = MathSkill == 0 ? fruit : MathSkill == 1 ? blocks : compare;
             GuideToward((RectTransform)suggested.transform);
-            WritingButton(page, "빈 숫자 찾기", .37f, .10f, .63f, .24f, WritingTone.Honey,
+            WritingButton(page, "빈 숫자 찾기", .37f, .10f, .63f, .24f, WritingTone.Aqua,
                 () => StartWorld(LessonMode.Sequences), 27, WritingIcon.Kind.Number);
             WritingButton(page, "덧셈·뺄셈 식", .67f, .10f, .93f, .24f, WritingTone.Leaf,
                 () => StartWorld(LessonMode.Equations), 27, WritingIcon.Kind.Play);

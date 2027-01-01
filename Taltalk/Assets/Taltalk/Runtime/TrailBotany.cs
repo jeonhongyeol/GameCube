@@ -137,7 +137,7 @@ namespace Taltalk
                 cactusIndices.Add(a); cactusIndices.Add(c); cactusIndices.Add(d);
             }
 
-            // Cream areole hairs stand off the ridge. Painted ticks stayed inside the stem.
+            // Radial areole tufts. A card drawn along the ridge reprints a pale dash.
             private void SpineCluster(Vector3 root, Vector3 radial, Vector3 along, float bend, Color flesh)
             {
                 radial.Normalize();
@@ -145,41 +145,25 @@ namespace Taltalk
                 Vector3 side = Vector3.Cross(along, radial);
                 if (side.sqrMagnitude < 1e-6f) side = Vector3.Cross(Vector3.up, radial);
                 side.Normalize();
-                // Vista areoles are dusty cream clusters, only a little lighter than the rib.
-                // Bright squares read as ridge ticks beside that backdrop.
-                Color hair = Color.Lerp(flesh, new Color(.62f, .57f, .36f), .55f);
-                int hairs = high ? 7 : 5;
-                Vector3 seat = root + along * Range(-.020f, .020f);
+                Color hair = Color.Lerp(flesh, new Color(.66f, .62f, .40f), .62f);
+                Color tipHair = Color.Lerp(hair, new Color(.70f, .66f, .43f), .28f);
+                int hairs = high ? 5 : 3;
+                Vector3 seat = root + along * Range(-.010f, .010f) + side * Range(-.005f, .005f);
+                float wide = high ? .0032f : .0026f;
                 for (int h = 0; h < hairs; h++)
                 {
-                    float lean = Range(-1.05f, 1.05f);
-                    // A short fan. One bright card on the crest reads as a dashed tick.
-                    float reach = Range(high ? .013f : .010f, high ? .022f : .016f);
-                    float wide = high ? .009f : .007f;
-                    Vector3 origin = seat + along * Range(-.010f, .010f) + side * Range(-.008f, .008f);
-                    // A radial spike is edge-on from the trail camera and reads as a ridge tick.
-                    // The tangent card faces the stem, so the areole reads as a pale tuft.
-                    Vector3 lift = radial * .0055f;
-                    Vector3 tip = origin + side * lean * reach * .85f + along * Range(-.010f, .016f) + radial * reach * .42f;
+                    float fan = (h - (hairs - 1) * .5f) * .55f + Range(-.18f, .18f);
+                    float reach = Range(high ? .011f : .008f, high ? .018f : .014f);
+                    Vector3 origin = seat + side * fan * .0035f + along * Range(-.004f, .004f);
+                    Vector3 lift = radial * .0022f;
+                    Vector3 tip = origin + radial * reach + side * fan * .006f + along * Range(-.003f, .004f);
                     int first = cactusPoints.Count;
                     SkinVertex(origin - side * wide + lift, 1.5f, .5f, hair, bend);
-                    SkinVertex(origin + side * wide + lift, 1.5f, .5f, hair * 1.03f, bend);
-                    SkinVertex(tip, 1.5f, .35f, hair * 1.04f, bend);
+                    SkinVertex(origin + side * wide + lift, 1.5f, .5f, hair, bend);
+                    SkinVertex(tip, 1.5f, .28f, tipHair, bend);
                     cactusIndices.Add(first);
                     cactusIndices.Add(first + 1);
                     cactusIndices.Add(first + 2);
-                    // One short radial hair keeps the silhouette fringe the vista saguaros show.
-                    if (h == 0)
-                    {
-                        Vector3 spike = origin + radial * (reach * 1.15f) + side * lean * .008f;
-                        int tip0 = cactusPoints.Count;
-                        SkinVertex(origin - along * wide * .7f, 1.5f, .5f, hair, bend);
-                        SkinVertex(origin + along * wide * .7f, 1.5f, .5f, hair, bend);
-                        SkinVertex(spike, 1.5f, .35f, hair * 1.02f, bend);
-                        cactusIndices.Add(tip0);
-                        cactusIndices.Add(tip0 + 1);
-                        cactusIndices.Add(tip0 + 2);
-                    }
                 }
             }
 
@@ -492,12 +476,10 @@ namespace Taltalk
                         var light = tint * (.92f + .08f * sun + .04f * ridge - .03f * (1f - ridge));
                         Vector3 skin = center + radial * (radius * (1f + flute));
                         SkinVertex(skin, u, t, light, bend * t);
-                        int step = high ? 2 : 3;
-                        // Jitter the areoles. A fixed station grid reads as a dashed ridge.
-                        int wobble = (i * 3 + station * 5 + (int)(phase * 10f)) & 3;
-                        // Hash the areoles. A station modulo lined the pale tufts into ridge dashes.
-                        int scatter = (i * 17 + station * 29 + wobble * 13 + (int)(phase * 20f)) & 7;
-                        if (wave > .46f && i < sides && scatter < 4)
+                        // Uneven areoles. A regular skip reprints a dotted ridge.
+                        int scatter = (i * 13 + station * 7 + (int)(phase * 11f)) & 7;
+                        bool crest = wave > .55f && i < sides;
+                        if (crest && scatter != 3 && scatter != 6)
                             SpineCluster(skin, radial, axis, bend * t, tint);
                     }
                     if (previous >= 0)
@@ -592,10 +574,9 @@ namespace Taltalk
                         var light = tint * (.92f + .08f * sun + .04f * ridge - .03f * (1f - ridge));
                         Vector3 skin = centers[station] + radial * (radii[station] * (1 + flute));
                         SkinVertex(skin, u, v, light, bend * v);
-                        int step = high ? 2 : 3;
-                        int wobble = (i * 3 + station * 5 + (int)(phase * 10f)) & 3;
-                        int scatter = (i * 17 + station * 29 + wobble * 13 + (int)(phase * 20f)) & 7;
-                        if (wave > .46f && i < sides && scatter < 4)
+                        int scatter = (i * 13 + station * 7 + (int)(phase * 11f)) & 7;
+                        bool crest = wave > .55f && i < sides;
+                        if (crest && scatter != 3 && scatter != 6)
                             SpineCluster(skin, radial, axis, bend * v, tint);
                     }
                     if (previous >= 0)
