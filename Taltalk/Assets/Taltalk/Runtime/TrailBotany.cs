@@ -145,23 +145,41 @@ namespace Taltalk
                 Vector3 side = Vector3.Cross(along, radial);
                 if (side.sqrMagnitude < 1e-6f) side = Vector3.Cross(Vector3.up, radial);
                 side.Normalize();
-                Color hair = Color.Lerp(flesh, new Color(.78f, .74f, .54f), .46f);
-                int hairs = high ? 6 : 4;
+                // Vista areoles are dusty cream clusters, only a little lighter than the rib.
+                // Bright squares read as ridge ticks beside that backdrop.
+                Color hair = Color.Lerp(flesh, new Color(.62f, .57f, .36f), .55f);
+                int hairs = high ? 7 : 5;
+                Vector3 seat = root + along * Range(-.020f, .020f);
                 for (int h = 0; h < hairs; h++)
                 {
-                    float lean = Range(-.78f, .78f);
-                    // Short radial tufts. Long cards on the ridge read as ticks.
-                    float reach = Range(high ? .014f : .010f, high ? .026f : .018f);
-                    float wide = high ? .0044f : .0032f;
-                    Vector3 origin = root + along * Range(-.006f, .006f) + side * Range(-.004f, .004f);
-                    Vector3 tip = origin + radial * reach + side * lean * reach * .72f + along * Range(-.007f, .007f);
+                    float lean = Range(-1.05f, 1.05f);
+                    // A short fan. One bright card on the crest reads as a dashed tick.
+                    float reach = Range(high ? .013f : .010f, high ? .022f : .016f);
+                    float wide = high ? .009f : .007f;
+                    Vector3 origin = seat + along * Range(-.010f, .010f) + side * Range(-.008f, .008f);
+                    // A radial spike is edge-on from the trail camera and reads as a ridge tick.
+                    // The tangent card faces the stem, so the areole reads as a pale tuft.
+                    Vector3 lift = radial * .0055f;
+                    Vector3 tip = origin + side * lean * reach * .85f + along * Range(-.010f, .016f) + radial * reach * .42f;
                     int first = cactusPoints.Count;
-                    SkinVertex(origin - side * wide, 1.5f, .5f, hair, bend);
-                    SkinVertex(origin + side * wide, 1.5f, .5f, hair, bend);
-                    SkinVertex(tip, 1.5f, .35f, hair * 1.02f, bend);
+                    SkinVertex(origin - side * wide + lift, 1.5f, .5f, hair, bend);
+                    SkinVertex(origin + side * wide + lift, 1.5f, .5f, hair * 1.03f, bend);
+                    SkinVertex(tip, 1.5f, .35f, hair * 1.04f, bend);
                     cactusIndices.Add(first);
                     cactusIndices.Add(first + 1);
                     cactusIndices.Add(first + 2);
+                    // One short radial hair keeps the silhouette fringe the vista saguaros show.
+                    if (h == 0)
+                    {
+                        Vector3 spike = origin + radial * (reach * 1.15f) + side * lean * .008f;
+                        int tip0 = cactusPoints.Count;
+                        SkinVertex(origin - along * wide * .7f, 1.5f, .5f, hair, bend);
+                        SkinVertex(origin + along * wide * .7f, 1.5f, .5f, hair, bend);
+                        SkinVertex(spike, 1.5f, .35f, hair * 1.02f, bend);
+                        cactusIndices.Add(tip0);
+                        cactusIndices.Add(tip0 + 1);
+                        cactusIndices.Add(tip0 + 2);
+                    }
                 }
             }
 
@@ -477,8 +495,9 @@ namespace Taltalk
                         int step = high ? 2 : 3;
                         // Jitter the areoles. A fixed station grid reads as a dashed ridge.
                         int wobble = (i * 3 + station * 5 + (int)(phase * 10f)) & 3;
-                        // Irregular areole tufts on the ridges. A fixed side-only grid left the face as dashes.
-                        if (wave > .62f && i < sides && ((station * 3 + i * 5 + wobble) % (step + 2)) < 2)
+                        // Hash the areoles. A station modulo lined the pale tufts into ridge dashes.
+                        int scatter = (i * 17 + station * 29 + wobble * 13 + (int)(phase * 20f)) & 7;
+                        if (wave > .46f && i < sides && scatter < 4)
                             SpineCluster(skin, radial, axis, bend * t, tint);
                     }
                     if (previous >= 0)
@@ -575,7 +594,8 @@ namespace Taltalk
                         SkinVertex(skin, u, v, light, bend * v);
                         int step = high ? 2 : 3;
                         int wobble = (i * 3 + station * 5 + (int)(phase * 10f)) & 3;
-                        if (wave > .62f && i < sides && ((station * 3 + i * 5 + wobble) % (step + 2)) < 2)
+                        int scatter = (i * 17 + station * 29 + wobble * 13 + (int)(phase * 20f)) & 7;
+                        if (wave > .46f && i < sides && scatter < 4)
                             SpineCluster(skin, radial, axis, bend * v, tint);
                     }
                     if (previous >= 0)

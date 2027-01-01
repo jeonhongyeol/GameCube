@@ -55,8 +55,8 @@ Shader "Taltalk/TrailBotany"
                 // Spine cards sit outside the wrap. They keep the vista cream tuft.
                 if (i.uv.x > 1.2)
                 {
-                    // Pale areole tufts. The vista spines are cream, not a darker tick.
-                    half3 hair = max(i.light.rgb, half3(.74, .70, .52));
+                    // Dusty cluster, close to the vista fleck. A cream lift reprints ridge ticks.
+                    half3 hair = lerp(i.light.rgb, half3(.58, .53, .33), .46);
                     return fixed4(lerp(hair, _Mist, i.light.a), 1);
                 }
                 // Full-stem wrap. The old atlas stamp crushed ridge spines into ticks.
@@ -89,9 +89,9 @@ Shader "Taltalk/TrailBotany"
                 half groove = saturate((.36 - texel.g) * 1.8 + (.32 - texel.b));
                 albedo *= 1 - cactus * groove * .10;
                 half luma = (texel.r + texel.g + texel.b) * .333;
-                // Dusty areole tufts. A strong pale lift turns the clusters into yellow dashes.
-                half spine = saturate((luma - .36) * 2.0) * saturate((texel.r - texel.b) * 1.3) * cactus;
-                albedo = lerp(albedo, max(albedo, half3(.72, .68, .50)), spine * .30);
+                // Keep the painted flecks dusty. A pale lift turns them back into ridge dashes.
+                half spine = saturate((luma - .40) * 1.6) * saturate((texel.r - texel.b) * 1.1) * cactus;
+                albedo = lerp(albedo, max(albedo, half3(.58, .54, .38)), spine * .12);
                 // Dusty sunlit olive. Red stays beside green so the stem is not forest flesh.
                 albedo = lerp(albedo, albedo * half3(1.00, 1.02, .94) + half3(.004, .008, .002), cactus * (1 - groove) * (1 - spine) * .22);
                 // Small lift only. The dedicated skin already carries the vista olive.
@@ -142,8 +142,10 @@ Shader "Taltalk/TrailBotany"
             {
                 FringeOut o;
                 #if defined(CACTUS_SKIN)
-                float crest = v.uv.x > 1.2 ? 0 : pow(saturate(cos(v.uv.x * 12.0 * 6.2831853)), 3.0);
-                v.vertex.xyz += normalize(v.normal) * (.034 * crest);
+                float crest = v.uv.x > 1.2 ? 0 : pow(saturate(cos(v.uv.x * 12.0 * 6.2831853)), 5.0);
+                // Short broken lift. A continuous crest reprinted the ridge dashes.
+                float broken = step(.42, frac(sin(dot(v.vertex.xy, float2(12.7, 8.3))) * 43758.5453));
+                v.vertex.xyz += normalize(v.normal) * (.016 * crest * broken);
                 #else
                 v.vertex.xyz += v.normal * 0;
                 #endif
@@ -159,11 +161,12 @@ Shader "Taltalk/TrailBotany"
                 clip(-1);
                 #endif
                 if (i.uv.x > 1.2) clip(-1);
+                // Broken crest tufts only. A solid crest read as a pale ridge dash.
+                float crest = pow(saturate(cos(i.uv.x * 12.0 * 6.2831853)), 4.0);
+                float broken = step(.42, frac(sin(dot(i.uv, float2(37.1, 19.7))) * 24634.6345));
+                clip(crest * broken - .38);
                 fixed4 texel = tex2D(_MainTex, i.uv);
-                half luma = (texel.r + texel.g + texel.b) * .333;
-                half spine = saturate((luma - .30) * 2.4) * saturate((texel.r - texel.b) * 1.4);
-                clip(spine - .04);
-                half3 hair = lerp(texel.rgb, half3(.72, .68, .50), .42) * i.light.rgb;
+                half3 hair = lerp(texel.rgb, half3(.56, .51, .32), .42) * i.light.rgb;
                 return fixed4(lerp(hair, _Mist, i.light.a), 1);
             }
             ENDCG
