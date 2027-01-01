@@ -337,7 +337,8 @@ namespace Taltalk
             // Cream belly and muzzle stay below near-white. Only catchlights are skipped.
             if (peak < 52 || low > 246) return false;
             if (skipLeaf && LeafPaint(paint)) return false;
-            bool blush = paint.r > paint.g + 28 && paint.r > paint.b + 32 && Mathf.Abs(paint.g - paint.b) < 36;
+            // Cheek blush is darker than a pink body coat, so pink friends keep their fur.
+            bool blush = paint.r > paint.g + 28 && paint.r > paint.b + 32 && Mathf.Abs(paint.g - paint.b) < 36 && paint.g < 148;
             return !blush;
         }
 
