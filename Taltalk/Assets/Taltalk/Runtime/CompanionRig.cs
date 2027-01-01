@@ -137,7 +137,8 @@ namespace Taltalk
             BakeRigidPieces(body.Root, skull, torso);
             foreach (var surface in body.Root.GetComponentsInChildren<MeshRenderer>())
                 if (surface.enabled && surface.sharedMaterial == VertexPaint &&
-                    !surface.name.Contains("Explorer") && !surface.name.Contains("leaf") && !surface.name.Contains("Leaf"))
+                    !surface.name.Contains("Explorer") && !surface.name.Contains("leaf") && !surface.name.Contains("Leaf")
+                    && !surface.name.Contains("Satchel") && !surface.name.Contains("Bag"))
                     surface.sharedMaterial = CoatPaint;
             PoseMouth(actor, 0f);
         }
@@ -278,13 +279,17 @@ namespace Taltalk
 
         private Transform AddSatchel(Toy body)
         {
-            Piece(body, PrimitiveType.Cube, .058f, -.229f, -.268f, .072f, .624f, .034f, Satchel, -43f);
+            var strap = Piece(body, PrimitiveType.Cube, .058f, -.229f, -.268f, .072f, .624f, .034f, Satchel, -43f);
+            strap.name = "Satchel strap";
             var pocket = new Toy { Root = Joint("Bag pivot", body.Root, new Vector3(-.153f, -.348f, -.28f)) };
             var bag = Piece(pocket, PrimitiveType.Cube, -.054f, -.108f, .001f, .316f, .278f, .169f, Satchel, -12f);
+            bag.name = "Satchel bag";
             bag.localRotation = Quaternion.Euler(0, 10f, -12f);
-            Piece(pocket, PrimitiveType.Cube, -.052f, -.051f, -.083f, .292f, .139f, .057f,
+            var flap = Piece(pocket, PrimitiveType.Cube, -.052f, -.051f, -.083f, .292f, .139f, .057f,
                 new Color32(208, 147, 87, 255), -12f);
-            Piece(pocket, PrimitiveType.Sphere, -.037f, -.093f, -.115f, .065f, .068f, .034f, TrainGold);
+            flap.name = "Satchel flap";
+            var clasp = Piece(pocket, PrimitiveType.Sphere, -.037f, -.093f, -.115f, .065f, .068f, .034f, TrainGold);
+            clasp.name = "Satchel clasp";
             return pocket.Root;
         }
 
@@ -328,8 +333,10 @@ namespace Taltalk
             var canvas = new Color32(218, 178, 117, 255);
             Model(head, "Explorer crown", hatCrown, canvas);
             Model(head, "Explorer band", hatBand, Satchel);
-            Piece(head, PrimitiveType.Sphere, 0,.44f,-.015f,1.19f,.079f,.986f, Satchel);
-            Piece(head, PrimitiveType.Sphere, 0,.453f,-.015f,1.18f,.079f,.98f, canvas);
+            var brim = Piece(head, PrimitiveType.Sphere, 0,.44f,-.015f,1.19f,.079f,.986f, Satchel);
+            brim.name = "Explorer brim";
+            var brimTop = Piece(head, PrimitiveType.Sphere, 0,.453f,-.015f,1.18f,.079f,.98f, canvas);
+            brimTop.name = "Explorer brim top";
         }
 
         private Mesh Leaf() => littleLeaf ??= SoftLoft("Shaped green leaf", .19f, -1,

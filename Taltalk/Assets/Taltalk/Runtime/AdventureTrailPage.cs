@@ -370,7 +370,7 @@ namespace Taltalk
             var monster = Root("Trail monster", quiz ? .278f : .5f, quiz ? .224f : .5f, 1);
             monster.KeepOnRefresh = true;
             bool loaded = TryAttachRig(monster, route.FriendModel, quiz) ||
-                          AttachModel(monster, route.FriendModel, Vector3.zero, Vector3.one);
+                          AttachGroomedFriend(monster, route.FriendModel);
             Vector3 extent = loaded ? importedModels[route.FriendModel].bounds.size : new Vector3(1.8f, 1.6f, 1);
             friendScale = quiz ? route.QuizScale(extent.x, extent.y) : route.FriendScale;
             monster.Root.localScale = Vector3.one * friendScale;
@@ -405,6 +405,24 @@ namespace Taltalk
                 if (surface.enabled && surface.sharedMaterial == VertexPaint)
                     surface.sharedMaterial = CoatPaint;
             return monster;
+        }
+
+        // Rig loading can fail on a model that still has to appear. Groom that fallback
+        // so the quiz silhouette is not the raw smooth mesh.
+        private bool AttachGroomedFriend(Toy toy, string model)
+        {
+            if (!importedModels.TryGetValue(model, out Mesh mesh) || mesh == null || !mesh.isReadable)
+            {
+                mesh = ReadModel(model, keepReadable: true);
+                if (mesh == null) return false;
+                GroomRigid(mesh, face: false);
+                mesh.UploadMeshData(false);
+                importedModels[model] = mesh;
+                rigidMeshes.Add(mesh);
+            }
+            var piece = Model(toy, "Blender " + model, mesh, Color.white);
+            piece.GetComponent<MeshRenderer>().sharedMaterial = CoatPaint;
+            return true;
         }
 
         private void TickAdventureModels(float delta)

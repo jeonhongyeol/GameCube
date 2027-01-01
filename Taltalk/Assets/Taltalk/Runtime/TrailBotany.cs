@@ -410,20 +410,20 @@ namespace Taltalk
                 var elbow = joint + new Vector3(side * girth * 2.15f, girth * .22f, Range(-.06f, .06f));
                 var bend = elbow + new Vector3(side * girth * .42f, rise * .46f, Range(-.04f, .04f));
                 var tip = bend + new Vector3(side * girth * .08f, rise * .54f, 0);
-                Limb(joint, elbow, bend, girth * .58f, girth * .50f, girth * .44f, high ? 16 : 12, Cactus, flesh * .97f, .05f, false);
-                Limb(elbow, bend, tip, girth * .48f, girth * .42f, girth * .32f, high ? 16 : 12, Cactus, flesh * .95f, .07f);
+                Limb(joint, elbow, bend, girth * .68f, girth * .60f, girth * .52f, high ? 16 : 12, Cactus, flesh * .97f, .05f, false);
+                Limb(elbow, bend, tip, girth * .56f, girth * .50f, girth * .38f, high ? 16 : 12, Cactus, flesh * .95f, .07f);
             }
 
             private void Saguaro(Vector3 p, float height, float girth)
             {
                 p = KeepBank(p, girth * 2.8f);
-                // Warm olive tint lands the photographed wrap on the TrailVista1 flesh.
-                Color flesh = new Color(1.05f, .97f, .78f) * Range(.94f, 1.03f);
+                // Keep the wrap olive. A warm multiply was pushing the stem toward brown cloth.
+                Color flesh = new Color(.98f, 1.02f, .94f) * Range(.96f, 1.03f);
                 int sides = high ? 28 : 18;
                 var waist = p + new Vector3(Range(-.04f,.04f), height * .50f, Range(-.03f,.03f));
                 var tip = waist + new Vector3(Range(-.05f,.05f), height * .50f, Range(-.03f,.03f));
                 Limb(p - Vector3.up * .04f, waist, tip, girth, girth * .96f, girth * .62f, sides, Cactus, flesh, .08f);
-                Contact(p, girth * 2.6f, girth * 1.9f);
+                Contact(p, girth * 3.1f, girth * 2.2f);
                 if (height > 1.18f)
                 {
                     float side = random.NextDouble() < .5 ? -1f : 1f;

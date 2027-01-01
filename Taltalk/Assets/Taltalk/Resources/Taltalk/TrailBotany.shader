@@ -71,8 +71,8 @@ Shader "Taltalk/TrailBotany"
                 albedo *= 1 - cactus * groove * .20;
                 half spine = saturate((texel.r + texel.g + texel.b) * .333 - .52) * cactus;
                 albedo += spine * half3(.07, .06, .035);
-                // Left-lit desert key: ridges stay warm, grooves fall toward brown shade.
-                albedo = lerp(albedo, albedo * half3(1.04, .98, .86), cactus * (1 - groove) * .28);
+                // Left-lit desert key stays olive. Do not pull the flesh toward brown.
+                albedo = lerp(albedo, albedo * half3(1.01, 1.02, .96), cactus * (1 - groove) * .18);
                 // Fly-agaric caps stay matte; the photographed red should not read as plastic.
                 half cap = saturate((texel.r - texel.g - .18) * 2.6) * saturate(texel.r - .35);
                 wrap = lerp(wrap, .90 + .08 * saturate(view.y), cap);

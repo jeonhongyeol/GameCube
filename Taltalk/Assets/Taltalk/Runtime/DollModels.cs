@@ -47,6 +47,10 @@ namespace Taltalk
                         continue;
                     }
                     plushParents[cacheKey] = actor == null ? 0 : FitPlush(part, mesh);
+                    // Fit data is keyed to the authored vertex count, so fur is added after fitting.
+                    // Eyes, beak and bows stay smooth. The cabinet is not a doll and is not groomed.
+                    if (!PlushSmooth(part)) GroomRigid(mesh, face: part.IndexOf("Head", System.StringComparison.OrdinalIgnoreCase) >= 0
+                        || part.IndexOf("Face", System.StringComparison.OrdinalIgnoreCase) >= 0);
                     mesh.UploadMeshData(true);
                     importedModels.Add(cacheKey, mesh);
                     rigidMeshes.Add(mesh);
@@ -56,6 +60,18 @@ namespace Taltalk
                 renderer.SetPropertyBlock(palette);
             }
             return doll;
+        }
+
+        private static bool PlushSmooth(string part)
+        {
+            return part.IndexOf("Eye", System.StringComparison.OrdinalIgnoreCase) >= 0
+                || part.IndexOf("Beak", System.StringComparison.OrdinalIgnoreCase) >= 0
+                || part.IndexOf("Bow", System.StringComparison.OrdinalIgnoreCase) >= 0
+                || part.IndexOf("Hat", System.StringComparison.OrdinalIgnoreCase) >= 0
+                || part.IndexOf("Cap", System.StringComparison.OrdinalIgnoreCase) >= 0
+                || part.IndexOf("Crown", System.StringComparison.OrdinalIgnoreCase) >= 0
+                || part.IndexOf("Wand", System.StringComparison.OrdinalIgnoreCase) >= 0
+                || part.IndexOf("Glass", System.StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         // Keep the shadow on the shelf as the child turns the plush.

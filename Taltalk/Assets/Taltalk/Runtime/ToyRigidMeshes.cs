@@ -93,8 +93,9 @@ namespace Taltalk
                 {
                     if (child.childCount != 0 || !child.TryGetComponent(out MeshFilter filter) ||
                         !child.TryGetComponent(out MeshRenderer renderer)) continue;
-                    // Keep the explorer hat and leaf off the fur batch so their edges stay cloth and leaf.
-                    if (child.name.Contains("Explorer") || child.name.Contains("leaf") || child.name.Contains("Leaf"))
+                    // Keep hats, leaves and the satchel off the fur batch.
+                    if (child.name.Contains("Explorer") || child.name.Contains("leaf") || child.name.Contains("Leaf")
+                        || child.name.Contains("Satchel") || child.name.Contains("Bag"))
                         continue;
                     var mesh = filter.sharedMesh;
                     var paint = renderer.sharedMaterial;
@@ -137,8 +138,16 @@ namespace Taltalk
                     indices.Add(source.Indices[i + (mirrored ? 1 : 2)] + offset);
                 }
                 float coatMax = Mathf.Max(color.r, Mathf.Max(color.g, color.b));
-                bool accessory = part.name.Contains("Explorer") || part.name.Contains("Leaf") || part.name.Contains("leaf");
-                if (!accessory && coatMax > .18f && (skull != null || part.transform == skull || part.transform == torso))
+                float coatMin = Mathf.Min(color.r, Mathf.Min(color.g, color.b));
+                bool accessory = part.name.Contains("Explorer") || part.name.Contains("Leaf") || part.name.Contains("leaf")
+                    || part.name.Contains("Satchel") || part.name.Contains("Bag")
+                    || joint.name.Contains("Mouth") || joint.name.Contains("Blink") || joint.name.Contains("Gaze")
+                    || joint.name.Contains("Bag");
+                bool blush = color.r > color.g + .10f && color.r > color.b + .12f && Mathf.Abs(color.g - color.b) < .14f;
+                bool leafPaint = color.g > color.r + .10f && color.g > color.b + .16f && color.b < .36f;
+                // Head, cheeks and body keep fur. Eyes, mouth, catchlights, pads and leaves stay smooth.
+                if (!accessory && !blush && !leafPaint && coatMax > .22f && coatMin < .90f
+                    && (skull != null || part.transform == skull || part.transform == torso))
                     GroomGuide(offset, source.Indices, part.transform == skull, color);
             }
 
@@ -148,7 +157,7 @@ namespace Taltalk
             {
                 var random = new System.Random(head ? 918 : 122);
                 float Next() => (float)random.NextDouble();
-                float density = highDetail ? 2100 : 1100;
+                float density = highDetail ? 3400 : 2200;
                 for (int j = 0; j < triangles.Length; j += 3)
                 {
                     int a = start + triangles[j], b = start + triangles[j+1], c = start + triangles[j+2];
@@ -159,22 +168,24 @@ namespace Taltalk
                         float u = Next(), v = Next();
                         if (u + v > 1) { u = 1-u; v = 1-v; }
                         Vector3 point = positions[a] + ab*u + ac*v;
-                        if (point.z < (head ? -.21f : -.11f)) continue;
                         Vector3 n = (normals[a]*(1-u-v) + normals[b]*u + normals[c]*v).normalized;
                         Vector3 comb = new Vector3(point.x + Next()*.6f-.3f, -1, Next()*.6f-.3f);
                         Vector3 side = Vector3.Cross(comb, n).normalized;
                         if (side.sqrMagnitude < .5f) continue;
-                        Vector3 tip = point + n*(.010f+.018f*Next()) + Vector3.Cross(n,side)*(.016f+.024f*Next());
+                        float len = (head ? .044f : .052f) + .024f * Next();
+                        // Front of the head stays short so eyes, nose and mouth keep their shape.
+                        if (head && n.z < -.55f) len *= .36f;
+                        Vector3 tip = point + n * len + Vector3.Cross(n, side) * (.008f + .012f * Next());
                         Vector3 foot = point - n*.003f;
                         int first = positions.Count;
-                        positions.Add(foot - side*.004f);
-                        positions.Add(foot + side*.004f);
+                        positions.Add(foot - side*.0048f);
+                        positions.Add(foot + side*.0048f);
                         positions.Add(tip);
                         for (int m = 0; m < 3; m++)
                         {
                             indices.Add(first+m);
                             normals.Add(n);
-                            colors.Add(tint * (m == 2 ? 1.04f : .92f));
+                            colors.Add(tint * (m == 2 ? 1.06f : .90f));
                         }
                     }
                 }

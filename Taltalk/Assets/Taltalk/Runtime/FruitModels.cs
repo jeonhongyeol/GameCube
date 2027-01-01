@@ -183,17 +183,17 @@ namespace Taltalk
                 var effect = Resources.Load<Shader>("Taltalk/ToyContact");
                 if (effect == null || !effect.isSupported) return;
                 characterShadow = new Material(effect);
-                characterShadow.SetFloat("_Gain", hover ? 1.05f : 1.55f);
-                characterShadow.SetColor("_Tint", new Color(.14f, .09f, .05f, 1f));
+                characterShadow.SetFloat("_Gain", hover ? 1.15f : 1.85f);
+                characterShadow.SetColor("_Tint", new Color(.12f, .07f, .04f, 1f));
             }
             var shadow = Model(toy, "Contact shadow", ShadowQuad(), Color.white);
             shadow.localPosition = new Vector3(0, y, .54f);
-            shadow.localScale = hover ? new Vector3(1.15f, .22f, 1) : new Vector3(1.72f, .32f, 1);
+            shadow.localScale = hover ? new Vector3(1.22f, .26f, 1) : new Vector3(1.86f, .38f, 1);
             if (landscapes != null)
             {
                 shadow.localPosition = new Vector3(0, y + .006f, .08f);
                 shadow.localRotation = Quaternion.Euler(90, 0, 0);
-                shadow.localScale = hover ? new Vector3(1.15f, .62f, 1) : new Vector3(1.72f, .96f, 1);
+                shadow.localScale = hover ? new Vector3(1.22f, .68f, 1) : new Vector3(1.86f, 1.05f, 1);
                 toy.SurfaceShadow = shadow;
                 toy.ShadowHeight = y + .006f;
             }

@@ -225,6 +225,9 @@ namespace Taltalk
                 string name = part == 1 ? "Locked face" : "Blink eye";
                 var solid = new Mesh { name = name, vertices = points, normals = directions, colors32 = paint };
                 solid.SetTriangles(parts[part], 0);
+                // Head coat is split off the skin, so groom it here. Eyes stay smooth.
+                // The mesh stays parented to the head joint, and so do these tufts.
+                if (part == 1) GroomRigid(solid, face: true);
                 solid.UploadMeshData(true);
                 rigidMeshes.Add(solid);
                 var node = new GameObject(name) { layer = Layer };
@@ -239,8 +242,8 @@ namespace Taltalk
             }
         }
 
-        // Short tufts on the skinned body so the silhouette is fur, not a plastic outline.
-        // Face and eye meshes stay separate and keep moving with the head joint.
+        // Visible tufts on the skinned body. The locked face is groomed separately
+        // and stays on the head joint with the eyes, nose, mouth and cheeks.
         private void GroomSkin(Mesh mesh)
         {
             var positions = new List<Vector3>(mesh.vertices);
@@ -251,31 +254,8 @@ namespace Taltalk
             var bind = mesh.bindposes;
             int source = positions.Count;
             if (source < 3 || weights.Count != source || bind == null || bind.Length == 0) return;
-            var random = new System.Random(source ^ 0x51F);
-            float Next() => (float)random.NextDouble();
-            int step = highDetail ? 2 : 3;
-            for (int i = 0; i < source; i += step)
-            {
-                Color32 paint = colors[i];
-                int peak = Mathf.Max(paint.r, Mathf.Max(paint.g, paint.b));
-                if (peak < 46) continue;
-                Vector3 n = normals[i].normalized;
-                Vector3 side = Vector3.Cross(n, Vector3.up);
-                if (side.sqrMagnitude < .2f) side = Vector3.Cross(n, Vector3.right);
-                side.Normalize();
-                float len = .012f + .016f * Next();
-                Vector3 root = positions[i] - n * .002f;
-                Vector3 tip = positions[i] + n * len + side * ((Next() - .5f) * .01f);
-                int first = positions.Count;
-                positions.Add(root - side * .0035f);
-                positions.Add(root + side * .0035f);
-                positions.Add(tip);
-                normals.Add(n); normals.Add(n); normals.Add(n);
-                colors.Add(paint); colors.Add(paint); colors.Add(paint);
-                weights.Add(weights[i]); weights.Add(weights[i]); weights.Add(weights[i]);
-                indices.Add(first); indices.Add(first + 1); indices.Add(first + 2);
-            }
-            if (positions.Count > 65535 && !SystemInfo.supports32bitsIndexBuffer) return;
+            int step = GroomStep(source, 1, 6);
+            AppendTufts(positions, normals, colors, weights, indices, source, step, face: false);
             if (positions.Count > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.Clear(false);
             mesh.SetVertices(positions);
@@ -285,8 +265,146 @@ namespace Taltalk
             mesh.bindposes = bind;
             mesh.SetTriangles(indices, 0, false);
             var bounds = mesh.bounds;
-            bounds.Expand(.06f);
+            bounds.Expand(.18f);
             mesh.bounds = bounds;
+        }
+
+        private void GroomRigid(Mesh mesh, bool face)
+        {
+            var positions = new List<Vector3>(mesh.vertices);
+            var normals = new List<Vector3>(mesh.normals);
+            var colors = new List<Color32>(mesh.colors32);
+            var indices = new List<int>(mesh.triangles);
+            var sourceWeights = mesh.boneWeights;
+            var bind = mesh.bindposes;
+            int source = positions.Count;
+            if (source < 3) return;
+            int step = GroomStep(source, 1, 6);
+            bool skinned = sourceWeights != null && sourceWeights.Length == source;
+            var weights = skinned ? new List<BoneWeight>(sourceWeights) : null;
+            AppendTufts(positions, normals, colors, weights, indices, source, step, face);
+            if (positions.Count > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.Clear(false);
+            mesh.SetVertices(positions);
+            mesh.SetNormals(normals);
+            mesh.SetColors(colors);
+            if (skinned)
+            {
+                mesh.bindposes = bind;
+                mesh.boneWeights = weights.ToArray();
+            }
+            mesh.SetTriangles(indices, 0, false);
+            var bounds = mesh.bounds;
+            bounds.Expand(.16f);
+            mesh.bounds = bounds;
+        }
+
+        // Stay inside 16-bit indices when the device cannot draw a 32-bit mesh.
+        private static int GroomStep(int source, int wanted, int extra)
+        {
+            int step = Mathf.Max(1, wanted);
+            if (SystemInfo.supports32bitsIndexBuffer) return step;
+            while (step < 8 && source + ((source + step - 1) / step) * extra > 65535) step++;
+            return step;
+        }
+
+        private static bool LeafPaint(Color32 paint)
+            => paint.g > paint.r + 28 && paint.g > paint.b + 40 && paint.b < 90 && paint.r < 180;
+
+        private static bool CoatIsGreen(List<Color32> colors, int source)
+        {
+            int green = 0;
+            int step = Mathf.Max(1, source / 400);
+            int samples = 0;
+            for (int i = 0; i < source; i += step)
+            {
+                Color32 paint = colors[i];
+                samples++;
+                if (paint.g > paint.r + 8 && paint.g > paint.b) green++;
+            }
+            return green * 2 > samples;
+        }
+
+        // Plush kits store fabric as black RGB plus an alpha slot. The shader paints that slot.
+        private static bool FabricSlot(Color32 paint)
+            => paint.r < 8 && paint.g < 8 && paint.b < 8 && paint.a >= 16;
+
+        private static bool CoatTuft(Color32 paint, bool skipLeaf)
+        {
+            if (FabricSlot(paint)) return true;
+            int peak = Mathf.Max(paint.r, Mathf.Max(paint.g, paint.b));
+            int low = Mathf.Min(paint.r, Mathf.Min(paint.g, paint.b));
+            if (peak < 52 || low > 232) return false;
+            if (skipLeaf && LeafPaint(paint)) return false;
+            bool blush = paint.r > paint.g + 28 && paint.r > paint.b + 32 && Mathf.Abs(paint.g - paint.b) < 36;
+            return !blush;
+        }
+
+        private void AppendTufts(List<Vector3> positions, List<Vector3> normals, List<Color32> colors,
+            List<BoneWeight> weights, List<int> indices, int source, int step, bool face)
+        {
+            var random = new System.Random(source ^ (face ? 0x2C1 : 0x51F));
+            float Next() => (float)random.NextDouble();
+            // A worn leaf is a small green patch. A green coat, like the dragon, keeps its fur.
+            bool skipLeaf = !CoatIsGreen(colors, source);
+            bool plush = false;
+            for (int i = 0; i < source && !plush; i += Mathf.Max(1, source / 80))
+                plush = FabricSlot(colors[i]);
+            if (plush) skipLeaf = false;
+            for (int i = 0; i < source; i += step)
+            {
+                Color32 paint = colors[i];
+                if (!CoatTuft(paint, skipLeaf)) continue;
+                // Dark eye paint on a plush body stays smooth. Fabric slots are black RGB.
+                if (plush && !FabricSlot(paint) && Mathf.Max(paint.r, Mathf.Max(paint.g, paint.b)) < 96) continue;
+                Vector3 n = normals[i].normalized;
+                // Front of the locked face stays the authored eyes, nose and mouth.
+                // Silhouette vertices still grow the outline fur, and they stay on the head.
+                if (face && n.z < -.35f && Mathf.Abs(n.x) < .62f) continue;
+                Vector3 side = Vector3.Cross(n, Vector3.up);
+                if (side.sqrMagnitude < .2f) side = Vector3.Cross(n, Vector3.right);
+                side.Normalize();
+                float luma = (paint.r * .30f + paint.g * .59f + paint.b * .11f) / 255f;
+                // Cream belly, muzzle and paw pads grow longer so they read as fluff.
+                float fluff = luma > .78f && paint.r > paint.b + 12 ? 1.38f : 1f;
+                // Quiz friends are about 300 px tall. These lengths stay visible as a broken silhouette.
+                float len = ((face ? .050f : .062f) + .028f * Next()) * fluff;
+                // Front-facing tufts stay short so they do not scribble across the eyes and mouth.
+                // The outline still grows the longer silhouette hairs.
+                if (n.z < -.48f) len *= .34f;
+                float wide = face ? .0044f : .0052f;
+                Vector3 root = positions[i] - n * .002f;
+                Vector3 tip = positions[i] + n * len + side * ((Next() - .5f) * .014f)
+                    + Vector3.down * (.008f * Next());
+                int first = positions.Count;
+                positions.Add(root - side * wide);
+                positions.Add(root + side * wide);
+                positions.Add(tip);
+                normals.Add(n); normals.Add(n); normals.Add(n);
+                colors.Add(paint); colors.Add(paint); colors.Add(paint);
+                if (weights != null)
+                {
+                    weights.Add(weights[i]); weights.Add(weights[i]); weights.Add(weights[i]);
+                }
+                indices.Add(first); indices.Add(first + 1); indices.Add(first + 2);
+                // A second tuft on the outline keeps the quiz-size silhouette broken
+                // on both the high and the normal graphics setting.
+                if (Mathf.Abs(n.z) < .62f)
+                {
+                    Vector3 tip2 = positions[i] + n * (len * .86f) - side * ((Next() - .5f) * .018f);
+                    int second = positions.Count;
+                    positions.Add(root - side * (wide * .7f) + n * .004f);
+                    positions.Add(root + side * (wide * .7f) + n * .004f);
+                    positions.Add(tip2);
+                    normals.Add(n); normals.Add(n); normals.Add(n);
+                    colors.Add(paint); colors.Add(paint); colors.Add(paint);
+                    if (weights != null)
+                    {
+                        weights.Add(weights[i]); weights.Add(weights[i]); weights.Add(weights[i]);
+                    }
+                    indices.Add(second); indices.Add(second + 1); indices.Add(second + 2);
+                }
+            }
         }
 
         private bool TryAttachRig(Toy toy, string model, bool quiz)

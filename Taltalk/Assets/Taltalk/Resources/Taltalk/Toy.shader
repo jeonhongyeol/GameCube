@@ -164,13 +164,18 @@ Shader "Taltalk/Toy"
                            * (.035 + .075 * saturate(fiber + .45));
                 felt += half3(1,.90,.72) * (fuzz + .18 * kicker * coatMask + sheen * coatMask);
                 felt += half3(1,.97,.94) * spec * (.03 + .86 * shine);
-                // Broad sky reflection on the upper curve of dark eyes.
-                half skyBand = smoothstep(.14,.60,n.y) * (1 - smoothstep(.60,.96,n.y));
-                felt += ambient * skyBand * shine * .18;
+                // Glass depth stays on the dark eye paint, which remains part of the head.
+                half skyBand = smoothstep(.10,.58,n.y) * (1 - smoothstep(.58,.98,n.y));
+                felt += ambient * skyBand * shine * .28;
+                half cornea = pow(saturate(dot(n, normalize(key + view))), 28) * shine;
+                felt += half3(1,.98,.94) * cornea * .42;
+                felt *= 1 - shine * .10 * saturate(.42 - n.y);
                 // Eyes, nose and mouth stay on the head mesh; only their form lighting changes.
-                half form = saturate(n.y * .35 + .55) * paint;
-                felt *= 1 - form * .06;
-                felt += input.tint * shine * saturate(dot(n, key)) * .08;
+                half form = saturate(n.y * .42 + .50) * paint;
+                felt *= 1 - form * .10;
+                felt += input.tint * shine * saturate(dot(n, key)) * .10;
+                half cavity = paint * (1 - shine) * saturate(-n.z);
+                felt *= 1 - cavity * .16;
                 // Roll off highlights before writing the 8-bit stage, preserving the fur hue.
                 half peak = max(felt.r, max(felt.g, felt.b));
                 half excess = max(0, peak - .76);
@@ -316,7 +321,7 @@ Shader "Taltalk/Toy"
             Cull Off
             ZWrite On
             CGPROGRAM
-            #pragma multi_compile_local _ SOFT_COAT
+            #pragma multi_compile_local _ SOFT_COAT PLUSH_FABRIC
             #pragma target 3.0
             #pragma vertex furVert
             #pragma fragment furFrag
@@ -324,6 +329,9 @@ Shader "Taltalk/Toy"
             fixed4 _Color;
             half _VertexPaint;
             sampler2D _Detail;
+            #if defined(PLUSH_FABRIC)
+            half4 _Fabric0, _Fabric1, _Fabric2, _Fabric3, _Fabric4, _Fabric5;
+            #endif
             struct FurIn { float4 vertex : POSITION; half3 normal : NORMAL; fixed4 color : COLOR; };
             struct FurOut
             {
@@ -337,6 +345,12 @@ Shader "Taltalk/Toy"
             {
                 FurOut o;
                 fixed3 tint = lerp(_Color.rgb, input.color.rgb, _VertexPaint);
+                #if defined(PLUSH_FABRIC)
+                half slot = input.color.a * (255.0 / 32.0);
+                if (slot < 6.0)
+                    tint = slot < 2.5 ? (slot < .5 ? _Fabric0.rgb : slot < 1.5 ? _Fabric1.rgb : _Fabric2.rgb)
+                                      : (slot < 3.5 ? _Fabric3.rgb : slot < 4.5 ? _Fabric4.rgb : _Fabric5.rgb);
+                #endif
                 half maxc = max(max(tint.r, tint.g), tint.b);
                 half minc = min(min(tint.r, tint.g), tint.b);
                 half shine = 1 - smoothstep(.04, .16, maxc);
@@ -344,14 +358,15 @@ Shader "Taltalk/Toy"
                 half catchlight = smoothstep(.90, .98, minc);
                 half canvas = saturate((tint.r - tint.b - .22) * 2.4) * saturate(tint.g - .52) * saturate(.92 - tint.b);
                 half coat = 1 - saturate(max(max(shine, blush), max(catchlight, canvas)));
-                #if !defined(SOFT_COAT)
+                #if !defined(SOFT_COAT) && !defined(PLUSH_FABRIC)
                 coat = 0;
                 #endif
                 float2 napUV = float2(input.vertex.x * .61 + input.vertex.z * .36, input.vertex.y * .32 + input.vertex.z * .09);
                 half nap = tex2Dlod(_Detail, float4(napUV, 0, 0)).r;
                 half luma = dot(tint, half3(.30, .59, .11));
                 half belly = saturate((luma - .72) / .16) * coat;
-                float len = (.007 + .013 * nap + .006 * belly) * coat;
+                // Long enough to break the quiz silhouette. Cream belly and paws grow farther.
+                float len = (.040 + .024 * nap + .018 * belly) * coat;
                 input.vertex.xyz += input.normal * len;
                 o.pos = UnityObjectToClipPos(input.vertex);
                 o.model = input.vertex.xyz;
@@ -362,13 +377,15 @@ Shader "Taltalk/Toy"
             }
             fixed4 furFrag(FurOut input) : SV_Target
             {
-                clip(input.coat - .45);
-                float2 napUV = float2(input.model.x * .92 + input.model.z * .40, input.model.y * .70);
+                clip(input.coat - .42);
+                float2 napUV = float2(input.model.x * 1.15 + input.model.z * .48, input.model.y * .86);
                 half nap = tex2D(_Detail, napUV).r;
-                clip(nap - .38);
+                half strand = tex2D(_Detail, napUV * 1.7 + float2(.19, .07)).g;
+                // Keep a continuous fringe. The old .38 cut left gaps along the outline.
+                clip(max(nap, strand) - .12);
                 half3 n = normalize(input.normal);
-                half lit = .42 + .58 * saturate(dot(n, normalize(half3(-.65, .67, -.36))));
-                half3 tip = input.tint * (lit + .08) + input.tint * .06;
+                half lit = .40 + .60 * saturate(dot(n, normalize(half3(-.65, .67, -.36))));
+                half3 tip = input.tint * (lit + .10) + input.tint * .05;
                 return fixed4(tip, 1);
             }
             ENDCG
