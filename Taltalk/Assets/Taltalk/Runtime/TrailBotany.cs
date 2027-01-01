@@ -407,13 +407,13 @@ namespace Taltalk
                     for (int i = 0; i <= sides; i++)
                     {
                         float u = (float)i / sides;
-                        float angle = 2f * Mathf.PI * u + phase + .46f * Mathf.Sin(t * 3.4f + phase)
-                            + .22f * Mathf.Sin(t * 7.9f + phase * 1.3f) + .16f * Mathf.Sin(u * 9.4f + t * 3.2f);
+                        float angle = 2f * Mathf.PI * u + phase + .74f * Mathf.Sin(t * 3.1f + phase)
+                            + .36f * Mathf.Sin(t * 7.2f + phase * 1.3f) + .22f * Mathf.Sin(u * 8.6f + t * 2.7f);
                         var radial = east * Mathf.Cos(angle) + north * Mathf.Sin(angle);
                         // Rounded ribs locked to the wrap so the pale clusters sit on the crest.
                         float ribId = Mathf.Floor(u * ribs);
-                        float snake = .42f * Mathf.Sin(t * 5.6f + ribId * 1.7f + phase)
-                            + .22f * Mathf.Sin(t * 11.4f + ribId * 2.1f);
+                        float snake = .68f * Mathf.Sin(t * 4.7f + ribId * 1.7f + phase)
+                            + .30f * Mathf.Sin(t * 10.2f + ribId * 2.1f);
                         float wave = Mathf.Sin(ribs * 2f * Mathf.PI * u + snake);
                         float ribBias = .86f + .14f * Mathf.Sin(angle * 3.0f + phase + t * 4.4f);
                         float flute = fluteHere * ribBias * Mathf.Sign(wave) * Mathf.Pow(Mathf.Abs(wave), .78f)
@@ -507,13 +507,13 @@ namespace Taltalk
                     for (int i = 0; i <= sides; i++)
                     {
                         float u = (float)i / sides;
-                        float angle = 2 * Mathf.PI * u + phase + .28f * Mathf.Sin(v * 4.8f + phase)
-                            + .12f * Mathf.Sin(v * 10.6f + phase * 1.4f);
+                        float angle = 2 * Mathf.PI * u + phase + .52f * Mathf.Sin(v * 4.2f + phase)
+                            + .24f * Mathf.Sin(v * 9.4f + phase * 1.4f);
                         var radial = east * Mathf.Cos(angle) + north * Mathf.Sin(angle);
                         float fluteHere = fluteAmp * (.84f + .24f * Mathf.Sin(v * 8.1f + phase));
                         float ribId = Mathf.Floor(u * ribs);
-                        float snake = .36f * Mathf.Sin(v * 5.8f + ribId * 1.6f + phase)
-                            + .18f * Mathf.Sin(v * 11.0f + ribId * 2.2f);
+                        float snake = .58f * Mathf.Sin(v * 5.1f + ribId * 1.6f + phase)
+                            + .26f * Mathf.Sin(v * 10.4f + ribId * 2.2f);
                         float wave = Mathf.Sin(ribs * 2f * Mathf.PI * u + snake);
                         float flute = fluteHere * Mathf.Sign(wave) * Mathf.Pow(Mathf.Abs(wave), .78f)
                             + .010f * Mathf.Cos(5 * angle + phase * .4f);

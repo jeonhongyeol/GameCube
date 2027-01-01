@@ -78,11 +78,11 @@ Shader "Taltalk/TrailBotany"
                 albedo *= 1 - cactus * groove * .18;
                 half luma = (texel.r + texel.g + texel.b) * .333;
                 // Pale ridge fringe. Keep the warm hair colour; a white lift reads as a racing stripe.
-                half spine = saturate((luma - .58) * 3.2) * saturate(1.15 - abs(texel.r - texel.g) * 4.0) * cactus;
-                albedo = lerp(albedo, max(albedo, half3(.82, .78, .64)), spine * .22);
-                // Dusty sunlit olive. Keep red near green so the stem is not forest green.
-                albedo = lerp(albedo, albedo * half3(1.00, 1.01, .97) + half3(.006, .007, .004), cactus * (1 - groove) * (1 - spine) * .28);
-                albedo = max(albedo, cactus * half3(.24, .25, .14));
+                half spine = saturate((luma - .47) * 3.1) * saturate((texel.r - texel.b) * 2.9) * cactus;
+                albedo = lerp(albedo, max(albedo, half3(.68, .60, .39)), spine * .16);
+                // Dusty sunlit olive. Red stays beside green so the stem is not forest flesh.
+                albedo = lerp(albedo, albedo * half3(1.02, 1.00, .93) + half3(.008, .006, .002), cactus * (1 - groove) * (1 - spine) * .30);
+                albedo = max(albedo, cactus * half3(.24, .21, .12));
                 // Fly-agaric caps stay matte. View wrap and a bright texel otherwise read as plastic.
                 half cap = saturate((texel.r - texel.g - .12) * 2.4) * saturate(texel.r - .28);
                 half capPeak = max(albedo.r, max(albedo.g, albedo.b));
