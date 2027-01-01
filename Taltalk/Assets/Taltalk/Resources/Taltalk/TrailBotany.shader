@@ -52,8 +52,9 @@ Shader "Taltalk/TrailBotany"
             {
                 // Painted ribs wander. A straight photo wrap reads as a machined stripe.
                 float cactusBand = step(.611, i.uv.x) * step(i.uv.x, .784) * step(.021, i.uv.y) * step(i.uv.y, .226);
-                i.uv.x += cactusBand * .018 * sin(i.uv.y * 38.0 + i.uv.x * 7.0);
-                i.uv.y += cactusBand * .006 * sin(i.uv.x * 27.0 + i.uv.y * 11.0);
+                // Keep the wander under a tile pixel. A wider swing smears the spine clusters.
+                i.uv.x += cactusBand * .0016 * sin(i.uv.y * 34.0 + i.uv.x * 6.0);
+                i.uv.y += cactusBand * .0012 * sin(i.uv.x * 22.0 + i.uv.y * 11.0);
                 i.uv.x = lerp(i.uv.x, clamp(i.uv.x, .614, .781), cactusBand);
                 i.uv.y = lerp(i.uv.y, clamp(i.uv.y, .024, .223), cactusBand);
                 fixed4 texel = tex2D(_MainTex, i.uv);
@@ -73,14 +74,14 @@ Shader "Taltalk/TrailBotany"
                 albedo *= lerp(half3(1,1,1), half3(.78,.72,.62), bark);
                 albedo *= 1 - bark * .08;
                 // Rib grooves stay visible without dropping the stem below the vista olive.
-                half groove = saturate((.36 - texel.g) * 1.7 + (.32 - texel.b));
-                albedo *= 1 - cactus * groove * .16;
+                half groove = saturate((.36 - texel.g) * 1.8 + (.32 - texel.b));
+                albedo *= 1 - cactus * groove * .18;
                 half luma = (texel.r + texel.g + texel.b) * .333;
-                // Pale straw fringe. Bright olive ridges must not light up as white dots.
-                half spine = saturate((luma - .52) * 2.8) * saturate(1.15 - abs(texel.r - texel.g) * 5.2) * cactus;
-                albedo += spine * half3(.05, .045, .028);
+                // Pale ridge fringe. Keep the warm hair colour; a white lift reads as a racing stripe.
+                half spine = saturate((luma - .58) * 3.2) * saturate(1.15 - abs(texel.r - texel.g) * 4.0) * cactus;
+                albedo = lerp(albedo, max(albedo, half3(.82, .78, .64)), spine * .22);
                 // Dusty sunlit olive. Keep red near green so the stem is not forest green.
-                albedo = lerp(albedo, albedo * half3(1.00, 1.01, .97) + half3(.006, .007, .004), cactus * (1 - groove) * .28);
+                albedo = lerp(albedo, albedo * half3(1.00, 1.01, .97) + half3(.006, .007, .004), cactus * (1 - groove) * (1 - spine) * .28);
                 albedo = max(albedo, cactus * half3(.24, .25, .14));
                 // Fly-agaric caps stay matte. View wrap and a bright texel otherwise read as plastic.
                 half cap = saturate((texel.r - texel.g - .12) * 2.4) * saturate(texel.r - .28);

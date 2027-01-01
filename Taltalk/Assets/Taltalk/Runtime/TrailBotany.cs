@@ -238,7 +238,6 @@ namespace Taltalk
                     Quad(indices, n-3, n-2, n+1, n);
                     Quad(indices, n-2, n-1, n+2, n+1);
                 }
-                if (cactus) Spines(a, b, c, root, waist, tip, east, north, axis, phase, ribs);
                 if (!cactus || !close) return;
                 // A hemisphere crown, not a two-ring lid. The vista stems end in a rounded dome.
                 int previous = capStart + 2, stride = 3;
@@ -388,9 +387,9 @@ namespace Taltalk
                 Vector3 north = Vector3.Cross(east, axis);
                 float phase = Range(0, 6);
                 const float fluteAmp = .072f;
-                const int ribs = 11;
+                const int ribs = 12;
                 sides = Mathf.Max(sides, high ? 42 : 24);
-                const int stations = 12;
+                const int stations = 22;
                 int previous = -1;
                 int last = -1;
                 for (int station = 0; station < stations; station++)
@@ -408,11 +407,14 @@ namespace Taltalk
                     for (int i = 0; i <= sides; i++)
                     {
                         float u = (float)i / sides;
-                        float angle = 2f * Mathf.PI * u + phase + .16f * Mathf.Sin(t * 5.5f + phase)
-                            + .05f * Mathf.Sin(u * 9.4f + t * 3.2f);
+                        float angle = 2f * Mathf.PI * u + phase + .46f * Mathf.Sin(t * 3.4f + phase)
+                            + .22f * Mathf.Sin(t * 7.9f + phase * 1.3f) + .16f * Mathf.Sin(u * 9.4f + t * 3.2f);
                         var radial = east * Mathf.Cos(angle) + north * Mathf.Sin(angle);
-                        // Rounded ribs. A shallow sine vanished into a smooth toy column.
-                        float wave = Mathf.Sin(ribs * angle + phase);
+                        // Rounded ribs locked to the wrap so the pale clusters sit on the crest.
+                        float ribId = Mathf.Floor(u * ribs);
+                        float snake = .42f * Mathf.Sin(t * 5.6f + ribId * 1.7f + phase)
+                            + .22f * Mathf.Sin(t * 11.4f + ribId * 2.1f);
+                        float wave = Mathf.Sin(ribs * 2f * Mathf.PI * u + snake);
                         float ribBias = .86f + .14f * Mathf.Sin(angle * 3.0f + phase + t * 4.4f);
                         float flute = fluteHere * ribBias * Mathf.Sign(wave) * Mathf.Pow(Mathf.Abs(wave), .78f)
                             + .012f * Mathf.Cos(5f * angle + phase * .4f + t * 2.1f);
@@ -429,7 +431,7 @@ namespace Taltalk
                     previous = first;
                     last = first;
                 }
-                Spines(a, b, c, root, waist, tip, east, north, axis, phase, ribs);
+                // Ridge fringe lives on the wrap. Separate needle quads read as broken ticks.
                 if (!close) return;
                 int crown = last;
                 const int crownRows = 7;
@@ -441,7 +443,7 @@ namespace Taltalk
                     {
                         Vector3 radial = points[last + i] - c;
                         float crownAngle = 2f * Mathf.PI * i / sides + phase;
-                        float crownFlute = .072f * Mathf.Sin(ribs * crownAngle + phase) * Mathf.Cos(angle);
+                        float crownFlute = .072f * Mathf.Sin(ribs * 2f * Mathf.PI * i / sides) * Mathf.Cos(angle);
                         Vector3 crownRadial = radial.sqrMagnitude > 1e-6f ? radial.normalized : east;
                         Vertex(c + (radial + crownRadial * (tip * crownFlute)) * Mathf.Cos(angle) + axis * (tip * 1.08f * Mathf.Sin(angle)),
                             Cactus, SkinUV((float)i / sides, 1.05f), SkinUV(1f - .02f * row, 1.35f), tint * (.92f + .03f * Mathf.Sin(angle)), bend);
@@ -456,49 +458,6 @@ namespace Taltalk
                     indices.Add(crown + i);
                     indices.Add(peak);
                     indices.Add(crown + i + 1);
-                }
-            }
-
-            // Photographed spines vanish below a pixel once the skin wraps a thin stem.
-            // Short thin hairs sit on the ridge, closer to the vista fringe than long white needles.
-            private void Spines(Vector3 a, Vector3 b, Vector3 c, float root, float waist, float tip,
-                Vector3 east, Vector3 north, Vector3 axis, float phase, int ribs)
-            {
-                int bands = high ? 56 : 32;
-                float needle = high ? .038f : .030f;
-                // Pale atlas texel. Sampling the tile centre painted the needles green.
-                const float spineU = .085f, spineV = .697f;
-                Color spine = new Color(.80f, .76f, .58f);
-                for (int band = 1; band < bands; band++)
-                {
-                    float t = band / (float)bands;
-                    Vector3 center = t < .5f ? Vector3.Lerp(a, b, t * 2f) : Vector3.Lerp(b, c, (t - .5f) * 2f);
-                    float radius = t < .5f ? Mathf.Lerp(root, waist, t * 2f) : Mathf.Lerp(waist, tip, (t - .5f) * 2f);
-                    for (int rib = 0; rib < ribs; rib++)
-                    {
-                        float jitter = .05f * Mathf.Sin(band * 2.3f + rib * 1.1f) + .03f * Mathf.Sin(band * .7f + rib);
-                        float angle = phase + rib * (Mathf.PI * 2f / ribs) + jitter;
-                        var radial = east * Mathf.Cos(angle) + north * Mathf.Sin(angle);
-                        var across = Vector3.Cross(radial, axis).normalized;
-                        var bas = center + radial * (radius * 1.04f);
-                        int hairs = high ? 6 : 4;
-                        for (int k = 0; k < hairs; k++)
-                        {
-                            float lean = (k - (hairs - 1) * .5f) * .16f;
-                            float reach = needle * (.78f + .14f * ((rib + band + k) % 3));
-                            var dir = (radial + across * lean + axis * (.05f * ((k % 2) * 2 - 1))).normalized;
-                            var point = bas + dir * reach;
-                            var half = across * .0024f;
-                            var tipHalf = half * .32f;
-                            int n = points.Count;
-                            Vertex(bas - half, Cactus, spineU, spineV, spine * .96f);
-                            Vertex(bas + half, Cactus, spineU, spineV, spine * .96f);
-                            Vertex(point + tipHalf, Cactus, spineU, spineV, spine * 1.04f);
-                            Vertex(point - tipHalf, Cactus, spineU, spineV, spine * 1.04f);
-                            indices.Add(n); indices.Add(n + 1); indices.Add(n + 2);
-                            indices.Add(n); indices.Add(n + 2); indices.Add(n + 3);
-                        }
-                    }
                 }
             }
 
@@ -523,7 +482,7 @@ namespace Taltalk
             private void Tube(Vector3[] centers, float[] radii, int sides, Color tint, float bend)
             {
                 float fluteAmp = .064f;
-                int ribs = 10;
+                int ribs = 12;
                 float phase = Range(0, 6);
                 Vector3 axis = (centers[1] - centers[0]).normalized;
                 Vector3 east = Vector3.Cross(axis, Mathf.Abs(axis.z) < .88f ? Vector3.forward : Vector3.right).normalized;
@@ -548,10 +507,14 @@ namespace Taltalk
                     for (int i = 0; i <= sides; i++)
                     {
                         float u = (float)i / sides;
-                        float angle = 2 * Mathf.PI * u + phase + .12f * Mathf.Sin(v * 6.4f + phase);
+                        float angle = 2 * Mathf.PI * u + phase + .28f * Mathf.Sin(v * 4.8f + phase)
+                            + .12f * Mathf.Sin(v * 10.6f + phase * 1.4f);
                         var radial = east * Mathf.Cos(angle) + north * Mathf.Sin(angle);
                         float fluteHere = fluteAmp * (.84f + .24f * Mathf.Sin(v * 8.1f + phase));
-                        float wave = Mathf.Sin(ribs * angle + phase);
+                        float ribId = Mathf.Floor(u * ribs);
+                        float snake = .36f * Mathf.Sin(v * 5.8f + ribId * 1.6f + phase)
+                            + .18f * Mathf.Sin(v * 11.0f + ribId * 2.2f);
+                        float wave = Mathf.Sin(ribs * 2f * Mathf.PI * u + snake);
                         float flute = fluteHere * Mathf.Sign(wave) * Mathf.Pow(Mathf.Abs(wave), .78f)
                             + .010f * Mathf.Cos(5 * angle + phase * .4f);
                         float sun = Mathf.Clamp01(.52f - radial.x * .58f + radial.y * .46f - radial.z * .22f);
@@ -563,35 +526,6 @@ namespace Taltalk
                     {
                         for (int i = 0; i < sides; i++)
                             Quad(indices, previous + i, first + i, previous + i + 1, first + i + 1);
-                        // Needles on the rib, long enough to read past the skin.
-                        if (station < centers.Length - 1)
-                        {
-                            for (int rib = 0; rib < ribs; rib++)
-                            {
-                                float angle = phase + rib * (Mathf.PI * 2f / ribs) + .04f * Mathf.Sin(station * 1.9f + rib);
-                                var radial = east * Mathf.Cos(angle) + north * Mathf.Sin(angle);
-                                var across = Vector3.Cross(radial, axis).normalized;
-                                var bas = centers[station] + radial * (radii[station] * 1.04f);
-                                Color spine = new Color(.80f, .76f, .58f);
-                                int hairs = high ? 6 : 4;
-                                for (int k = 0; k < hairs; k++)
-                                {
-                                    float lean = (k - (hairs - 1) * .5f) * .15f;
-                                    float reach = .032f + .006f * ((rib + station + k) % 3);
-                                    var dir = (radial + across * lean).normalized;
-                                    var point = bas + dir * reach + axis * .002f;
-                                    var armHalf = across * .0022f;
-                                    var tipHalf = armHalf * .35f;
-                                    int n = points.Count;
-                                    Vertex(bas - armHalf, Cactus, .085f, .697f, spine * .96f);
-                                    Vertex(bas + armHalf, Cactus, .085f, .697f, spine * .96f);
-                                    Vertex(point + tipHalf, Cactus, .085f, .697f, spine * 1.04f);
-                                    Vertex(point - tipHalf, Cactus, .085f, .697f, spine * 1.04f);
-                                    indices.Add(n); indices.Add(n + 1); indices.Add(n + 2);
-                                    indices.Add(n); indices.Add(n + 2); indices.Add(n + 3);
-                                }
-                            }
-                        }
                     }
                     previous = first;
                     lastRing = first;
