@@ -381,15 +381,23 @@ namespace Taltalk
                 if (comb.y > 0f) comb = -comb;
                 // Front and three-quarter faces keep the shaded short coat. Tufts stay on the silhouette.
                 float edge = 1f - Mathf.Abs(n.z);
-                if (edge < .78f && n.y > -.20f) continue;
+                // Green chin rim only. Dark mouth paint stays bare so the smile does not sprout.
+                bool chinRim = paint.g > paint.r + 8 && paint.g > 90
+                    && positions[i].y > .80f && positions[i].y < .94f
+                    && positions[i].z < -.70f && Mathf.Abs(positions[i].x) < .26f
+                    && Mathf.Abs(positions[i].x) > .06f;
+                if (edge < .78f && n.y > -.20f && !chinRim) continue;
                 // Wing membranes stay smooth. Alpha 220 marks those sheets.
                 if (paint.a < 240) continue;
                 float luma = (paint.r * .30f + paint.g * .59f + paint.b * .11f) / 255f;
                 // Cream belly, muzzle and paw pads grow a little longer so they read as fluff.
                 float fluff = luma > .78f && paint.r > paint.b + 12 ? 1.12f : 1f;
                 // Silhouette tufts stay short on the face. Body tips break the quiz outline.
-                float len = ((face ? .034f : .118f) + .036f * Next()) * fluff;
-                float wide = face ? .0032f : .0072f;
+                // Short coat tips. Long cards read as spikes once the quiz shrinks the friend.
+                float len = ((face ? .024f : .046f) + .016f * Next()) * fluff;
+                if (chinRim) len *= .55f;
+                // Quiz-size cards need more than one pixel. Narrow tufts vanished into the outline.
+                float wide = face ? .0052f : .0085f;
                 Vector3 root = positions[i] - n * .0008f;
                 // Root and tip stay close to the coat colour so the fringe does not hatch.
                 Color32 rootPaint = Shade(paint, .97f);

@@ -681,7 +681,7 @@ def sculpt(name, folder):
     body_rgb = bytes.fromhex(body)
     cream_rgb = bytes.fromhex(cream)
     for i, v in enumerate(vertices):
-        if v[9] < 240 or v[2] > .22 or v[1] < .02 or v[1] > .84:
+        if v[9] < 240 or v[2] > .22 or v[1] < .02 or v[1] > 1.02:
             continue
         # Paws sit low and outboard. A cream wash there reads as a second belly.
         if v[1] < .20 and abs(v[0]) > .24:
@@ -692,27 +692,72 @@ def sculpt(name, folder):
             continue
         # Wide uneven fade. A compact ellipse left a cream panel with a readable rim.
         wobble = .16 * math.sin(v[0] * 4.2 + v[1] * 2.8) + .09 * math.sin(v[1] * 7.4 - v[0] * 3.1)
-        dx = v[0] / .30
-        dy = (v[1] - .40) / .36
+        dx = v[0] / .46
+        dy = (v[1] - .38) / .50
         radial = math.sqrt(dx * dx + dy * dy)
-        edge = 1.62 + wobble
-        inner = .16
+        edge = 2.20 + wobble
+        inner = .18
         if radial < edge:
             t = 1.0 if radial < inner else (edge - radial) / (edge - inner)
             t = t * t * (3.0 - 2.0 * t)
         else:
             t = 0.0
-        front = max(0.0, min(1.0, (-v[2] + .08) / .62))
+        front = max(0.0, min(1.0, (-v[2] + .22) / .78))
         front = front * front * (3.0 - 2.0 * front)
         grain = .5 + .5 * math.sin(v[0] * 17.0 + v[1] * 11.0) * math.sin(v[1] * 9.0 - v[0] * 6.0)
         # The chin overlaps the torso. A cream shelf there reads as a cut panel.
-        neck = 1.0 if v[1] < .56 else max(0.0, (.72 - v[1]) / .16)
+        neck = 1.0 if v[1] < .40 else max(0.0, (.58 - v[1]) / .18)
         neck = neck * neck * (3.0 - 2.0 * neck)
-        t *= .62 * front * neck * (.82 + .18 * grain)
+        t *= .50 * front * neck * (.92 + .08 * grain)
         if t <= .012:
             continue
         mixed = tuple(int(round(paint[k] * (1.0 - t) + cream_rgb[k] * t)) for k in range(3))
         vertices[i] = v[:6] + mixed + (v[9],)
+    # The chin oval overlaps the chest. Carry the chest colour up onto that rim
+    # so the join is a coat, not a cut panel. Eyes, nose and mouth stay painted.
+    chest = [
+        vertices[i][6:9] for i, bone in enumerate(joints)
+        if bone == 0 and vertices[i][9] >= 240 and vertices[i][2] < -.08
+        and .32 < vertices[i][1] < .56 and abs(vertices[i][0]) < .28
+    ]
+    if chest:
+        target = tuple(int(round(sum(c[k] for c in chest) / len(chest))) for k in range(3))
+        for i, bone in enumerate(joints):
+            if bone != 1:
+                continue
+            v = vertices[i]
+            if v[9] < 240 or v[2] > -.22 or not (.62 < v[1] < .92) or abs(v[0]) > .30:
+                continue
+            paint = v[6:9]
+            if max(paint) < 78 or paint[1] + 6 < paint[0]:
+                continue
+            w = max(0.0, min(1.0, (.90 - v[1]) / .26))
+            w = w * w * (3.0 - 2.0 * w)
+            if w <= .04:
+                continue
+            mixed = tuple(int(round(paint[k] * (1.0 - .55 * w) + target[k] * .55 * w)) for k in range(3))
+            vertices[i] = v[:6] + mixed + (v[9],)
+    # The chin rim points down and lights as a dark shelf. Tip those normals
+    # toward the chest so the oval join reads as one coat.
+    for i, bone in enumerate(joints):
+        if bone != 1:
+            continue
+        v = vertices[i]
+        # The visible shelf is the chin rim near y .89, not the lower head.
+        if v[2] > -.40 or not (.78 < v[1] < 1.00) or abs(v[0]) > .34:
+            continue
+        paint = v[6:9]
+        if paint[1] < paint[0] or paint[1] < 90:
+            continue
+        t = max(0.0, min(1.0, 1.0 - abs(v[1] - .89) / .12))
+        t = t * t * (3.0 - 2.0 * t)
+        if t <= .02:
+            continue
+        nx = v[3] * (1.0 - t)
+        ny = v[4] * (1.0 - t) + .18 * t
+        nz = v[5] * (1.0 - t) + (-.92) * t
+        length = math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0
+        vertices[i] = (v[0], v[1], v[2], nx / length, ny / length, nz / length) + v[6:]
     assert len(vertices)<65535
     path=folder/(name+'.bytes')
     with path.open('wb') as f:

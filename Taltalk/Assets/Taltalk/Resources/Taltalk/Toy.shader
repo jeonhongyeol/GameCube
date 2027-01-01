@@ -284,7 +284,7 @@ Shader "Taltalk/Toy"
                 leaf += coatTint * pow(saturate(dot(n, key)), 8) * .10 * (1 - veinDark);
                 leaf += glowTint * rimPass * thin * .50;
                 felt = lerp(felt, leaf, wing);
-                felt = lerp(felt, felt * half3(1.03,1.02,1.00) + coatTint * .04, belly * .10);
+                felt = lerp(felt, felt * half3(1.03,1.02,1.00) + coatTint * .04, belly * .04);
                 // Smooth skin keeps form light, a soft sheen and the same contact shade.
                 half3 satin = coatTint * (.40 + .46 * saturate((dot(n, key) + .50) / 1.50) + .16 * saturate(dot(n, fill)));
                 satin += coatTint * pow(edge, 1.7) * .08;
@@ -540,8 +540,9 @@ Shader "Taltalk/Toy"
                 half pad = step(.78, luma) * step(input.vertex.y, .30);
                 // Short silhouette fringe. Wing membranes and smooth skin stay clean.
                 // Quiz-size coats need clumps of fur, not a second smooth oval.
-                half strand = frac(sin(dot(floor(float2(input.vertex.x * 36.0, input.vertex.y * 26.0)), float2(127.1, 311.7))) * 43758.5453);
-                float len = (.156 + .136 * strand) * coat * (1 - wing) * (1 - smoothSkin) * (1 - pad);
+                half strand = frac(sin(dot(input.vertex.xy * float2(36.0, 26.0), float2(12.7, 8.3))) * 43758.5453);
+                // Short fringe. A long shell read as spikes at quiz size.
+                float len = (.030 + .024 * strand) * coat * (1 - wing) * (1 - smoothSkin) * (1 - pad);
                 input.vertex.xyz += input.normal * len;
                 o.pos = UnityObjectToClipPos(input.vertex);
                 o.model = input.vertex.xyz;
@@ -565,12 +566,13 @@ Shader "Taltalk/Toy"
                 half rim = smoothstep(.04, .46, 1.0 - facing);
                 clip(rim - .02);
                 // Soft clumps stay visible at quiz size. A hard clip left a stepped oval.
-                half clump = frac(sin(dot(floor(input.model.xy * float2(48.0, 34.0)), float2(127.1, 311.7))) * 43758.5453);
-                half tuft = smoothstep(.02, .62, clump + rim * .34);
-                half alpha = saturate(.30 + .52 * tuft) * saturate(.40 + .60 * rim);
-                clip(alpha - .05);
+                half clump = frac(sin(dot(input.model.xy * float2(38.0, 29.0), float2(12.7, 8.3))) * 43758.5453);
+                half tuft = smoothstep(.18, .78, clump * .55 + rim * .62);
+                // Soft uneven fringe. Floor hash left square blocks on the outline.
+                half alpha = tuft * saturate(.22 + .70 * rim);
+                clip(alpha - .06);
                 half lit = .50 + .50 * saturate(dot(n, normalize(half3(-.65, .67, -.36))));
-                half3 tip = input.tint * (lit + .18) + input.tint * .10;
+                half3 tip = input.tint * (lit + .22) + input.tint * .14;
                 return fixed4(tip, saturate(alpha));
             }
             ENDCG
