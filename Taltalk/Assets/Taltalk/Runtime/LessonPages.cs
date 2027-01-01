@@ -139,7 +139,12 @@ namespace Taltalk
                     navigable ? (hub.Tablet ? .86f : .99f) : 1.42f, welcome: true, cheerHeight: navigable ? .31f : .58f);
             }
             var heading = hub.Title;
-            StoryHeading(title, heading.Left, heading.Bottom, heading.Right, heading.Top, size: 51);
+            // Bright AdventureGrove leaves wash out a floating gold title. A cream plaque
+            // keeps the home heading readable without baking type into the painting.
+            var titlePlate = Rect(page, "Home title", heading.Left, heading.Bottom, heading.Right, heading.Top);
+            ApplyWritingFrame(titlePlate.gameObject.AddComponent<Image>(), WritingTone.Ivory);
+            titlePlate.GetComponent<Image>().raycastTarget = false;
+            StoryHeading(title, heading.Left + .018f, heading.Bottom + .012f, heading.Right - .018f, heading.Top - .008f, size: 46);
             var stars = hub.Stars;
             JourneyBadge(stars.Left, stars.Bottom, stars.Right, stars.Top, openClaw: true);
             Place(hub.Settings, "설정", WritingTone.Ivory, ShowSettings, 22, WritingIcon.Kind.Sound);
@@ -266,7 +271,11 @@ namespace Taltalk
             }
             else ShowStoryPortrait(.034f, .128f, .328f, .73f);
             WritingButton(page, "홈", .025f, .86f, .142f, .975f, WritingTone.Ivory, ShowHome, 24, WritingIcon.Kind.Home);
-            StoryHeading("수학 탐험", .35f, .827f, .95f, .97f, size: 47);
+            // Orchard sky is bright behind the gold heading.
+            var titlePlate = Rect(page, "Math title", .35f, .827f, .95f, .97f);
+            ApplyWritingFrame(titlePlate.gameObject.AddComponent<Image>(), WritingTone.Ivory);
+            titlePlate.GetComponent<Image>().raycastTarget = false;
+            StoryHeading("수학 탐험", .368f, .835f, .932f, .962f, size: 44);
             var fruit = WritingButton(page, "과일 세기", .37f, .49f, .63f, .64f, WritingTone.Leaf,
                 () => StartWorld(LessonMode.Counting), 31, WritingIcon.Kind.Number);
             WritingButton(page, "큰 수 세기", .67f, .49f, .93f, .64f,
@@ -290,7 +299,7 @@ namespace Taltalk
                 else StartWorld(LessonMode.Operations);
             }, 30, WritingIcon.Kind.Play);
             var compare = WritingButton(page, "많고 적음 비교", .67f, .29f, .93f, .44f,
-                MathSkill >= 2 ? WritingTone.Aqua : WritingTone.Ivory, () =>
+                MathSkill >= 2 ? WritingTone.Honey : WritingTone.Ivory, () =>
             {
                 if (MathSkill < 2)
                 {
@@ -301,7 +310,7 @@ namespace Taltalk
             }, 27, WritingIcon.Kind.Star);
             var suggested = MathSkill == 0 ? fruit : MathSkill == 1 ? blocks : compare;
             GuideToward((RectTransform)suggested.transform);
-            WritingButton(page, "빈 숫자 찾기", .37f, .10f, .63f, .24f, WritingTone.Aqua,
+            WritingButton(page, "빈 숫자 찾기", .37f, .10f, .63f, .24f, WritingTone.Honey,
                 () => StartWorld(LessonMode.Sequences), 27, WritingIcon.Kind.Number);
             WritingButton(page, "덧셈·뺄셈 식", .67f, .10f, .93f, .24f, WritingTone.Leaf,
                 () => StartWorld(LessonMode.Equations), 27, WritingIcon.Kind.Play);

@@ -280,7 +280,7 @@ namespace Taltalk
         {
             WritingTone tone = tint == Green ? WritingTone.Leaf
                 : tint == Gold ? WritingTone.Honey
-                : tint == Sky ? WritingTone.Aqua
+                : tint == Sky ? WritingTone.Ivory
                 : WritingTone.Ivory;
             ApplyWritingFrame(image, tone);
         }

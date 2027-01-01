@@ -134,7 +134,7 @@ namespace Taltalk
                 scroll.horizontalNormalizedPosition = Mathf.Clamp01(scroll.horizontalNormalizedPosition + direction * .5f);
             }
             WritingButton(page, "이전", .055f, .05f, .19f, .176f, WritingTone.Ivory, () => Slide(-1), 24, WritingIcon.Kind.Back);
-            WritingButton(page, "다음", .81f, .05f, .945f, .176f, WritingTone.Aqua, () => Slide(1), 24, WritingIcon.Kind.Next);
+            WritingButton(page, "다음", .81f, .05f, .945f, .176f, WritingTone.Honey, () => Slide(1), 24, WritingIcon.Kind.Next);
             bool unlocked = true;
             Button first = null, recommended = null;
             for (int i = 0; i < worlds.Length; i++)

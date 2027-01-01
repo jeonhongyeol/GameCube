@@ -147,7 +147,8 @@ namespace Taltalk
 
         private Text StoryPrompt(string copy)
         {
-            var speech = Rect(page, "Companion speech", .023f, .735f, .276f, .835f);
+            // Long Hangul/math cues wrap inside the bubble. Keep a gap under the pause control.
+            var speech = Rect(page, "Companion speech", .023f, .716f, .348f, .840f);
             var surface = speech.gameObject.AddComponent<StorySpeech>();
             var button = speech.gameObject.AddComponent<Button>();
             button.targetGraphic = surface;
@@ -160,6 +161,11 @@ namespace Taltalk
             speaker.raycastTarget = false;
             var text = Label(speech, copy, 28, .171f, .025f, .982f, .975f, Color.clear);
             text.fontStyle = FontStyle.Bold;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.resizeTextForBestFit = true;
+            text.resizeTextMinSize = 18;
+            text.resizeTextMaxSize = 28;
             return text;
         }
     }

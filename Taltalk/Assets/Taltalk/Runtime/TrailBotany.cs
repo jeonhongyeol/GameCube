@@ -387,7 +387,7 @@ namespace Taltalk
                 Vector3 east = Vector3.Cross(axis, Mathf.Abs(axis.z) < .88f ? Vector3.forward : Vector3.right).normalized;
                 Vector3 north = Vector3.Cross(east, axis);
                 float phase = Range(0, 6);
-                const float fluteAmp = .058f;
+                const float fluteAmp = .064f;
                 const int ribs = 18;
                 sides = Mathf.Max(sides, high ? 42 : 24);
                 const int stations = 12;
@@ -413,7 +413,7 @@ namespace Taltalk
                             + .012f * Mathf.Cos(5f * angle + phase * .4f);
                         float sun = Mathf.Clamp01(.52f - radial.x * .58f + radial.y * .46f - radial.z * .22f);
                         float ridge = Mathf.Clamp01(flute / fluteAmp);
-                        var light = tint * (.70f + .18f * sun + .16f * ridge - .14f * (1f - ridge));
+                        var light = tint * (.86f + .12f * sun + .10f * ridge - .08f * (1f - ridge));
                         Vertex(center + radial * (radius * (1f + flute)), Cactus, SkinUV(u, 1.05f), SkinUV(t, 1.35f), light, bend * t);
                     }
                     if (previous >= 0)
@@ -439,13 +439,13 @@ namespace Taltalk
                         float crownFlute = fluteAmp * Mathf.Sin(ribs * crownAngle + phase) * Mathf.Cos(angle);
                         Vector3 crownRadial = radial.sqrMagnitude > 1e-6f ? radial.normalized : east;
                         Vertex(c + (radial + crownRadial * (tip * crownFlute)) * Mathf.Cos(angle) + axis * (tip * 1.08f * Mathf.Sin(angle)),
-                            Cactus, SkinUV((float)i / sides, 2.15f), SkinUV(1f - .02f * row, 2.8f), tint * (.92f + .03f * Mathf.Sin(angle)), bend);
+                            Cactus, SkinUV((float)i / sides, 1.05f), SkinUV(1f - .02f * row, 1.35f), tint * (.92f + .03f * Mathf.Sin(angle)), bend);
                         if (i > 0) Quad(indices, crown + i - 1, first + i - 1, first + i, crown + i);
                     }
                     crown = first;
                 }
                 int peak = points.Count;
-                Vertex(c + axis * (tip * 1.10f), Cactus, SkinUV(.5f, 2.15f), SkinUV(.87f, 2.8f), tint * 1.02f, bend);
+                Vertex(c + axis * (tip * 1.10f), Cactus, SkinUV(.5f, 1.05f), SkinUV(.87f, 1.35f), tint * 1.02f, bend);
                 for (int i = 0; i < sides; i++)
                 {
                     indices.Add(crown + i);
@@ -459,11 +459,11 @@ namespace Taltalk
             private void Spines(Vector3 a, Vector3 b, Vector3 c, float root, float waist, float tip,
                 Vector3 east, Vector3 north, Vector3 axis, float phase, int ribs)
             {
-                int bands = high ? 18 : 11;
-                float needle = high ? .118f : .092f;
+                int bands = high ? 24 : 15;
+                float needle = high ? .128f : .100f;
                 // Pale atlas texel. Sampling the tile centre painted the needles green.
                 const float spineU = .085f, spineV = .697f;
-                Color spine = new Color(.90f, .86f, .70f);
+                Color spine = new Color(.96f, .93f, .76f);
                 for (int band = 1; band < bands; band++)
                 {
                     float t = band / (float)bands;
@@ -476,20 +476,20 @@ namespace Taltalk
                         var across = Vector3.Cross(radial, axis).normalized;
                         // Cluster of short needles. Two flat quads read as pale dots on the face.
                         var bas = center + radial * (radius * 1.05f);
-                        int hairs = 3;
+                        int hairs = high ? 5 : 4;
                         for (int k = 0; k < hairs; k++)
                         {
-                            float lean = (k - (hairs - 1) * .5f) * .34f;
+                            float lean = (k - (hairs - 1) * .5f) * .28f;
                             float reach = needle * (.86f + .10f * ((rib + band + k) % 3));
                             var dir = (radial + across * lean + axis * (.08f * ((k % 2) * 2 - 1))).normalized;
                             var point = bas + dir * reach;
-                            var half = across * .0046f;
+                            var half = across * .0054f;
                             var tipHalf = half * .28f;
                             int n = points.Count;
-                            Vertex(bas - half, Cactus, spineU, spineV, spine * .92f);
-                            Vertex(bas + half, Cactus, spineU, spineV, spine * .92f);
-                            Vertex(point + tipHalf, Cactus, spineU, spineV, spine * 1.06f);
-                            Vertex(point - tipHalf, Cactus, spineU, spineV, spine * 1.06f);
+                            Vertex(bas - half, Cactus, spineU, spineV, spine * .94f);
+                            Vertex(bas + half, Cactus, spineU, spineV, spine * .94f);
+                            Vertex(point + tipHalf, Cactus, spineU, spineV, spine * 1.08f);
+                            Vertex(point - tipHalf, Cactus, spineU, spineV, spine * 1.08f);
                             indices.Add(n); indices.Add(n + 1); indices.Add(n + 2);
                             indices.Add(n); indices.Add(n + 2); indices.Add(n + 3);
                         }
@@ -517,7 +517,7 @@ namespace Taltalk
             // Separate limbs each pick their own frame and leave a gap at the elbow.
             private void Tube(Vector3[] centers, float[] radii, int sides, Color tint, float bend)
             {
-                float fluteAmp = .052f;
+                float fluteAmp = .058f;
                 int ribs = 16;
                 float phase = Range(0, 6);
                 Vector3 axis = (centers[1] - centers[0]).normalized;
@@ -550,7 +550,7 @@ namespace Taltalk
                             + .012f * Mathf.Cos(5 * angle + phase * .4f);
                         float sun = Mathf.Clamp01(.52f - radial.x * .58f + radial.y * .46f - radial.z * .22f);
                         float ridge = Mathf.Clamp01(flute / fluteAmp);
-                        var light = tint * (.70f + .18f * sun + .15f * ridge - .13f * (1f - ridge));
+                        var light = tint * (.86f + .12f * sun + .10f * ridge - .08f * (1f - ridge));
                         Vertex(centers[station] + radial * (radii[station] * (1 + flute)), Cactus, SkinUV(u, 1.05f), SkinUV(v, 1.35f), light, bend * v);
                     }
                     if (previous >= 0)
@@ -566,20 +566,21 @@ namespace Taltalk
                                 var radial = east * Mathf.Cos(angle) + north * Mathf.Sin(angle);
                                 var across = Vector3.Cross(radial, axis).normalized;
                                 var bas = centers[station] + radial * (radii[station] * 1.05f);
-                                Color spine = new Color(.90f, .86f, .70f);
-                                for (int k = 0; k < 3; k++)
+                                Color spine = new Color(.96f, .93f, .76f);
+                                int hairs = high ? 5 : 4;
+                                for (int k = 0; k < hairs; k++)
                                 {
-                                    float lean = (k - 1) * .32f;
-                                    float reach = .104f + .012f * ((rib + station + k) % 3);
+                                    float lean = (k - (hairs - 1) * .5f) * .26f;
+                                    float reach = .112f + .012f * ((rib + station + k) % 3);
                                     var dir = (radial + across * lean).normalized;
                                     var point = bas + dir * reach + axis * .002f;
-                                    var armHalf = across * .0044f;
+                                    var armHalf = across * .0052f;
                                     var tipHalf = armHalf * .28f;
                                     int n = points.Count;
-                                    Vertex(bas - armHalf, Cactus, .085f, .697f, spine * .92f);
-                                    Vertex(bas + armHalf, Cactus, .085f, .697f, spine * .92f);
-                                    Vertex(point + tipHalf, Cactus, .085f, .697f, spine * 1.05f);
-                                    Vertex(point - tipHalf, Cactus, .085f, .697f, spine * 1.05f);
+                                    Vertex(bas - armHalf, Cactus, .085f, .697f, spine * .94f);
+                                    Vertex(bas + armHalf, Cactus, .085f, .697f, spine * .94f);
+                                    Vertex(point + tipHalf, Cactus, .085f, .697f, spine * 1.07f);
+                                    Vertex(point - tipHalf, Cactus, .085f, .697f, spine * 1.07f);
                                     indices.Add(n); indices.Add(n + 1); indices.Add(n + 2);
                                     indices.Add(n); indices.Add(n + 2); indices.Add(n + 3);
                                 }
@@ -601,13 +602,13 @@ namespace Taltalk
                     {
                         Vector3 radial = points[lastRing + i] - tip;
                         Vertex(tip + radial * Mathf.Cos(angle) + axis * (tipRadius * .92f * Mathf.Sin(angle)),
-                            Cactus, SkinUV((float)i / sides, 2.15f), SkinUV(1 - .03f * row, 2.8f), tint * (.92f + .03f * row), bend);
+                            Cactus, SkinUV((float)i / sides, 1.05f), SkinUV(1 - .03f * row, 1.35f), tint * (.92f + .03f * row), bend);
                         if (i > 0) Quad(indices, crown + i - 1, first + i - 1, crown + i, first + i);
                     }
                     crown = first;
                 }
                 int peak = points.Count;
-                Vertex(tip + axis * (tipRadius * .94f), Cactus, SkinUV(.5f, 2.15f), SkinUV(.87f, 2.8f), tint, bend);
+                Vertex(tip + axis * (tipRadius * .94f), Cactus, SkinUV(.5f, 1.05f), SkinUV(.87f, 1.35f), tint, bend);
                 for (int i = 0; i < sides; i++)
                 {
                     indices.Add(crown + i);
@@ -642,8 +643,8 @@ namespace Taltalk
             private void Saguaro(Vector3 p, float height, float girth)
             {
                 p = KeepBank(p, girth * 2.8f);
-                // Keep the wrap olive. A warm multiply was pushing the stem toward brown cloth.
-                Color flesh = new Color(.98f, 1.02f, .94f) * Range(.96f, 1.03f);
+                // Keep the wrap olive. A warm multiply was pushing the stem toward khaki cloth.
+                Color flesh = new Color(1.02f, 1.00f, .96f) * Range(.98f, 1.04f);
                 int sides = high ? 36 : 22;
                 var waist = p + new Vector3(Range(-.04f,.04f), height * .50f, Range(-.03f,.03f));
                 var tip = waist + new Vector3(Range(-.05f,.05f), height * .50f, Range(-.03f,.03f));

@@ -132,9 +132,10 @@ namespace Taltalk
                 PointChildGuide();
             }
 
+            // Keep the right letter bubble inside the safe margin on wide phones.
             Vector2[] formation = pictures || letters
-                ? new[] { new Vector2(.536f, .451f), new Vector2(.699f, .588f), new Vector2(.865f, .451f) }
-                : new[] { new Vector2(.448f, .555f), new Vector2(.651f, .448f), new Vector2(.854f, .555f) };
+                ? new[] { new Vector2(.528f, .451f), new Vector2(.688f, .588f), new Vector2(.842f, .451f) }
+                : new[] { new Vector2(.438f, .555f), new Vector2(.638f, .448f), new Vector2(.832f, .555f) };
             for (int i = 0; i < exercise.Options.Length; i++)
             {
                 int option = i;
@@ -486,7 +487,11 @@ namespace Taltalk
                 }
             var round = new TransferRound(exercise);
             // The operator and quantity are part of the problem, including when muted.
-            StoryHeading($"{exercise.Left} {(remove ? "−" : "+")} {exercise.Right} = ?", .33f, .68f, .89f, .82f, size: 42);
+            // Night StarHarbor keeps a floating gold equation readable; still seat it on ivory.
+            var equationPlate = Rect(page, "Equation heading", .33f, .68f, .89f, .82f);
+            ApplyWritingFrame(equationPlate.gameObject.AddComponent<Image>(), WritingTone.Ivory);
+            equationPlate.GetComponent<Image>().raycastTarget = false;
+            StoryHeading($"{exercise.Left} {(remove ? "−" : "+")} {exercise.Right} = ?", .348f, .692f, .872f, .808f, size: 40);
             string initial = remove ? $"블록 {exercise.Right}개를 덜어 봐!" : $"블록 {exercise.Right}개를 더 담아 봐!";
             Text hint = StoryPrompt(initial);
             RectTransform tokens = null;
@@ -631,14 +636,18 @@ namespace Taltalk
                 Activity.More => "더 많은 쪽", Activity.Fewer => "더 적은 쪽",
                 Activity.Larger => "더 큰 수", _ => "더 작은 수"
             };
-            StoryHeading(comparison, .33f, .68f, .89f, .82f, size: 39);
+            // WillowCreek sky and leaves wash out a floating gold heading.
+            var comparePlate = Rect(page, "Compare heading", .33f, .68f, .89f, .82f);
+            ApplyWritingFrame(comparePlate.gameObject.AddComponent<Image>(), WritingTone.Ivory);
+            comparePlate.GetComponent<Image>().raycastTarget = false;
+            StoryHeading(comparison, .348f, .692f, .872f, .808f, size: 37);
             CreateStage("CreekClean");
             GuideToward(Rect(page, "Compare choices cue", .609f, .265f, .609f, .265f));
             Text hint = StoryPrompt(numerals ? "숫자 카드를 골라 봐!" : "블록이 있는 쪽을 눌러 봐!");
             if (numerals)
             {
                 WoodButton(exercise.Left.ToString(), .382f, .385f, .555f, .60f, Gold, () => Choose(0), 67);
-                WoodButton(exercise.Right.ToString(), .677f, .385f, .850f, .60f, Sky, () => Choose(1), 67);
+                WoodButton(exercise.Right.ToString(), .677f, .385f, .850f, .60f, Cream, () => Choose(1), 67);
                 return;
             }
             stage?.Seesaw(.62f, .303f, 1.8f);
@@ -653,7 +662,7 @@ namespace Taltalk
                 stage?.PutOnSeesaw(block);
             }
             var left = WoodButton("왼쪽", .368f, .105f, .555f, .246f, Gold, () => Choose(0));
-            var right = WoodButton("오른쪽", .626f, .105f, .813f, .246f, Sky, () => Choose(1));
+            var right = WoodButton("오른쪽", .626f, .105f, .813f, .246f, Cream, () => Choose(1));
             var leftBlocks = Rect(left.transform, "Tap left pile", -.10f, 1.08f, 1.13f, 3.78f).gameObject.AddComponent<Image>();
             leftBlocks.color = Color.clear;
             leftBlocks.canvasRenderer.cullTransparentMesh = false;

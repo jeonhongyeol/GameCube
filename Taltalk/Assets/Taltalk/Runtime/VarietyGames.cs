@@ -90,7 +90,8 @@ namespace Taltalk
             Text hint = StoryPrompt("그림을 보고 첫 글자의 자음을 골라 봐!");
 
             string art = exercise.Artwork ?? exercise.Cue;
-            var picture = PictureCard(art, .338f, .405f, .512f, .692f, word);
+            // Keep the picture card clear of the widened speech bubble.
+            var picture = PictureCard(art, .356f, .405f, .512f, .678f, word);
             var picImage = picture.GetComponent<Image>();
             picImage.raycastTarget = true;
             var replayPic = picture.gameObject.AddComponent<Button>();
@@ -176,7 +177,8 @@ namespace Taltalk
             Text hint = StoryPrompt("첫 글자부터 차례대로 톡톡 눌러 봐!");
 
             string art = exercise.Artwork ?? exercise.Cue;
-            var picture = PictureCard(art, .312f, .425f, .472f, .692f, word);
+            // Keep the picture card clear of the widened speech bubble.
+            var picture = PictureCard(art, .356f, .425f, .508f, .678f, word);
             var picImg = picture.GetComponent<Image>();
             picImg.raycastTarget = true;
             var picBtn = picture.gameObject.AddComponent<Button>();
@@ -185,7 +187,7 @@ namespace Taltalk
 
             var slotLabels = new Text[word.Length];
             var slotSockets = new WordSocket[word.Length];
-            float startX = three ? .512f : .545f;
+            float startX = three ? .520f : .545f;
             float spacing = three ? .122f : .148f;
             float slotW = three ? .106f : .126f;
 
@@ -391,16 +393,16 @@ namespace Taltalk
             leftLabel.color = new Color32(115, 62, 26, 255);
 
             var opBadge = Rect(page, "Equation operator", .442f, .502f, .520f, .628f);
-            ApplyWritingFrame(opBadge.gameObject.AddComponent<Image>(), subtract ? WritingTone.Aqua : WritingTone.Leaf);
+            ApplyWritingFrame(opBadge.gameObject.AddComponent<Image>(), subtract ? WritingTone.Ivory : WritingTone.Leaf);
             var opLabel = Label(opBadge, op, 60, .05f, .08f, .95f, .94f, Color.clear);
             opLabel.fontStyle = FontStyle.Bold;
-            opLabel.color = subtract ? new Color32(31, 78, 99, 255) : new Color32(43, 84, 46, 255);
+            opLabel.color = subtract ? new Color32(118, 66, 31, 255) : new Color32(43, 84, 46, 255);
 
             var rightCard = Rect(page, "Equation right", .530f, .462f, .647f, .668f);
-            ApplyWritingFrame(rightCard.gameObject.AddComponent<Image>(), WritingTone.Aqua);
+            ApplyWritingFrame(rightCard.gameObject.AddComponent<Image>(), WritingTone.Honey);
             var rightLabel = Label(rightCard, rightVal.ToString(CultureInfo.InvariantCulture), 64, .05f, .08f, .95f, .92f, Color.clear);
             rightLabel.fontStyle = FontStyle.Bold;
-            rightLabel.color = new Color32(31, 78, 99, 255);
+            rightLabel.color = new Color32(115, 62, 26, 255);
 
             var eqBadge = Rect(page, "Equation equals", .657f, .502f, .735f, .628f);
             ApplyWritingFrame(eqBadge.gameObject.AddComponent<Image>(), WritingTone.Ivory);

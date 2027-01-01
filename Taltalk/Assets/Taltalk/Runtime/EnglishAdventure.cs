@@ -13,7 +13,11 @@ namespace Taltalk
             SetBackdrop("AdventureGrove");
             ReadMenu("EnglishMapGuide");
             AnimateScenery("Hub");
-            StoryHeading("알파벳 정원", .24f, .865f, .76f, .989f, size: 47);
+            // AdventureGrove canopy is bright behind the gold heading.
+            var titlePlate = Rect(page, "English title", .24f, .865f, .76f, .989f);
+            ApplyWritingFrame(titlePlate.gameObject.AddComponent<Image>(), WritingTone.Ivory);
+            titlePlate.GetComponent<Image>().raycastTarget = false;
+            StoryHeading("알파벳 정원", .258f, .873f, .742f, .981f, size: 44);
             WritingButton(page, "홈", .024f, .861f, .142f, .975f, WritingTone.Ivory, ShowHome, 25, WritingIcon.Kind.Home);
             ReplayButton(.816f, .864f, .974f, .975f, ReplayActivityInstruction, 22);
             // Preserve the furthest old checkpoint when folding both directions together.
@@ -36,7 +40,7 @@ namespace Taltalk
             AdventureCard("Songs", "Books/Farm0", .509f, .735f, new Color32(255, 192, 190, 255), OpenSongs);
             WritingButton(page, "Sing Along", .509f, .091f, .735f, .222f, WritingTone.Rose,
                 OpenSongs, 27, WritingIcon.Kind.Sound);
-            EnglishPortal(LessonMode.EnglishPictures, "FruitForest", .753f, WritingTone.Aqua);
+            EnglishPortal(LessonMode.EnglishPictures, "FruitForest", .753f, WritingTone.Honey);
             GuideToward((RectTransform)first.transform);
         }
 
@@ -73,9 +77,9 @@ namespace Taltalk
                 float x = i * .526f;
                 var tile = Rect(panel, name, x, 0, x + .474f, 1);
                 var face = tile.gameObject.AddComponent<Image>();
-                ApplyWritingFrame(face, i == 0 ? WritingTone.Aqua : WritingTone.Honey);
+                ApplyWritingFrame(face, i == 0 ? WritingTone.Ivory : WritingTone.Honey);
                 face.raycastTarget = false;
-                Color ink = i == 0 ? new Color32(24, 75, 106, 255) : new Color32(128, 61, 25, 255);
+                Color ink = i == 0 ? new Color32(92, 58, 32, 255) : new Color32(128, 61, 25, 255);
                 var glyph = Label(tile, pair[i].ToString(), 92, .06f, .235f, .94f, .948f, Color.clear);
                 glyph.fontStyle = FontStyle.Bold;
                 glyph.color = ink;

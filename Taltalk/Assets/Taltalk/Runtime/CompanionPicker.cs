@@ -35,7 +35,7 @@ namespace Taltalk
             var firstFriend = WritingButton(page, "모리와 탐험", .174f, .174f, .433f, .301f,
                 WritingTone.Honey, () => JoinCompanion(false), 34);
             WritingButton(page, "판다와 탐험", .567f, .174f, .826f, .301f,
-                WritingTone.Aqua, () => JoinCompanion(true), 34);
+                WritingTone.Leaf, () => JoinCompanion(true), 34);
             GuideToward((RectTransform)firstFriend.transform);
             if (firstVisit)
                 WritingButton(page, "모리와 바로 시작", .352f, .036f, .648f, .135f, WritingTone.Ivory, () => JoinCompanion(false), 24);
@@ -50,7 +50,7 @@ namespace Taltalk
         {
             var card = Rect(page, panda ? "판다 그림" : "모리 그림", left, .252f, right, .799f);
             var frame = card.gameObject.AddComponent<Image>();
-            ApplyWritingFrame(frame, panda ? WritingTone.Aqua : WritingTone.Honey);
+            ApplyWritingFrame(frame, panda ? WritingTone.Leaf : WritingTone.Honey);
             var scene = Rect(card, "Habitat", .045f, .064f, .955f, .952f).gameObject.AddComponent<FittedArtwork>();
             scene.texture = SceneArt(panda ? "CreekClean" : "SunMeadow");
             scene.Fill = scene.Rounded = true;

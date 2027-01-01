@@ -67,12 +67,14 @@ Shader "Taltalk/TrailBotany"
                 albedo *= lerp(half3(1,1,1), half3(.78,.72,.62), bark);
                 albedo *= 1 - bark * .08;
                 // Rib grooves and pale spine clusters on the cactus wrap.
-                half groove = saturate((.38 - texel.g) * 1.7 + (.32 - texel.b));
-                albedo *= 1 - cactus * groove * .16;
-                half spine = saturate((texel.r + texel.g + texel.b) * .333 - .52) * cactus;
-                albedo += spine * half3(.07, .06, .035);
-                // Left-lit desert key stays olive. Do not pull the flesh toward brown.
-                albedo = lerp(albedo, albedo * half3(1.01, 1.02, .96), cactus * (1 - groove) * .18);
+                half groove = saturate((.40 - texel.g) * 1.55 + (.34 - texel.b));
+                albedo *= 1 - cactus * groove * .12;
+                half luma = (texel.r + texel.g + texel.b) * .333;
+                // Pale straw spines. Bright olive ridges must not light up as needles.
+                half spine = saturate((luma - .52) * 3.4) * saturate(1.15 - abs(texel.r - texel.g) * 5.2) * cactus;
+                albedo += spine * half3(.10, .09, .05);
+                // Sunlit dusty olive, matching TrailVista1 flesh rather than forest green or khaki.
+                albedo = lerp(albedo, albedo * half3(1.04, 1.01, .98) + half3(.022, .016, .010), cactus * (1 - groove) * .38);
                 // Fly-agaric caps stay matte. View wrap and a bright texel otherwise read as plastic.
                 half cap = saturate((texel.r - texel.g - .12) * 2.4) * saturate(texel.r - .28);
                 half capPeak = max(albedo.r, max(albedo.g, albedo.b));

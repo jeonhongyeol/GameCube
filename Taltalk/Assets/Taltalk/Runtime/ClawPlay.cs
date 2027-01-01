@@ -272,7 +272,7 @@ namespace Taltalk
             Label(face, "No. " + (id + 1).ToString("000"), 18, .06f, .88f, .40f, .97f, Color.clear);
             var badge = Label(face, look.RarityName, 20, .62f, .88f, .94f, .97f, Color.clear);
             badge.fontStyle = FontStyle.Bold;
-            ApplyWritingFrame(badge.transform.parent.GetComponent<Image>(), look.Rarity >= 4 ? WritingTone.Rose : WritingTone.Aqua);
+            ApplyWritingFrame(badge.transform.parent.GetComponent<Image>(), look.Rarity >= 4 ? WritingTone.Rose : WritingTone.Ivory);
             var portrait = Rect(face, "Card portrait", .22f, .52f, .78f, .87f);
             var icon = Rect(portrait, "Card icon", 0, 0, 1, 1).gameObject.AddComponent<RawImage>();
             icon.texture = DollArt.Load(id);
