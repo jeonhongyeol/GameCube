@@ -86,7 +86,7 @@ namespace Taltalk.Core
             var item = new LessonItem(Activity.Word, entry.Cue, entry.Word.Substring(0, idx),
                 new[] { target.ToString(), wrong[0], wrong[1] }, answer: 0,
                 artwork: entry.Cue, wordText: entry.Word, blankIndex: idx);
-            return item.RotateChoices(Math.Abs(seed) % 3);
+            return item.RotateChoices(seed);
         }
 
         internal LessonItem AsPictureWord() => new LessonItem(Activity.PictureWord, Cue,
@@ -98,7 +98,7 @@ namespace Taltalk.Core
             var item = new LessonItem(Activity.PictureWord, entry.Cue,
                 options: new[] { entry.Word, wrong[0].Word, wrong[1].Word }, answer: 0,
                 artwork: entry.Cue, wordText: entry.Word);
-            return item.RotateChoices(Math.Abs(seed) % 3);
+            return item.RotateChoices(seed);
         }
 
         internal static LessonItem WordPickPicture(WordEntry entry, int seed)
@@ -108,7 +108,7 @@ namespace Taltalk.Core
                 options: new[] { entry.Word, wrong[0].Word, wrong[1].Word }, answer: 0,
                 artwork: entry.Cue, wordText: entry.Word,
                 optionArtworks: new[] { entry.Cue, wrong[0].Cue, wrong[1].Cue });
-            return item.RotateChoices(Math.Abs(seed) % 3);
+            return item.RotateChoices(seed);
         }
 
         internal static LessonItem InitialConsonant(WordEntry entry, int seed)
@@ -116,14 +116,14 @@ namespace Taltalk.Core
             char target = entry.InitialConsonant;
             string pool = HangulPhonetics.Consonants;
             int idx = Math.Max(0, pool.IndexOf(target));
-            char w1 = pool[(idx + 3 + Math.Abs(seed) % 4) % pool.Length];
-            char w2 = pool[(idx + 7 + Math.Abs(seed) % 5) % pool.Length];
+            char w1 = pool[(idx + 3 + Math.Abs(seed % 4)) % pool.Length];
+            char w2 = pool[(idx + 7 + Math.Abs(seed % 5)) % pool.Length];
             if (w1 == target) w1 = pool[(idx + 1) % pool.Length];
             if (w2 == target || w2 == w1) w2 = pool[(idx + 2) % pool.Length];
             var item = new LessonItem(Activity.InitialSound, entry.Cue,
                 options: new[] { target.ToString(), w1.ToString(), w2.ToString() }, answer: 0,
                 artwork: entry.Cue, wordText: entry.Word);
-            return item.RotateChoices(Math.Abs(seed) % 3);
+            return item.RotateChoices(seed);
         }
 
         internal static LessonItem BuildWord(WordEntry entry, int seed)
@@ -132,7 +132,7 @@ namespace Taltalk.Core
             if (tiles.Length == 2)
                 tiles = new[] { tiles[1], tiles[0] };
             else if (tiles.Length == 3)
-                tiles = Math.Abs(seed) % 2 == 0
+                tiles = Math.Abs(seed % 2) == 0
                     ? new[] { tiles[2], tiles[0], tiles[1] }
                     : new[] { tiles[1], tiles[2], tiles[0] };
             return new LessonItem(Activity.WordBuild, entry.Cue,
@@ -150,7 +150,7 @@ namespace Taltalk.Core
             var item = new LessonItem(Activity.Sequence,
                 options: new[] { answer.ToString(CultureInfo.InvariantCulture), d1.ToString(CultureInfo.InvariantCulture), d2.ToString(CultureInfo.InvariantCulture) },
                 answer: 0, blankIndex: blankIndex, sequenceNumbers: numbers, difficulty: difficulty);
-            return item.RotateChoices(Math.Abs(seed) % 3);
+            return item.RotateChoices(seed);
         }
 
         internal static LessonItem Equation(bool subtract, int left, int right, int seed, int difficulty = 1)
@@ -162,7 +162,7 @@ namespace Taltalk.Core
             var item = new LessonItem(subtract ? Activity.EquationSub : Activity.EquationAdd,
                 options: new[] { answer.ToString(CultureInfo.InvariantCulture), d1.ToString(CultureInfo.InvariantCulture), d2.ToString(CultureInfo.InvariantCulture) },
                 answer: 0, left: left, right: right, difficulty: difficulty);
-            return item.RotateChoices(Math.Abs(seed) % 3);
+            return item.RotateChoices(seed);
         }
 
         internal static LessonItem Trace(int tab, int glyph) =>
@@ -184,7 +184,7 @@ namespace Taltalk.Core
         internal LessonItem RotateChoices(long repetitions)
         {
             if (Options.Length < 2) return this;
-            int shift = (int)(Math.Abs(repetitions) % Options.Length);
+            int shift = (int)Math.Abs(repetitions % Options.Length);
             if (shift == 0) return this;
             var rotated = Enumerable.Range(0, Options.Length).Select(i => Options[(i + shift) % Options.Length]).ToArray();
             string[] rotatedArt = OptionArtworks != null && OptionArtworks.Length == Options.Length

@@ -73,6 +73,21 @@ namespace Taltalk.Core
 
     public static class WordCatalog
     {
+        // Share identical illustrations while keeping distinct narration keys.
+        public static string PictureKey(string cue) => cue switch
+        {
+            "WordChokollit" => "WordSatang",
+            "WordDubu" => "WordAiseu",
+            "WordJujeonja" => "WordHongcha",
+            "WordBoksunga" => "WordJadu",
+            "WordPungseon" => "WordYeolgigu",
+            "WordWanggwan" => "WordTiara",
+            "WordDeungdae" => "WordTawo",
+            "WordMokdori" => "WordSugeon",
+            "WordSillopon" => "WordEumakga",
+            _ => cue
+        };
+
         private static readonly WordEntry[] Entries =
         {
             new WordEntry("나비", "Butterfly", "animal"),
@@ -389,14 +404,15 @@ namespace Taltalk.Core
                 ? exact.Where(e => e.Length == 3).ToArray()
                 : exact.Where(e => e.Length == 2).ToArray();
             var pool = preferred.Length > 0 ? preferred : exact;
-            return pool[Math.Abs(variant) % pool.Length];
+            if (pool.Length == 0) pool = Entries;
+            return pool[Math.Abs(variant % pool.Length)];
         }
 
         public static string[] SyllableDistractors(char answer, int seed)
         {
             const string pool = "가나다라마바사아자차카타파하고노도로모보소오조초코토포호구누두루무부수우주추쿠투푸후기니디리미비시이지치키티피히과비차리소모자마바다";
             var list = new List<string>(2);
-            int start = Math.Abs(seed * 7 + answer) % pool.Length;
+            int start = Math.Abs(unchecked(seed * 7 + answer) % pool.Length);
             for (int step = 0; step < pool.Length && list.Count < 2; step++)
             {
                 char candidate = pool[(start + step * 5) % pool.Length];
@@ -409,12 +425,12 @@ namespace Taltalk.Core
         public static WordEntry[] WordDistractors(WordEntry target, int seed)
         {
             var list = new List<WordEntry>(2);
-            int start = Math.Abs(seed * 13 + target.Word[0]) % Entries.Length;
+            int start = Math.Abs(unchecked(seed * 13 + target.Word[0]) % Entries.Length);
             for (int step = 0; step < Entries.Length && list.Count < 2; step++)
             {
                 var candidate = Entries[(start + step * 11) % Entries.Length];
-                if (candidate.Word != target.Word && candidate.Cue != target.Cue &&
-                    !list.Any(x => x.Word == candidate.Word))
+                if (candidate.Word != target.Word && PictureKey(candidate.Cue) != PictureKey(target.Cue) &&
+                    !list.Any(x => PictureKey(x.Cue) == PictureKey(candidate.Cue)))
                     list.Add(candidate);
             }
             return list.ToArray();

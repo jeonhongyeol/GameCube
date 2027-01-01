@@ -71,17 +71,6 @@ namespace Taltalk
             sound?.Prompt("CompanionJoin", "EnglishHomeGuide");
         }
 
-        private static RectTransform CompanionPortrait(Transform parent, bool panda, float left, float bottom, float right, float top)
-        {
-            var texture = Resources.Load<Texture2D>("Taltalk/" + (panda ? "PandaPortrait" : "MoriPortrait"));
-            if (texture == null) return null;
-            var slot = Rect(parent, "Companion portrait", left, bottom, right, top);
-            var image = Rect(slot, "Portrait art", 0, 0, 1, 1).gameObject.AddComponent<FittedArtwork>();
-            image.texture = texture;
-            image.raycastTarget = false;
-            return slot;
-        }
-
         private static RectTransform CompanionFullPortrait(Transform parent, bool panda,
             float left, float bottom, float right, float top, string objectName = "Story companion")
         {

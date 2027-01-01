@@ -620,6 +620,7 @@ foreach (string artwork in englishWords.Select(q => q.Artwork).Distinct())
 }
 // Verify all 279 illustrated Korean words in WordCatalog have valid PNG stickers AND spoken audio clips.
 Check(WordCatalog.All.Count >= 200, $"WordCatalog should have 200+ illustrated words (has {WordCatalog.All.Count})");
+Check(WordCatalog.PickForSyllable('?', int.MinValue, false) != null, "Empty syllable pool fallback");
 string pictureBytesDir = Path.Combine(repo, "Taltalk", "Assets", "Taltalk", "Resources", "Taltalk", "PictureBytes");
 string audioDir = Path.Combine(repo, "Taltalk", "Assets", "Taltalk", "Resources", "Taltalk", "Audio");
 var stories = ListeningStories.All;
@@ -705,7 +706,15 @@ foreach (var episode in stories)
 }
 foreach (var entry in WordCatalog.All)
 {
-    string bytesPath = Path.Combine(pictureBytesDir, entry.Cue + ".bytes");
+    foreach (int seed in new[] { int.MinValue, -1, 0, int.MaxValue })
+    {
+        var choices = WordCatalog.WordDistractors(entry, seed).Append(entry);
+        Check(choices.Select(x => WordCatalog.PictureKey(x.Cue)).Distinct().Count() == 3,
+            "Three visually distinct picture choices for " + entry.Word);
+    }
+    string bytesPath = Path.Combine(pictureBytesDir, WordCatalog.PictureKey(entry.Cue) + ".bytes");
+    if (WordCatalog.PictureKey(entry.Cue) != entry.Cue)
+        Check(!File.Exists(Path.Combine(pictureBytesDir, entry.Cue + ".bytes")), "Redundant illustration: " + entry.Cue);
     string audioPath = Path.Combine(audioDir, entry.Cue + ".ogg");
     Check(File.Exists(bytesPath), "Missing picture bytes for word: " + entry.Word + " (" + entry.Cue + ")");
     Check(File.Exists(audioPath), "Missing audio clip for word: " + entry.Word + " (" + entry.Cue + ")");
@@ -742,7 +751,7 @@ for (int sample = 1; sample <= 512; sample++)
         if (!englishDeckWords.Add(word)) continue;
         Check(card.Cue == "EnglishWord" + char.ToUpperInvariant(word[0]) + word.Substring(1)
             && File.Exists(Path.Combine(audioDir, card.Cue + ".ogg"))
-            && File.Exists(Path.Combine(pictureBytesDir, card.Artwork + ".bytes")), "English art and voice: " + word);
+            && File.Exists(Path.Combine(pictureBytesDir, WordCatalog.PictureKey(card.Artwork) + ".bytes")), "English art and voice: " + word);
     }
     var train = LessonDeck.Deal(LessonMode.HangulWords, seed);
     Check(train.Count == 28 && train.Select(q => q.WordText).Distinct().Count() == 28, "Unique train cards");
@@ -998,6 +1007,7 @@ for (int roll = 1; roll <= 20000; roll++)
 Check(pulledGrades[0] > pulledGrades[1] && pulledGrades[1] > pulledGrades[2] && pulledGrades[2] > pulledGrades[3]
     && pulledGrades[3] > pulledGrades[4] && pulledGrades[4] > pulledGrades[5] && pulledGrades[5] > pulledGrades[6]
     && pulledGrades[6] < 400, "Pull common grades more often than SS");
+Check((uint)new DollBook().Choose(int.MinValue) < DollCatalog.Count, "Negative boundary doll roll");
 var book = new DollBook();
 Check(book.AvailableStars(3) == 3 && book.TrySpend(3) && book.AvailableStars(3) == 2, "Spend one star for one claw pull");
 int pulled = book.Choose(17);

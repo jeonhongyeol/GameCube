@@ -43,28 +43,6 @@ namespace Taltalk
             }
         }
 
-        private static string WorldArt(LessonMode mode)
-        {
-            switch (mode)
-            {
-                case LessonMode.HangulSounds: return "Meadow";
-                case LessonMode.EnglishLowercase:
-                case LessonMode.EnglishUppercase:
-                case LessonMode.EnglishPictures:
-                case LessonMode.HangulPictures:
-                case LessonMode.HangulWordToPicture:
-                case LessonMode.HangulInitialSound: return "Meadow";
-                case LessonMode.HangulWords:
-                case LessonMode.HangulWordBuild: return "TrainClean";
-                case LessonMode.HangulWriting: return "Garden";
-                case LessonMode.Operations:
-                case LessonMode.Equations: return "SpaceClean";
-                case LessonMode.Comparing:
-                case LessonMode.Sequences: return "CreekClean";
-                default: return "Orchard";
-            }
-        }
-
         private static string StickerArt(LessonMode world)
         {
             switch (world)

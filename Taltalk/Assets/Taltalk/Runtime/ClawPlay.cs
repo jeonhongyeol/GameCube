@@ -462,6 +462,5 @@ namespace Taltalk
             return ids;
         }
 
-        private void ShowDollDetail(int id, int pageIndex, int filter) => ShowDollTurn(id, false, pageIndex, filter);
     }
 }

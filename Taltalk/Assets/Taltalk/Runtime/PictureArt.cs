@@ -6,14 +6,22 @@ namespace Taltalk
 {
     // Lesson cards decode the original PNG. Android compression and a broken texture
     // import were leaving the wooden frame empty even though a texture object existed.
-    internal static class PictureArt
+    internal sealed class PngCache
     {
-        private static readonly Dictionary<string, Texture2D> decoded = new Dictionary<string, Texture2D>();
-        // The largest page has six cards. Keep recent pages, not the entire picture bank.
-        private const int Capacity = 18;
-        private static readonly List<string> recent = new List<string>(Capacity);
+        private readonly Dictionary<string, Texture2D> decoded = new Dictionary<string, Texture2D>();
+        private readonly List<string> recent;
+        private readonly int capacity;
+        private readonly string folder;
 
-        internal static void Release()
+        internal PngCache(int capacity, string folder = "")
+        {
+            if (capacity < 1) throw new System.ArgumentOutOfRangeException(nameof(capacity));
+            this.folder = folder;
+            this.capacity = capacity;
+            recent = new List<string>(capacity);
+        }
+
+        internal void Release()
         {
             foreach (var texture in decoded.Values)
                 if (texture != null) Object.Destroy(texture);
@@ -21,7 +29,7 @@ namespace Taltalk
             recent.Clear();
         }
 
-        internal static Texture2D Load(string cue)
+        internal Texture2D Load(string cue)
         {
             if (string.IsNullOrEmpty(cue)) return null;
             if (decoded.TryGetValue(cue, out Texture2D cached))
@@ -35,7 +43,7 @@ namespace Taltalk
                 decoded.Remove(cue);
             }
 
-            var asset = Resources.Load<TextAsset>("Taltalk/PictureBytes/" + cue);
+            var asset = Resources.Load<TextAsset>("Taltalk/" + folder + cue);
             var bytes = asset == null ? null : asset.bytes;
             if (bytes != null && bytes.Length > 32)
             {
@@ -47,7 +55,7 @@ namespace Taltalk
                 };
                 if (texture.LoadImage(bytes, markNonReadable: true) && texture.width > 8 && texture.height > 8)
                 {
-                    if (recent.Count == Capacity)
+                    if (recent.Count == capacity)
                     {
                         string old = recent[0];
                         Object.Destroy(decoded[old]);
@@ -60,6 +68,21 @@ namespace Taltalk
                 }
                 Object.Destroy(texture);
             }
+
+            return null;
+        }
+    }
+
+    internal static class PictureArt
+    {
+        private static readonly PngCache Pictures = new PngCache(18, "PictureBytes/");
+        internal static void Release() => Pictures.Release();
+
+        internal static Texture2D Load(string cue)
+        {
+            if (string.IsNullOrEmpty(cue)) return null;
+            var decoded = Pictures.Load(Taltalk.Core.WordCatalog.PictureKey(cue));
+            if (decoded != null) return decoded;
 
             var imported = Resources.Load<Texture2D>("Taltalk/Pictures/" + cue)
                 ?? Resources.Load<Texture2D>("Taltalk/" + cue);

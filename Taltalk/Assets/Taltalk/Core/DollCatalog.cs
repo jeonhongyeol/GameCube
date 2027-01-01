@@ -103,7 +103,7 @@ namespace Taltalk.Core
             if (picked >= 0) return picked;
             picked = Pick(-1, roll, true);
             if (picked >= 0) return picked;
-            return Math.Abs(roll) % DollCatalog.Count;
+            return Math.Abs(roll % DollCatalog.Count);
         }
 
         public string EncodeOwned()
@@ -142,7 +142,7 @@ namespace Taltalk.Core
         // Higher grades stay rare. E is the common pull, SS is the rarest.
         private static int RollRarity(int roll)
         {
-            int n = Math.Abs(roll) % 1000;
+            int n = Math.Abs(roll % 1000);
             if (n < 8) return 6;
             if (n < 30) return 5;
             if (n < 80) return 4;

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Build Taltalk's 210-word illustrated Korean vocabulary catalog and sticker art.
+"""Build Taltalk's illustrated Korean vocabulary catalog and sticker art.
 
 Generates:
 1. Crisp 256x256 transparent PNG sticker illustrations under
-   ``Taltalk/Assets/Taltalk/Resources/Taltalk/PictureBytes/{Cue}.bytes``
+   ``Taltalk/Assets/Taltalk/Resources/Taltalk/PictureBytes/{PictureKey}.bytes``
    (preserving the 8 bespoke wooden illustrations already shipped in the repo).
 2. ``Taltalk/Assets/Taltalk/Core/WordCatalog.cs`` as the single source of truth
    shared by gameplay, tests, audio generation, and verification.
@@ -11,7 +11,6 @@ Generates:
 
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -409,12 +408,18 @@ def main() -> None:
     # Render all new sticker PNGs
     font = ImageFont.truetype(EMOJI_FONT_PATH, 109)
     PICTURE_BYTES.mkdir(parents=True, exist_ok=True)
+    aliases = []
+    owners = {}
     rendered = 0
     failed = []
     for word, cue, emoji, cat in WORDS:
         out = PICTURE_BYTES / f"{cue}.bytes"
         if emoji is None:
             assert out.exists(), f"Missing existing bespoke art: {out}"
+            continue
+        owner = owners.setdefault(emoji, cue)
+        if owner != cue:
+            aliases.append(f'            "{cue}" => "{owner}",')
             continue
         try:
             img = render_sticker(font, emoji, 256)
@@ -516,6 +521,13 @@ namespace Taltalk.Core
 
     public static class WordCatalog
     {
+        // Share identical illustrations while keeping distinct narration keys.
+        public static string PictureKey(string cue) => cue switch
+        {
+""" + "\n".join(aliases) + """
+            _ => cue
+        };
+
         private static readonly WordEntry[] Entries =
         {
 """ + "\n".join(entries) + """
@@ -554,14 +566,15 @@ namespace Taltalk.Core
                 ? exact.Where(e => e.Length == 3).ToArray()
                 : exact.Where(e => e.Length == 2).ToArray();
             var pool = preferred.Length > 0 ? preferred : exact;
-            return pool[Math.Abs(variant) % pool.Length];
+            if (pool.Length == 0) pool = Entries;
+            return pool[Math.Abs(variant % pool.Length)];
         }
 
         public static string[] SyllableDistractors(char answer, int seed)
         {
             const string pool = "가나다라마바사아자차카타파하고노도로모보소오조초코토포호구누두루무부수우주추쿠투푸후기니디리미비시이지치키티피히과비차리소모자마바다";
             var list = new List<string>(2);
-            int start = Math.Abs(seed * 7 + answer) % pool.Length;
+            int start = Math.Abs(unchecked(seed * 7 + answer) % pool.Length);
             for (int step = 0; step < pool.Length && list.Count < 2; step++)
             {
                 char candidate = pool[(start + step * 5) % pool.Length];
@@ -574,12 +587,12 @@ namespace Taltalk.Core
         public static WordEntry[] WordDistractors(WordEntry target, int seed)
         {
             var list = new List<WordEntry>(2);
-            int start = Math.Abs(seed * 13 + target.Word[0]) % Entries.Length;
+            int start = Math.Abs(unchecked(seed * 13 + target.Word[0]) % Entries.Length);
             for (int step = 0; step < Entries.Length && list.Count < 2; step++)
             {
                 var candidate = Entries[(start + step * 11) % Entries.Length];
-                if (candidate.Word != target.Word && candidate.Cue != target.Cue &&
-                    !list.Any(x => x.Word == candidate.Word))
+                if (candidate.Word != target.Word && PictureKey(candidate.Cue) != PictureKey(target.Cue) &&
+                    !list.Any(x => PictureKey(x.Cue) == PictureKey(candidate.Cue)))
                     list.Add(candidate);
             }
             return list.ToArray();

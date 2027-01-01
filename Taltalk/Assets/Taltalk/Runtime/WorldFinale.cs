@@ -6,17 +6,6 @@ namespace Taltalk
 {
     public sealed partial class PracticeApp
     {
-        private static IEnumerator LowerChapterSign(RectTransform panel)
-        {
-            for (float t = 0; t < .47f && panel != null && panel.gameObject.activeInHierarchy; t += Time.unscaledDeltaTime)
-            {
-                float left = 1 - t / .47f;
-                panel.anchoredPosition = Vector2.up * (left * left * 94);
-                yield return null;
-            }
-            if (panel != null) panel.anchoredPosition = Vector2.zero;
-        }
-
         private void ShowWorldFinale(LessonMode mode, bool firstArrival)
         {
             string backdrop = mode switch

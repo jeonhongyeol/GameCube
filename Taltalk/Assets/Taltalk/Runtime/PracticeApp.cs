@@ -125,6 +125,7 @@ namespace Taltalk
             ReleaseWritingSkin();
             landscapeMeshes.Release();
             PictureArt.Release();
+            DollArt.Release();
         }
 
         private void UpdateSafeArea()
