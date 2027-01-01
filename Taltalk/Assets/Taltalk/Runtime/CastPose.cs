@@ -109,6 +109,8 @@ namespace Taltalk
                 {
                     coatPaint = new Material(VertexPaint);
                     coatPaint.EnableKeyword("SOFT_COAT");
+                    // Draw after the trail so clipped wings blend with the vista already in the stage.
+                    coatPaint.renderQueue = 3000;
                     NatureLight(coatPaint);
                 }
                 return coatPaint;

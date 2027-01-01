@@ -236,7 +236,8 @@ Shader "Taltalk/Toy"
                 undercoat *= 1 - wingPaint * .86;
                 half luma = dot(coatTint, half3(.30,.59,.11));
                 // Follow the painted cream. A tight luma gate turned the fade into a rim.
-                half belly = smoothstep(.50, .90, luma) * saturate((coatTint.r - coatTint.b - .08) / .24) * coatMask;
+                // Soft belly. A tight luma gate drew a cream panel with a hard rim.
+                half belly = smoothstep(.54, .92, luma) * saturate((coatTint.r - coatTint.b - .06) / .36) * coatMask;
                 // Keep the body nap on the belly. A second stripe field made a hard panel.
                 half bellyTips = tips;
                 half bellyCover = cover;
@@ -538,11 +539,13 @@ Shader "Taltalk/Toy"
                 half smoothSkin = step(.915, input.color.a) * step(input.color.a, .945);
                 // Paw pads stay inside the foot. A long cream shell read as a white halo.
                 half pad = step(.78, luma) * step(input.vertex.y, .30);
+                // Chin shelf stays smooth. A shell there printed the dark jagged line.
+                half chin = step(.74, input.vertex.y) * step(input.vertex.y, .98) * step(input.vertex.z, -.62) * step(abs(input.vertex.x), .30);
                 // Short silhouette fringe. Wing membranes and smooth skin stay clean.
                 // Quiz-size coats need clumps of fur, not a second smooth oval.
                 half strand = frac(sin(dot(input.vertex.xy * float2(36.0, 26.0), float2(12.7, 8.3))) * 43758.5453);
                 // Short fringe. A long shell read as spikes at quiz size.
-                float len = (.030 + .024 * strand) * coat * (1 - wing) * (1 - smoothSkin) * (1 - pad);
+                float len = (.112 + .030 * strand) * coat * (1 - wing) * (1 - smoothSkin) * (1 - pad) * (1 - chin);
                 input.vertex.xyz += input.normal * len;
                 o.pos = UnityObjectToClipPos(input.vertex);
                 o.model = input.vertex.xyz;
@@ -563,16 +566,14 @@ Shader "Taltalk/Toy"
                 half3 view = normalize(input.view);
                 half facing = abs(dot(n, view));
                 // Keep the fringe on the silhouette. A full shell reads as a smooth oval.
-                half rim = smoothstep(.04, .46, 1.0 - facing);
-                clip(rim - .02);
-                // Soft clumps stay visible at quiz size. A hard clip left a stepped oval.
-                half clump = frac(sin(dot(input.model.xy * float2(38.0, 29.0), float2(12.7, 8.3))) * 43758.5453);
-                half tuft = smoothstep(.18, .78, clump * .55 + rim * .62);
-                // Soft uneven fringe. Floor hash left square blocks on the outline.
-                half alpha = tuft * saturate(.22 + .70 * rim);
-                clip(alpha - .06);
+                half rim = smoothstep(.01, .46, 1.0 - facing);
+                clip(rim - .01);
+                // Soft continuous fringe. A hash clip left square speckles on the outline.
+                half tuft = smoothstep(.02, .55, rim);
+                half alpha = tuft * saturate(.70 + .24 * rim);
+                clip(alpha - .02);
                 half lit = .50 + .50 * saturate(dot(n, normalize(half3(-.65, .67, -.36))));
-                half3 tip = input.tint * (lit + .22) + input.tint * .14;
+                half3 tip = input.tint * (lit + .26) + input.tint * .16;
                 return fixed4(tip, saturate(alpha));
             }
             ENDCG
@@ -581,7 +582,8 @@ Shader "Taltalk/Toy"
         Pass
         {
             Tags { "Queue"="Transparent" "RenderType"="Transparent" }
-            Blend SrcAlpha OneMinusSrcAlpha
+            // Premultiplied leaf over the trail already in the stage.
+            Blend One OneMinusSrcAlpha, One OneMinusSrcAlpha
             ZWrite Off
             Cull Off
             CGPROGRAM
@@ -629,13 +631,14 @@ Shader "Taltalk/Toy"
                 half vein = saturate((.70 - luma) / .16);
                 half lit = .46 + .28 * saturate(dot(n, key)) + .14 * saturate(dot(n, fill));
                 half3 leaf = input.tint * lit;
-                half3 glow = input.tint * half3(1.08, 1.16, .72) + half3(.08, .12, .03);
-                leaf = lerp(leaf, glow, saturate(.28 + edge * .46) * (1 - vein * .55));
-                leaf += glow * pow(edge, 1.4) * .22 * (1 - vein);
+                half3 glow = input.tint * half3(1.02, 1.10, .78) + half3(.04, .08, .02);
+                leaf = lerp(leaf, glow, saturate(.22 + edge * .40) * (1 - vein * .55));
+                leaf += glow * pow(edge, 1.4) * .16 * (1 - vein);
                 // Blade stays thin enough for the trail to show. Veins keep more of the leaf colour.
-                half alpha = lerp(.18, .46, vein);
-                alpha = lerp(alpha, .46, edge * .40);
-                return fixed4(leaf, alpha);
+                half alpha = lerp(.28, .48, vein);
+                alpha = lerp(alpha, .36, edge * .28);
+                // Premultiply. The stage composite blends One OneMinusSrcAlpha over the trail.
+                return fixed4(leaf * alpha, alpha);
             }
             ENDCG
         }

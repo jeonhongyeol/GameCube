@@ -677,6 +677,30 @@ def sculpt(name, folder):
         for i, v in enumerate(vertices):
             if v[9] == 255:
                 vertices[i] = v[:9] + (236,)
+    # The muzzle hangs in front of the chest and lights as a shelf. Bring the
+    # upper chest forward so the chin underside meets the body.
+    if name == 'Dragonling':
+        for i, bone in enumerate(joints):
+            if bone != 0:
+                continue
+            v = vertices[i]
+            if v[9] < 240 or v[2] > -.02 or not (.46 < v[1] < .80) or abs(v[0]) > .38:
+                continue
+            paint = v[6:9]
+            if paint[1] < paint[0] or paint[1] < 90:
+                continue
+            wy = max(0.0, 1.0 - abs(v[1] - .66) / .20)
+            wx = max(0.0, 1.0 - abs(v[0]) / .38)
+            wz = max(0.0, min(1.0, (-v[2] - .02) / .36))
+            t = wy * wx * wz
+            t = t * t * (3.0 - 2.0 * t)
+            if t <= .02:
+                continue
+            z = v[2] - .58 * t
+            y = v[1] + .018 * t
+            nz = min(-.35, v[5] - .35 * t)
+            length = math.sqrt(v[3] * v[3] + v[4] * v[4] + nz * nz) or 1.0
+            vertices[i] = (v[0], y, z, v[3] / length, v[4] / length, nz / length) + v[6:]
     # Soft cream patch on the body itself. The edge fades into the coat instead of an oval rim.
     body_rgb = bytes.fromhex(body)
     cream_rgb = bytes.fromhex(cream)
@@ -691,24 +715,35 @@ def sculpt(name, folder):
         if not bodyish or v[5] > .34:
             continue
         # Wide uneven fade. A compact ellipse left a cream panel with a readable rim.
-        wobble = .16 * math.sin(v[0] * 4.2 + v[1] * 2.8) + .09 * math.sin(v[1] * 7.4 - v[0] * 3.1)
-        dx = v[0] / .46
-        dy = (v[1] - .38) / .50
+        wobble = .34 * math.sin(v[0] * 2.4 + v[1] * 1.6) + .18 * math.sin(v[1] * 4.8 - v[0] * 2.8)
+        if name == 'Dragonling':
+            wobble = .62 * math.sin(v[0] * 3.1 + v[1] * 2.2) + .38 * math.sin(v[1] * 5.4 - v[0] * 3.6)
+        if name == 'Dragonling':
+            dx = v[0] / .30
+            dy = (v[1] - .30) / .26
+        else:
+            dx = v[0] / 1.05
+            dy = (v[1] - .38) / .86
         radial = math.sqrt(dx * dx + dy * dy)
-        edge = 2.20 + wobble
-        inner = .18
+        # Cream stays in the middle. The rim reaches coat colour before the side.
+        edge = (1.62 if name == 'Dragonling' else 2.35) + wobble * (.34 if name == 'Dragonling' else 1.0)
+        inner = .18 if name == 'Dragonling' else .08
         if radial < edge:
             t = 1.0 if radial < inner else (edge - radial) / (edge - inner)
             t = t * t * (3.0 - 2.0 * t)
         else:
             t = 0.0
-        front = max(0.0, min(1.0, (-v[2] + .22) / .78))
+        front = max(0.0, min(1.0, (-v[2] + .22) / .92))
         front = front * front * (3.0 - 2.0 * front)
-        grain = .5 + .5 * math.sin(v[0] * 17.0 + v[1] * 11.0) * math.sin(v[1] * 9.0 - v[0] * 6.0)
-        # The chin overlaps the torso. A cream shelf there reads as a cut panel.
-        neck = 1.0 if v[1] < .40 else max(0.0, (.58 - v[1]) / .18)
+        grain = .5 + .5 * math.sin(v[0] * 9.0 + v[1] * 6.0) * math.sin(v[1] * 5.0 - v[0] * 4.0)
+        # Keep the cream on the belly. A chest wash made a bright band under the chin.
+        if name == 'Dragonling':
+            neck = 1.0 if v[1] < .44 else max(0.0, (.56 - v[1]) / .12)
+        else:
+            neck = 1.0 if v[1] < .46 else max(0.0, (.70 - v[1]) / .24)
         neck = neck * neck * (3.0 - 2.0 * neck)
-        t *= .50 * front * neck * (.92 + .08 * grain)
+        mix = .46 if name == 'Dragonling' else .48
+        t *= mix * front * neck * (.88 + .12 * grain)
         if t <= .012:
             continue
         mixed = tuple(int(round(paint[k] * (1.0 - t) + cream_rgb[k] * t)) for k in range(3))
@@ -731,11 +766,11 @@ def sculpt(name, folder):
             paint = v[6:9]
             if max(paint) < 78 or paint[1] + 6 < paint[0]:
                 continue
-            w = max(0.0, min(1.0, (.90 - v[1]) / .26))
+            w = max(0.0, min(1.0, (.94 - v[1]) / .32))
             w = w * w * (3.0 - 2.0 * w)
             if w <= .04:
                 continue
-            mixed = tuple(int(round(paint[k] * (1.0 - .55 * w) + target[k] * .55 * w)) for k in range(3))
+            mixed = tuple(int(round(paint[k] * (1.0 - .72 * w) + target[k] * .72 * w)) for k in range(3))
             vertices[i] = v[:6] + mixed + (v[9],)
     # The chin rim points down and lights as a dark shelf. Tip those normals
     # toward the chest so the oval join reads as one coat.
@@ -758,6 +793,126 @@ def sculpt(name, folder):
         nz = v[5] * (1.0 - t) + (-.92) * t
         length = math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0
         vertices[i] = (v[0], v[1], v[2], nx / length, ny / length, nz / length) + v[6:]
+    # Dragonling chin rim hangs as a shelf under the mouth. Slope only that
+    # green underside into the chest. Mouth, nose and eyes stay put.
+    if name == 'Dragonling':
+        for i, bone in enumerate(joints):
+            if bone != 1:
+                continue
+            v = vertices[i]
+            if v[9] < 240 or v[2] > -.20 or not (.610 < v[1] < .860) or abs(v[0]) > .42:
+                continue
+            paint = v[6:9]
+            # Mouth and tongue stay put. The dark shelf is the downward green rim.
+            if paint[1] < paint[0] + 8 or paint[1] < 90 or paint[0] < 110 or v[4] > -.28:
+                continue
+            t = max(0.0, min(1.0, (.860 - v[1]) / .22))
+            t = t * t * (3.0 - 2.0 * t)
+            if t <= .02:
+                continue
+            # Drop the ledge onto the chest and face it forward.
+            y = v[1] - .028 * t
+            z = v[2] + .18 * t
+            ny = .06 * t
+            nz = -1.0
+            length = math.sqrt(v[3] * v[3] + ny * ny + nz * nz) or 1.0
+            chest = (146, 188, 84)
+            paint = tuple(int(round(paint[k] * (1.0 - .88 * t) + chest[k] * .88 * t)) for k in range(3))
+            vertices[i] = (v[0], y, z, v[3] / length, ny / length, nz / length) + paint + (v[9],)
+    # The chest crown faces up under the chin and lights as a separate shelf.
+    # Turn that crown toward the camera so the join stays one coat.
+    if name == 'Dragonling':
+        for i, bone in enumerate(joints):
+            if bone != 0:
+                continue
+            v = vertices[i]
+            if v[9] < 240 or v[2] > -.04 or not (.62 < v[1] < .92) or abs(v[0]) > .36:
+                continue
+            paint = v[6:9]
+            if paint[1] < paint[0] or paint[1] < 80:
+                continue
+            if v[4] < .12:
+                continue
+            t = max(0.0, min(1.0, (v[4] - .12) / .50))
+            t *= max(0.0, 1.0 - abs(v[1] - .78) / .18)
+            t *= max(0.0, 1.0 - abs(v[0]) / .36)
+            t = t * t * (3.0 - 2.0 * t)
+            if t <= .02:
+                continue
+            ny = v[4] * (1.0 - .72 * t) + .08 * t
+            nz = v[5] * (1.0 - t) + (-.96) * t
+            length = math.sqrt(v[3] * v[3] + ny * ny + nz * nz) or 1.0
+            vertices[i] = (v[0], v[1], v[2], v[3] / length, ny / length, nz / length) + v[6:]
+    # Drop the green chin onto the chest so the muzzle no longer sits on a dark shelf.
+    if name == 'Dragonling':
+        for i, bone in enumerate(joints):
+            v = vertices[i]
+            if v[9] < 240 or v[2] > -.28 or abs(v[0]) > .40:
+                continue
+            paint = v[6:9]
+            if paint[1] < paint[0] + 6 or paint[1] < 90 or paint[0] < 100:
+                continue
+            if bone == 1 and .72 < v[1] < .86 and v[2] < -.62:
+                t = max(0.0, min(1.0, (.86 - v[1]) / .12))
+                t *= max(0.0, min(1.0, (-v[2] - .62) / .40))
+                t = t * t * (3.0 - 2.0 * t)
+                if t <= .02:
+                    continue
+                y = v[1] - .055 * t
+                z = v[2] - .04 * t
+                vertices[i] = (v[0], y, z) + v[3:]
+            elif bone == 0 and .68 < v[1] < .84 and v[2] < -.20:
+                t = max(0.0, 1.0 - abs(v[1] - .76) / .10)
+                t *= max(0.0, 1.0 - abs(v[0]) / .40)
+                t = t * t * (3.0 - 2.0 * t)
+                if t <= .02:
+                    continue
+                y = v[1] + .030 * t
+                z = v[2] - .06 * t
+                vertices[i] = (v[0], y, z) + v[3:]
+        # The band under the mouth reads darker than the chest. Match that coat.
+        chest = [
+            vertices[i][6:9] for i, bone in enumerate(joints)
+            if bone == 0 and vertices[i][9] >= 240 and vertices[i][2] < -.20
+            and .64 < vertices[i][1] < .74 and abs(vertices[i][0]) < .22
+        ]
+        if chest:
+            target = tuple(int(round(sum(c[k] for c in chest) / len(chest))) for k in range(3))
+            for i, bone in enumerate(joints):
+                if bone != 1:
+                    continue
+                v = vertices[i]
+                if v[9] < 240 or v[2] > -.70 or not (.74 < v[1] < .85) or abs(v[0]) > .28:
+                    continue
+                paint = v[6:9]
+                if paint[1] < paint[0] + 6 or paint[1] < 90:
+                    continue
+                t = max(0.0, 1.0 - abs(v[1] - .79) / .06)
+                t = t * t * (3.0 - 2.0 * t)
+                if t <= .04:
+                    continue
+                mixed = tuple(int(round(paint[k] * (1.0 - .70 * t) + target[k] * .70 * t)) for k in range(3))
+                vertices[i] = v[:6] + mixed + (v[9],)
+        # Soften the chin shelf normals so the join does not draw a hard line.
+        for i, bone in enumerate(joints):
+            if bone != 1:
+                continue
+            v = vertices[i]
+            if v[9] < 240 or v[2] > -.55 or not (.74 < v[1] < .90) or abs(v[0]) > .30:
+                continue
+            paint = v[6:9]
+            if paint[1] < paint[0] + 4 or paint[1] < 88:
+                continue
+            t = max(0.0, 1.0 - abs(v[1] - .82) / .10)
+            t *= max(0.0, 1.0 - abs(v[0]) / .30)
+            t = t * t * (3.0 - 2.0 * t)
+            if t <= .03:
+                continue
+            nx = v[3] * (1.0 - .55 * t)
+            ny = v[4] * (1.0 - .55 * t) + .10 * t
+            nz = v[5] * (1.0 - .55 * t) + (-.95) * t
+            length = math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0
+            vertices[i] = (v[0], v[1], v[2], nx / length, ny / length, nz / length) + v[6:]
     assert len(vertices)<65535
     path=folder/(name+'.bytes')
     with path.open('wb') as f:

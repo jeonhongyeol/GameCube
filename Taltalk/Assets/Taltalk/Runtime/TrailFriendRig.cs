@@ -254,7 +254,7 @@ namespace Taltalk
             var bind = mesh.bindposes;
             int source = positions.Count;
             if (source < 3 || weights.Count != source || bind == null || bind.Length == 0) return;
-            int step = GroomStep(source, 1, 3);
+            int step = GroomStep(source, CountTufts(positions, normals, colors, source), 3);
             AppendTufts(positions, normals, colors, weights, indices, source, step, face: false);
             if (positions.Count > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.Clear(false);
@@ -279,7 +279,7 @@ namespace Taltalk
             var bind = mesh.bindposes;
             int source = positions.Count;
             if (source < 3) return;
-            int step = GroomStep(source, 1, 3);
+            int step = GroomStep(source, CountTufts(positions, normals, colors, source), 3);
             bool skinned = sourceWeights != null && sourceWeights.Length == source;
             var weights = skinned ? new List<BoneWeight>(sourceWeights) : null;
             AppendTufts(positions, normals, colors, weights, indices, source, step, face);
@@ -300,12 +300,28 @@ namespace Taltalk
         }
 
         // Stay inside 16-bit indices when the device cannot draw a 32-bit mesh.
-        private static int GroomStep(int source, int wanted, int extra)
+        private static int GroomStep(int source, int tufts, int extra)
         {
-            int step = Mathf.Max(1, wanted);
-            // Keep the groomed mesh inside 16-bit indices on every device.
-            while (step < 12 && source + ((source + step - 1) / step) * extra > 65535) step++;
+            int step = 1;
+            // Budget the tufts that will actually grow. Counting every vertex
+            // skipped the outline and left a smooth quiz silhouette.
+            while (step < 12 && source + ((tufts + step - 1) / step) * extra > 65535) step++;
             return step;
+        }
+
+        private static bool SilhouetteTuft(Vector3 position, Vector3 normal, Color32 paint)
+        {
+            // Mouth, nose and the chin shelf stay painted. Front tufts there printed a dark jagged line.
+            if (position.y > .74f && position.y < .98f && position.z < -.62f && Mathf.Abs(position.x) < .30f)
+                return false;
+            // Paw pads stay soles. Outline tufts there read as white spikes.
+            if (position.y < .28f)
+            {
+                float luma = (paint.r * .30f + paint.g * .59f + paint.b * .11f) / 255f;
+                if (luma > .72f && paint.r > paint.b + 8) return false;
+            }
+            float edge = 1f - Mathf.Abs(normal.z);
+            return edge >= .32f || normal.y <= -.16f;
         }
 
         private static bool LeafPaint(Color32 paint)
@@ -351,6 +367,21 @@ namespace Taltalk
                 paint.a);
         }
 
+        private static int CountTufts(List<Vector3> positions, List<Vector3> normals, List<Color32> colors, int source)
+        {
+            bool skipLeaf = !CoatIsGreen(colors, source);
+            int tufts = 0;
+            for (int i = 0; i < source; i++)
+            {
+                Color32 paint = colors[i];
+                if (!CoatTuft(paint, skipLeaf) || paint.a < 240) continue;
+                Vector3 n = normals[i].normalized;
+                if (!SilhouetteTuft(positions[i], n, paint)) continue;
+                tufts++;
+            }
+            return tufts;
+        }
+
         private void AppendTufts(List<Vector3> positions, List<Vector3> normals, List<Color32> colors,
             List<BoneWeight> weights, List<int> indices, int source, int step, bool face)
         {
@@ -379,32 +410,26 @@ namespace Taltalk
                 if (comb.sqrMagnitude < .2f) comb = Vector3.down;
                 comb.Normalize();
                 if (comb.y > 0f) comb = -comb;
-                // Front and three-quarter faces keep the shaded short coat. Tufts stay on the silhouette.
-                float edge = 1f - Mathf.Abs(n.z);
-                // Green chin rim only. Dark mouth paint stays bare so the smile does not sprout.
-                bool chinRim = paint.g > paint.r + 8 && paint.g > 90
-                    && positions[i].y > .80f && positions[i].y < .94f
-                    && positions[i].z < -.70f && Mathf.Abs(positions[i].x) < .26f
-                    && Mathf.Abs(positions[i].x) > .06f;
-                if (edge < .78f && n.y > -.20f && !chinRim) continue;
+                // Front faces keep the shaded short coat. The outline grows the soft fringe.
+                if (!SilhouetteTuft(positions[i], n, paint)) continue;
                 // Wing membranes stay smooth. Alpha 220 marks those sheets.
                 if (paint.a < 240) continue;
+                // Stay inside 16-bit meshes even if a later friend grows a denser outline.
+                if (positions.Count + 3 > 65535) break;
                 float luma = (paint.r * .30f + paint.g * .59f + paint.b * .11f) / 255f;
                 // Cream belly, muzzle and paw pads grow a little longer so they read as fluff.
                 float fluff = luma > .78f && paint.r > paint.b + 12 ? 1.12f : 1f;
-                // Silhouette tufts stay short on the face. Body tips break the quiz outline.
                 // Short coat tips. Long cards read as spikes once the quiz shrinks the friend.
-                float len = ((face ? .024f : .046f) + .016f * Next()) * fluff;
-                if (chinRim) len *= .55f;
-                // Quiz-size cards need more than one pixel. Narrow tufts vanished into the outline.
-                float wide = face ? .0052f : .0085f;
+                // Quiz scale needs a readable fringe. These stay short enough not to read as spikes.
+                float len = ((face ? .072f : .098f) + .024f * Next()) * fluff;
+                float wide = face ? .0280f : .0360f;
                 Vector3 root = positions[i] - n * .0008f;
                 // Root and tip stay close to the coat colour so the fringe does not hatch.
                 Color32 rootPaint = Shade(paint, .97f);
-                Color32 tipPaint = Shade(paint, 1.02f);
-                float lift = len * (.72f + .16f * Next());
-                Vector3 tip = root + n * lift + comb * (len * .42f)
-                    + side * ((Next() - .5f) * .004f);
+                Color32 tipPaint = Shade(paint, 1.18f);
+                float lift = len * (.78f + .14f * Next());
+                Vector3 tip = root + n * lift + comb * (len * .16f)
+                    + side * ((Next() - .5f) * .010f);
                 int first = positions.Count;
                 positions.Add(root - side * wide);
                 positions.Add(root + side * wide);
