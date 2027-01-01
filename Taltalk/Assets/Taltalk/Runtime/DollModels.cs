@@ -59,14 +59,15 @@ namespace Taltalk
         }
 
         // Keep the shadow on the shelf as the child turns the plush.
-        internal void ShelfShadow(float x, float floor, float size)
+        internal Transform ShelfShadow(float x, float floor, float size)
         {
             var baseToy = Root("Shelf shadow", x, floor, size);
             GroundShadow(baseToy, 0);
             var shadow = baseToy.Root.Find("Contact shadow");
-            if (shadow == null) return;
+            if (shadow == null) return null;
             shadow.localPosition = new Vector3(0, .015f, -.09f);
             shadow.localScale = new Vector3(1.27f, .154f, 1);
+            return shadow;
         }
 
         internal void DisplayShelves(bool book)
@@ -115,12 +116,23 @@ namespace Taltalk
             if (surfaces != null) surfaces.GetComponent<MeshRenderer>().sharedMaterial = shelfPaint;
         }
 
+        private Material cabinetPaint, windowPaint;
+
         internal void ShowCabinet()
         {
             var cabinet = Root("Claw cabinet", .345f, .434f, 1);
             cabinet.FitWidth = 1;
             Position(cabinet);
+            cabinetPaint = new Material(VertexPaint);
+            cabinetPaint.EnableKeyword("CLAW_FINISH");
             AttachModel(cabinet, "ClawCabinet", Vector3.zero, Vector3.one);
+            var glass = Resources.Load<Shader>("Taltalk/ClawWindow");
+            if (glass == null || !glass.isSupported) return;
+            windowPaint = new Material(glass);
+            var pane = Model(cabinet, "Display glass", ShadowQuad(), Color.white);
+            pane.localPosition = new Vector3(0, .10f, -1.33f);
+            pane.localScale = new Vector3(6.42f, 3.45f, 1);
+            pane.GetComponent<MeshRenderer>().sharedMaterial = windowPaint;
         }
 
         internal Toy ShowClaw(float x, float y)

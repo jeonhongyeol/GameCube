@@ -30,7 +30,8 @@ namespace Taltalk
             bool wood = model.StartsWith("Passage") || model.StartsWith("Latch") ||
                 model is "WindTower" or "WindSails" or "WoodlandFence";
             piece.GetComponent<MeshRenderer>().sharedMaterial = model == "TrailLight" ? Weathered(true) :
-                wood ? Weathered(false) : VertexPaint;
+                wood ? Weathered(false) :
+                cabinetPaint && model.StartsWith("Claw") ? cabinetPaint : VertexPaint;
             return piece;
         }
 
@@ -51,12 +52,22 @@ namespace Taltalk
             var positions = new Vector3[vertexCount];
             var normals = new Vector3[vertexCount];
             var colors = new Color32[vertexCount];
+            bool cabinet = model.StartsWith("Claw");
             bool linear = QualitySettings.activeColorSpace == ColorSpace.Linear;
             for (int i = 0; i < vertexCount; i++)
             {
                 positions[i] = new Vector3(data.ReadSingle(), data.ReadSingle(), data.ReadSingle());
                 normals[i] = new Vector3(data.ReadSingle(), data.ReadSingle(), data.ReadSingle());
                 Color32 paint = new Color32(data.ReadByte(), data.ReadByte(), data.ReadByte(), data.ReadByte());
+                // Match build_claw.py palette before linear conversion. Alpha encodes finish.
+                if (cabinet)
+                    paint.a = (paint.r << 16 | paint.g << 8 | paint.b) switch
+                    {
+                        0xb36438 or 0x753925 or 0xefa459 => 0,
+                        0xffbf4f or 0xbdd6e7 => 170,
+                        0xfff7ce => 255,
+                        _ => 85
+                    };
                 // Plush kits reserve (slot, 0, 1) for the catalog's fabric and eye colors.
                 if (plush && paint.g == 0 && paint.b == 1 && paint.r < 6)
                     colors[i] = new Color32(0, 0, 0, (byte)(paint.r * 32));

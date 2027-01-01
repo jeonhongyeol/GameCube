@@ -15,7 +15,7 @@ Shader "Taltalk/Toy"
         Pass
         {
             CGPROGRAM
-            #pragma multi_compile_local _ PLUSH_FABRIC MAPLE_SHELF SOFT_COAT CANOPY OUTDOOR
+            #pragma multi_compile_local _ PLUSH_FABRIC MAPLE_SHELF SOFT_COAT CANOPY OUTDOOR CLAW_FINISH
             #pragma multi_compile_instancing
             #pragma target 3.0
             #pragma vertex vert
@@ -44,6 +44,8 @@ Shader "Taltalk/Toy"
                 float3 view : TEXCOORD3;
                 #if defined(CANOPY)
                 half2 plant : TEXCOORD4;
+                #elif defined(CLAW_FINISH)
+                half finish : TEXCOORD4;
                 #endif
             };
             Output vert(Input input)
@@ -63,6 +65,9 @@ Shader "Taltalk/Toy"
                 input.vertex.x -= lean;
                 input.vertex.z += lean * .45;
                 input.normal.y += slope * (input.normal.x - .45 * input.normal.z);
+                #endif
+                #if defined(CLAW_FINISH)
+                o.finish = input.color.a;
                 #endif
                 o.pos = UnityObjectToClipPos(input.vertex);
                 o.normal = UnityObjectToWorldNormal(input.normal);
@@ -240,6 +245,26 @@ Shader "Taltalk/Toy"
                 float d2 = dx * dx + dy * dy;
                 timber += half3(1,.76,.33) * (.26 * exp2(-d2 * 36) + .34 * exp2(-d2 * 430));
                 return fixed4(timber, 1);
+                #elif defined(CLAW_FINISH)
+                // Brushed brass, lacquer and maple share one batched cabinet mesh.
+                half woodMask = 1 - step(.16, input.finish);
+                half metalMask = step(.5, input.finish);
+                half lampMask = step(.90, input.finish);
+                float3 localPos = input.model;
+                float2 grainUV = float2(localPos.x + .025*sin(localPos.y*9), localPos.y*.21);
+                half grainSample = tex2D(_Detail, grainUV).r - .5;
+                half3 reflected = reflect(-view,n);
+                half3 roomLight = tex2D(_Environment, .5 + reflected.xy*.29).rgb;
+                half softbox = smoothstep(.68,.96, dot(reflected,normalize(half3(-.4,.57,-.72))));
+                half3 enamel = input.tint * (.32 + .67*diffuse + woodMask*grainSample*.29);
+                enamel += (.06 + metalMask*.32) * roomLight * input.tint;
+                enamel += (softbox*.26 + spec*.58 + edge*edge*.13) *
+                          lerp(half3(1,.97,.92), input.tint, metalMask) * (1 + metalMask - woodMask*.85);
+                // Recess the back wall under the rail and behind both pillars.
+                half recess = smoothstep(.45,.69,localPos.z);
+                half recessShade = smoothstep(2.46,3.32,abs(localPos.x)) + smoothstep(1.16,1.84,abs(localPos.y));
+                enamel *= 1 - recess * saturate(recessShade) * .44;
+                return fixed4(lerp(enamel, half3(1,.94,.72), lampMask),1);
                 #elif defined(PLUSH_FABRIC)
                 // Object-space nap stays attached while the child turns the doll.
                 float3 cell = floor(input.model * 142.0);

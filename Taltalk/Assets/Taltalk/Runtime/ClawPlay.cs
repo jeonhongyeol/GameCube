@@ -73,6 +73,7 @@ namespace Taltalk
             float bottom = ClawLayout.Shelf - portraitHeight * .065f;
             stage = ToyStage.Attach(page, sound, renderQuality, behindArtwork: false);
             ToyStage.Toy winner = null;
+            Transform prizeShadow = null;
             RectTransform portrait = null;
             if (stage != null) stage.ShowCabinet();
             else
@@ -87,7 +88,8 @@ namespace Taltalk
                 if (stage != null)
                 {
                     var doll = stage.ShowDoll(id, x, center, scale, !ReduceMotion);
-                    if (i == slot) winner = doll;
+                    var shade = stage.ShelfShadow(x, ClawLayout.Shelf, scale);
+                    if (i == slot) { winner = doll; prizeShadow = shade; }
                 }
                 else
                 {
@@ -113,6 +115,10 @@ namespace Taltalk
                 {
                     stage.MoveClaw(claw, x, y, grip);
                     stage.MoveToy(winner, prizeX, center + lift);
+                    float airborne = Mathf.SmoothStep(0, 1, lift * 8);
+                    if (prizeShadow != null)
+                        prizeShadow.localScale = new Vector3(1.27f, .154f, 1) * (1 - airborne);
+                    winner.Root.localRotation = Quaternion.Euler(0, 0, 3f * airborne * Mathf.Sin(lift * 32));
                     return;
                 }
                 cord.anchorMin = new Vector2(x-.003f, y);
