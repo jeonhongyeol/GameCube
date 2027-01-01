@@ -544,6 +544,7 @@ namespace Taltalk
             if (coatPaint != null) Destroy(coatPaint);
             if (plantPaint != null) Destroy(plantPaint);
             if (botanyPaint != null) Destroy(botanyPaint);
+            if (cactusPaint != null) Destroy(cactusPaint);
             if (canopyShade != null) Destroy(canopyShade);
             if (cabinetPaint != null) Destroy(cabinetPaint);
             if (windowPaint != null) Destroy(windowPaint);

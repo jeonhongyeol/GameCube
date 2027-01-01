@@ -15,6 +15,7 @@ Shader "Taltalk/TrailBotany"
         {
             CGPROGRAM
             #pragma target 3.0
+            #pragma multi_compile_local _ CACTUS_SKIN
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
@@ -50,6 +51,11 @@ Shader "Taltalk/TrailBotany"
             }
             fixed4 frag(Output i) : SV_Target
             {
+                #if defined(CACTUS_SKIN)
+                // Full-stem wrap. The old atlas stamp crushed ridge spines into ticks.
+                half cactus = 1;
+                fixed4 texel = tex2D(_MainTex, i.uv);
+                #else
                 // Painted ribs wander. A straight photo wrap reads as a machined stripe.
                 float cactusBand = step(.611, i.uv.x) * step(i.uv.x, .784) * step(.021, i.uv.y) * step(i.uv.y, .226);
                 // Keep the wander under a tile pixel. A wider swing smears the spine clusters.
@@ -58,15 +64,14 @@ Shader "Taltalk/TrailBotany"
                 i.uv.x = lerp(i.uv.x, clamp(i.uv.x, .614, .781), cactusBand);
                 i.uv.y = lerp(i.uv.y, clamp(i.uv.y, .024, .223), cactusBand);
                 fixed4 texel = tex2D(_MainTex, i.uv);
+                half cactus = step(.611, i.uv.x) * step(i.uv.x, .784) * step(.021, i.uv.y) * step(i.uv.y, .226);
+                #endif
                 clip(texel.a - .33);
                 half3 view = normalize(i.view);
                 half wrap = .74 + .26 * saturate(view.y + .35);
                 half bark = saturate((texel.r - texel.g) * 3.4) * saturate((texel.g - texel.b) * 2.2 + .15);
                 // Red caps are not bark. Keep the photographed fly-agaric colour.
                 bark *= 1 - saturate((texel.r - texel.g - .28) * 3.2);
-                // Cactus stamp lives in the atlas band at (626,22)-(802,230). Colour alone
-                // also hits sandstone and straw, so the tile decides the saguaro shade.
-                half cactus = step(.611, i.uv.x) * step(i.uv.x, .784) * step(.021, i.uv.y) * step(i.uv.y, .226);
                 bark *= 1 - cactus;
                 half foliage = saturate((texel.g - texel.r) * 2.6);
                 half dry = saturate((texel.r - .42) * (texel.g - .32) * 2.1) * (1 - foliage);
@@ -75,14 +80,16 @@ Shader "Taltalk/TrailBotany"
                 albedo *= 1 - bark * .08;
                 // Rib grooves stay visible without dropping the stem below the vista olive.
                 half groove = saturate((.36 - texel.g) * 1.8 + (.32 - texel.b));
-                albedo *= 1 - cactus * groove * .18;
+                albedo *= 1 - cactus * groove * .10;
                 half luma = (texel.r + texel.g + texel.b) * .333;
                 // Pale ridge fringe. Keep the warm hair colour; a white lift reads as a racing stripe.
-                half spine = saturate((luma - .48) * 2.8) * saturate((texel.r - texel.b) * 2.0) * cactus;
-                albedo = lerp(albedo, max(albedo, half3(.76, .72, .60)), spine * .08);
+                half spine = saturate((luma - .38) * 2.8) * saturate((texel.r - texel.b) * 2.4) * cactus;
+                albedo = lerp(albedo, max(albedo, half3(.74, .70, .54)), spine * .62);
                 // Dusty sunlit olive. Red stays beside green so the stem is not forest flesh.
-                albedo = lerp(albedo, albedo * half3(1.02, 1.00, .93) + half3(.008, .006, .002), cactus * (1 - groove) * (1 - spine) * .30);
-                albedo = max(albedo, cactus * half3(.24, .21, .12));
+                albedo = lerp(albedo, albedo * half3(1.00, 1.02, .94) + half3(.004, .008, .002), cactus * (1 - groove) * (1 - spine) * .22);
+                // Small lift only. The dedicated skin already carries the vista olive.
+                albedo *= lerp(1, .98, cactus * (1 - spine));
+                albedo = max(albedo, cactus * half3(.26, .24, .14));
                 // Fly-agaric caps stay matte. View wrap and a bright texel otherwise read as plastic.
                 half cap = saturate((texel.r - texel.g - .12) * 2.4) * saturate(texel.r - .28);
                 half capPeak = max(albedo.r, max(albedo.g, albedo.b));
@@ -95,6 +102,61 @@ Shader "Taltalk/TrailBotany"
                 leaf *= 1 - bark * .06 * saturate(1 - i.light.g);
                 leaf *= 1 - cap * .07;
                 return fixed4(lerp(leaf, _Mist, i.light.a), 1);
+            }
+            ENDCG
+        }
+        // Ridge fringe stands off the stem. Painted ticks stayed inside the silhouette.
+        Pass
+        {
+            Cull Off
+            ZWrite Off
+            CGPROGRAM
+            #pragma target 3.0
+            #pragma multi_compile_local _ CACTUS_SKIN
+            #pragma vertex fringeVert
+            #pragma fragment fringeFrag
+            #include "UnityCG.cginc"
+            sampler2D _MainTex;
+            half3 _Mist;
+            struct FringeIn
+            {
+                float4 vertex : POSITION;
+                float3 normal : NORMAL;
+                float2 uv : TEXCOORD0;
+                fixed4 color : COLOR;
+            };
+            struct FringeOut
+            {
+                float4 pos : SV_POSITION;
+                float2 uv : TEXCOORD0;
+                half4 light : TEXCOORD1;
+            };
+            FringeOut fringeVert(FringeIn v)
+            {
+                FringeOut o;
+                #if defined(CACTUS_SKIN)
+                float crest = pow(saturate(cos(v.uv.x * 12.0 * 6.2831853)), 3.0);
+                v.vertex.xyz += normalize(v.normal) * (.022 * crest);
+                #else
+                v.vertex.xyz += v.normal * 0;
+                #endif
+                o.pos = UnityObjectToClipPos(v.vertex);
+                o.uv = v.uv;
+                o.light = v.color;
+                o.light.a = .58 * smoothstep(13, 35, o.pos.w);
+                return o;
+            }
+            fixed4 fringeFrag(FringeOut i) : SV_Target
+            {
+                #if !defined(CACTUS_SKIN)
+                clip(-1);
+                #endif
+                fixed4 texel = tex2D(_MainTex, i.uv);
+                half luma = (texel.r + texel.g + texel.b) * .333;
+                half spine = saturate((luma - .36) * 3.0) * saturate((texel.r - texel.b) * 2.2);
+                clip(spine - .10);
+                half3 hair = max(texel.rgb, half3(.62, .58, .42)) * i.light.rgb;
+                return fixed4(lerp(hair, _Mist, i.light.a), 1);
             }
             ENDCG
         }

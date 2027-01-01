@@ -155,25 +155,26 @@ namespace Taltalk.Editor
             string name = Path.GetFileNameWithoutExtension(assetPath);
             bool sky = name.StartsWith("NatureSky", StringComparison.Ordinal);
             bool leaves = name == "TrailFoliage";
+            bool cactusSkin = name == "TrailCactus";
             bool surface = name is "TrailSoil" or "TrailMoss" or "TrailSand";
             bool channels = name is "TrailSoilDetail" or "TrailMossDetail" or "TrailSandDetail"
                 or "TrailVariation" or "NatureDetail";
-            if (sky || leaves || surface || channels)
+            if (sky || leaves || cactusSkin || surface || channels)
             {
                 // Packed AO and roughness aren't transparency. Colour dilation or
                 // gamma correction would corrupt the normal and roughness channels.
                 importer.mipmapEnabled = true;
                 importer.sRGBTexture = !channels;
-                importer.alphaSource = channels || leaves ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
+                importer.alphaSource = channels || leaves || cactusSkin ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
                 importer.alphaIsTransparency = leaves;
                 importer.wrapModeU = leaves ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
-                importer.wrapModeV = sky || leaves ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+                importer.wrapModeV = sky || leaves || cactusSkin ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
                 importer.filterMode = FilterMode.Trilinear;
                 importer.anisoLevel = surface || channels ? 2 : 1;
                 var mobile = importer.GetPlatformTextureSettings("Android");
                 mobile.overridden = true;
                 mobile.maxTextureSize = 1024;
-                mobile.format = channels || leaves ? TextureImporterFormat.ETC2_RGBA8 : TextureImporterFormat.ETC2_RGB4;
+                mobile.format = channels || leaves || cactusSkin ? TextureImporterFormat.ETC2_RGBA8 : TextureImporterFormat.ETC2_RGB4;
                 mobile.compressionQuality = 100;
                 importer.SetPlatformTextureSettings(mobile);
                 return;

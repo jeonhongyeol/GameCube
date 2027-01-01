@@ -489,6 +489,7 @@ namespace Taltalk
 
             adventureAge += Mathf.Min(delta, .05f);
             if (botanyPaint != null) botanyPaint.SetFloat("_Seconds", adventureMotion ? adventureAge : 0);
+            if (cactusPaint != null) cactusPaint.SetFloat("_Seconds", adventureMotion ? adventureAge : 0);
             if (canopyShade != null) canopyShade.SetFloat("_Seconds", adventureMotion ? adventureAge : 0);
             if (lantern != null) lantern.SetFloat("_Seconds", adventureMotion ? adventureAge : 0);
             Vector3 foot = new Vector3(trail.GuideX, 0, trail.Position);

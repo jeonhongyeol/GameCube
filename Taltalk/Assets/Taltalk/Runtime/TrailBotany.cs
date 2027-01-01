@@ -5,13 +5,14 @@ namespace Taltalk
 {
     internal sealed partial class ToyStage
     {
-        private Material botanyPaint, canopyShade;
+        private Material botanyPaint, canopyShade, cactusPaint;
 
         internal void BuildBotany(int region, int seed, bool high)
         {
             if (botanyPaint != null) return;
             var effect = Resources.Load<Shader>("Taltalk/TrailBotany");
             var atlas = Resources.Load<Texture2D>("Taltalk/TrailFoliage");
+            var skin = Resources.Load<Texture2D>("Taltalk/TrailCactus");
             if (!effect || !effect.isSupported || !atlas) return;
             botanyPaint = new Material(effect) { mainTexture = atlas };
             botanyPaint.SetColor("_Mist", horizon);
@@ -24,6 +25,14 @@ namespace Taltalk
                 Model(root, mesh.name, mesh, Color.white).GetComponent<MeshRenderer>().sharedMaterial = paint;
             }
             Attach(batch.Surface(), botanyPaint);
+            // Saguaro skin is its own wrap. The atlas stamp is too small for ridge spines.
+            if (region == 1 && skin)
+            {
+                cactusPaint = new Material(effect) { mainTexture = skin };
+                cactusPaint.EnableKeyword("CACTUS_SKIN");
+                cactusPaint.SetColor("_Mist", horizon);
+                Attach(batch.CactusSurface(), cactusPaint);
+            }
             if (high && region != 1)
             {
                 var shadeShader = Resources.Load<Shader>("Taltalk/CanopyShade");
@@ -63,6 +72,10 @@ namespace Taltalk
             private readonly List<Vector2> shadeUV = new List<Vector2>(368);
             private readonly List<int> shadeIndices = new List<int>(552);
             private readonly List<int> crowns = new List<int>(96);
+            private readonly List<Vector3> cactusPoints = new List<Vector3>(4096);
+            private readonly List<Color32> cactusColors = new List<Color32>(4096);
+            private readonly List<Vector2> cactusUv = new List<Vector2>(4096);
+            private readonly List<int> cactusIndices = new List<int>(8192);
 
             // Pixel bounds from build_botany.py, inset so neighbouring mips stay apart.
             private static readonly Rect Wood = new Rect(16, 528, 480, 480);
@@ -107,6 +120,21 @@ namespace Taltalk
                 if (linear) light = light.linear;
                 light.a = bend;
                 colors.Add(light);
+            }
+
+            private void SkinVertex(Vector3 p, float u, float v, Color light, float bend = 0)
+            {
+                cactusPoints.Add(p);
+                cactusUv.Add(new Vector2(u, v));
+                if (linear) light = light.linear;
+                light.a = bend;
+                cactusColors.Add(light);
+            }
+
+            private void SkinQuad(int a, int b, int c, int d)
+            {
+                cactusIndices.Add(a); cactusIndices.Add(b); cactusIndices.Add(c);
+                cactusIndices.Add(a); cactusIndices.Add(c); cactusIndices.Add(d);
             }
 
             private static void Quad(List<int> triangles, int a, int b, int c, int d)
@@ -403,61 +431,54 @@ namespace Taltalk
                     // Rib depth wanders up the stem. A constant flute reads as a machined pipe.
                     float fluteHere = fluteAmp * (.78f + .22f * Mathf.Sin(t * 7.6f + phase)
                         + .10f * Mathf.Sin(t * 15.2f + phase * 1.7f));
-                    int first = points.Count;
+                    int first = cactusPoints.Count;
                     for (int i = 0; i <= sides; i++)
                     {
                         float u = (float)i / sides;
-                        float angle = 2f * Mathf.PI * u + phase + .74f * Mathf.Sin(t * 3.1f + phase)
-                            + .36f * Mathf.Sin(t * 7.2f + phase * 1.3f) + .22f * Mathf.Sin(u * 8.6f + t * 2.7f);
+                        // Crests follow the skin UVs so the pale ridge fringe stays on the rib.
+                        float angle = 2f * Mathf.PI * u + phase;
                         var radial = east * Mathf.Cos(angle) + north * Mathf.Sin(angle);
-                        // Rounded ribs locked to the wrap so the pale clusters sit on the crest.
-                        float ribId = Mathf.Floor(u * ribs);
-                        float snake = .68f * Mathf.Sin(t * 4.7f + ribId * 1.7f + phase)
-                            + .30f * Mathf.Sin(t * 10.2f + ribId * 2.1f);
-                        float wave = Mathf.Sin(ribs * 2f * Mathf.PI * u + snake);
+                        float wave = Mathf.Cos(ribs * 2f * Mathf.PI * u);
                         float ribBias = .86f + .14f * Mathf.Sin(angle * 3.0f + phase + t * 4.4f);
-                        float flute = fluteHere * ribBias * Mathf.Sign(wave) * Mathf.Pow(Mathf.Abs(wave), .78f)
-                            + .012f * Mathf.Cos(5f * angle + phase * .4f + t * 2.1f);
+                        float flute = fluteHere * ribBias * wave;
                         float sun = Mathf.Clamp01(.52f - radial.x * .58f + radial.y * .46f - radial.z * .22f);
                         float ridge = Mathf.Clamp01(flute / Mathf.Max(fluteHere, .001f));
                         var light = tint * (.92f + .08f * sun + .04f * ridge - .03f * (1f - ridge));
-                        Vertex(center + radial * (radius * (1f + flute)), Cactus, SkinUV(u, 1.05f), SkinUV(t, 1.35f), light, bend * t);
+                        SkinVertex(center + radial * (radius * (1f + flute)), u, t, light, bend * t);
                     }
                     if (previous >= 0)
                     {
                         for (int i = 0; i < sides; i++)
-                            Quad(indices, previous + i, first + i, previous + i + 1, first + i + 1);
+                            SkinQuad( previous + i, first + i, previous + i + 1, first + i + 1);
                     }
                     previous = first;
                     last = first;
                 }
-                // Ridge fringe lives on the wrap. Separate needle quads read as broken ticks.
                 if (!close) return;
                 int crown = last;
                 const int crownRows = 7;
                 for (int row = 1; row <= crownRows; row++)
                 {
                     float angle = row * (Mathf.PI * .5f) / crownRows;
-                    int first = points.Count;
+                    int first = cactusPoints.Count;
                     for (int i = 0; i <= sides; i++)
                     {
-                        Vector3 radial = points[last + i] - c;
+                        Vector3 radial = cactusPoints[last + i] - c;
                         float crownAngle = 2f * Mathf.PI * i / sides + phase;
                         float crownFlute = .072f * Mathf.Sin(ribs * 2f * Mathf.PI * i / sides) * Mathf.Cos(angle);
                         Vector3 crownRadial = radial.sqrMagnitude > 1e-6f ? radial.normalized : east;
-                        Vertex(c + (radial + crownRadial * (tip * crownFlute)) * Mathf.Cos(angle) + axis * (tip * 1.08f * Mathf.Sin(angle)),
-                            Cactus, SkinUV((float)i / sides, 1.05f), SkinUV(1f - .02f * row, 1.35f), tint * (.92f + .03f * Mathf.Sin(angle)), bend);
-                        if (i > 0) Quad(indices, crown + i - 1, first + i - 1, first + i, crown + i);
+                        SkinVertex(c + (radial + crownRadial * (tip * crownFlute)) * Mathf.Cos(angle) + axis * (tip * 1.08f * Mathf.Sin(angle)), (float)i / sides, 1f - .02f * row, tint * (.92f + .03f * Mathf.Sin(angle)), bend);
+                        if (i > 0) SkinQuad( crown + i - 1, first + i - 1, first + i, crown + i);
                     }
                     crown = first;
                 }
-                int peak = points.Count;
-                Vertex(c + axis * (tip * 1.10f), Cactus, SkinUV(.5f, 1.05f), SkinUV(.87f, 1.35f), tint * 1.02f, bend);
+                int peak = cactusPoints.Count;
+                SkinVertex(c + axis * (tip * 1.10f), .5f, .87f, tint * 1.02f, bend);
                 for (int i = 0; i < sides; i++)
                 {
-                    indices.Add(crown + i);
-                    indices.Add(peak);
-                    indices.Add(crown + i + 1);
+                    cactusIndices.Add(crown + i);
+                    cactusIndices.Add(peak);
+                    cactusIndices.Add(crown + i + 1);
                 }
             }
 
@@ -502,30 +523,25 @@ namespace Taltalk
                         north = turn * north;
                         axis = next;
                     }
-                    int first = points.Count;
+                    int first = cactusPoints.Count;
                     float v = station / (float)(centers.Length - 1);
                     for (int i = 0; i <= sides; i++)
                     {
                         float u = (float)i / sides;
-                        float angle = 2 * Mathf.PI * u + phase + .52f * Mathf.Sin(v * 4.2f + phase)
-                            + .24f * Mathf.Sin(v * 9.4f + phase * 1.4f);
+                        float angle = 2 * Mathf.PI * u + phase;
                         var radial = east * Mathf.Cos(angle) + north * Mathf.Sin(angle);
                         float fluteHere = fluteAmp * (.84f + .24f * Mathf.Sin(v * 8.1f + phase));
-                        float ribId = Mathf.Floor(u * ribs);
-                        float snake = .58f * Mathf.Sin(v * 5.1f + ribId * 1.6f + phase)
-                            + .26f * Mathf.Sin(v * 10.4f + ribId * 2.2f);
-                        float wave = Mathf.Sin(ribs * 2f * Mathf.PI * u + snake);
-                        float flute = fluteHere * Mathf.Sign(wave) * Mathf.Pow(Mathf.Abs(wave), .78f)
-                            + .010f * Mathf.Cos(5 * angle + phase * .4f);
+                        float wave = Mathf.Cos(ribs * 2f * Mathf.PI * u);
+                        float flute = fluteHere * wave;
                         float sun = Mathf.Clamp01(.52f - radial.x * .58f + radial.y * .46f - radial.z * .22f);
                         float ridge = Mathf.Clamp01(flute / Mathf.Max(fluteHere, .001f));
                         var light = tint * (.92f + .08f * sun + .04f * ridge - .03f * (1f - ridge));
-                        Vertex(centers[station] + radial * (radii[station] * (1 + flute)), Cactus, SkinUV(u, 1.05f), SkinUV(v, 1.35f), light, bend * v);
+                        SkinVertex(centers[station] + radial * (radii[station] * (1 + flute)), u, v, light, bend * v);
                     }
                     if (previous >= 0)
                     {
                         for (int i = 0; i < sides; i++)
-                            Quad(indices, previous + i, first + i, previous + i + 1, first + i + 1);
+                            SkinQuad( previous + i, first + i, previous + i + 1, first + i + 1);
                     }
                     previous = first;
                     lastRing = first;
@@ -537,23 +553,22 @@ namespace Taltalk
                 for (int row = 1; row <= 4; row++)
                 {
                     float angle = row * (Mathf.PI * .5f) / 4;
-                    int first = points.Count;
+                    int first = cactusPoints.Count;
                     for (int i = 0; i <= sides; i++)
                     {
-                        Vector3 radial = points[lastRing + i] - tip;
-                        Vertex(tip + radial * Mathf.Cos(angle) + axis * (tipRadius * .92f * Mathf.Sin(angle)),
-                            Cactus, SkinUV((float)i / sides, 1.05f), SkinUV(1 - .03f * row, 1.35f), tint * (.92f + .03f * row), bend);
-                        if (i > 0) Quad(indices, crown + i - 1, first + i - 1, crown + i, first + i);
+                        Vector3 radial = cactusPoints[lastRing + i] - tip;
+                        SkinVertex(tip + radial * Mathf.Cos(angle) + axis * (tipRadius * .92f * Mathf.Sin(angle)), (float)i / sides, 1 - .03f * row, tint * (.92f + .03f * row), bend);
+                        if (i > 0) SkinQuad( crown + i - 1, first + i - 1, crown + i, first + i);
                     }
                     crown = first;
                 }
-                int peak = points.Count;
-                Vertex(tip + axis * (tipRadius * .94f), Cactus, SkinUV(.5f, 1.05f), SkinUV(.87f, 1.35f), tint, bend);
+                int peak = cactusPoints.Count;
+                SkinVertex(tip + axis * (tipRadius * .94f), .5f, .87f, tint, bend);
                 for (int i = 0; i < sides; i++)
                 {
-                    indices.Add(crown + i);
-                    indices.Add(peak);
-                    indices.Add(crown + i + 1);
+                    cactusIndices.Add(crown + i);
+                    cactusIndices.Add(peak);
+                    cactusIndices.Add(crown + i + 1);
                 }
             }
 
@@ -709,6 +724,22 @@ namespace Taltalk
                         if (bank || r > .11f) Contact(p,r*1.66f,r*1.28f);
                     }
                 }
+            }
+
+            internal Mesh CactusSurface()
+            {
+                var mesh = new Mesh { name = "Trail • saguaro skin" };
+                if (cactusPoints.Count > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                mesh.SetVertices(cactusPoints);
+                mesh.SetUVs(0, cactusUv);
+                mesh.SetColors(cactusColors);
+                mesh.SetTriangles(cactusIndices, 0);
+                mesh.RecalculateNormals();
+                var bounds = mesh.bounds;
+                bounds.Expand(.16f);
+                mesh.bounds = bounds;
+                mesh.UploadMeshData(true);
+                return mesh;
             }
 
             internal Mesh Surface()
