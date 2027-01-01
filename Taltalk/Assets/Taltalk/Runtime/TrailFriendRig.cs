@@ -379,9 +379,9 @@ namespace Taltalk
                 if (comb.sqrMagnitude < .2f) comb = Vector3.down;
                 comb.Normalize();
                 if (comb.y > 0f) comb = -comb;
-                // Front faces keep the shaded short coat. Mesh tufts stay on the silhouette.
+                // Front and three-quarter faces keep the shaded short coat. Tufts stay on the silhouette.
                 float edge = 1f - Mathf.Abs(n.z);
-                if (edge < .62f && n.y > -.20f) continue;
+                if (edge < .78f && n.y > -.20f) continue;
                 // Wing membranes stay smooth. Alpha 220 marks those sheets.
                 if (paint.a < 240) continue;
                 float luma = (paint.r * .30f + paint.g * .59f + paint.b * .11f) / 255f;
