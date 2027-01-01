@@ -62,11 +62,21 @@ Shader "Taltalk/TrailBotany"
                 half3 albedo = texel.rgb;
                 albedo *= lerp(half3(1,1,1), half3(.78,.72,.62), bark);
                 albedo *= 1 - bark * .08;
+                // Rib grooves and pale spine clusters on the cactus wrap.
+                half cactus = saturate((texel.g - texel.r) * 1.7) * saturate(texel.g - .16) * (1 - bark);
+                half groove = saturate(.55 - texel.g);
+                albedo *= 1 - cactus * groove * .16;
+                half spine = saturate((texel.r + texel.g + texel.b) * .333 - .58) * cactus;
+                albedo += spine * half3(.08, .07, .04);
+                // Fly-agaric caps stay matte; the photographed red should not read as plastic.
+                half cap = saturate((texel.r - texel.g - .18) * 2.6) * saturate(texel.r - .35);
+                wrap = lerp(wrap, .90 + .08 * saturate(view.y), cap);
                 half3 leaf = albedo * i.light.rgb * wrap;
                 // Bark stays matte; leaves and dry blades pick up a little transmitted light.
-                leaf += albedo * i.light.rgb * half3(.08, .12, .04) * foliage * saturate(1 - view.y);
+                leaf += albedo * i.light.rgb * half3(.08, .12, .04) * foliage * saturate(1 - view.y) * (1 - cap);
                 leaf += albedo * i.light.rgb * half3(.07, .06, .03) * dry * saturate(.55 - view.y);
                 leaf *= 1 - bark * .06 * saturate(1 - i.light.g);
+                leaf *= 1 - cap * .05;
                 return fixed4(lerp(leaf, _Mist, i.light.a), 1);
             }
             ENDCG

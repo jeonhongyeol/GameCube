@@ -183,15 +183,16 @@ namespace Taltalk
                 => Limb(a, b, c, root, waist, tip, sides, Wood, Color.white, 0);
 
             private void Limb(Vector3 a, Vector3 b, Vector3 c, float root, float waist, float tip, int sides,
-                Rect tile, Color tint, float bend)
+                Rect tile, Color tint, float bend, bool close = true)
             {
                 Vector3 axis = (c - a).normalized;
                 Vector3 east = Vector3.Cross(axis, Mathf.Abs(axis.z) < .88f ? Vector3.forward : Vector3.right).normalized;
                 Vector3 north = Vector3.Cross(east, axis);
                 float phase = Range(0, 6);
                 bool cactus = tile.Equals(Cactus);
-                float fluteAmp = cactus ? .055f : .21f;
-                int ribs = cactus ? Mathf.Min(10, sides / 3) : 8;
+                // Saguaro girth stays under .4, so the wood rule used to start v at .29 and crush the photographed ribs.
+                float fluteAmp = cactus ? .11f : .21f;
+                int ribs = cactus ? 10 : 8;
                 if (cactus) sides = Mathf.Max(sides, high ? 24 : 16);
                 int capStart = points.Count;
                 for (int i = 0; i <= sides; i++)
@@ -200,19 +201,22 @@ namespace Taltalk
                     float angle = 2 * Mathf.PI * u + phase;
                     var r = (east * Mathf.Cos(angle) + north * Mathf.Sin(angle));
                     float flute = fluteAmp * Mathf.Sin(ribs * angle + phase)
-                        + (cactus ? .05f : .07f) * Mathf.Cos((cactus ? 5 : 3) * angle + phase * .4f)
+                        + (cactus ? .028f : .07f) * Mathf.Cos((cactus ? 5 : 3) * angle + phase * .4f)
                         + (cactus ? 0 : .035f) * Mathf.Sin(11 * angle);
                     float wrap = -r.x * .62f - r.z * .48f + r.y * .62f;
-                    var light = tint * ((cactus ? .70f : .58f) + (cactus ? .28f : .34f) * wrap + flute * (cactus ? .55f : .62f));
+                    // Near-white tint keeps spine clusters from going muddy olive.
+                    var light = tint * ((cactus ? .90f : .58f) + (cactus ? .12f : .34f) * wrap + flute * (cactus ? .62f : .62f));
                     int n = points.Count;
-                    Vertex(a + r * (root * (1 + flute * 1.6f)), tile, u, root > .4f ? 0 : .29f, light * .82f);
+                    float v0 = cactus || root > .4f ? 0 : .29f;
+                    Vertex(a + r * (root * (1 + flute * (cactus ? 1.2f : 1.6f))), tile, u, v0, light * (cactus ? .96f : .82f));
                     Vertex(b + r * (waist * (1 + flute)), tile, u, .51f, light, bend * .35f);
                     Vertex(c + r * (tip * (1 + flute)), tile, u, 1, light, bend);
                     if (i == 0) continue;
                     Quad(indices, n-3, n-2, n+1, n);
                     Quad(indices, n-2, n-1, n+2, n+1);
                 }
-                if (!cactus) return;
+                if (cactus) Spines(a, b, c, root, waist, tip, east, north, axis, phase, ribs);
+                if (!cactus || !close) return;
                 // Round the open end with two rings and a crown, sharing the stem seam.
                 int previous = capStart + 2, stride = 3;
                 for (int row = 1; row <= 2; row++)
@@ -327,11 +331,54 @@ namespace Taltalk
                 }
             }
 
+            // Photographed spines vanish below a pixel once the skin wraps a thin stem.
+            // Short solid needles keep the silhouette spiny at trail distance.
+            private void Spines(Vector3 a, Vector3 b, Vector3 c, float root, float waist, float tip,
+                Vector3 east, Vector3 north, Vector3 axis, float phase, int ribs)
+            {
+                int bands = high ? 6 : 4;
+                float needle = high ? .038f : .028f;
+                Color spine = new Color(.93f, .88f, .72f);
+                for (int band = 1; band < bands; band++)
+                {
+                    float t = band / (float)bands;
+                    Vector3 center = t < .5f ? Vector3.Lerp(a, b, t * 2f) : Vector3.Lerp(b, c, (t - .5f) * 2f);
+                    float radius = t < .5f ? Mathf.Lerp(root, waist, t * 2f) : Mathf.Lerp(waist, tip, (t - .5f) * 2f);
+                    for (int rib = 0; rib < ribs; rib++)
+                    {
+                        float angle = phase + rib * (Mathf.PI * 2f / ribs);
+                        var radial = east * Mathf.Cos(angle) + north * Mathf.Sin(angle);
+                        var side = Vector3.Cross(radial, axis).normalized * .0055f;
+                        var bas = center + radial * (radius * 1.03f);
+                        var point = bas + radial * needle + axis * .006f;
+                        int n = points.Count;
+                        Vertex(bas - side, Cactus, .5f, .5f, spine);
+                        Vertex(bas + side, Cactus, .5f, .5f, spine);
+                        Vertex(point, Cactus, .5f, .5f, spine * 1.04f);
+                        indices.Add(n); indices.Add(n + 1); indices.Add(n + 2);
+                    }
+                }
+            }
+
+            private void Agave(Vector3 p, float size, Color tint)
+            {
+                p = KeepBank(p, size * .72f);
+                int leaves = high ? 8 : 5;
+                for (int i = 0; i < leaves; i++)
+                {
+                    float angle = i * (Mathf.PI * 2f / leaves) + Range(-.14f, .14f);
+                    float lean = Range(.42f, .92f) * (i % 2 == 0 ? 1f : -1f);
+                    Spray(p, Fan, size * Range(.52f, .82f), size * Range(.62f, .98f), angle, lean, tint * Range(.9f, 1.04f), .1f);
+                }
+                Spray(p + Vector3.up * .01f, Fan, size * .62f, size * .9f, Range(-.35f, .35f), Range(-.12f, .12f), tint, .08f);
+                Contact(p, size * .7f, size * .55f);
+            }
+
             private void Saguaro(Vector3 p, float height, float girth)
             {
                 p = KeepBank(p, girth * 2.4f);
-                Color flesh = new Color(.90f,.96f,.86f) * Range(.86f, 1.02f);
-                int sides = high ? 20 : 14;
+                Color flesh = new Color(.96f,.98f,.92f) * Range(.92f, 1.02f);
+                int sides = high ? 24 : 16;
                 var waist = p + new Vector3(Range(-.05f,.05f), height * .52f, Range(-.04f,.04f));
                 var tip = waist + new Vector3(Range(-.06f,.06f), height * .48f, Range(-.04f,.04f));
                 Limb(p - Vector3.up * .04f, waist, tip, girth, girth * .94f, girth * .58f, sides, Cactus, flesh, .11f);
@@ -340,9 +387,11 @@ namespace Taltalk
                 {
                     float side = random.NextDouble() < .5 ? -1f : 1f;
                     var joint = Vector3.Lerp(p, waist, Range(.42f,.62f)) + new Vector3(side * girth * .7f, 0, 0);
-                    var elbow = joint + new Vector3(side * girth * 1.5f, girth * .4f, Range(-.08f,.08f));
-                    var arm = elbow + new Vector3(side * .04f, height * Range(.28f,.42f), 0);
-                    Limb(joint, elbow, arm, girth * .62f, girth * .5f, girth * .32f, high ? 12 : 8, Cactus, flesh * .94f, .09f);
+                    var elbow = joint + new Vector3(side * girth * 1.35f, girth * .15f, Range(-.08f,.08f));
+                    var rise = elbow + new Vector3(side * girth * .55f, height * Range(.16f,.24f), 0);
+                    var arm = rise + new Vector3(side * .03f, height * Range(.16f,.24f), 0);
+                    Limb(joint, elbow, rise, girth * .62f, girth * .52f, girth * .42f, high ? 14 : 10, Cactus, flesh * .96f, .06f, false);
+                    Limb(elbow, rise, arm, girth * .50f, girth * .40f, girth * .30f, high ? 14 : 10, Cactus, flesh * .94f, .08f);
                 }
             }
 
@@ -388,11 +437,9 @@ namespace Taltalk
                         if (desert)
                         {
                             if (i%2 == 0) Saguaro(bank, Range(1.05f, 2.15f), Range(.16f, .28f));
-                            Spray(verge, Fan, Range(.78f, 1.22f), Range(.46f, .74f), Range(-.5f,.5f), 0,
-                                new Color(.92f,.96f,.86f) * Range(.86f,1.02f), .16f);
+                            Agave(verge, Range(.46f, .72f), new Color(.94f,.98f,.90f) * Range(.9f,1.02f));
                             if (i%3 == 0)
-                                Spray(bank, Fan, Range(.96f, 1.42f), Range(.54f, .84f), Range(-.6f,.6f), 0,
-                                    new Color(.88f,.94f,.82f) * Range(.88f,1), .14f);
+                                Agave(bank, Range(.58f, .86f), new Color(.90f,.96f,.86f) * Range(.88f,1));
                             if (i%2 == 1)
                                 Spray(verge + Vector3.forward * Range(-.2f,.2f), Straw, Range(.28f,.5f), Range(.16f,.3f),
                                     Range(-.7f,.7f), 0, new Color(.96f,.90f,.74f) * Range(.82f,1), .36f);
