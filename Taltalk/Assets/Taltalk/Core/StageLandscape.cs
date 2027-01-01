@@ -431,15 +431,21 @@ namespace Taltalk.Core
                 float size=i%2==0 ? .81f : .48f;
                 var baseOfMushroom=new Vector3(x,Ground(x,z),z);
                 int start = mesh.Vertices.Count;
-                mesh.Oval(baseOfMushroom+Vector3.UnitY*(size*.45f),new Vector3(.18f,.48f,.19f)*size,0xD7BD9F,12,6);
+                mesh.Oval(baseOfMushroom+Vector3.UnitY*(size*.18f),new Vector3(.24f,.08f,.22f)*size,0xC4A882,14,6);
+                mesh.Oval(baseOfMushroom+Vector3.UnitY*(size*.46f),new Vector3(.16f,.50f,.17f)*size,0xE6D3B4,16,8);
+                mesh.Oval(baseOfMushroom+Vector3.UnitY*(size*.62f),new Vector3(.20f,.045f,.19f)*size,0xF3E6CF,16,5);
                 var cap=baseOfMushroom+Vector3.UnitY*(size*.93f);
-                mesh.Oval(cap,new Vector3(.60f,.23f,.48f)*size,0x96635C,14,7);
-                mesh.Oval(cap+Vector3.UnitY*(size*.15f),new Vector3(.58f,.38f,.47f)*size,0xDC7965,14,7);
-                for (int spot=0;spot<4;spot++)
+                mesh.Oval(cap,new Vector3(.62f,.16f,.50f)*size,0xC9B08A,18,8);
+                mesh.Oval(cap+Vector3.UnitY*(size*.14f),new Vector3(.56f,.34f,.45f)*size,0xC4543C,20,10);
+                mesh.Oval(cap+Vector3.UnitY*(size*.02f),new Vector3(.50f,.06f,.40f)*size,0xE7D2AE,16,5);
+                for (int spot=0;spot<11;spot++)
                 {
-                    float angle=(.23f+spot*.67f)*MathF.PI;
-                    var offset=new Vector3(MathF.Cos(angle)*.34f,.398f,MathF.Sin(angle)*.26f)*size;
-                    mesh.Oval(cap+offset,new Vector3(.071f,.035f,.065f)*size,0xFDE7AE,8,5);
+                    float angle=spot*2.399963f;
+                    float ring=.16f + (spot%3)*.11f;
+                    float lift=.30f + (spot%4)*.035f;
+                    var offset=new Vector3(MathF.Cos(angle)*ring,.36f+lift*.08f,MathF.Sin(angle)*ring*.78f)*size;
+                    float speck=(.034f + (spot%3)*.012f)*size;
+                    mesh.Oval(cap+offset,new Vector3(speck,speck*.42f,speck*.92f),0xF6E7C4,8,5);
                 }
                 mesh.Breeze(start, baseOfMushroom, .052f, 1.65f);
             }

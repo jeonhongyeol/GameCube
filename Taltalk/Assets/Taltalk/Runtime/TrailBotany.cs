@@ -310,24 +310,42 @@ namespace Taltalk
             private void Rock(Vector3 p, float radius, bool moss)
             {
                 Rect tile = moss ? Moss : Stone;
-                Color tint = moss ? Color.white : region == 1 ? new Color(.96f,.74f,.52f) : new Color(.86f,.80f,.68f);
+                Color tint = moss ? Color.white : region == 1 ? new Color(.98f,.70f,.48f) : new Color(.86f,.80f,.68f);
                 tint *= Range(.77f,1);
                 p = KeepBank(p, radius * 1.05f);
+                // Desert mesas are layered sandstone. Extra rings keep the silhouette from reading as a six-sided chip.
+                int sides = high ? 10 : 8;
+                float h = radius * Range(.46f,.88f);
+                float squash = Range(.74f, .96f);
+                float yaw = Range(0, 6);
                 int apex = points.Count;
-                float h = radius * Range(.41f,.83f);
-                Vertex(p + new Vector3(-.17f*radius,h,0), tile, .5f,.5f, tint);
-                for (int i = 0; i < 6; i++)
+                Vertex(p + new Vector3(-.11f*radius, h, .04f*radius), tile, .5f, .62f, tint * 1.04f);
+                for (int ring = 0; ring < 3; ring++)
                 {
-                    float a = i * Mathf.PI / 3;
-                    float x = Mathf.Cos(a), z = Mathf.Sin(a);
-                    var r = new Vector3(x,0,z*.82f) * (radius * Range(.8f,1.18f));
-                    int n = points.Count;
-                    Vertex(p + r*.78f + Vector3.up*(h*Range(.48f,.8f)), tile,
-                        .5f+.34f*x, .5f+.34f*z, tint*(.77f-.18f*x-.09f*z));
-                    Vertex(p + r - Vector3.up*.025f, tile, .5f+.5f*x, .5f+.5f*z, tint*.47f);
-                    int next = i == 5 ? apex+1 : n+2;
-                    indices.Add(apex); indices.Add(n); indices.Add(next);
-                    Quad(indices, n, n+1, next+1, next);
+                    float t = (ring + 1) / 3f;
+                    float y = h * (1f - t) * (ring == 2 ? .02f : .92f);
+                    float band = ring == 1 ? .18f : 0f;
+                    for (int i = 0; i < sides; i++)
+                    {
+                        float a = yaw + i * (Mathf.PI * 2f / sides);
+                        float x = Mathf.Cos(a), z = Mathf.Sin(a);
+                        float reach = radius * Mathf.Lerp(.42f, 1.08f, t) * Range(.86f, 1.12f);
+                        var offset = new Vector3(x * reach, y - band * radius * .08f, z * reach * squash);
+                        float shade = .58f + .28f * (1f - t) - .12f * x - .06f * z;
+                        if (region == 1 && ring == 1) shade *= .86f;
+                        Vertex(p + offset, tile, .5f + .46f * x, .28f + .42f * (1f - t) + .08f * z, tint * shade);
+                    }
+                }
+                for (int i = 0; i < sides; i++)
+                {
+                    int next = (i + 1) % sides;
+                    indices.Add(apex); indices.Add(apex + 1 + i); indices.Add(apex + 1 + next);
+                    for (int ring = 0; ring < 2; ring++)
+                    {
+                        int a = apex + 1 + ring * sides + i;
+                        int b = apex + 1 + ring * sides + next;
+                        Quad(indices, a, a + sides, b + sides, b);
+                    }
                 }
             }
 
@@ -453,12 +471,21 @@ namespace Taltalk
                                 Spray(verge + Vector3.forward * .18f, Bloom, Range(.42f,.62f), Range(.38f,.58f),
                                     Range(-.5f,.5f), 0, Color.white, .34f);
                             if (i%3 == 1)
-                                Spray(bank, Cap, Range(.42f,.64f), Range(.34f,.54f), Range(-.35f,.35f), 0,
-                                    Color.white * Range(.90f,1.04f), .06f);
+                            {
+                                float face = Range(-.35f,.35f);
+                                Color capTint = Color.white * Range(.90f,1.04f);
+                                Spray(bank, Cap, Range(.42f,.64f), Range(.34f,.54f), face, 0, capTint, .06f);
+                                Spray(bank, Cap, Range(.40f,.60f), Range(.32f,.50f), face + 1.18f, .08f, capTint * .94f, .05f);
+                            }
                             if (high && i%5 == 2)
-                                Spray(bank + new Vector3(side*Range(.08f,.22f),0,Range(-.16f,.16f)), Cap,
-                                    Range(.28f,.42f), Range(.24f,.36f), Range(-.4f,.4f), 0,
+                            {
+                                var small = bank + new Vector3(side*Range(.08f,.22f),0,Range(-.16f,.16f));
+                                float face = Range(-.4f,.4f);
+                                Spray(small, Cap, Range(.28f,.42f), Range(.24f,.36f), face, 0,
                                     new Color(.96f,.94f,.90f), .05f);
+                                Spray(small, Cap, Range(.26f,.38f), Range(.22f,.34f), face + 1.12f, .06f,
+                                    new Color(.92f,.90f,.86f), .04f);
+                            }
                             if (high && i%4 == 0)
                                 Spray(bank, Fern, Range(.7f,1.05f), Range(.5f,.78f), Range(-.5f,.5f), 0,
                                     new Color(.86f,.94f,.80f), .3f);

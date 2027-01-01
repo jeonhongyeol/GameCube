@@ -99,6 +99,10 @@ Shader "Taltalk/StageLandscape"
                         half4 grain = tex2D(_Detail,input.local.xy*.67+input.local.z*float2(.46,.26));
                         surface *= .77 + .26*grain.b + .2*grain.g;
                     }
+                    // Fly-agaric caps stay matte. Smooth red ovals otherwise read as plastic.
+                    half cap = saturate((input.tint.r - input.tint.g - .16) * 3.1) * saturate(input.tint.r - .42);
+                    half pore = sin(input.local.x * 27.0 + input.local.z * 19.0) * sin(input.local.y * 23.0);
+                    surface = lerp(surface, input.tint * (.58 + .30 * facingLight) * (1 + .05 * pore), cap * .55);
                 }
                 half haze = 1-exp2(-.033*max(0,input.local.z-4));
                 return fixed4(lerp(surface, _Horizon.rgb, haze), 1);

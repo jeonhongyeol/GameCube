@@ -57,7 +57,13 @@ def materials():
     paste_rgb(surface(moss_tile), 620, 268)
 
     grit = 154 + noise(16, 15, 220) * 18 + noise(48, 44, 220) * 12 + noise(90, 80, 220) * 8
-    stone = np.stack([grit * 1.02, grit * .94, grit * .78], axis=-1)
+    yy = np.mgrid[:220, :220][0]
+    strata = np.sin(yy * .21 + noise(7, 18, 220) * 1.6) * 16 + np.sin(yy * .07) * 9
+    stone = np.stack([
+        grit * 1.08 + strata * .55,
+        grit * .86 + strata * .18,
+        grit * .62 - strata * .12,
+    ], axis=-1)
     paste_rgb(surface(stone), 820, 268)
 
 
