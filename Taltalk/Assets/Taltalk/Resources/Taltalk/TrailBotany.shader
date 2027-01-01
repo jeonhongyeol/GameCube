@@ -73,15 +73,17 @@ Shader "Taltalk/TrailBotany"
                 albedo += spine * half3(.07, .06, .035);
                 // Left-lit desert key stays olive. Do not pull the flesh toward brown.
                 albedo = lerp(albedo, albedo * half3(1.01, 1.02, .96), cactus * (1 - groove) * .18);
-                // Fly-agaric caps stay matte; the photographed red should not read as plastic.
-                half cap = saturate((texel.r - texel.g - .18) * 2.6) * saturate(texel.r - .35);
-                wrap = lerp(wrap, .90 + .08 * saturate(view.y), cap);
+                // Fly-agaric caps stay matte. View wrap and a bright texel otherwise read as plastic.
+                half cap = saturate((texel.r - texel.g - .12) * 2.4) * saturate(texel.r - .28);
+                half capPeak = max(albedo.r, max(albedo.g, albedo.b));
+                albedo = lerp(albedo, albedo * (.78 / max(capPeak, .78)), cap * saturate((capPeak - .62) * 2.2));
+                wrap = lerp(wrap, .96, cap);
                 half3 leaf = albedo * i.light.rgb * wrap;
                 // Bark stays matte; leaves and dry blades pick up a little transmitted light.
                 leaf += albedo * i.light.rgb * half3(.08, .12, .04) * foliage * saturate(1 - view.y) * (1 - cap);
-                leaf += albedo * i.light.rgb * half3(.07, .06, .03) * dry * saturate(.55 - view.y);
+                leaf += albedo * i.light.rgb * half3(.07, .06, .03) * dry * saturate(.55 - view.y) * (1 - cap);
                 leaf *= 1 - bark * .06 * saturate(1 - i.light.g);
-                leaf *= 1 - cap * .05;
+                leaf *= 1 - cap * .04;
                 return fixed4(lerp(leaf, _Mist, i.light.a), 1);
             }
             ENDCG

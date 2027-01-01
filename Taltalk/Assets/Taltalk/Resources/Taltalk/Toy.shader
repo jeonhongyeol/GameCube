@@ -124,7 +124,8 @@ Shader "Taltalk/Toy"
                     half2 probe = lerp(n.xy, reflect(-view,n).xy, shine);
                     ambient = tex2D(_Environment, float2(.5,.5)+probe*float2(.28,.19)).rgb;
                 }
-                half fade = saturate(1.18 - length(fwidth(p)) * 7.4);
+                // Keep the nap readable at quiz size. A hard fwidth fade was flattening the torso.
+                half fade = saturate(1.32 - length(fwidth(p)) * 3.6);
                 fiber *= fade;
                 undercoat *= fade;
                 tuft *= fade;
@@ -139,21 +140,25 @@ Shader "Taltalk/Toy"
                 half coatMask = 1 - paint;
                 half luma = dot(input.tint, half3(.30,.59,.11));
                 // Cream belly and chest stay lighter, fluffier fur.
-                half belly = saturate((luma - .78) / .12) * saturate((input.tint.r - input.tint.b) / .16) * coatMask;
-                fiber = lerp(fiber, fiber * .72 + tuft * .40, belly);
-                // Strand slope shades the coat. The silhouette fringe is the second pass.
-                half3 strand = normalize(n + half3(fiber * 1.15, tuft * .42, undercoat * .55) * (.62 * coatMask));
+                half belly = saturate((luma - .74) / .14) * saturate((input.tint.r - input.tint.b) / .16) * coatMask;
+                fiber = lerp(fiber, fiber * .62 + tuft * .52, belly);
+                // Strand slope shades the whole coat, including the torso centre and the wings.
+                // The silhouette fringe is the second pass.
+                half3 strand = normalize(n + half3(fiber * 1.62, tuft * .70, undercoat * .78) * (.86 * coatMask));
                 half wrap = saturate((dot(strand,key) + .74) / 1.74);
                 half fillWrap = saturate((dot(strand,fill) + .46) / 1.46);
-                half furLight = (.32 + .52 * wrap + .20 * fillWrap) * (1 - .10 * saturate(-strand.y - .04));
+                half furLight = (.30 + .54 * wrap + .20 * fillWrap) * (1 - .12 * saturate(-strand.y - .04));
                 half warmth = saturate(dot(strand,key) * .38 + .62);
                 half3 bounce = lerp(half3(.94,.88,.90), half3(1.04,1.01,.96), warmth);
-                half3 felt = input.tint * bounce * (.14 + .79 * furLight);
-                half breakup = (fiber * .86 + tuft * .42 + undercoat * .16) * coatMask;
+                half3 felt = input.tint * bounce * (.13 + .80 * furLight);
+                half breakup = (fiber * 1.28 + tuft * .70 + undercoat * .28) * coatMask;
                 felt *= 1 + breakup;
-                felt *= 1 - coatMask * saturate(-fiber) * .28;
-                felt *= 1 - coatMask * saturate(-tuft) * .30;
-                felt = lerp(felt, felt * half3(1.07,1.05,1.02) + input.tint * .07, belly * .55);
+                felt *= 1 - coatMask * saturate(-fiber) * .46;
+                felt *= 1 - coatMask * saturate(-tuft) * .40;
+                // A second, finer comb keeps the middle of the body from reading as smooth plastic.
+                half comb = (tex2D(_Detail, napUV * 1.85 + float2(.31, .12)).g - .5) * fade * coatMask;
+                felt *= 1 + comb * .55;
+                felt = lerp(felt, felt * half3(1.08,1.05,1.00) + input.tint * .11, belly * .72);
                 felt += input.tint * ambient * (.11 - .05 * warmth);
                 // Rim fuzz and a wide sheen. Tight highlights stay on dark face paint only.
                 half fuzzNoise = .70 + .55 * saturate(fiber + tuft + .5);
@@ -167,8 +172,9 @@ Shader "Taltalk/Toy"
                 // Glass depth stays on the dark eye paint, which remains part of the head.
                 half skyBand = smoothstep(.10,.58,n.y) * (1 - smoothstep(.58,.98,n.y));
                 felt += ambient * skyBand * shine * .28;
-                half cornea = pow(saturate(dot(n, normalize(key + view))), 28) * shine;
-                felt += half3(1,.98,.94) * cornea * .42;
+                half cornea = pow(saturate(dot(n, normalize(key + view))), 22) * shine;
+                felt += half3(1,.98,.94) * cornea * .58;
+                felt *= 1 - shine * .08 * edge;
                 felt *= 1 - shine * .10 * saturate(.42 - n.y);
                 // Eyes, nose and mouth stay on the head mesh; only their form lighting changes.
                 half form = saturate(n.y * .42 + .50) * paint;
@@ -196,20 +202,24 @@ Shader "Taltalk/Toy"
                     leaf = input.tint * half3(.78,.70,.60) * (.86 + ridge*.92 + grain.a*.14) * (.38 + .7*diffuse);
                     leaf *= .9 + .18*grain.b;
                 }
-                if (input.plant.y>.5)
+                half toad = step(.5, input.plant.y);
+                half cap = 0;
+                if (toad > .5)
                 {
-                    // Remaining toadstool meshes: matte woodland caps instead of plastic red.
-                    half cap = step(input.tint.g*1.5,input.tint.r);
+                    // Foreground toadstool meshes stay matte. A tight highlight reads as plastic.
+                    cap = step(input.tint.g*1.35, input.tint.r) * step(.28, input.tint.r);
                     half rib = detail.g-.5;
                     half grit = 1-smoothstep(.035,.45,height+.19*detail.b);
-                    half3 oak = half3(.46,.33,.21) * (.55 + .5*diffuse) * (.9+.2*detail.b);
-                    half3 cream = input.tint * half3(.92,.86,.74) * (.4 + .62*diffuse);
-                    leaf = lerp(leaf, lerp(cream, oak, cap), .82);
-                    leaf *= 1 + rib*.22*(1-cap) - grit*.48;
-                    leaf += half3(.42,.32,.18)*cap*spec*.18;
+                    half3 oak = half3(.46,.33,.21) * (.52 + .42*diffuse) * (.88+.16*detail.b);
+                    half3 cream = input.tint * half3(.90,.84,.72) * (.46 + .48*diffuse);
+                    half3 flesh = input.tint * (.48 + .46*diffuse) * (.92 + .10*detail.b);
+                    leaf = lerp(cream, lerp(flesh, oak, cap), .88);
+                    leaf *= 1 + rib*.16*(1-cap) - grit*.36;
+                    leaf *= 1 - cap * .06 * saturate(detail.r);
                 }
-                half sunThrough = saturate(dot(-n,key)) * height * (1-wood);
-                leaf += input.tint * half3(.33,.23,.072) * sunThrough + half3(1,.96,.67)*.11*rim*(1-wood);
+                half sunThrough = saturate(dot(-n,key)) * height * (1-wood) * (1-toad);
+                leaf += input.tint * half3(.33,.23,.072) * sunThrough
+                    + half3(1,.96,.67)*.11*rim*(1-wood)*(1-toad);
                 return fixed4(lerp(leaf,half3(.88,.90,.74),1-exp2(-.039*max(0,length(input.view)-7))),1);
                 #elif defined(OUTDOOR)
                 float2 grainUV = float2(input.model.x + input.model.z*.78,input.model.y);
@@ -366,7 +376,7 @@ Shader "Taltalk/Toy"
                 half luma = dot(tint, half3(.30, .59, .11));
                 half belly = saturate((luma - .72) / .16) * coat;
                 // Long enough to break the quiz silhouette. Cream belly and paws grow farther.
-                float len = (.040 + .024 * nap + .018 * belly) * coat;
+                float len = (.048 + .028 * nap + .022 * belly) * coat;
                 input.vertex.xyz += input.normal * len;
                 o.pos = UnityObjectToClipPos(input.vertex);
                 o.model = input.vertex.xyz;

@@ -197,9 +197,10 @@ namespace Taltalk
                 float phase = Range(0, 6);
                 bool cactus = tile.Equals(Cactus);
                 // Deep ribs so a trail-distance stem still reads as a saguaro, not a smooth column.
-                float fluteAmp = cactus ? .16f : .21f;
-                int ribs = cactus ? 10 : 8;
-                if (cactus) sides = Mathf.Max(sides, high ? 28 : 18);
+                // Vista saguaros show many shallow ribs, not a few deep toy grooves.
+                float fluteAmp = cactus ? .062f : .21f;
+                int ribs = cactus ? 16 : 8;
+                if (cactus) sides = Mathf.Max(sides, high ? 36 : 22);
                 int capStart = points.Count;
                 for (int i = 0; i <= sides; i++)
                 {
@@ -226,24 +227,26 @@ namespace Taltalk
                 }
                 if (cactus) Spines(a, b, c, root, waist, tip, east, north, axis, phase, ribs);
                 if (!cactus || !close) return;
-                // Round the open end with two rings and a crown, sharing the stem seam.
+                // A hemisphere crown, not a two-ring lid. The vista stems end in a rounded dome.
                 int previous = capStart + 2, stride = 3;
-                for (int row = 1; row <= 2; row++)
+                const int crownRows = 5;
+                for (int row = 1; row <= crownRows; row++)
                 {
-                    float angle = row * Mathf.PI / 6;
+                    float angle = row * (Mathf.PI * .5f) / crownRows;
                     int first = points.Count;
                     for (int i = 0; i <= sides; i++)
                     {
                         Vector3 radial = points[capStart + 2 + 3*i] - c;
-                        Vertex(c + radial * Mathf.Cos(angle) + axis * (tip * Mathf.Sin(angle)),
-                            tile, (float)i / sides, 1 - .05f * row, tint * (.88f + .05f * row), bend);
+                        float shade = .90f + .04f * Mathf.Sin(angle);
+                        Vertex(c + radial * Mathf.Cos(angle) + axis * (tip * .92f * Mathf.Sin(angle)),
+                            tile, (float)i / sides, 1 - .03f * row, tint * shade, bend);
                         if (i > 0) Quad(indices, previous + (i-1)*stride, first+i-1, first+i, previous+i*stride);
                     }
                     previous = first;
                     stride = 1;
                 }
                 int peak = points.Count;
-                Vertex(c + axis * tip, tile, .5f, .87f, tint, bend);
+                Vertex(c + axis * (tip * .94f), tile, .5f, .87f, tint * 1.02f, bend);
                 for (int i = 0; i < sides; i++)
                 {
                     indices.Add(previous+i);
@@ -364,9 +367,9 @@ namespace Taltalk
             private void Spines(Vector3 a, Vector3 b, Vector3 c, float root, float waist, float tip,
                 Vector3 east, Vector3 north, Vector3 axis, float phase, int ribs)
             {
-                int bands = high ? 7 : 5;
-                float needle = high ? .030f : .022f;
-                Color spine = new Color(.96f, .90f, .72f);
+                int bands = high ? 12 : 8;
+                float needle = high ? .038f : .028f;
+                Color spine = new Color(.93f, .88f, .70f);
                 for (int band = 1; band < bands; band++)
                 {
                     float t = band / (float)bands;
@@ -376,9 +379,11 @@ namespace Taltalk
                     {
                         float angle = phase + rib * (Mathf.PI * 2f / ribs);
                         var radial = east * Mathf.Cos(angle) + north * Mathf.Sin(angle);
-                        var side = Vector3.Cross(radial, axis).normalized * .0055f;
-                        var bas = center + radial * (radius * 1.03f);
-                        var point = bas + radial * needle + axis * .006f;
+                        // Thin needles along the rib, not short dots on a smooth tube.
+                        var side = Vector3.Cross(radial, axis).normalized * .0024f;
+                        float reach = needle * (1.05f + .40f * ((rib + band) % 3) / 2f);
+                        var bas = center + radial * (radius * 1.02f);
+                        var point = bas + radial * reach + axis * .004f;
                         int n = points.Count;
                         Vertex(bas - side, Cactus, .5f, .5f, spine);
                         Vertex(bas + side, Cactus, .5f, .5f, spine);
@@ -404,14 +409,114 @@ namespace Taltalk
                 Contact(p, size * .78f, size * .60f);
             }
 
+            // One swept tube so a curved arm keeps a shared ring at every bend.
+            // Separate limbs each pick their own frame and leave a gap at the elbow.
+            private void Tube(Vector3[] centers, float[] radii, int sides, Color tint, float bend)
+            {
+                float fluteAmp = .062f;
+                int ribs = 16;
+                float phase = Range(0, 6);
+                Vector3 axis = (centers[1] - centers[0]).normalized;
+                Vector3 east = Vector3.Cross(axis, Mathf.Abs(axis.z) < .88f ? Vector3.forward : Vector3.right).normalized;
+                Vector3 north = Vector3.Cross(east, axis);
+                int previous = -1;
+                int lastRing = -1;
+                for (int station = 0; station < centers.Length; station++)
+                {
+                    if (station > 0)
+                    {
+                        Vector3 next = station + 1 < centers.Length
+                            ? centers[station + 1] - centers[station - 1]
+                            : centers[station] - centers[station - 1];
+                        next.Normalize();
+                        var turn = Quaternion.FromToRotation(axis, next);
+                        east = turn * east;
+                        north = turn * north;
+                        axis = next;
+                    }
+                    int first = points.Count;
+                    float v = station / (float)(centers.Length - 1);
+                    for (int i = 0; i <= sides; i++)
+                    {
+                        float u = (float)i / sides;
+                        float angle = 2 * Mathf.PI * u + phase;
+                        var radial = east * Mathf.Cos(angle) + north * Mathf.Sin(angle);
+                        float flute = fluteAmp * Mathf.Sin(ribs * angle + phase)
+                            + .028f * Mathf.Cos(5 * angle + phase * .4f);
+                        float sun = Mathf.Clamp01(.52f - radial.x * .58f + radial.y * .46f - radial.z * .22f);
+                        float ridge = Mathf.Clamp01(flute / fluteAmp);
+                        var light = tint * (.74f + .28f * sun + .10f * ridge - .06f * (1f - ridge));
+                        Vertex(centers[station] + radial * (radii[station] * (1 + flute)), Cactus, u, v, light, bend * v);
+                    }
+                    if (previous >= 0)
+                    {
+                        for (int i = 0; i < sides; i++)
+                            Quad(indices, previous + i, first + i, previous + i + 1, first + i + 1);
+                        // Needles on the rib, long enough to read past the skin.
+                        if (station < centers.Length - 1)
+                        {
+                            for (int rib = 0; rib < ribs; rib++)
+                            {
+                                float angle = phase + rib * (Mathf.PI * 2f / ribs);
+                                var radial = east * Mathf.Cos(angle) + north * Mathf.Sin(angle);
+                                var across = Vector3.Cross(radial, axis).normalized * .0026f;
+                                float reach = .040f + .012f * ((rib + station) % 3) / 2f;
+                                var bas = centers[station] + radial * (radii[station] * 1.03f);
+                                var point = bas + radial * reach + axis * .003f;
+                                int n = points.Count;
+                                Color spine = new Color(.94f, .89f, .72f);
+                                Vertex(bas - across, Cactus, .5f, .5f, spine);
+                                Vertex(bas + across, Cactus, .5f, .5f, spine);
+                                Vertex(point, Cactus, .5f, .5f, spine * 1.03f);
+                                indices.Add(n); indices.Add(n + 1); indices.Add(n + 2);
+                            }
+                        }
+                    }
+                    previous = first;
+                    lastRing = first;
+                }
+                // Rounded arm tip, sharing the last ring.
+                Vector3 tip = centers[centers.Length - 1];
+                float tipRadius = radii[radii.Length - 1];
+                int crown = lastRing;
+                for (int row = 1; row <= 4; row++)
+                {
+                    float angle = row * (Mathf.PI * .5f) / 4;
+                    int first = points.Count;
+                    for (int i = 0; i <= sides; i++)
+                    {
+                        Vector3 radial = points[lastRing + i] - tip;
+                        Vertex(tip + radial * Mathf.Cos(angle) + axis * (tipRadius * .92f * Mathf.Sin(angle)),
+                            Cactus, (float)i / sides, 1 - .03f * row, tint * (.92f + .03f * row), bend);
+                        if (i > 0) Quad(indices, crown + i - 1, first + i - 1, crown + i, first + i);
+                    }
+                    crown = first;
+                }
+                int peak = points.Count;
+                Vertex(tip + axis * (tipRadius * .94f), Cactus, .5f, .87f, tint, bend);
+                for (int i = 0; i < sides; i++)
+                {
+                    indices.Add(crown + i);
+                    indices.Add(peak);
+                    indices.Add(crown + i + 1);
+                }
+            }
+
             private void Arm(Vector3 joint, float side, float girth, float rise, Color flesh)
             {
-                // Classic saguaro arm: short horizontal then a rounded upright, like the painted vista.
-                var elbow = joint + new Vector3(side * girth * 2.15f, girth * .22f, Range(-.06f, .06f));
-                var bend = elbow + new Vector3(side * girth * .42f, rise * .46f, Range(-.04f, .04f));
-                var tip = bend + new Vector3(side * girth * .08f, rise * .54f, 0);
-                Limb(joint, elbow, bend, girth * .68f, girth * .60f, girth * .52f, high ? 16 : 12, Cactus, flesh * .97f, .05f, false);
-                Limb(elbow, bend, tip, girth * .56f, girth * .50f, girth * .38f, high ? 16 : 12, Cactus, flesh * .95f, .07f);
+                // One continuous quarter-turn, like the bent arms on TrailVista1.
+                float reach = girth * 2.35f;
+                const int stations = 8;
+                var centers = new Vector3[stations];
+                var radii = new float[stations];
+                for (int i = 0; i < stations; i++)
+                {
+                    float turn = i / (float)(stations - 1);
+                    float a = turn * Mathf.PI * .5f;
+                    centers[i] = joint + new Vector3(side * reach * Mathf.Sin(a), rise * (1f - Mathf.Cos(a)), 0);
+                    radii[i] = Mathf.Lerp(girth * .72f, girth * .40f, turn);
+                }
+                Tube(centers, radii, high ? 22 : 14, flesh * .96f, .06f);
             }
 
             private void Saguaro(Vector3 p, float height, float girth)
@@ -419,10 +524,11 @@ namespace Taltalk
                 p = KeepBank(p, girth * 2.8f);
                 // Keep the wrap olive. A warm multiply was pushing the stem toward brown cloth.
                 Color flesh = new Color(.98f, 1.02f, .94f) * Range(.96f, 1.03f);
-                int sides = high ? 28 : 18;
+                int sides = high ? 36 : 22;
                 var waist = p + new Vector3(Range(-.04f,.04f), height * .50f, Range(-.03f,.03f));
                 var tip = waist + new Vector3(Range(-.05f,.05f), height * .50f, Range(-.03f,.03f));
-                Limb(p - Vector3.up * .04f, waist, tip, girth, girth * .96f, girth * .62f, sides, Cactus, flesh, .08f);
+                // Slight taper and a rounded crown. The old .62 tip plus a shallow cap read as a cut tube.
+                Limb(p - Vector3.up * .04f, waist, tip, girth * 1.02f, girth * .98f, girth * .78f, sides, Cactus, flesh, .08f);
                 Contact(p, girth * 3.1f, girth * 2.2f);
                 if (height > 1.18f)
                 {

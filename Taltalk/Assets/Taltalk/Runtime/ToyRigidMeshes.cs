@@ -172,10 +172,17 @@ namespace Taltalk
                         Vector3 comb = new Vector3(point.x + Next()*.6f-.3f, -1, Next()*.6f-.3f);
                         Vector3 side = Vector3.Cross(comb, n).normalized;
                         if (side.sqrMagnitude < .5f) continue;
-                        float len = (head ? .044f : .052f) + .024f * Next();
-                        // Front of the head stays short so eyes, nose and mouth keep their shape.
-                        if (head && n.z < -.55f) len *= .36f;
-                        Vector3 tip = point + n * len + Vector3.Cross(n, side) * (.008f + .012f * Next());
+                        Vector3 along = Vector3.Cross(side, n).normalized;
+                        if (along.sqrMagnitude < .5f) along = Vector3.down;
+                        if (along.y > 0f) along = -along;
+                        float len = (head ? .024f : .032f) + .012f * Next();
+                        // Cheeks and the front of the torso comb across the surface.
+                        // Eyes, nose and mouth stay on their own joints and are not groomed.
+                        bool front = n.z < -.18f;
+                        if (front) len *= head ? .74f : .80f;
+                        Vector3 tip = front
+                            ? point + n * .010f + along * len + side * ((Next() - .5f) * .016f)
+                            : point + n * len + along * (len * .28f) + side * (.008f + .012f * Next());
                         Vector3 foot = point - n*.003f;
                         int first = positions.Count;
                         positions.Add(foot - side*.0048f);

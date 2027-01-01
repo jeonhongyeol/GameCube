@@ -358,24 +358,31 @@ namespace Taltalk
                 // Dark eye paint on a plush body stays smooth. Fabric slots are black RGB.
                 if (plush && !FabricSlot(paint) && Mathf.Max(paint.r, Mathf.Max(paint.g, paint.b)) < 96) continue;
                 Vector3 n = normals[i].normalized;
-                // Front of the locked face stays the authored eyes, nose and mouth.
-                // Silhouette vertices still grow the outline fur, and they stay on the head.
-                if (face && n.z < -.35f && Mathf.Abs(n.x) < .62f) continue;
+                // Dark eyes, nose, mouth and catchlights are already skipped by CoatTuft.
+                // Cheeks and the centre of the coat still grow short fur, and the face
+                // tufts stay on the head joint with the eyes, nose and mouth.
                 Vector3 side = Vector3.Cross(n, Vector3.up);
                 if (side.sqrMagnitude < .2f) side = Vector3.Cross(n, Vector3.right);
                 side.Normalize();
+                Vector3 comb = Vector3.Cross(side, n);
+                if (comb.sqrMagnitude < .2f) comb = Vector3.down;
+                comb.Normalize();
+                if (comb.y > 0f) comb = -comb;
                 float luma = (paint.r * .30f + paint.g * .59f + paint.b * .11f) / 255f;
                 // Cream belly, muzzle and paw pads grow longer so they read as fluff.
-                float fluff = luma > .78f && paint.r > paint.b + 12 ? 1.38f : 1f;
-                // Quiz friends are about 300 px tall. These lengths stay visible as a broken silhouette.
-                float len = ((face ? .050f : .062f) + .028f * Next()) * fluff;
-                // Front-facing tufts stay short so they do not scribble across the eyes and mouth.
-                // The outline still grows the longer silhouette hairs.
-                if (n.z < -.48f) len *= .34f;
-                float wide = face ? .0044f : .0052f;
+                float fluff = luma > .78f && paint.r > paint.b + 12 ? 1.16f : 1f;
+                // Short coat. Longer combed strokes read as scratches across the belly.
+                float len = ((face ? .026f : .034f) + .012f * Next()) * fluff;
+                // Front faces would hide an outward spike. Comb those hairs across the
+                // surface so the torso, belly, cheeks and wings read as short fur.
+                bool front = n.z < -.18f;
+                if (front) len *= face ? .72f : .78f;
+                float wide = face ? .0032f : .0038f;
                 Vector3 root = positions[i] - n * .002f;
-                Vector3 tip = positions[i] + n * len + side * ((Next() - .5f) * .014f)
-                    + Vector3.down * (.008f * Next());
+                Vector3 tip = front
+                    ? root + n * (.010f + .006f * Next()) + comb * len + side * ((Next() - .5f) * .020f)
+                    : positions[i] + n * len + comb * (len * .28f) + side * ((Next() - .5f) * .016f)
+                        + Vector3.down * (.008f * Next());
                 int first = positions.Count;
                 positions.Add(root - side * wide);
                 positions.Add(root + side * wide);
@@ -387,14 +394,15 @@ namespace Taltalk
                     weights.Add(weights[i]); weights.Add(weights[i]); weights.Add(weights[i]);
                 }
                 indices.Add(first); indices.Add(first + 1); indices.Add(first + 2);
-                // A second tuft on the outline keeps the quiz-size silhouette broken
-                // on both the high and the normal graphics setting.
-                if (Mathf.Abs(n.z) < .62f)
+                // A second stroke on the body and the outline keeps the quiz-size coat
+                // from reading as bare plastic between the silhouette hairs.
                 {
-                    Vector3 tip2 = positions[i] + n * (len * .86f) - side * ((Next() - .5f) * .018f);
+                    Vector3 tip2 = front
+                        ? root + n * .008f - comb * (len * .72f) + side * ((Next() - .5f) * .022f)
+                        : positions[i] + n * (len * .86f) - side * ((Next() - .5f) * .018f) + comb * (len * .18f);
                     int second = positions.Count;
-                    positions.Add(root - side * (wide * .7f) + n * .004f);
-                    positions.Add(root + side * (wide * .7f) + n * .004f);
+                    positions.Add(root - side * (wide * .72f) + n * .003f);
+                    positions.Add(root + side * (wide * .72f) + n * .003f);
                     positions.Add(tip2);
                     normals.Add(n); normals.Add(n); normals.Add(n);
                     colors.Add(paint); colors.Add(paint); colors.Add(paint);
