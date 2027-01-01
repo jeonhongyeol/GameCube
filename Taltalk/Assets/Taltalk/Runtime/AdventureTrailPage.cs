@@ -100,6 +100,7 @@ namespace Taltalk
             trail.Advance(Time.unscaledDeltaTime);
             if (!wasAtEncounter && trail.Arrived)
             {
+                stage?.ShowVisitorPortrait();
                 adventureMoveCaption.text = "도전하기";
                 adventureMove.image.preserveAspect = false;
                 ApplyWritingFrame(adventureMove.image, WritingTone.Leaf);
@@ -421,8 +422,41 @@ namespace Taltalk
             }
         }
 
+        private bool visitorPortrait;
+
+        // The escape sequence builds a fresh trail. Only the challenge prompt uses this cut.
+        internal void ShowVisitorPortrait()
+        {
+            if (visitorPortrait || adventureMonster == null || trackedTrail == null) return;
+            visitorPortrait = true;
+            foreach (Transform child in world.transform)
+                if (child != stageCamera.transform && child != adventureMonster.Root)
+                    child.gameObject.SetActive(false);
+
+            // Reveal the route vista behind the animated rig. Reserve the bottom for the button.
+            float height = importedModels.TryGetValue(trackedTrail.FriendModel, out var mesh)
+                ? mesh.bounds.max.y : 1.8f;
+            float span = Mathf.Max(1f, height * friendScale + (trackedTrail.Hovers ? .28f : 0));
+            stageCamera.backgroundColor = Color.clear;
+            stageCamera.orthographic = true;
+            stageCamera.orthographicSize = span * .94f;
+            stageCamera.transform.localPosition = new Vector3(0, span * .53f, -12);
+            stageCamera.transform.localRotation = Quaternion.identity;
+            var shade = Root("Visitor portrait shadow", .5f, .5f, friendScale);
+            GroundShadow(shade, 0);
+            FrameAdventure(0);
+        }
+
         private void FrameAdventure(float delta)
         {
+            if (visitorPortrait)
+            {
+                adventureAge += Mathf.Min(delta, .05f);
+                float bob = adventureMotion ? .055f * Mathf.Sin(adventureAge * 3) : 0;
+                adventureMonster.Root.localPosition = Vector3.up * (trackedTrail.Hovers ? .19f + bob : 0);
+                adventureMonster.Root.localRotation = Quaternion.identity;
+                return;
+            }
             if (adventureActor == null) return;
             var trail = trackedTrail;
 

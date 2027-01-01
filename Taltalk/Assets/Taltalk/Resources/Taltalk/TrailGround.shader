@@ -175,8 +175,10 @@ Shader "Taltalk/TrailGround"
                 surface *= 1 - .46 * saturate(_Gate.y) * exp2(-dot(delta,delta)*9);
                 float2 visitor = (p - _Visitor.xy) / max(.01, _Visitor.w);
                 half ring = 1-smoothstep(.014,.063,abs(length(visitor)-.91));
-                surface = lerp(surface,half3(1,.71,.14),ring*_Visitor.z);
+                surface = lerp(surface,half3(1,.71,.14),ring*_Visitor.z*.36);
                 half guest = trailContact(visitor,saturate(_Walker.z*2.3));
+                float2 paw = (float2(abs(visitor.x), visitor.y) - float2(.33,-.24)) * float2(5,6);
+                guest += .25 * exp2(-dot(paw,paw)) * saturate(1 - _Walker.z * 5);
                 half guide = trailContact(p-_Walker.xy,saturate(_Walker.w*2.3));
                 surface *= (1-min(.91,guide)) * (1-min(.91,guest));
                 if (_Region < .5)

@@ -2,6 +2,7 @@
 Dimensions are radii. Generate through rig_friends.py so every part gets a pivot.
 """
 import math
+import random
 import struct
 
 
@@ -33,6 +34,7 @@ palette = {
 def sculpt(name, folder):
     body, dark, cream = palette[name]
     vertices, faces, joints = [], [], []
+    groom = random.Random(7187)
     def oval(bone, color, x,y,z, w,h,d, tilt=0, taper=0, rings=10):
         # Local Y is up. Taper shapes ear tips and tufts, with analytic normals.
         rgb = bytes.fromhex(color)
@@ -62,31 +64,74 @@ def sculpt(name, folder):
                 # TRN1 stores outward winding. Blender reverses it when swapping Y and Z.
                 if j: faces.append((a,b,e))
                 if j<rings-1: faces.append((b,f,e))
+        # Bake tapered tufts into the existing skin. No extra render pass or particles.
+        if name != 'LilacBunny' or color not in (body, cream):
+            return
+        density = {1: 7450, 0: 1580, 12: 290, 2: 590, 3: 590, 4: 530, 5: 530,
+                   10: 830, 11: 830}[bone]
+        for _ in range(density):
+            v = groom.uniform(-1, 1)
+            a = groom.random()*math.tau
+            radius = math.sqrt(1-v*v)
+            u,t = radius*math.cos(a), radius*math.sin(a)
+            k = 1-taper*v
+            X,Y = u*w*k,v*h
+            px,py,pz = x+c*X+s*Y,y-s*X+c*Y,z+t*d*k
+            if py < .042 or (bone == 0 and py > .74): continue
+            if bone == 1 and pz < -.28:
+                # Keep eyelids, lips and blush clean throughout their animation.
+                if ((abs(px)-.254)/.155)**2+((py-1.15)/.19)**2 < 1: continue
+                if abs(px)<.125 and .891<py<1.101: continue
+                if abs(abs(px)-.407)<.095 and abs(py-1.015)<.06: continue
+            if bone in (4,5) and pz < -.465: continue
+            if bone in (10,11) and pz < -.102: continue
+            A,B,C = u/(w*k),(v+taper*radius*radius/k)/h,t/(d*k)
+            length = math.sqrt(A*A+B*B+C*C)
+            nx,ny,nz = (c*A+s*B)/length,(-s*A+c*B)/length,C/length
+            # Comb down and away from the nose. The root sits below the skin.
+            dx,dy,dz = .82*px+groom.uniform(-.39,.39), -.85, groom.uniform(-.37,.37)
+            if bone in (10,11): dy = .85
+            bx,by,bz = dy*nz-dz*ny,dz*nx-dx*nz,dx*ny-dy*nx
+            mag = math.sqrt(bx*bx+by*by+bz*bz)
+            if mag < .12: continue
+            bx,by,bz = bx/mag,by/mag,bz/mag
+            tx,ty,tz = ny*bz-nz*by,nz*bx-nx*bz,nx*by-ny*bx
+            half = groom.uniform(.0027,.006)
+            rise = groom.uniform(.009,.024)
+            sweep = groom.uniform(.014,.039)
+            shade = groom.uniform(.89,1.055)
+            first = len(vertices)
+            for width,up,bend,gain in ((-half,-.005,0,.93),(half,-.005,0,.93),(0,rise,sweep,1.07)):
+                tint = [min(255,round(ch*gain*shade)) for ch in rgb]
+                vertices.append((px+width*bx+up*nx+bend*tx,py+width*by+up*ny+bend*ty,
+                                 pz+width*bz+up*nz+bend*tz,nx,ny,nz,*tint,255))
+                joints.append(bone)
+            faces.append((first,first+1,first+2))
     ink='301826'
     blush='ff8891'
     oval(0,body,0,.51,0,.461,.496,.409,0,.12,16)
     oval(0,cream,0,.436,-.267 if name=='LilacBunny' else -.214,.355,.347,.219,0,.08,18 if name=='LilacBunny' else 14)
     face = dark if name in ('SnowYeti','Lamb') else body
-    oval(1,face,0,1.13,0,.668,.56,.535,0,.08,22)
+    oval(1,face,0,1.13,0,.668,.56,.535,0,.14 if name=='LilacBunny' else .08,22)
     if name=='LilacBunny':
         oval(12,cream,0,.352,.451,.18,.18,.18,rings=15)
         for side in (-1,1):
             bone=int(side>0)
             # The outer lip overlaps a recessed warm pink centre.
-            x=.35*side
-            oval(10+bone,body,x,1.626,.015,.159,.453,.16,side*9,.16,20)
-            oval(10+bone,dark,x,1.646,-.073,.116,.348,.089,side*9,.19,18)
-            oval(10+bone,'e490b0',x,1.647,-.09,.092,.304,.079,side*9,.19,18)
+            x=.344*side
+            oval(10+bone,body,x,1.626,.015,.173,.439,.16,side*5,.16,20)
+            oval(10+bone,dark,x,1.646,-.073,.117,.348,.089,side*5,.19,18)
+            oval(10+bone,'e490b0',x,1.647,-.09,.092,.304,.079,side*5,.19,18)
             oval(4+bone,body,.30*side,.196,-.251,.211,.196,.259,rings=16)
             oval(4+bone,'ec91a3',.30*side,.177,-.498,.119,.112,.033,rings=14)
             oval(2+bone,body,.49*side,.622,-.186,.147,.251,.16,side*29,.13,16)
             eye=6+bone
             oval(eye,'29172b',.254*side,1.144,-.496,.12,.159,.083,rings=18)
-            oval(eye,'69384a',.254*side,1.089,-.539,.094,.092,.045,rings=14)
-            oval(eye,'1d1120',.254*side,1.168,-.55,.099,.115,.047,rings=14)
-            oval(eye,'fffaff',.254*side-.035,1.213,-.59,.03,.038,.015)
-            oval(eye,'ffe4f0',.254*side+.046,1.119,-.593,.011,.012,.009)
-            oval(1,'ff92aa',.407*side,1.015,-.42,.081,.051,.039,-side*16)
+            oval(eye,'50232a',.254*side,1.081,-.539,.094,.083,.044,rings=14)
+            oval(eye,'1d1120',.254*side,1.153,-.55,.105,.123,.046,rings=14)
+            oval(eye,'fffaff',.254*side-.035,1.209,-.59,.028,.033,.015)
+            oval(eye,'ffe4f0',.254*side+.046,1.119,-.593,.009,.009,.007)
+            oval(1,'ed8da9',.407*side,1.015,-.417,.076,.045,.025,-side*16)
         oval(1,'9a5779',0,1.059,-.538,.034,.019,.021)
         oval(1,ink,0,.983,-.518,.086,.061,.027)
         oval(1,'ed879c',0,.952,-.537,.051,.02,.013)

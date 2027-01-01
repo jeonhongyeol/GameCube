@@ -107,20 +107,21 @@ Shader "Taltalk/Toy"
                 half fiber = nap.r - .5;
                 half undercoat = nap.a - .5;
                 half tuft = clump.r - .5;
+                half shine = 1 - smoothstep(.08,.36,max(max(input.tint.r,input.tint.g),input.tint.b));
                 half3 ambient = half3(.48,.51,.38);
                 if (_High > .5)
                 {
                     half4 fine = tex2D(_Detail, napUV * 2.15 + float2(.17, .41));
                     fiber = fiber * .58 + (fine.r - .5) * .52 + undercoat * .12;
                     tuft = tuft * .78 + (clump.g - .5) * .28;
-                    ambient = tex2D(_Environment, float2(.5,.5)+n.xy*float2(.28,.19)).rgb;
+                    // Reuse the regional light probe for view-dependent glass reflections.
+                    half2 probe = lerp(n.xy, reflect(-view,n).xy, shine);
+                    ambient = tex2D(_Environment, float2(.5,.5)+probe*float2(.28,.19)).rgb;
                 }
                 half fade = saturate(1.18 - length(fwidth(p)) * 7.4);
                 fiber *= fade;
                 undercoat *= fade;
                 tuft *= fade;
-                // Existing dark-paint mask: eyes, nose and mouth stay glossy, not white.
-                half shine = 1 - smoothstep(.08,.36,max(max(input.tint.r,input.tint.g),input.tint.b));
                 half maxc = max(max(input.tint.r,input.tint.g),input.tint.b);
                 half minc = min(min(input.tint.r,input.tint.g),input.tint.b);
                 half iris = saturate((.60 - maxc) / .22) * saturate((maxc - .34) / .10);

@@ -114,7 +114,9 @@ Unity의 Test Runner에서 PlayMode 테스트를 실행하면 움직이는 그�
 blender -b artwork/TrailFriends.blend --python-exit-code 1 -P artwork/rig_friends.py -- export
 ```
 
-[원본 시트 20종](docs/trail-friends.png) · [보라색 토끼](docs/lilac-bunny.png)
+[원본 시트 20종](docs/trail-friends.png) · [보라색 토끼 숲 장면 · Blender 미리보기](docs/lilac-bunny.png)
+
+`blender -b --python-exit-code 1 -P artwork/preview_forest.py`로 게임용 메시와 TrailVista0 배경을 함께 렌더링한다. Unity에서는 도전하기 버튼이 나타날 때 동물의 키에 맞춰 고정 카메라로 전환한다. 모바일 셰이더와 접지 그림자는 Blender 조명과 차이가 있다.
 
 `artwork/sheet_friends.py`에서 모델과 뼈대, 액션을 처음부터 다시 만들 때만 `blender -b --python-exit-code 1 -P artwork/rig_friends.py`를 실행한다. 이 명령은 편집한 .blend 파일을 덮어쓴다.
 
