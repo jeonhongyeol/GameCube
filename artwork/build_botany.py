@@ -1,117 +1,186 @@
-"""Generate the entire TrailFoliage atlas from shapes and seeded noise (Pillow + NumPy)."""
-from math import cos, pi, sin
+"""Bake TrailFoliage.png: procedural bark, moss and stone, plus keyed photo cutouts."""
+from collections import deque
 from pathlib import Path
-from random import Random
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageFilter
 
-
-out = Path(__file__).resolve().parents[1] / 'Taltalk/Assets/Taltalk/Resources/Taltalk'
-rng = Random(583)
+ROOT = Path(__file__).resolve().parents[1]
+out = ROOT / 'Taltalk/Assets/Taltalk/Resources/Taltalk'
+SRC = Path(__file__).resolve().parent / 'botany_src'
 noise_rng = np.random.default_rng(709)
-rand = rng.uniform
-atlas = Image.new('RGBA', (512, 512))
+SIZE = 1024
+atlas = Image.new('RGBA', (SIZE, SIZE))
 
 
-def noise(cols, rows):
+def noise(cols, rows, size=496):
     grid = noise_rng.standard_normal((rows, cols)).astype('float32')
-    return np.array(Image.fromarray(grid).resize((256, 256), Image.Resampling.BICUBIC))
+    return np.array(Image.fromarray(grid).resize((size, size), Image.Resampling.BICUBIC))
 
 
 def surface(values):
     return Image.fromarray(values.clip(0, 255).astype('uint8'))
 
 
+def paste_rgb(image, ux, uy):
+    atlas.paste(image.convert('RGBA'), (ux, SIZE - uy - image.size[1]))
+
+
 def materials():
-    y, x = np.mgrid[:256, :256]
+    y, x = np.mgrid[:496, :496]
     fleck = noise(256, 256)
     pits = noise(95, 95)
-    waviness = noise(15, 5) * 3 + noise(45, 24) + fleck * .4
-    phase = x * .46 + waviness + noise(36, 8)
-    split = (1 - np.abs(np.sin(phase * .5))) ** 4
-    relief = np.sin(phase) * 13 - split * 52 + noise(68, 14) * 18
-    value = relief + noise(130, 38) * 11 + fleck * 11
-    wood = np.array([131, 102, 77]) + value[:, :, None]
-    moss = np.array([118, 142, 55]) + (
-        noise(14, 14) * 13 + pits * 15 + fleck * 21 + np.maximum(fleck, 0) * 10
+    grain = noise(210, 48)
+    waviness = noise(11, 4) * 4.2 + noise(38, 18) * 1.4 + fleck * .35
+    phase = x * .51 + waviness + noise(28, 6) * 1.1
+    split = (1 - np.abs(np.sin(phase * .5))) ** 3.4
+    ridge = np.sin(phase) * 16 - split * 68 + noise(54, 11) * 22
+    cork = noise(90, 22) * 14 + grain * 9
+    value = ridge + cork + fleck * 8
+    wood = np.array([92, 68, 46]) + value[:, :, None]
+    wood[:, :, 0] += split * 8
+    wood[:, :, 2] -= split * 6
+    lichen = np.array([118, 124, 78]) + (noise(18, 16) * 11 + pits * 9)[:, :, None]
+    moss = np.array([62, 86, 38]) + (
+        noise(12, 12) * 16 + pits * 18 + fleck * 22 + np.maximum(fleck, 0) * 12
     )[:, :, None]
-    patch = noise(14, 6) * .25 + pits * .1 + fleck * .06 - split * .3
-    cover = np.clip((patch + (y / 256) ** 4 - .37) * 3.6, 0, 1)[:, :, None]
-    atlas.paste(surface(wood * (1 - cover) + moss * cover), (0, 0))
-    atlas.paste(surface(moss[:128, :128]), (256, 256))
-    granite = 211 + noise(19, 18) * 14 + pits * 10 + fleck * 9
-    atlas.paste(surface(granite[:128, :128]).convert('RGB'), (384, 256))
+    patch = noise(12, 5) * .28 + pits * .12 + fleck * .07 - split * .22
+    cover = np.clip((patch + (y / 496) ** 3.4 - .42) * 3.2, 0, 1)[:, :, None]
+    lichen_mask = np.clip((noise(22, 8) * .35 + fleck * .08 - .42) * 2.4, 0, 1)[:, :, None]
+    bark = wood * (1 - lichen_mask * .35) + lichen * (lichen_mask * .35)
+    paste_rgb(surface(bark * (1 - cover) + moss * cover), 8, 520)
+
+    moss_tile = np.array([58, 84, 36]) + (
+        noise(10, 10, 220) * 18 + noise(36, 34, 220) * 14 + noise(80, 70, 220) * 10
+    )[:, :, None]
+    moss_tile[:, :, 1] += np.clip(noise(14, 12, 220), 0, 1) * 10
+    paste_rgb(surface(moss_tile), 620, 268)
+
+    grit = 154 + noise(16, 15, 220) * 18 + noise(48, 44, 220) * 12 + noise(90, 80, 220) * 8
+    stone = np.stack([grit * 1.02, grit * .94, grit * .78], axis=-1)
+    paste_rgb(surface(stone), 820, 268)
 
 
-def tint(rgb, scale):
-    return tuple(min(255, int(c * scale)) for c in rgb)
+def flood_background(near):
+    h, w = near.shape
+    bg = np.zeros((h, w), dtype=bool)
+    queue = deque()
+    for x in range(w):
+        if near[0, x]:
+            queue.append((0, x))
+        if near[h - 1, x]:
+            queue.append((h - 1, x))
+    for y in range(h):
+        if near[y, 0]:
+            queue.append((y, 0))
+        if near[y, w - 1]:
+            queue.append((y, w - 1))
+    while queue:
+        y, x = queue.popleft()
+        if bg[y, x] or not near[y, x]:
+            continue
+        bg[y, x] = True
+        if y:
+            queue.append((y - 1, x))
+        if y + 1 < h:
+            queue.append((y + 1, x))
+        if x:
+            queue.append((y, x - 1))
+        if x + 1 < w:
+            queue.append((y, x + 1))
+    return bg
 
 
-def leaf(p, angle, length, width, color):
-    axis = np.array([cos(angle), sin(angle)])
-    side = np.array([-axis[1], axis[0]]) * width
-    tip = p + length * axis + rand(-.35, .35) * side
-    mid = p + length * .53 * axis
-    for sign in [-1, 1]:
-        draw.polygon([tuple(k) for k in (
-            p, mid - length * .24 * axis + sign * side * .8, mid + sign * side, tip
-        )], tint(color, 1 + sign * .1))
-    draw.line([tuple(p), tuple(mid)], tint(color, 1.23))
+def key_black(path, floor=18, soft=42):
+    rgb = np.array(Image.open(path).convert('RGB'))
+    peak = rgb.max(axis=2).astype(np.int16)
+    bg = flood_background(peak < floor + 8)
+    holes = peak < floor
+    alpha = np.clip((peak - floor) / max(1, soft - floor), 0, 1)
+    alpha[bg | holes] = 0
+    # Keep dark leaf interiors that are not background.
+    alpha[(~bg) & (~holes) & (peak >= soft)] = 1
+    fringe = (~bg) & (peak < soft)
+    alpha[fringe] = np.clip((peak[fringe] - floor) / max(1, soft - floor), 0, 1)
+    out_rgba = np.dstack([rgb, (alpha * 255).astype(np.uint8)])
+    # Knock black spill off the cut edge so mips do not carry a halo.
+    spill = (out_rgba[:, :, 3] > 0) & (out_rgba[:, :, 3] < 220)
+    if spill.any():
+        lift = np.clip(220 / np.maximum(out_rgba[:, :, 3], 1), 1, 1.35)
+        for c in range(3):
+            ch = out_rgba[:, :, c].astype(np.float32)
+            ch[spill] = np.clip(ch[spill] * lift[spill], 0, 255)
+            out_rgba[:, :, c] = ch.astype(np.uint8)
+    return out_rgba
 
 
-def canopy():
-    base = np.array([383, 246])
-    for i in range(13):
-        t = i * pi / 12
-        tip = np.array([383 - cos(t) * rand(84, 103), 154 - sin(t) * rand(89, 127)])
-        fork = np.array([383 + (tip[0] - 383) * .15, 185 + rand(-23, 19)])
-        draw.line([tuple(base), tuple(fork), tuple(tip)], (86, 66, 35), 3)
-        for step in range(3, 11):
-            p = fork + (tip - fork) * ((step - 3) / 7)
-            angle = t - pi + (-1) ** step * rand(.55, 1.26)
-            q = p + rand(9, 23) * np.array([cos(angle), sin(angle)])
-            q = np.clip(q, [281, 26], [486, 224])
-            draw.line([tuple(p), tuple(q)], (106, 90, 42), 2)
-            for j in range(5):
-                a = angle + (j - 2) * .75 + rand(-.2, .2)
-                tone = rand(.62, 1.27) * (1.12 - q[1] / 735)
-                leaf(q, a, rand(11, 19), rand(3, 6), tint((136, 172, 57), tone))
+def fit_cutout(rgba, width, height, align='bottom', pad=5, cover_height=False):
+    alpha = rgba[:, :, 3]
+    ys, xs = np.where(alpha > 18)
+    if len(xs) == 0:
+        raise RuntimeError('empty cutout')
+    crop = rgba[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    ch, cw = crop.shape[:2]
+    inner_w, inner_h = width - pad * 2, height - pad * 2
+    if cover_height:
+        scale = inner_h / ch
+        nw, nh = max(1, int(round(cw * scale))), inner_h
+        piece = Image.fromarray(crop, 'RGBA').resize((nw, nh), Image.Resampling.LANCZOS)
+        if nw > inner_w:
+            x0 = (nw - inner_w) // 2
+            piece = piece.crop((x0, 0, x0 + inner_w, nh))
+            nw = inner_w
+    else:
+        scale = min(inner_w / cw, inner_h / ch)
+        nw, nh = max(1, int(round(cw * scale))), max(1, int(round(ch * scale)))
+        piece = Image.fromarray(crop, 'RGBA').resize((nw, nh), Image.Resampling.LANCZOS)
+    tile = Image.new('RGBA', (width, height))
+    x = (width - nw) // 2
+    y = height - nh - pad if align == 'bottom' else (height - nh) // 2
+    tile.paste(piece, (x, max(0, y)), piece)
+    return tile
 
 
-def meadow():
-    # Neutral blades take their seasonal colour from the mesh.
-    for i in range(98):
-        x = rand(51, 205)
-        h = rand(23, 100) * (1 - abs(128 - x) * .003)
-        slope = (x - 128) * .36 + rand(-17, 17)
-        brightness = rand(.59, 1)
-        for j in range(6):
-            v = j / 6
-            w = (j + 1) / 6
-            draw.line((x + slope * v * v, 380 - h * v, x + slope * w * w, 380 - h * w),
-                      tint((255, 255, 236), brightness * (.47 + .63 * w)), 4 - j // 2)
-    for x, y, radius in [(54, 424, 21), (130, 414, 24), (201, 442, 18)]:
-        draw.line((x + 9, 508, x, y), (111, 150, 49), 4)
-        for i in range(3):
-            leaf(np.array([x + 6, 498 - 11 * i]), -1.5 + (-1) ** i * 1.13,
-                 31, 6, (95, 134, 40))
-        for i in range(15):
-            a = i * 2 * pi / 15
-            leaf(np.array([x, y]), a, radius * rand(.85, 1.1), radius * .17,
-                 tint((255, 252, 231), rand(.91, 1.17)))
-        draw.ellipse((x-8, y-7, x+8, y+7), (232, 142, 16))
-        draw.ellipse((x-6, y-7, x+7, y+3), (255, 206, 42))
-        for _ in range(16):
-            draw.point((x + rand(-6, 6), y + rand(-5, 4)), (255, 244, 113))
-    for i in range(23):
-        a = pi * (.07 + .86 * i / 22)
-        p = np.array([383 + rand(-9, 9), 504])
-        leaf(p, -a, rand(53, 108), rand(4, 11), tint((189, 225, 170), rand(.6, 1.14)))
+def stamp_photo(name, ux, uy, width, height, align='bottom', cover_height=False):
+    cut = key_black(SRC / name)
+    tile = fit_cutout(cut, width, height, align=align, cover_height=cover_height)
+    atlas.paste(tile, (ux, SIZE - uy - height), tile)
+
+
+def stamp_opaque(name, ux, uy, width, height):
+    photo = Image.open(SRC / name).convert('RGBA').resize((width, height), Image.Resampling.LANCZOS)
+    atlas.paste(photo, (ux, SIZE - uy - height))
+
+
+def dilate_alpha(image):
+    arr = np.array(image)
+    alpha = arr[:, :, 3]
+    mask = alpha > 12
+    rgb = arr[:, :, :3].astype(np.int16)
+    for _ in range(2):
+        grown = np.array(Image.fromarray((mask * 255).astype('uint8')).filter(ImageFilter.MaxFilter(3))) > 0
+        edge = grown & ~mask
+        if not edge.any():
+            break
+        blur = np.array(Image.fromarray(arr[:, :, :3]).filter(ImageFilter.BoxBlur(1)))
+        rgb[edge] = blur[edge]
+        mask = grown
+        arr[:, :, :3] = rgb.clip(0, 255).astype('uint8')
+    arr[:, :, 3] = np.where(alpha > 12, alpha, 0)
+    return Image.fromarray(arr)
 
 
 materials()
-draw = ImageDraw.Draw(atlas)
-canopy()
-meadow()
+stamp_photo('crown.jpg', 528, 528, 480, 480, align='center')
+stamp_photo('grass.jpg', 12, 268, 188, 220)
+stamp_photo('straw.jpg', 214, 268, 188, 220)
+stamp_photo('bloom.jpg', 12, 16, 188, 220)
+stamp_photo('fern.jpg', 214, 16, 188, 220)
+stamp_photo('agave.jpg', 416, 16, 188, 220)
+stamp_photo('mushroom.jpg', 416, 268, 188, 220)
+stamp_photo('broad.jpg', 820, 16, 188, 220)
+# Keep the cactus stamp left of Broad's UV inset at x=826.
+stamp_opaque('cactus.jpg', 620, 16, 200, 220)
+atlas = dilate_alpha(atlas)
 atlas.save(out / 'TrailFoliage.png', optimize=True)
+print('wrote', out / 'TrailFoliage.png', atlas.size, atlas.mode)

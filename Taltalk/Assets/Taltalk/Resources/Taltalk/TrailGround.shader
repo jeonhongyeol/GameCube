@@ -128,7 +128,10 @@ Shader "Taltalk/TrailGround"
                     float2 sandUV = warped*.215;
                     half3 sand = tex2D(_Sand,sandUV).rgb;
                     // Pale, compacted centre with deeper ochre sand on the sides.
-                    sand *= lerp(half3(1.04,1.09,1.16),half3(.94,.89,.84),grass);
+                    sand *= lerp(half3(1.00,.93,.78),half3(.82,.70,.52),grass);
+                    half grit = tex2D(_SandDetail,sandUV*1.7).g;
+                    sand *= .88 + .18*grit;
+                    sand += (wear.r-.5)*half3(.06,.04,.02)*desert;
                     albedo = lerp(albedo,sand,desert);
                     material = lerp(material,tex2D(_SandDetail,sandUV),desert);
                 }
@@ -141,12 +144,14 @@ Shader "Taltalk/TrailGround"
                 #endif
                 albedo *= .84 + .38*tint;
                 albedo *= lerp(half3(1,1,1),half3(.65,.92,1.55),grass*jungle);
+                albedo *= lerp(half3(1,1,1),half3(.94,.90,.78),desert*grass);
                 albedo *= 1 + .41*(terrain.r-.5) + .24*(wear.g-.5) - .17*saturate(1-abs(edge)*2);
+                albedo *= 1 - .08*desert*saturate(wear.b);
 
                 half2 slope = (material.rg*2-1) * (1.1 + .32*desert);
                 half3 normal = normalize(half3(slope.x,sqrt(max(.01,1-dot(slope,slope))),slope.y));
                 half3 lightDir = normalize(half3(-.57,.82,.48));
-                half roughness = clamp(material.b-.15*jungle,.4,1);
+                half roughness = clamp(material.b-.15*jungle + .08*desert,.4,1);
                 half sunlit = terrain.b + .47*(wear.b-.5);
                 half specular = .014*(1-roughness);
                 UNITY_BRANCH if (_High > .5)

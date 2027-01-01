@@ -58,21 +58,26 @@ namespace Taltalk
             private readonly List<int> shadeIndices = new List<int>(552);
             private readonly List<int> crowns = new List<int>(96);
 
-            // Pixel bounds from build_botany.py, inset to isolate adjacent mip levels.
-            private static readonly Rect Wood = new Rect(5, 261, 246, 246);
-            private static readonly Rect Crown = new Rect(258, 258, 252, 252);
-            private static readonly Rect Grass = new Rect(3, 131, 250, 122);
-            private static readonly Rect Moss = new Rect(262, 134, 116, 116);
-            private static readonly Rect Stone = new Rect(390, 134, 116, 116);
-            private static readonly Rect Bloom = new Rect(3, 3, 250, 122);
-            private static readonly Rect Fan = new Rect(259, 3, 250, 122);
+            // Pixel bounds from build_botany.py, inset so neighbouring mips stay apart.
+            private static readonly Rect Wood = new Rect(16, 528, 480, 480);
+            private static readonly Rect Crown = new Rect(528, 528, 480, 480);
+            private static readonly Rect Grass = new Rect(18, 274, 176, 208);
+            private static readonly Rect Straw = new Rect(220, 274, 176, 208);
+            private static readonly Rect Cap = new Rect(422, 274, 176, 208);
+            private static readonly Rect Moss = new Rect(626, 274, 208, 208);
+            private static readonly Rect Stone = new Rect(826, 274, 208, 208);
+            private static readonly Rect Bloom = new Rect(18, 22, 176, 208);
+            private static readonly Rect Fern = new Rect(220, 22, 176, 208);
+            private static readonly Rect Fan = new Rect(422, 22, 176, 208);
+            private static readonly Rect Cactus = new Rect(626, 22, 176, 208);
+            private static readonly Rect Broad = new Rect(826, 22, 176, 208);
 
             internal TrailPlants(int region, int seed, bool high)
             {
                 this.region = region;
                 this.high = high;
                 random = new System.Random(seed ^ 0x5B43);
-                int capacity = high ? 6400 : 3900;
+                int capacity = high ? 24000 : 12800;
                 points = new List<Vector3>(capacity);
                 colors = new List<Color32>(capacity);
                 uv = new List<Vector2>(capacity);
@@ -84,7 +89,7 @@ namespace Taltalk
             private void Vertex(Vector3 p, Rect tile, float u, float v, Color light, float bend = 0)
             {
                 points.Add(p);
-                uv.Add(new Vector2(tile.x + u * tile.width, tile.y + v * tile.height) / 512);
+                uv.Add(new Vector2(tile.x + u * tile.width, tile.y + v * tile.height) / 1024);
                 if (linear) light = light.linear;
                 light.a = bend;
                 colors.Add(light);
@@ -109,6 +114,13 @@ namespace Taltalk
                 Quad(shadeIndices, n, n+1, n+2, n+3);
             }
 
+            private Vector3 KeepBank(Vector3 p, float reach)
+            {
+                float sign = p.x < 0 ? -1f : 1f;
+                p.x = sign * Mathf.Max(Mathf.Abs(p.x), 1.45f + reach);
+                return p;
+            }
+
             private void Spray(Vector3 p, Rect tile, float width, float height, float angle,
                 float tilt, Color tint, float bend)
             {
@@ -119,7 +131,7 @@ namespace Taltalk
                 // Shift tufts outwards; compress inward boughs to keep their tips attached.
                 float sign = p.x < 0 ? -1 : 1;
                 if (!tile.Equals(Crown))
-                    p.x = sign * System.Math.Max(Mathf.Abs(p.x), 1.47f + Mathf.Abs(right.x));
+                    p.x = sign * System.Math.Max(Mathf.Abs(p.x), 1.45f + Mathf.Abs(right.x) + .04f);
                 else
                 {
                     float span = Mathf.Abs(right.x) + System.Math.Max(0, -sign*rise.x);
@@ -132,8 +144,8 @@ namespace Taltalk
                 }
                 var top = p + rise;
                 int n = points.Count;
-                Vertex(p - right, tile, 0, 0, tint * .72f);
-                Vertex(p + right, tile, 1, 0, tint * .72f);
+                Vertex(p - right, tile, 0, 0, tint * .68f);
+                Vertex(p + right, tile, 1, 0, tint * .68f);
                 Vertex(top + right, tile, 1, 1, tint, bend);
                 Vertex(top - right, tile, 0, 1, tint, bend);
                 Quad(indices, n, n+1, n+2, n+3);
@@ -168,22 +180,32 @@ namespace Taltalk
             // Draw fluted, tapering tubes along a bent centreline. Share ring vertices
             // except at the UV seam; radial shade is baked while forming each ring.
             private void Limb(Vector3 a, Vector3 b, Vector3 c, float root, float waist, float tip, int sides)
+                => Limb(a, b, c, root, waist, tip, sides, Wood, Color.white, 0);
+
+            private void Limb(Vector3 a, Vector3 b, Vector3 c, float root, float waist, float tip, int sides,
+                Rect tile, Color tint, float bend)
             {
                 Vector3 axis = (c - a).normalized;
                 Vector3 east = Vector3.Cross(axis, Mathf.Abs(axis.z) < .88f ? Vector3.forward : Vector3.right).normalized;
                 Vector3 north = Vector3.Cross(east, axis);
                 float phase = Range(0, 6);
+                bool cactus = tile.Equals(Cactus);
+                float fluteAmp = cactus ? .28f : .21f;
+                int ribs = cactus ? 14 : 8;
                 for (int i = 0; i <= sides; i++)
                 {
                     float u = (float)i / sides;
                     float angle = 2 * Mathf.PI * u + phase;
                     var r = (east * Mathf.Cos(angle) + north * Mathf.Sin(angle));
-                    float flute = .12f * Mathf.Sin(5 * angle + phase) + .055f * Mathf.Cos(3 * angle);
-                    var light = Color.white * (.75f + .24f * (-r.x * .62f - r.z * .48f + r.y * .62f) + flute * .36f);
+                    float flute = fluteAmp * Mathf.Sin(ribs * angle + phase)
+                        + (cactus ? .05f : .07f) * Mathf.Cos((cactus ? 5 : 3) * angle + phase * .4f)
+                        + (cactus ? 0 : .035f) * Mathf.Sin(11 * angle);
+                    float wrap = -r.x * .62f - r.z * .48f + r.y * .62f;
+                    var light = tint * ((cactus ? .70f : .58f) + (cactus ? .28f : .34f) * wrap + flute * (cactus ? .55f : .62f));
                     int n = points.Count;
-                    Vertex(a + r * (root * (1 + flute * 1.6f)), Wood, u, root > .4f ? 0 : .29f, light * .82f);
-                    Vertex(b + r * (waist * (1 + flute)), Wood, u, .51f, light);
-                    Vertex(c + r * (tip * (1 + flute)), Wood, u, 1, light);
+                    Vertex(a + r * (root * (1 + flute * 1.6f)), tile, u, root > .4f ? 0 : .29f, light * .82f);
+                    Vertex(b + r * (waist * (1 + flute)), tile, u, .51f, light, bend * .35f);
+                    Vertex(c + r * (tip * (1 + flute)), tile, u, 1, light, bend);
                     if (i == 0) continue;
                     Quad(indices, n-3, n-2, n+1, n);
                     Quad(indices, n-2, n-1, n+2, n+1);
@@ -193,49 +215,73 @@ namespace Taltalk
             internal void Tree(Vector3 p, int side, float size)
             {
                 float girth = size * (region == 2 ? .61f : 1);
-                var fork = p + new Vector3(side * Range(-.24f,.24f), 2.22f, .04f) * size;
-                var elbow = p + new Vector3(-side * .12f, .85f, .05f) * size;
-                Limb(p - Vector3.up * (.12f*size), elbow, fork, .91f*girth, .53f*girth, .48f*girth, high ? 15 : 10);
-                Contact(p, girth*2.55f, girth*1.89f);
+                Color bark = new Color(.78f,.70f,.58f) * Range(.82f,.98f);
+                var fork = p + new Vector3(side * Range(-.38f,.38f), 2.34f, Range(-.12f,.16f)) * size;
+                var elbow = p + new Vector3(-side * Range(.12f,.28f), .70f, Range(-.1f,.12f)) * size;
+                var knee = Vector3.Lerp(elbow, fork, .48f) + new Vector3(side * Range(-.16f,.16f), 0, Range(-.1f,.1f)) * size;
+                Limb(p - Vector3.up * (.18f*size), elbow, knee, 1.22f*girth, .62f*girth, .50f*girth, high ? 18 : 12,
+                    Wood, bark, 0);
+                Limb(elbow, knee, fork, .62f*girth, .50f*girth, .40f*girth, high ? 16 : 11,
+                    Wood, bark * .96f, 0);
+                Contact(p, girth*2.7f, girth*2.02f);
                 Contact(p + new Vector3(.9f,0,.82f)*size, size*3.5f, size*2.48f);
-                for (int i = 0; i < 6; i++)
+                int roots = high ? 8 : 6;
+                for (int i = 0; i < roots; i++)
                 {
-                    float a = i * 1.0472f + Range(-.2f,.2f);
+                    float a = i * (Mathf.PI * 2 / roots) + Range(-.34f,.34f);
                     var dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * girth;
-                    Limb(elbow + dir * .26f, p + dir * .8f + Vector3.up * (.20f*size),
-                        p + dir * Range(1.24f,1.82f) - Vector3.up * (.07f*size), .23f*girth,.18f*girth,.036f*girth,5);
-                    Rock(p + dir * .82f, Range(.24f,.51f) * girth, true);
+                    Limb(elbow + dir * .18f, p + dir * Range(.78f,1.08f) + Vector3.up * (.12f*size),
+                        p + dir * Range(1.36f,2.18f) - Vector3.up * (.10f*size),
+                        .30f*girth,.15f*girth,.024f*girth, high ? 6 : 5, Wood, bark * Range(.82f,1), 0);
+                    Rock(p + dir * .82f, Range(.22f,.48f) * girth, true);
                 }
-                Color leaves = region == 3 ? new Color(.56f,.90f,.86f) :
-                               region == 2 ? new Color(1,.96f,.82f) : new Color(.89f,.94f,.81f);
-                // Two spreading boughs and an upright leader, with twigs at the tips.
+                Color leaves = region == 3 ? new Color(.82f,.94f,.90f) :
+                               region == 2 ? new Color(.96f,.97f,.90f) : new Color(.92f,.96f,.86f);
+                // Spreading boughs, mid-trunk limbs, then interior shade cards and edge silhouettes.
                 for (int i = -1; i <= 1; i++)
                 {
-                    var bend = fork + new Vector3(i*.86f, i == 0 ? 1.38f : .78f, Range(-.57f,.54f)) * size;
-                    var end = bend + new Vector3(i*1.24f + Range(-.3f,.3f), .51f, Range(-.52f,.61f)) * size;
-                    Limb(fork - Vector3.up*(.21f*size), bend, end, (i == 0 ? .46f : .31f)*girth, .21f*girth,.058f*girth, high ? 8 : 6);
+                    var bend = fork + new Vector3(i*1.02f + Range(-.16f,.16f), i == 0 ? 1.52f : .68f, Range(-.7f,.64f)) * size;
+                    var end = bend + new Vector3(i*1.38f + Range(-.38f,.38f), .38f, Range(-.64f,.72f)) * size;
+                    Limb(fork - Vector3.up*(.18f*size), bend, end, (i == 0 ? .50f : .34f)*girth, .18f*girth,.042f*girth, high ? 9 : 6,
+                        Wood, bark * .94f, 0);
                     for (int j = -1; j <= 1; j += 2)
                     {
-                        var bud = Vector3.Lerp(bend, end, .53f) + new Vector3(j*.68f,.62f,j*.57f) * size;
-                        Limb(bend, Vector3.Lerp(bend, bud, .46f) + Vector3.up*(.13f*size), bud, .15f*girth,.084f*girth,.02f*girth,5);
-                        Spray(bud - Vector3.up*(.14f*size), Crown, 2.24f*size, 1.71f*size,
-                            Range(-.53f,.53f), j*.67f, leaves * Range(.72f,1), .87f);
+                        var bud = Vector3.Lerp(bend, end, .5f) + new Vector3(j*.78f,.70f,j*.64f) * size;
+                        Limb(bend, Vector3.Lerp(bend, bud, .46f) + Vector3.up*(.13f*size), bud, .14f*girth,.078f*girth,.018f*girth,5,
+                            Wood, bark * .9f, 0);
+                        Spray(bud - Vector3.up*(.22f*size), Crown, Range(1.7f,2.2f)*size, Range(1.35f,1.75f)*size,
+                            Range(-.7f,.7f), j*.78f, leaves * Range(.52f,.78f), .87f);
+                        Spray(bud + Vector3.up*(.16f*size), Crown, Range(1.15f,1.6f)*size, Range(.95f,1.35f)*size,
+                            Range(-.9f,.9f), j*.42f, leaves * Range(.78f,1.04f), .8f);
                     }
-                    for (int k = 0; k < (high ? 5 : 3); k++)
+                    int sprays = high ? 6 : 4;
+                    for (int k = 0; k < sprays; k++)
                     {
-                        var basePoint = Vector3.Lerp(bend, end, Range(.55f,1));
-                        Spray(basePoint, Crown, 1.89f*size, Range(1.22f,1.82f)*size,
-                            Range(-.71f,.71f), (k%2 == 0 ? 1 : -1)*Range(.21f,1.24f),
-                            leaves * Range(.67f,1), .82f);
+                        var basePoint = Vector3.Lerp(bend, end, Range(.38f,1));
+                        bool edge = k%2 == 0;
+                        Spray(basePoint, Crown, Range(edge ? 1.15f : 1.55f, edge ? 1.7f : 2.15f)*size,
+                            Range(edge ? .9f : 1.15f, edge ? 1.4f : 1.85f)*size,
+                            Range(-.96f,.96f), (k%2 == 0 ? 1 : -1)*Range(.22f,1.32f),
+                            leaves * Range(edge ? .74f : .5f, edge ? 1.05f : .82f), .82f);
                     }
+                }
+                for (int s = 0; s < (high ? 4 : 2); s++)
+                {
+                    float a = Range(0, Mathf.PI * 2);
+                    var stub = Vector3.Lerp(knee, fork, Range(.15f,.7f));
+                    var tip = stub + new Vector3(Mathf.Cos(a), Range(.15f,.45f), Mathf.Sin(a)) * Range(.55f,.95f) * size;
+                    Limb(stub, Vector3.Lerp(stub, tip, .5f), tip, .12f*girth, .07f*girth, .02f*girth, 5, Wood, bark * .88f, 0);
+                    Spray(tip, Crown, Range(1.05f,1.45f)*size, Range(.85f,1.2f)*size, a, Range(-.4f,.4f),
+                        leaves * Range(.7f,.95f), .76f);
                 }
             }
 
             private void Rock(Vector3 p, float radius, bool moss)
             {
                 Rect tile = moss ? Moss : Stone;
-                Color tint = moss ? Color.white : region == 1 ? new Color(1,.69f,.48f) : new Color(.93f,.86f,.73f);
+                Color tint = moss ? Color.white : region == 1 ? new Color(.96f,.74f,.52f) : new Color(.86f,.80f,.68f);
                 tint *= Range(.77f,1);
+                p = KeepBank(p, radius * 1.05f);
                 int apex = points.Count;
                 float h = radius * Range(.41f,.83f);
                 Vertex(p + new Vector3(-.17f*radius,h,0), tile, .5f,.5f, tint);
@@ -254,14 +300,35 @@ namespace Taltalk
                 }
             }
 
+            private void Saguaro(Vector3 p, float height, float girth)
+            {
+                p = KeepBank(p, girth * 2.4f);
+                Color flesh = new Color(.90f,.96f,.86f) * Range(.86f, 1.02f);
+                int sides = high ? 20 : 14;
+                var waist = p + new Vector3(Range(-.05f,.05f), height * .52f, Range(-.04f,.04f));
+                var tip = waist + new Vector3(Range(-.06f,.06f), height * .48f, Range(-.04f,.04f));
+                Limb(p - Vector3.up * .04f, waist, tip, girth, girth * .94f, girth * .58f, sides, Cactus, flesh, .11f);
+                Contact(p, girth * 2.3f, girth * 1.7f);
+                if (height > 1.15f && random.NextDouble() > .28)
+                {
+                    float side = random.NextDouble() < .5 ? -1f : 1f;
+                    var joint = Vector3.Lerp(p, waist, Range(.42f,.62f)) + new Vector3(side * girth * .7f, 0, 0);
+                    var elbow = joint + new Vector3(side * girth * 1.5f, girth * .4f, Range(-.08f,.08f));
+                    var arm = elbow + new Vector3(side * .04f, height * Range(.28f,.42f), 0);
+                    Limb(joint, elbow, arm, girth * .62f, girth * .5f, girth * .32f, high ? 12 : 8, Cactus, flesh * .94f, .09f);
+                }
+            }
+
             internal void Grow(float start, float gate)
             {
                 bool desert = region == 1;
+                float end = gate - 1.85f;
                 Color blade = region switch
                 {
-                    1 => new Color(.96f,.76f,.45f), 2 => new Color(.76f,.91f,.41f),
-                    3 => new Color(.39f,.82f,.49f), _ => new Color(.66f,.84f,.31f)
+                    1 => new Color(.96f,.90f,.74f), 2 => new Color(.90f,.96f,.78f),
+                    3 => new Color(.78f,.92f,.80f), _ => new Color(.88f,.94f,.76f)
                 };
+                Rect blades = desert ? Straw : Grass;
                 for (int side = -1; side <= 1; side += 2)
                 {
                     if (!desert)
@@ -270,28 +337,81 @@ namespace Taltalk
                         if (high && region != 2)
                             Tree(new Vector3(side < 0 ? -5.36f : 7.3f,0,gate-3.8f), side,.94f);
                     }
-                    int tufts = desert ? (high ? 68 : 36) : (high ? 220 : 118);
+                    int tufts = desert ? (high ? 128 : 70) : (high ? 320 : 176);
                     for (int i = 0; i < tufts; i++)
                     {
-                        float z = Mathf.Lerp(start-1.83f, gate, Mathf.Pow(Range(0,1),1.44f));
+                        float z = Mathf.Lerp(start-1.83f, end, Mathf.Pow(Range(0,1),1.38f));
                         float edge = 1.83f + .12f*Mathf.Sin(z*1.3f);
                         float x = side * (edge + Range(0,1)*Range(.38f,4.8f)) + .17f*Mathf.Sin(z*.48f);
                         var p = new Vector3(x,-.014f,z);
-                        float h = Range(.15f,.37f) * (region == 3 ? 1.31f : 1);
-                        Spray(p, Grass, h*Range(2.25f,3.5f), h, Range(-.96f,.96f), 0, blade*Range(.65f,1), .51f);
-                        if (i%5 == 0 && (desert || region == 3))
-                            Spray(p, Fan, h*3.61f, h*1.78f, Range(-.66f,.66f), 0,
-                                desert ? new Color(.78f,.9f,.88f) : new Color(.49f,.86f,.57f), .21f);
-                        if (!desert && i%11 == 0)
-                            Spray(p, Bloom, .79f, Range(.31f,.52f), Range(-.86f,.86f), 0,
-                                region == 2 ? new Color(1,.72f,.94f) : Color.white, .41f);
+                        float h = Range(.14f,.42f) * (region == 3 ? 1.28f : desert ? .9f : 1);
+                        Color tint = blade * Range(.58f,1.08f);
+                        if (!desert && random.NextDouble() < .28) tint = Color.Lerp(tint, new Color(.72f,.64f,.36f), Range(.15f,.4f));
+                        Spray(p, blades, h*Range(1.9f,3.5f), h, Range(-1.05f,1.05f), 0, tint, .48f);
+                        if (i%3 == 0)
+                            Spray(p + new Vector3(side*Range(.04f,.2f),0,Range(-.14f,.14f)), blades,
+                                h*Range(1.4f,2.5f), h*Range(.62f,1.08f), Range(-.9f,.9f), 0, tint*Range(.78f,1.05f), .42f);
                     }
-                    for (int i = 0; i < (high ? 42 : 25); i++)
+                    int clumps = high ? 28 : 16;
+                    for (int i = 0; i < clumps; i++)
                     {
-                        float z = Range(start-1.68f,gate);
+                        float z = Mathf.Lerp(start-1.4f, end, (i + Range(.08f,.92f)) / clumps);
+                        var verge = new Vector3(side * Range(1.72f, 2.55f), 0, z);
+                        var bank = new Vector3(side * Range(2.7f, 5.4f), 0, z + Range(-.4f,.4f));
+                        if (desert)
+                        {
+                            if (i%2 == 0) Saguaro(bank, Range(1.05f, 2.15f), Range(.16f, .28f));
+                            Spray(verge, Fan, Range(.78f, 1.22f), Range(.46f, .74f), Range(-.5f,.5f), 0,
+                                new Color(.92f,.96f,.86f) * Range(.86f,1.02f), .16f);
+                            if (i%3 == 0)
+                                Spray(bank, Fan, Range(.96f, 1.42f), Range(.54f, .84f), Range(-.6f,.6f), 0,
+                                    new Color(.88f,.94f,.82f) * Range(.88f,1), .14f);
+                            if (i%2 == 1)
+                                Spray(verge + Vector3.forward * Range(-.2f,.2f), Straw, Range(.28f,.5f), Range(.16f,.3f),
+                                    Range(-.7f,.7f), 0, new Color(.96f,.90f,.74f) * Range(.82f,1), .36f);
+                        }
+                        else if (region == 0)
+                        {
+                            if (i%2 == 0)
+                                Spray(verge, Fern, Range(.55f,.86f), Range(.42f,.7f), Range(-.4f,.4f), 0,
+                                    new Color(.90f,.96f,.84f) * Range(.86f,1), .28f);
+                            if (i%3 == 0)
+                                Spray(verge + Vector3.forward * .18f, Bloom, Range(.42f,.62f), Range(.38f,.58f),
+                                    Range(-.5f,.5f), 0, Color.white, .34f);
+                            if (i%3 == 1)
+                                Spray(bank, Cap, Range(.42f,.64f), Range(.34f,.54f), Range(-.35f,.35f), 0,
+                                    Color.white * Range(.90f,1.04f), .06f);
+                            if (high && i%5 == 2)
+                                Spray(bank + new Vector3(side*Range(.08f,.22f),0,Range(-.16f,.16f)), Cap,
+                                    Range(.28f,.42f), Range(.24f,.36f), Range(-.4f,.4f), 0,
+                                    new Color(.96f,.94f,.90f), .05f);
+                            if (high && i%4 == 0)
+                                Spray(bank, Fern, Range(.7f,1.05f), Range(.5f,.78f), Range(-.5f,.5f), 0,
+                                    new Color(.86f,.94f,.80f), .3f);
+                        }
+                        else if (region == 2)
+                        {
+                            Spray(verge, Bloom, Range(.48f,.74f), Range(.36f,.58f), Range(-.55f,.55f), 0,
+                                i%2 == 0 ? Color.white : new Color(1f,.82f,.9f), .36f);
+                            if (i%2 == 0)
+                                Spray(bank, Bloom, Range(.56f,.84f), Range(.4f,.62f), Range(-.6f,.6f), 0,
+                                    new Color(1f,.9f,.96f), .32f);
+                        }
+                        else
+                        {
+                            Spray(verge, Broad, Range(.7f,1.12f), Range(.62f,1.02f), Range(-.45f,.45f),
+                                Range(-.18f,.18f), new Color(.90f,.96f,.84f) * Range(.86f,1), .26f);
+                            if (i%2 == 0)
+                                Spray(bank, Broad, Range(.95f,1.4f), Range(.8f,1.22f), Range(-.5f,.5f),
+                                    Range(-.22f,.22f), new Color(.86f,.94f,.80f), .24f);
+                        }
+                    }
+                    for (int i = 0; i < (high ? 54 : 32); i++)
+                    {
+                        float z = Range(start-1.68f, end);
                         bool bank = i%3 == 0;
                         var p = new Vector3(side * (bank ? Range(2.75f,5.6f) : Range(1.62f,2.49f)),0,z);
-                        float r = bank ? Range(.21f,desert ? .79f : .44f) : Range(.04f,.16f);
+                        float r = bank ? Range(.18f,desert ? .72f : .4f) : Range(.04f,.15f);
                         Rock(p,r,bank && !desert && i%2 == 0);
                         if (bank || r > .11f) Contact(p,r*1.66f,r*1.28f);
                     }
@@ -301,6 +421,7 @@ namespace Taltalk
             internal Mesh Surface()
             {
                 var mesh = new Mesh { name = "Trail • foliage and stone" };
+                if (points.Count > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
                 mesh.SetVertices(points);
                 mesh.SetUVs(0,uv);
                 mesh.SetColors(colors);

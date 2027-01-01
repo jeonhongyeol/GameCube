@@ -257,7 +257,10 @@ namespace Taltalk
                     };
                     float verge = Range(3.6f,5.1f);
                     if (j == 1 || j == 2) verge += .85f;
-                    Plant(plant,new Vector3(side*verge,0,border+j*2.4f),Range(.68f,1.04f));
+                    bool cartoonFront = plant is "BloomCactus" or "DaisyBank" or "Agave" or "Toadstools"
+                        or "AsterBank" or "Heliconia";
+                    if (botanyPaint == null || !cartoonFront)
+                        Plant(plant,new Vector3(side*verge,0,border+j*2.4f),Range(.68f,1.04f));
                 }
                 for (int i = 0; i < 13; i++)
                 {
@@ -279,7 +282,8 @@ namespace Taltalk
                     }
                     else if (region == 1)
                     {
-                        if (i%3 == 1) AttachModel(grove,"RedMesa",new Vector3(x*1.52f,0,z),Vector3.one*Range(1.1f,2));
+                        if (botanyPaint == null && i%3 == 1)
+                            AttachModel(grove,"RedMesa",new Vector3(x*1.52f,0,z),Vector3.one*Range(1.1f,2));
                     }
                     else if (botanyPaint == null)
                     {
@@ -293,14 +297,24 @@ namespace Taltalk
                         1 => "Agave", 2 => i%3 == 0 ? "DaisyBank" : "AsterBank",
                         3 => "Heliconia", _ => i%3 == 1 ? "Toadstools" : "DaisyBank"
                     };
-                    Plant(bank, new Vector3(side*Range(2.4f,3.15f),0,nearZ), Range(.68f,1.09f));
-                    if (region == 1 && i%2 == 0)
+                    bool skipBank = botanyPaint != null && (bank is "Agave" or "DaisyBank" or "Toadstools"
+                        or "BloomCactus" or "AsterBank" or "Heliconia");
+                    if (!skipBank)
+                        Plant(bank, new Vector3(side*Range(2.4f,3.15f),0,nearZ), Range(.68f,1.09f));
+                    if (botanyPaint == null && region == 1 && i%2 == 0)
                         Plant("BloomCactus",new Vector3(side*Range(4.5f,6.3f),0,z),Range(.48f,.87f));
                     if (region == 2 || region == 0 && i%4 == 1)
                         AttachModel(grove,region == 2 ? "WoodlandFence" : "TrailLight",new Vector3(side*4.7f,0,-10+i*3),Vector3.one);
-                    if (region == 3)
+                    if (botanyPaint == null && region == 3)
                         Plant("Heliconia", new Vector3(side*Range(4.4f,6.9f),0,z), Range(1,1.55f));
                 }
+            }
+            if (lantern != null)
+            {
+                NatureLight(lantern);
+                lantern.EnableKeyword("OUTDOOR");
+                lantern.SetFloat("_Lamp", 1);
+                lantern.SetFloat("_High", highDetail ? 1 : 0);
             }
             BakeTrailShade(grove);
             BakeRigidPieces(grove.Root);
@@ -316,6 +330,9 @@ namespace Taltalk
             {
                 1 => "Agave", 2 => "AsterBank", 3 => "Heliconia", _ => "DaisyBank"
             };
+            if (botanyPaint != null && (model is "Agave" or "DaisyBank" or "Toadstools" or "BloomCactus"
+                or "AsterBank" or "Heliconia"))
+                return;
             windClip ??= CastPose.Load("GroveWind", 3, 120);
             plantPaint = new Material(VertexPaint);
             plantPaint.EnableKeyword("CANOPY");

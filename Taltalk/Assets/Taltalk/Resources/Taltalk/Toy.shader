@@ -93,27 +93,67 @@ Shader "Taltalk/Toy"
                 half occlusion = 1 - .18 * saturate(-n.y - .08);
                 diffuse *= occlusion;
                 #if defined(SOFT_COAT)
-                float2 napUV = input.model.xy + input.model.z * float2(.43,.28);
-                half fiber = tex2D(_Detail,napUV*1.17).r - .5;
-                half3 ambient = half3(.45,.52,.34);
+                // Object-locked short fur. Vertices stay with the mesh so eyes, nose,
+                // mouth and cheeks keep moving as one piece with the head.
+                float3 p = input.model;
+                // Stretch the nap down the body so clumps read as short combed fur,
+                // not isotropic plastic grain.
+                float2 napUV = float2(p.x * 1.72 + p.z * .48, p.y * 5.65 + p.z * .14);
+                half4 nap = tex2D(_Detail, napUV);
+                half4 clump = tex2D(_Detail, float2(p.x * .58 + p.z * .20, p.y * 1.18 + .07));
+                half fiber = nap.r - .5;
+                half undercoat = nap.a - .5;
+                half tuft = clump.r - .5;
+                half3 ambient = half3(.48,.51,.38);
                 if (_High > .5)
                 {
-                    fiber += .55 * (tex2D(_Detail,napUV.yx*float2(-.83,1.64)).r-.5);
+                    half4 fine = tex2D(_Detail, float2(p.x * 3.55 + p.z * .85, p.y * 8.4 + p.x * .22));
+                    fiber = fiber * .58 + (fine.r - .5) * .52 + undercoat * .12;
+                    tuft = tuft * .78 + (clump.g - .5) * .28;
                     ambient = tex2D(_Environment, float2(.5,.5)+n.xy*float2(.28,.19)).rgb;
                 }
-                // Broad cloth highlights and a cooler edge on the shadow side.
-                half warmth = saturate(dot(n,key)*.54+.54);
-                half3 bounce = lerp(half3(.82,.81,.94),half3(1.08,1.025,.95),warmth);
-                half3 felt = input.tint * bounce * (.23 + .79 * diffuse);
+                half fade = saturate(1.18 - length(fwidth(p)) * 7.4);
+                fiber *= fade;
+                undercoat *= fade;
+                tuft *= fade;
+                // Existing dark-paint mask: eyes, nose and mouth stay glossy, not white.
                 half shine = 1 - smoothstep(.08,.36,max(max(input.tint.r,input.tint.g),input.tint.b));
-                felt *= 1 + fiber * (.39 - .31*shine);
-                felt += input.tint * ambient * (.15-.09*warmth);
-                // Gentle sky fill on the shaded side. Keep dark facial features
-                // dark at grazing angles instead of drawing a bright halo around them.
-                half fuzz = edge * edge * (.048 + .17 * saturate(n.y+.25)) * (1-.7*shine) * (1+fiber);
-                felt += input.tint * half3(.042,.067,.10) * (1-warmth) * occlusion;
-                half kicker = saturate(dot(n,half3(.68,.65,.33))) * edge;
-                felt += half3(1,.89,.73) * (fuzz + .12*kicker*(1-shine) + spec * (.15+.55*shine));
+                half maxc = max(max(input.tint.r,input.tint.g),input.tint.b);
+                half minc = min(min(input.tint.r,input.tint.g),input.tint.b);
+                half iris = saturate((.60 - maxc) / .22) * saturate((maxc - .34) / .10);
+                half blush = saturate((input.tint.r - input.tint.g - .10) / .18)
+                           * saturate((input.tint.r - input.tint.b - .12) / .18)
+                           * saturate((.20 - abs(input.tint.g - input.tint.b)) / .12);
+                half catchlight = smoothstep(.90, .98, minc);
+                half paint = saturate(max(shine, max(iris, max(blush, catchlight))));
+                half coatMask = 1 - paint;
+                half luma = dot(input.tint, half3(.30,.59,.11));
+                // Cream belly and chest stay lighter, fluffier fur.
+                half belly = saturate((luma - .78) / .12) * saturate((input.tint.r - input.tint.b) / .16) * coatMask;
+                fiber = lerp(fiber, fiber * .72 + tuft * .40, belly);
+                // Strand slope is lighting only; it does not offset the silhouette.
+                half3 strand = normalize(n + half3(fiber * 1.15, tuft * .42, undercoat * .55) * (.62 * coatMask));
+                half wrap = saturate((dot(strand,key) + .74) / 1.74);
+                half fillWrap = saturate((dot(strand,fill) + .46) / 1.46);
+                half furLight = (.32 + .52 * wrap + .20 * fillWrap) * (1 - .10 * saturate(-strand.y - .04));
+                half warmth = saturate(dot(strand,key) * .38 + .62);
+                half3 bounce = lerp(half3(.94,.88,.90), half3(1.16,1.05,.90), warmth);
+                half3 felt = input.tint * bounce * (.24 + .78 * furLight);
+                half breakup = fiber * (.78 - .70 * paint) + tuft * .52 * coatMask + undercoat * .10 * coatMask;
+                felt *= 1 + breakup;
+                felt *= 1 - coatMask * saturate(-fiber) * .18;
+                felt *= 1 - coatMask * saturate(-tuft) * .20;
+                felt = lerp(felt, felt * half3(1.07,1.05,1.02) + input.tint * .07, belly * .55);
+                felt += input.tint * ambient * (.18 - .07 * warmth);
+                // Rim fuzz and a wide sheen. Tight highlights stay on dark face paint only.
+                half fuzzNoise = .70 + .55 * saturate(fiber + tuft + .5);
+                half fuzz = pow(edge, 1.35) * (.24 + .48 * saturate(n.y + .22)) * coatMask * fuzzNoise;
+                felt += input.tint * half3(.055,.072,.095) * (1 - warmth) * occlusion;
+                half kicker = saturate(dot(n, half3(.56,.66,.38))) * edge;
+                half sheen = pow(saturate(dot(strand, normalize(key + view))), 6)
+                           * (.08 + .14 * saturate(fiber + .45));
+                felt += half3(1,.90,.72) * (fuzz + .18 * kicker * coatMask + sheen * coatMask);
+                felt += half3(1,.97,.94) * spec * (.03 + .86 * shine);
                 return fixed4(felt,1);
                 #elif defined(CANOPY)
                 half height = input.plant.x;
@@ -121,37 +161,56 @@ Shader "Taltalk/Toy"
                 half3 leaf = input.tint * (.32 + .73 * diffuse);
                 leaf *= lerp(half3(.46,.50,.56),half3(1.06,1.02,.81),sqrt(height));
                 leaf *= .65+.50*detail.b+.2*detail.a;
+                half wood = step(.18, input.tint.r - input.tint.b) * step(input.tint.g, .48) * (1 - step(.70, input.tint.r));
+                if (wood > .5)
+                {
+                    float2 barkUV = float2(input.model.x + input.model.z*.7, input.model.y);
+                    half4 grain = tex2D(_Detail, barkUV*float2(.84,.31));
+                    half ridge = grain.g - .5;
+                    leaf = input.tint * half3(.78,.70,.60) * (.86 + ridge*.92 + grain.a*.14) * (.38 + .7*diffuse);
+                    leaf *= .9 + .18*grain.b;
+                }
                 if (input.plant.y>.5)
                 {
-                    // Cap, ivory spots and ribbed stems share a draw. All weathering is object locked.
+                    // Remaining toadstool meshes: matte woodland caps instead of plastic red.
                     half cap = step(input.tint.g*1.5,input.tint.r);
                     half rib = detail.g-.5;
                     half grit = 1-smoothstep(.035,.45,height+.19*detail.b);
-                    leaf *= 1 + rib*.35*(1-cap) - grit*.62;
-                    leaf += half3(1,.83,.64)*cap*spec*(1.45-detail.a);
+                    half3 oak = half3(.46,.33,.21) * (.55 + .5*diffuse) * (.9+.2*detail.b);
+                    half3 cream = input.tint * half3(.92,.86,.74) * (.4 + .62*diffuse);
+                    leaf = lerp(leaf, lerp(cream, oak, cap), .82);
+                    leaf *= 1 + rib*.22*(1-cap) - grit*.48;
+                    leaf += half3(.42,.32,.18)*cap*spec*.18;
                 }
-                half sunThrough = saturate(dot(-n,key)) * height;
-                leaf += input.tint * half3(.33,.23,.072) * sunThrough + half3(1,.96,.67)*.11*rim;
+                half sunThrough = saturate(dot(-n,key)) * height * (1-wood);
+                leaf += input.tint * half3(.33,.23,.072) * sunThrough + half3(1,.96,.67)*.11*rim*(1-wood);
                 return fixed4(lerp(leaf,half3(.88,.90,.74),1-exp2(-.039*max(0,length(input.view)-7))),1);
                 #elif defined(OUTDOOR)
                 float2 grainUV = float2(input.model.x + input.model.z*.78,input.model.y);
-                half4 texel = tex2D(_Detail,grainUV*float2(.92,.46));
+                half4 texel = tex2D(_Detail,grainUV*float2(1.15,.38));
                 half rough = texel.g - .5;
-                half3 wood = input.tint * half3(.82,.76,.68) * (.92+rough*.85+texel.a*.16);
-                half stain = smoothstep(.55,.88,texel.b) * saturate(1-input.model.y*.58);
-                wood = lerp(wood,half3(.22,.29,.096),stain*.71);
-                half3 weather = wood*diffuse + .08*rim;
+                half grainline = abs(sin(grainUV.y * 27.0 + texel.r * 5.5));
+                half3 wood = input.tint * half3(.62,.52,.40) * (.68+rough*1.42+texel.a*.26);
+                wood *= .84 + .22*grainline;
+                half stain = smoothstep(.42,.84,texel.b) * saturate(1.08-input.model.y*.48);
+                wood = lerp(wood,half3(.16,.20,.07),stain*.82);
+                wood *= .90 + .14*texel.r;
+                half3 weather = wood*diffuse + .05*rim;
                 if (_Lamp>.5)
                 {
-                    half glass = step(.36,input.tint.b)*step(.88,input.tint.g);
-                    half metal = saturate(step(.89,input.tint.r) + step(1.36,input.model.y));
-                    half3 bronze = half3(.28,.215,.155)*(.68+texel.b*.5)*diffuse + spec*.81;
+                    // Cream pane (255,246,172) stays glass in gamma and linear.
+                    // Brass bands (255,196,87) have g near .77, so they read as metal, not glass.
+                    half glass = step(.36, input.tint.b) * step(.84, input.tint.g);
+                    half brass = step(.88, input.tint.r) * step(.48, input.tint.g) * (1 - glass);
+                    half metal = saturate(brass + step(1.36, input.model.y) * (1 - glass));
+                    half3 bronze = half3(.34,.24,.14)*(.62+texel.b*.42)*diffuse
+                        + half3(.55,.40,.22)*spec*.28 + half3(.18,.12,.07)*rim;
                     weather = lerp(weather,bronze,metal);
                     half flame = .91+.05*sin(_Seconds*4.1)+.04*sin(_Seconds*7.7);
                     half3 room = tex2D(_Environment,.5 + reflect(-view,n).xy*float2(.25,.19)).rgb;
-                    half3 pane = half3(1,.73,.29)*flame*(1.20-.25*texel.a);
-                    weather = lerp(weather,lerp(pane,room,.08+.45*edge),glass);
-                    weather += half3(.38,.20,.04)*flame*saturate(1-abs(input.model.y-1.59)*2.7);
+                    half3 pane = half3(1.14,.70,.26)*flame*(1.22-.08*texel.a);
+                    weather = lerp(weather, pane + pane*.28*saturate(n.y) + room*.06*edge, glass);
+                    weather += half3(.64,.30,.06)*flame*saturate(1-abs(input.model.y-1.59)*2.7)*(.42+.70*glass);
                 }
                 return fixed4(lerp(weather,half3(.9,.91,.78),1-exp2(-.023*max(0,length(input.view)-9))),1);
                 #elif defined(MAPLE_SHELF)

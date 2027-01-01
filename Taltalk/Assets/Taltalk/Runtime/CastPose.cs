@@ -109,6 +109,7 @@ namespace Taltalk
                 {
                     coatPaint = new Material(VertexPaint);
                     coatPaint.EnableKeyword("SOFT_COAT");
+                    NatureLight(coatPaint);
                 }
                 return coatPaint;
             }

@@ -65,17 +65,22 @@ for y in [.27,.59]:
         for z in [-1.5,0,1.5]:
             part(name,.095*side,y,z,(.027,.04,.04),'713c2a')
 name='TrailLight'
-part(name,0,.69,0,(.081,.71,.08),'984d2d',wood=True)
-for h in [.1,1.26,1.41]:
-    part(name,0,h,0,(.126,.053,.128),'ffc457',wood=True)
-part(name,0,1.59,0,(.17,.213,.17),'fff6ac',wood=True)
-for h in [1.39,1.81]:
-    part(name,0,h,0,(.225,.044,.225),'844225',wood=True)
-for x in [-.16,.16]:
-    for z in [-.16,.16]:
-        part(name,x,1.6,z,(.025,.21,.025),'bc7735',wood=True)
-part(name,0,1.84,0,(.224,.16,.224),'ce5a36')
-part(name,0,2.005,0,(.061,.095,.061),'ffd780')
+# Runtime mesh is written by artwork/write_trail_light.py when Blender is absent.
+# These primitives stay as the Blender rebuild recipe: round post, glass panes, bronze cap.
+part(name,0,.64,0,(.062,.66,.062),'984d2d',wood=True)
+for h in [.09,1.26]:
+    part(name,0,h,0,(.078,.03,.078),'ffc457',wood=True)
+part(name,0,1.345,0,(.19,.025,.19),'ffc457',wood=True)
+part(name,0,1.775,0,(.19,.022,.19),'ffc457',wood=True)
+for x in [-.168,.168]:
+    for z in [-.168,.168]:
+        part(name,x,1.56,z,(.018,.20,.018),'ffc457',wood=True)
+for z in [-.155,.155]:
+    part(name,0,1.565,z,(.145,.175,.008),'fff6ac',wood=True)
+for x in [-.155,.155]:
+    part(name,x,1.565,0,(.008,.175,.145),'fff6ac',wood=True)
+part(name,0,1.89,0,(.21,.09,.21),'ffc457')
+part(name,0,2.025,0,(.028,.055,.028),'ffc457')
 bpy.context.view_layer.update()
 for name in parts:
     export(name, parts,colors,out)
