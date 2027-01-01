@@ -175,16 +175,15 @@ namespace Taltalk
                         Vector3 along = Vector3.Cross(side, n).normalized;
                         if (along.sqrMagnitude < .5f) along = Vector3.down;
                         if (along.y > 0f) along = -along;
-                        float len = (head ? .016f : .030f) + .008f * Next();
-                        // Cheeks and the front of the torso keep a short lifted pile.
-                        // Eyes, nose and mouth stay on their own joints and are not groomed.
-                        bool front = n.z < -.18f;
-                        if (front) len *= head ? .92f : 1f;
-                        float wide = head ? .0058f : .0080f;
-                        float lift = front ? (head ? .015f : .024f) + .006f * Next() : len;
-                        Vector3 tip = point + n * lift + along * (len * (front ? .52f : .26f))
-                            + side * ((Next() - .5f) * .010f);
-                        Vector3 foot = point - n*.002f;
+                        // Front faces keep the soft coat. Wide dark-to-light strokes read as scratches.
+                        float edge = 1f - Mathf.Abs(n.z);
+                        if (edge < .42f && n.y > -.12f) continue;
+                        float len = (head ? .009f : .015f) + .004f * Next();
+                        float wide = head ? .0020f : .0026f;
+                        float lift = len * (.70f + .14f * Next());
+                        Vector3 tip = point + n * lift + along * (len * .40f)
+                            + side * ((Next() - .5f) * .004f);
+                        Vector3 foot = point - n*.001f;
                         int first = positions.Count;
                         positions.Add(foot - side * wide);
                         positions.Add(foot + side * wide);
@@ -192,21 +191,8 @@ namespace Taltalk
                         for (int m = 0; m < 3; m++)
                         {
                             indices.Add(first+m);
-                            normals.Add(m == 2 ? (n + along * .30f).normalized : n);
-                            colors.Add(tint * (m == 2 ? 1.10f : .78f));
-                        }
-                        // A crossing stroke keeps the cheek and torso centre from staying bare.
-                        Vector3 tip2 = point + n * (lift * .70f) - along * (len * .42f)
-                            + side * ((Next() - .5f) * .010f);
-                        int second = positions.Count;
-                        positions.Add(foot - side * (wide * .76f) + n * .003f);
-                        positions.Add(foot + side * (wide * .76f) + n * .003f);
-                        positions.Add(tip2);
-                        for (int m = 0; m < 3; m++)
-                        {
-                            indices.Add(second+m);
-                            normals.Add(n);
-                            colors.Add(tint * (m == 2 ? 1.04f : .80f));
+                            normals.Add(m == 2 ? (n + along * .10f).normalized : n);
+                            colors.Add(tint * (m == 2 ? 1.02f : .97f));
                         }
                     }
                 }
