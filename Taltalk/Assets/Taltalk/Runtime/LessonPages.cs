@@ -224,8 +224,8 @@ namespace Taltalk
             ReadMenu(saved == null ? "GuideDailyPlan" : "DailyGuide");
             var hub = AdventureOverview("오늘의 학습", navigable: false);
             Place(hub.Gallery, "홈", WritingTone.Ivory, ShowHome, 22, WritingIcon.Kind.Home);
-            string progress = saved == null ? $"추천 {DailyMinutes}분 · 내 속도로 해 봐!" :
-                DailyGoalReached(saved) ? "더 하고 싶으면 계속 해 봐!" :
+            string progress = saved == null ? $"추천 {DailyMinutes}분" :
+                DailyGoalReached(saved) ? "오늘의 목표 완료" :
                 $"완료 {saved.Attempts}개 · 추천 {saved.Minutes}분";
             Plaque(progress, 24, .334f, .181f, .666f, .289f);
             var play = WritingButton(page, saved == null ? "시작하기" : "이어 하기",
@@ -245,7 +245,6 @@ namespace Taltalk
             backAction = ShowToday;
             SetBackdrop("Garden");
             Heading("오늘의 학습을 새로 할까?", .13f, .69f, .95f, .90f);
-            Plaque("지금 이어 할 문제부터 다시 시작할 수 있어.", 28, .25f, .52f, .92f, .64f);
             var resume = WoodButton("이어 하기", .32f, .28f, .57f, .44f, Green, () => OpenLesson(LessonMode.Today));
             ReadMenu("GuideStartOver");
             GuideToward((RectTransform)resume.transform);
@@ -268,9 +267,6 @@ namespace Taltalk
             else ShowStoryPortrait(.034f, .128f, .328f, .73f);
             WritingButton(page, "홈", .025f, .86f, .142f, .975f, WritingTone.Ivory, ShowHome, 24, WritingIcon.Kind.Home);
             StoryHeading("수학 탐험", .35f, .827f, .95f, .97f, size: 47);
-            string prompt = MathSkill == 0 ? "과일을 하나씩 세어 보자!" :
-                MathSkill == 1 ? "블록을 더하고 빼 볼까?" : "시소에서 양과 숫자를 비교해 보자!";
-            Text hint = Plaque(prompt, 23, .405f, .69f, .895f, .784f);
             var fruit = WritingButton(page, "과일 세기", .37f, .49f, .63f, .64f, WritingTone.Leaf,
                 () => StartWorld(LessonMode.Counting), 31, WritingIcon.Kind.Number);
             WritingButton(page, "큰 수 세기", .67f, .49f, .93f, .64f,
@@ -278,7 +274,6 @@ namespace Taltalk
             {
                 if (MathSkill < 1)
                 {
-                    hint.text = "먼저 과일 세기를 끝내 봐!";
                     ChildCueNow("GuideUnlockFruit");
                     PointChildGuide();
                 }
@@ -289,7 +284,6 @@ namespace Taltalk
             {
                 if (MathSkill < 1)
                 {
-                    hint.text = "먼저 과일 세기를 끝내 봐!";
                     ChildCueNow("GuideUnlockFruit");
                     PointChildGuide();
                 }
@@ -300,7 +294,6 @@ namespace Taltalk
             {
                 if (MathSkill < 2)
                 {
-                    hint.text = "더 담고 빼는 놀이부터 해 봐!";
                     ChildCueNow(MathSkill == 0 ? "GuideUnlockFruit" : "GuideUnlockBlocks");
                     PointChildGuide();
                 }
@@ -389,7 +382,7 @@ namespace Taltalk
             PlayerPrefs.Save();
         }
 
-        private void ShowCurrentLesson(PracticeReturn? returning = null, bool clearedEncounter = false)
+        private void ShowCurrentLesson(PracticeReturn? returning = null)
         {
             if (lesson.Finished)
             {
@@ -409,7 +402,7 @@ namespace Taltalk
                 checkpoint.DeckSeed, lessonMode == LessonMode.Today ? DailyOffset / LessonDeck.SetSize : 0);
             if (!checkpoint.EncounterReached)
             {
-                ShowAdventureTrail(clearedEncounter);
+                ShowAdventureTrail();
                 return;
             }
 
@@ -451,8 +444,7 @@ namespace Taltalk
             studyClock.ObserveInput();
         }
 
-        private void BeginActivity(string background, string title, string cue, string detail = null, int accentLength = 0,
-            bool woodenSign = false)
+        private void BeginActivity(string background, string cue, string detail = null)
         {
             NewPage();
             SetBackdrop(background);
@@ -483,23 +475,6 @@ namespace Taltalk
                     : question == displayedIndex ? new Color32(106, 206, 108, 255) : new Color32(226, 194, 144, 255);
             }
             if (!daily) JourneyBadge(.714f, .875f, .812f, .975f);
-            if (woodenSign)
-            {
-                for (int side = 0; side < 2; side++)
-                {
-                    float x = side == 0 ? .321f : .717f;
-                    var rope = Rect(page, "Sign rope", x, .855f, x + .011f, .916f).gameObject.AddComponent<Image>();
-                    ApplyWritingFrame(rope, WritingTone.Honey);
-                    rope.raycastTarget = false;
-                    rope.rectTransform.localRotation = Quaternion.Euler(0, 0, side == 0 ? -9 : 9);
-                }
-                var sign = Rect(page, "Hanging lesson sign", .285f, .754f, .763f, .885f);
-                ApplyWritingFrame(sign.gameObject.AddComponent<Image>(), WritingTone.Honey);
-                sign.GetComponent<Image>().raycastTarget = false;
-                var caption = Label(sign, title, 39, .025f, .12f, .975f, .969f, Color.clear);
-                caption.fontStyle = FontStyle.Bold;
-            }
-            else if (!string.IsNullOrEmpty(title)) StoryHeading(title, .302f, .73f, .944f, .877f, accentLength);
             activityReplay = ReplayButton(.82f, .875f, .975f, .977f,
                 () => { if (AcceptingAnswer) ReplayActivityInstruction(); }, 23);
             SetActivityInstruction(cue, detail);
@@ -590,7 +565,8 @@ namespace Taltalk
                 (lesson.Finished && checkpoint.DailyRound == 0 || DailyGoalReached(checkpoint));
             if (dailyRecommendation) checkpoint.DailyRecommendationSpoken = true;
             PersistLesson();
-            feedback.text = message;
+            if (feedback != null) feedback.text = message;
+            else ShowAnswer(message);
             completedQuestionCue = solvedCue;
             bool last = lesson.Finished && (lessonMode != LessonMode.Today || checkpoint.DailyRound == 0);
             completedPraiseCue = praise.Next(lesson.Items[displayedIndex].Activity, retried, last);
@@ -618,10 +594,10 @@ namespace Taltalk
             if (lessonMode == LessonMode.EnglishPictures && lesson.Index == lesson.Items.Count / 2)
             {
                 int story = (checkpoint.DeckSeed & int.MaxValue) % ListeningStories.All.Count;
-                PlayStory(story, () => ShowCurrentLesson(clearedEncounter: true));
+                PlayStory(story, () => ShowCurrentLesson());
                 return;
             }
-            ShowCurrentLesson(clearedEncounter: true);
+            ShowCurrentLesson();
         }
 
         private IEnumerator AdvanceAfterFeedback(RectTransform activity, float minimumTime, Action advance)

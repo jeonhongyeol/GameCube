@@ -9,7 +9,6 @@ namespace Taltalk
     {
         private AdventureTrail adventureTrail;
         private Button adventureMove;
-        private Text adventureHint;
         private Text adventureMoveCaption;
 
         private AdventureTrail currentRoute;
@@ -19,10 +18,10 @@ namespace Taltalk
         private void ShowEscape()
         {
             currentRoute.Meet();
-            ShowAdventureTrail(false, true);
+            ShowAdventureTrail(escape: true);
         }
 
-        private void ShowAdventureTrail(bool clearedEncounter, bool escape = false)
+        private void ShowAdventureTrail(bool escape = false)
         {
             NewPage();
             guideInLesson = false;
@@ -47,11 +46,9 @@ namespace Taltalk
                 28, .32f, .865f, .69f, .975f);
             if (escape)
             {
-                Plaque("몬스터가 도망갔어!", 29, .33f, .045f, .67f, .16f);
+                page.name = "Trail escape";
                 return;
             }
-            adventureHint = Plaque(clearedEncounter ? "길이 열렸어! 다음 모험을 계속하자." : "앞으로 가서 몬스터를 만나 봐!",
-                25, .29f, .193f, .71f, .273f);
             adventureMove = WritingButton(page, "앞으로", .39f, .024f, .61f, .173f,
                 WritingTone.Leaf, MoveOrChallenge, 26);
             adventureMoveCaption = adventureMove.GetComponentInChildren<Text>(true);
@@ -111,7 +108,6 @@ namespace Taltalk
             trail.Advance(Time.unscaledDeltaTime);
             if (!wasAtEncounter && trail.Arrived)
             {
-                adventureHint.text = "다섯 문제를 풀어 길을 열자!";
                 adventureMoveCaption.text = "도전하기";
                 adventureMove.image.preserveAspect = false;
                 ApplyWritingFrame(adventureMove.image, WritingTone.Leaf);
@@ -142,7 +138,7 @@ namespace Taltalk
         private bool adventureMotion;
         private float monsterClearElapsed = -1;
 
-        private float orbitAngle, flee;
+        private float orbitAngle, orbitVelocity, flee;
         private Transform walkerShadow;
         private Material trailGround;
         private bool recenter;
@@ -151,6 +147,7 @@ namespace Taltalk
         internal void Orbit(float degrees)
         {
             recenter = false;
+            orbitVelocity = 0;
             orbitAngle = Mathf.Repeat(orbitAngle + degrees, 360);
         }
         internal void Flee(float progress) => flee = progress;
@@ -159,7 +156,7 @@ namespace Taltalk
         {
             trackedTrail = trail;
             adventureMotion = animate;
-            Companion(panda, animate, size: 1.22f);
+            Companion(panda, animate, size: 1.14f);
             adventureActor = companions[companions.Count - 1];
             adventureActor.Pedestal.Root.gameObject.SetActive(false);
             walkClip ??= CastPose.Load("GuideWalk", 10, 12);
@@ -346,7 +343,7 @@ namespace Taltalk
 
         private Toy BuildTrailMonster(AdventureTrail route, bool quiz)
         {
-            var monster = Root("Trail monster", quiz ? .28f : .5f, quiz ? .25f : .5f, 1);
+            var monster = Root("Trail monster", quiz ? .278f : .5f, quiz ? .224f : .5f, 1);
             monster.KeepOnRefresh = true;
             bool loaded = TryAttachRig(monster, route.FriendModel, quiz) ||
                           AttachModel(monster, route.FriendModel, Vector3.zero, Vector3.one);
@@ -354,6 +351,7 @@ namespace Taltalk
             friendScale = quiz ? route.QuizScale(extent.x, extent.y) : route.FriendScale;
             monster.Root.localScale = Vector3.one * friendScale;
             ringScale = Mathf.Clamp(extent.x * friendScale / 1.62f, .72f, 1.29f);
+            if (quiz) GroundShadow(monster, 0);
             if (loaded) return monster;
 
             var fur = new Color32(213, 140, 68, 255);
@@ -446,11 +444,15 @@ namespace Taltalk
                 actor.Feet[0].localRotation = Quaternion.Euler(24 * stride, 0, 0);
                 actor.Feet[1].localRotation = Quaternion.Euler(-24 * stride, 0, 0);
             }
-            if (recenter)
-                orbitAngle = Mathf.MoveTowardsAngle(orbitAngle, 0, adventureMotion ? 220 * delta : 360);
+            if (recenter && (delta > 0 || !adventureMotion))
+                orbitAngle = adventureMotion
+                    ? Mathf.SmoothDampAngle(orbitAngle, 0, ref orbitVelocity, .21f, 260, Mathf.Min(delta, .05f))
+                    : 0;
             Quaternion orbit = Quaternion.Euler(0, orbitAngle, 0);
             Vector3 offset = orbit * new Vector3(-2.75f, 2.94f, -4.93f);
-            Vector3 target = foot + orbit * new Vector3(.45f, 1.25f, 1.45f);
+            // Leave room for the paws above GO and bring small visitors into view on approach.
+            float approach = Mathf.SmoothStep(0, 1, trail.Progress);
+            Vector3 target = foot + orbit * new Vector3(.45f, 1.10f + .045f * approach, 1.45f);
             // Follow the departing monster a little way into the next landscape.
             var follow = Vector3.forward * (adventureMotion ? distance * 1.35f : 0);
             stageCamera.transform.localPosition = foot + offset + follow;

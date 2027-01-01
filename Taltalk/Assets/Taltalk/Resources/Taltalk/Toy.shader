@@ -81,8 +81,11 @@ Shader "Taltalk/Toy"
                 half3 bounce = lerp(half3(.82,.81,.94),half3(1.08,1.025,.95),warmth);
                 half3 felt = input.tint * bounce * (.23 + .79 * diffuse);
                 half shine = 1 - smoothstep(.08,.36,max(max(input.tint.r,input.tint.g),input.tint.b));
-                half fuzz = edge * edge * (.045 + .14 * saturate(n.y+.25));
-                felt += half3(1,.89,.73) * (fuzz + spec * (.15+.65*shine));
+                // Gentle sky fill on the shaded side. Keep dark facial features
+                // dark at grazing angles instead of drawing a bright halo around them.
+                half fuzz = edge * edge * (.035 + .115 * saturate(n.y+.25)) * (1-.7*shine);
+                felt += input.tint * half3(.045,.06,.085) * (1-warmth);
+                felt += half3(1,.89,.73) * (fuzz + spec * (.13+.47*shine));
                 return fixed4(felt,1);
                 #elif defined(CANOPY)
                 half height = saturate(input.model.y / max(.01,_Plant.x));

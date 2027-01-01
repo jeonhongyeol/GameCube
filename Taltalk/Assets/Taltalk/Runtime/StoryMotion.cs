@@ -103,11 +103,11 @@ namespace Taltalk
             if (!animate) return;
             sparkOrigin = point;
             sparkTime = flightAge;
-            if (drifting.Count >= 24) return;
-            for (int i = 0; i < 5; i++)
+            int count = Mathf.Min(5, 24 - drifting.Count);
+            for (int i = 0; i < count; i++)
             {
-                float angle = i * 2 * Mathf.PI / 5 + .24f;
-                var direction = new Vector2(Mathf.Cos(angle) * .053f, Mathf.Sin(angle) * .085f);
+                float angle = i * 2 * Mathf.PI / count + .24f;
+                var direction = new Vector2(Mathf.Cos(angle) * .088f / Mathf.Max(1, lastAspect), Mathf.Sin(angle) * .088f);
                 var toy = Root("Success spark", point.x, point.y, .18f);
                 Model(toy, "Spark mesh", StoryStar(), i % 2 == 0 ? new Color32(255, 206, 75, 255) : new Color32(255, 248, 196, 255));
                 drifting.Add(new DriftingToy { Toy = toy, Drift = direction, Phase = i, Size = .18f, Life = .55f });
@@ -205,7 +205,8 @@ namespace Taltalk
                     float t = speck.Age / speck.Life;
                     displacement = speck.Drift * (1 - (1 - t) * (1 - t));
                     if (speck.Confetti) displacement.y -= t * t * .085f;
-                    scale = speck.Size * (speck.Confetti ? Mathf.Min(1, (1 - t) * 4) : 1 - t);
+                    scale = speck.Size * (speck.Confetti ? Mathf.Min(1, (1 - t) * 4) :
+                        Mathf.SmoothStep(0, 1, t * 7) * Mathf.SmoothStep(1, 0, t));
                 }
                 else
                 {

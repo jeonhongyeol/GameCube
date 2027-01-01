@@ -243,7 +243,6 @@ namespace Taltalk
                 if (firstChoice == null) firstChoice = choice;
             }
             if (firstChoice != null) GuideToward((RectTransform)firstChoice.transform);
-            Label(page, "연습할 글자나 숫자를 골라 봐!", 25, .22f, .013f, .78f, .106f, Cream);
         }
 
         private static int RangeStart(int range) => range == 0 ? 0 : range == 1 ? 10 : range * 10 + 1;
@@ -422,13 +421,6 @@ namespace Taltalk
             if (guideInLesson) CountRetry();
             else stage?.Encourage();
             bool roundRetry = showGuide && session.Glyph.Name == "ㅇ" && result == StrokeResult.End;
-            writingFeedback.text = !showGuide ? "글자 모양을 떠올리고 다시 써 봐!"
-                : roundRetry ? "둥글게 돌아 처음 그은 곳 가까이 가 봐!"
-                : result == StrokeResult.Start ? "현재 칸의 시작점을 찾아 봐!"
-                : result == StrokeResult.Direction ? "화살표 방향으로 그어 봐!"
-                : result == StrokeResult.Path ? "이번 획만 다시 따라가 봐!"
-                : "끝까지 그은 뒤에 손을 떼어 봐!";
-            writingFeedback.transform.parent.gameObject.SetActive(true);
             ChildCueNow(!showGuide ? "GuideWriteSolo" : roundRetry ? "GuideWriteRound" :
                 result == StrokeResult.Start ? "WritingStart" :
                 result == StrokeResult.Direction ? "WritingDirection" : "WritingRetry");

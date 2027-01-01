@@ -271,7 +271,7 @@ namespace Taltalk
 
         private void AddEye(CompanionActor actor, Toy head, int side)
         {
-            var pivot = Joint("Blink pivot", head.Root, new Vector3(side * .214f, .181f, -.38f));
+            var pivot = Joint("Blink pivot", head.Root, new Vector3(side * .214f, .181f, -.366f));
             actor.Eyes[side < 0 ? 0 : 1] = pivot;
             var eye = new Toy { Root = pivot };
             Piece(eye, PrimitiveType.Sphere, 0, 0, 0, .266f, .309f, .128f, Cocoa, side * 5);
@@ -495,8 +495,8 @@ namespace Taltalk
                 actor.Pouch.localRotation = Quaternion.Euler(-7 * cheer, 0, 2.5f * sway + 8 * settle - 6 * hop);
                 PoseMouth(actor, .88f * speech + .68f * cheer + .24f * thinking);
                 actor.Pupils[0].localPosition = actor.Pupils[1].localPosition =
-                    new Vector3(Mathf.Clamp(actor.Gaze.x * .052f, -.028f, .023f),
-                        Mathf.Clamp(actor.Gaze.y * .095f, -.025f, .033f), 0);
+                    new Vector3(Mathf.Clamp(actor.Gaze.x * .039f, -.018f, .014f),
+                        Mathf.Clamp(actor.Gaze.y * .067f, -.018f, .021f), 0);
                 actor.Eyes[0].localScale = actor.Eyes[1].localScale = new Vector3(1, eyes, 1);
                 actor.Arms[0].localRotation = Quaternion.Euler(0, -16 * cheer - leftReach * .38f,
                     -welcome - 6 * breath - 67 * cheer - leftReach - 76 * thinking);

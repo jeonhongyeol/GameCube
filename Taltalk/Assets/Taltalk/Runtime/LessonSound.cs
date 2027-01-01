@@ -104,17 +104,6 @@ namespace Taltalk
             PromptChain(tappedCue, middle, resolvedTarget);
         }
 
-        internal static bool HasKoreanBatchim(string text)
-        {
-            if (string.IsNullOrEmpty(text)) return false;
-            char last = text[text.Length - 1];
-            if (last >= '\uAC00' && last <= '\uD7A3')
-                return ((last - '\uAC00') % 28) != 0;
-            if (last >= '\u3131' && last <= '\u314E')
-                return true;
-            return false;
-        }
-
         internal static string OptionSpeechCue(string text, bool englishPictures = false)
         {
             if (string.IsNullOrEmpty(text)) return null;

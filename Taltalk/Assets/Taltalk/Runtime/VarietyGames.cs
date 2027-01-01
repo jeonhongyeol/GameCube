@@ -11,9 +11,8 @@ namespace Taltalk
         private void ShowWordToPicture(LessonItem exercise)
         {
             string word = exercise.WordText ?? exercise.Options[exercise.Answer];
-            BeginActivity("Meadow", $"‘{word}’ 그림을 찾아 봐!", "WordToPictureGuide", exercise.Cue, woodenSign: true);
+            BeginActivity("Meadow", "WordToPictureGuide", exercise.Cue);
             CreateStage("Meadow");
-            Text hint = StoryPrompt("낱말을 보고 알맞은 그림 카드를 톡 눌러 봐!");
 
             // Tappable wooden word banner so the child can hear the word again anytime.
             var banner = Rect(page, "Target word banner", .445f, .592f, .785f, .716f);
@@ -55,11 +54,9 @@ namespace Taltalk
                     if (option != exercise.Answer)
                     {
                         string tappedWord = exercise.Options[option];
-                        string particle = LessonSound.HasKoreanBatchim(word) ? "을" : "를";
                         CountRetry();
                         VibrateWrong();
                         if (!ReduceMotion) WrongShakeEffect.Trigger(card);
-                        hint.text = $"방금 누른 건 ‘{tappedWord}’! ‘{word}’{particle} 다시 찾아 봐!";
                         sound.SpeakWrong(tappedWord, word, exercise.Cue, isWord: true);
                         ChangeChildGuide("WordToPictureGuide", exercise.Cue);
                         if (++retries >= 2)
@@ -73,7 +70,7 @@ namespace Taltalk
                     stage?.SparkleAt(new Vector2(left + .099f, .356f), !ReduceMotion);
                     var caption = Label(card, word, 30, .06f, .02f, .94f, .24f, new Color32(255, 246, 214, 235));
                     caption.fontStyle = FontStyle.Bold;
-                    CompleteQuestion($"{word}! 잘 찾았어!", hint, exercise.Cue, feedbackTime: 1.25f);
+                    CompleteQuestion($"{word}! 잘 찾았어!", null, exercise.Cue, feedbackTime: 1.25f);
                 });
             }
             GuideToward(Rect(page, "Picture cards cue", .615f, .356f, .615f, .356f));
@@ -84,10 +81,9 @@ namespace Taltalk
         {
             string word = exercise.WordText ?? "";
             string target = exercise.Options[exercise.Answer];
-            BeginActivity("Meadow", "첫소리 자음을 찾아 봐!", "InitialSoundGuide", exercise.Cue, woodenSign: true);
+            BeginActivity("Meadow", "InitialSoundGuide", exercise.Cue);
             CreateStage("Meadow");
             stage?.LetterTray();
-            Text hint = StoryPrompt("그림을 보고 첫 글자의 자음을 골라 봐!");
 
             string art = exercise.Artwork ?? exercise.Cue;
             var picture = PictureCard(art, .338f, .405f, .512f, .692f, word);
@@ -146,7 +142,6 @@ namespace Taltalk
                             stage?.Tap(block);
                             WrongShakeEffect.Trigger(frame, () => stage?.FollowTile(block, frame));
                         }
-                        hint.text = $"방금 누른 건 ‘{tappedConsonant}’! ‘{word}’의 첫소리 ‘{target}’을 다시 찾아 봐!";
                         sound.SpeakWrong(tappedConsonant, target, LessonSound.OptionSpeechCue(target), isWord: false);
                         ChangeChildGuide("InitialSoundGuide", exercise.Cue);
                         if (++retries >= 2)
@@ -159,7 +154,7 @@ namespace Taltalk
                     }
                     questionMark.text = target;
                     stage?.SparkleAt(new Vector2(.79f, .555f), !ReduceMotion);
-                    CompleteQuestion($"{word}의 첫소리는 {target}!", hint, exercise.Cue, feedbackTime: 1.25f);
+                    CompleteQuestion($"{word}의 첫소리는 {target}!", null, exercise.Cue, feedbackTime: 1.25f);
                 });
             }
             GuideToward(Rect(page, "Consonant cue", .568f, .238f, .568f, .238f));
@@ -170,10 +165,9 @@ namespace Taltalk
         {
             string word = exercise.WordText ?? "";
             bool three = word.Length >= 3;
-            BeginActivity("RailwayMeadow", "순서대로 눌러 낱말을 만들어 봐!", "WordBuildGuide", exercise.Cue, woodenSign: true);
+            BeginActivity("RailwayMeadow", "WordBuildGuide", exercise.Cue);
             CreateStage("RailwayMeadow");
             stage?.LetterTray();
-            Text hint = StoryPrompt("첫 글자부터 차례대로 톡톡 눌러 봐!");
 
             string art = exercise.Artwork ?? exercise.Cue;
             var picture = PictureCard(art, .312f, .425f, .472f, .692f, word);
@@ -229,7 +223,6 @@ namespace Taltalk
                     string expected = word[nextStep].ToString();
                     if (glyph != expected)
                     {
-                        string particle = LessonSound.HasKoreanBatchim(expected) ? "을" : "를";
                         CountRetry();
                         VibrateWrong();
                         if (!ReduceMotion)
@@ -237,7 +230,6 @@ namespace Taltalk
                             stage?.Tap(block);
                             WrongShakeEffect.Trigger(frame, () => stage?.FollowTile(block, frame));
                         }
-                        hint.text = $"방금 누른 건 ‘{glyph}’! ‘{expected}’{particle} 먼저 눌러 봐!";
                         sound.SpeakWrong(glyph, expected, LessonSound.OptionSpeechCue(expected), isWord: false);
                         ChangeChildGuide("WordBuildGuide", exercise.Cue);
                         if (++retries >= 2)
@@ -268,13 +260,12 @@ namespace Taltalk
                     if (nextStep < word.Length)
                     {
                         slotSockets[nextStep].Motion = !ReduceMotion;
-                        hint.text = "잘했어! 다음 글자도 이어서 눌러 봐!";
                         GuideToward(slotSockets[nextStep].rectTransform);
                         ChangeChildGuide("WordBuildGuide", exercise.Cue);
                         sound.Prompt("BuildNext");
                         return;
                     }
-                    CompleteQuestion($"낱말 조립 완료! {word}", hint, exercise.Cue, feedbackTime: 1.3f);
+                    CompleteQuestion($"낱말 조립 완료! {word}", null, exercise.Cue, feedbackTime: 1.3f);
                 });
             }
             GuideToward(Rect(page, "Build cue", .568f, .238f, .568f, .238f));
@@ -297,9 +288,8 @@ namespace Taltalk
             int blankIdx = Mathf.Clamp(exercise.BlankIndex, 0, seq.Length - 1);
             int answerVal = seq[blankIdx];
             bool pairs = seq[1] - seq[0] == 2;
-            BeginActivity("Orchard", "빈자리에 들어갈 숫자는?", pairs ? "SequencePairs" : "SequenceGuide", woodenSign: true);
+            BeginActivity("Orchard", pairs ? "SequencePairs" : "SequenceGuide");
             CreateStage("CreekClean");
-            Text hint = StoryPrompt(pairs ? "둘씩 뛰어 세어 봐!" : "하나씩 세어 빈칸을 채워 봐!");
 
             Text blankLabel = null;
             float leftStart = .315f;
@@ -347,12 +337,10 @@ namespace Taltalk
                         CountRetry();
                         if (++retries >= 2)
                         {
-                            hint.text = $"빈칸에 {answerVal} 넣어 볼까?";
                             RevealMathChoice(correct, answerVal);
                         }
                         else
                         {
-                            hint.text = pairs ? "앞 숫자에서 2를 더해 봐!" : "앞 숫자에서 1을 더해 봐!";
                             ChildCueNow(pairs ? "SequencePairs" : "GuideSequenceRetry");
                         }
                         return;
@@ -363,7 +351,7 @@ namespace Taltalk
                         blankLabel.color = new Color32(255, 252, 232, 255);
                     }
                     stage?.SparkleAt(new Vector2(leftStart + blankIdx * stride + .064f, .540f), !ReduceMotion);
-                    CompleteQuestion($"정답! 빈칸에 {answerVal}!", hint, MathCue(answerVal));
+                    CompleteQuestion($"정답! 빈칸에 {answerVal}!", null, MathCue(answerVal));
                 }, .106f, .256f, i);
                 if (i == exercise.Answer) correct = tile;
             }
@@ -378,11 +366,9 @@ namespace Taltalk
             int rightVal = exercise.Right;
             int answerVal = subtract ? leftVal - rightVal : leftVal + rightVal;
             string op = subtract ? "-" : "+";
-            string title = subtract ? "빼기 식을 풀어 봐!" : "더하기 식을 풀어 봐!";
 
-            BeginActivity("Orchard", title, subtract ? "EquationSubGuide" : "EquationAddGuide", woodenSign: true);
+            BeginActivity("Orchard", subtract ? "EquationSubGuide" : "EquationAddGuide");
             CreateStage(subtract ? "CreekClean" : "SpaceClean");
-            Text hint = StoryPrompt($"{leftVal} {op} {rightVal} = ?  얼마일까?");
 
             // Equation row: [ Left ]  [ + / − ]  [ Right ]  [ = ]  [ ? ]
             var leftCard = Rect(page, "Equation left", .315f, .462f, .432f, .668f);
@@ -448,13 +434,11 @@ namespace Taltalk
                         CountRetry();
                         if (++retries >= 2)
                         {
-                            hint.text = $"{leftVal} {op} {rightVal} = {answerVal}";
                             RevealMathChoice(correct, answerVal);
                         }
                         else
                         {
                             ShowCounters();
-                            hint.text = subtract ? "남은 노란 구슬만 세어 봐!" : "두 색 구슬을 모두 세어 봐!";
                             ChildCueNow(subtract ? "HintDifference" : "HintSum");
                         }
                         return;
@@ -462,7 +446,7 @@ namespace Taltalk
                     answerLabel.text = answerVal.ToString(CultureInfo.InvariantCulture);
                     answerLabel.color = new Color32(255, 252, 232, 255);
                     stage?.SparkleAt(new Vector2(.810f, .565f), !ReduceMotion);
-                    CompleteQuestion($"{leftVal} {op} {rightVal} = {answerVal}!", hint, MathCue(answerVal));
+                    CompleteQuestion($"{leftVal} {op} {rightVal} = {answerVal}!", null, MathCue(answerVal));
                 }, .106f, .256f, i);
                 if (i == exercise.Answer) correct = tile;
             }

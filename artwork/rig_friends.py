@@ -75,6 +75,8 @@ def islands(n, faces):
 
 def joint(name, x,h,z, span, head):
     side = int(x>0)
+    # The lowest four locks of the mane sit below the neck height cutoff.
+    if name in ('LionCub','Lamb') and abs(z-.1)<.005 and .40<span<.45 and h>.60: return 1
     if h<.23 and z<0: return 4+side
     if z>.39: return 12
     if name in ('Bee','StarFox') and z>.11 and abs(x)>.58: return 8+side
@@ -138,6 +140,14 @@ def export_skin(name):
     arm=bpy.data.objects[name].data
     obj=bpy.data.objects[name+' coat']
     mesh=obj.data
+    # Upgrade the existing editable file on export too, without resetting hand-authored poses.
+    if export_only and name in ('LionCub','Lamb'):
+        for group in islands(len(mesh.vertices), (face.vertices for face in mesh.polygons)):
+            bounds=[(min(axis),max(axis)) for axis in zip(*(mesh.vertices[i].co for i in group))]
+            x,z,h=[(lo+hi)/2 for lo,hi in bounds]
+            if abs(z-.1)<.005 and .40<bounds[0][1]-bounds[0][0]<.45 and h>.60:
+                obj.vertex_groups['Body'].remove(group)
+                obj.vertex_groups['Head'].add(group,1,'REPLACE')
     n=len(mesh.vertices)
     buf=(assets/'Models'/(name+'.bytes')).read_bytes()
     assert struct.unpack_from('<I',buf,4)[0]==n

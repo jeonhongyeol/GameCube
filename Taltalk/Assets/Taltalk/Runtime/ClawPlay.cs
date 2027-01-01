@@ -77,7 +77,7 @@ namespace Taltalk
             if (stage != null) stage.ShowCabinet();
             else
             {
-                var box = ClawLayout.Machine[10];
+                var box = ClawLayout.Machine[9];
                 CabinetImage("CabinetView", box.Left, box.Bottom, box.Right, box.Top);
             }
             for (int i = 0; i < 3; i++)
@@ -130,11 +130,10 @@ namespace Taltalk
             var balance = JourneyBadge(.150f, .86f, .268f, .975f);
             Place(layout[3], "인형 도감", WritingTone.Honey, () => ShowDollBook(0, 0), 22, WritingIcon.Kind.Book);
             var owned = PlacePlaque(layout[4], $"모은 인형 {Dolls().OwnedCount} / {DollCatalog.Count}", 23, Gold);
-            var hint = PlacePlaque(layout[5], AvailableStars() > 0 ? "별 1개로 한 번 뽑아요" : "모험을 끝내면 별을 받아요", 20, Cream);
             var host = page;
             bool spent = false;
             Button pull = null;
-            pull = Place(layout[6], "뽑기", WritingTone.Leaf, () =>
+            pull = Place(layout[5], "뽑기 · 1", WritingTone.Leaf, () =>
             {
                 if (spent || page != host) return;
                 if (!Dolls().TrySpend(EarnedStars()))
@@ -154,21 +153,21 @@ namespace Taltalk
                 SaveDolls();
                 balance.text = AvailableStars().ToString();
                 owned.text = $"모은 인형 {Dolls().OwnedCount} / {DollCatalog.Count}";
-                hint.text = "어떤 친구가 나올까?";
                 StartCoroutine(LiftPrize(host, Animate, slot, scale, prize, fresh));
             }, 30, WritingIcon.Kind.Star, true);
+            AccessibilityName(pull, "별 1개로 뽑기");
             if (AvailableStars() > 0)
             {
                 HighlightContinue(pull);
                 GuideToward((RectTransform)pull.transform);
             }
-            Place(layout[7], "그만", WritingTone.Ivory, ShowHome, 24);
+            Place(layout[6], "그만", WritingTone.Ivory, ShowHome, 24);
             if (afterStage)
             {
-                PlacePlaque(layout[8], WorldTitle(clawReturnMode) + " 완료!", 20, Gold);
+                PlacePlaque(layout[7], WorldTitle(clawReturnMode) + " 완료!", 20, Gold);
                 var next = NextChapter();
                 if (next.HasValue)
-                    Place(layout[9], "다음 탐험", WritingTone.Honey, () => OpenLesson(next.Value), 22, WritingIcon.Kind.Next, true);
+                    Place(layout[8], "다음 탐험", WritingTone.Honey, () => OpenLesson(next.Value), 22, WritingIcon.Kind.Next, true);
             }
         }
 

@@ -115,8 +115,6 @@ namespace Taltalk
             StoryHeading("한글 모험", .22f, .842f, .78f, .979f, size: 47);
             WritingButton(page, "홈", .024f, .86f, .142f, .975f, WritingTone.Ivory, ShowHome, 24, WritingIcon.Kind.Home);
             WritingButton(page, "도감", .846f, .86f, .976f, .975f, WritingTone.Ivory, ShowGallery, 24, WritingIcon.Kind.Book);
-            Text hint = Plaque("옆으로 밀어 봐!", 23, .30f, .063f, .70f, .163f);
-            ApplyWoodSurface(hint.transform.parent.GetComponent<Image>(), Cream);
             var worlds = new[] { LessonMode.HangulSounds, LessonMode.HangulWords, LessonMode.HangulWriting,
                 LessonMode.HangulPictures, LessonMode.HangulWordToPicture, LessonMode.HangulInitialSound, LessonMode.HangulWordBuild };
             var artKeys = new[] { "Meadow", "RailwayMeadow", "Garden", "FruitForest", "OrchardClean", "CreekClean", "StarWorkshop" };
@@ -167,7 +165,6 @@ namespace Taltalk
                 {
                     if (!canEnter)
                     {
-                        hint.text = "앞에 있는 모험부터 끝내 봐!";
                         ChildCueNow("GuideUnlockHangul");
                         PointChildGuide();
                         return;

@@ -37,28 +37,6 @@ namespace Taltalk
                 stage?.BeginFinaleCamera();
                 CelebrateStage();
             }
-
-            string story = mode switch
-            {
-                LessonMode.HangulSounds => "초원의 등불이 모두 켜졌어!",
-                LessonMode.HangulPictures => "그림에 맞는 낱말을 모두 찾았어!",
-                LessonMode.HangulWordToPicture => "그림을 찾아 등불을 밝혔어!",
-                LessonMode.HangulInitialSound => "첫소리로 초원을 밝혔어!",
-                LessonMode.HangulWordBuild => "조립한 낱말을 기차에 실었어!",
-                LessonMode.Sequences => "순서대로 다리를 놓았어!",
-                LessonMode.Equations => "계산을 마치고 로켓 출발!",
-                LessonMode.Review => "다시 도전해서 별을 모았어!",
-                LessonMode.EnglishLowercase or LessonMode.EnglishUppercase => "알파벳 짝을 모두 찾았어!",
-                LessonMode.EnglishPictures => "그림 속 영어 단어를 모두 찾았어!",
-                LessonMode.HangulWords => "기차가 화물을 배달했어!",
-                LessonMode.HangulWriting => "무지개 다리가 완성됐어!",
-                LessonMode.Operations => "블록 로켓이 출발했어!",
-                LessonMode.Counting => "과일을 바구니에 가득 담았어!",
-                LessonMode.BigCounting => "과일을 많이 세는 모험을 마쳤어!",
-                LessonMode.Comparing => "시소 계곡의 양쪽을 살펴봤어!",
-                _ => null
-            };
-            if (story != null) Plaque(story, 24, .32f, .145f, .74f, .232f);
         }
     }
 

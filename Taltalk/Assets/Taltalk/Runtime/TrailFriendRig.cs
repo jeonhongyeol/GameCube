@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
@@ -52,6 +53,7 @@ namespace Taltalk
 
         private sealed class FriendRig
         {
+            internal const int Head = 1, LeftEye = 6, RightEye = 7;
             private enum Clip { Idle, Wave, Cheer, Run }
             private readonly Transform[] joints;
             private readonly FriendMotion motion;
@@ -91,16 +93,17 @@ namespace Taltalk
                 int start = motion.Start[(int)clip], end = motion.Start[(int)clip + 1];
                 if (frame >= end - start)
                 {
-                    frame -= end - start;
+                    frame %= end - start;
                     if (clip == Clip.Wave || clip == Clip.Cheer)
                     {
-                        clip = Clip.Idle;
+                        Begin(Clip.Idle);
                         start = 0;
                         end = motion.Start[1];
                     }
                 }
                 int current = start + (int)frame;
-                int next = current + 1 < end ? current + 1 : start;
+                bool loop = clip == Clip.Idle || clip == Clip.Run;
+                int next = current + 1 < end ? current + 1 : loop ? start : current;
                 float t = frame - (int)frame;
                 transition = Mathf.Max(0, transition - dt);
                 float blend = Mathf.SmoothStep(0, 1, 1 - transition / .12f);
@@ -109,9 +112,99 @@ namespace Taltalk
                     int a = current * joints.Length + i, b = next * joints.Length + i;
                     Quaternion rotation = Quaternion.Slerp(motion.Rotation[a], motion.Rotation[b], t);
                     float height = Mathf.Lerp(motion.Stretch[a], motion.Stretch[b], t);
+                    // Keep the face round during a deep breath or landing. Only the
+                    // blink pivots can squash the eyes, never slide them across the face.
+                    if (i == 0) height = Mathf.Lerp(1, height, .48f);
+                    if (i == Head) rotation = Quaternion.Slerp(Quaternion.identity, rotation, .72f);
+                    if (i == LeftEye || i == RightEye) rotation = Quaternion.identity;
                     joints[i].localRotation = transition > 0 ? Quaternion.Slerp(previous[i], rotation, blend) : rotation;
                     joints[i].localScale = new Vector3(1, transition > 0 ? Mathf.Lerp(previousY[i], height, blend) : height, 1);
                 }
+            }
+        }
+
+        // TRN1 contains disjoint solid pieces. Render the skull, muzzle, nose,
+        // mouth, cheeks and markings as ONE rigid object under the head joint.
+        // Each eye (including its highlights) is a child of that same joint.
+        // Leave only articulated geometry, including the elephant trunk, on the skin.
+        private void MountFace(Mesh mesh, BoneWeight[] weights, Vector3[] pivots, Transform[] joints)
+        {
+            var vertices = mesh.vertices;
+            var normals = mesh.normals;
+            var colors = mesh.colors32;
+            var indices = mesh.triangles;
+            var parts = new[] { new List<int>(), new List<int>(), new List<int>(), new List<int>() };
+            var remap = new int[vertices.Length];
+            var owners = new byte[vertices.Length];
+            var sizes = new int[parts.Length];
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                var w = weights[i];
+                // Blended trunk vertices can have head as their strongest influence.
+                byte part = 0;
+                if (w.weight0 == 1)
+                {
+                    if (w.boneIndex0 == FriendRig.Head) part = 1;
+                    if (w.boneIndex0 == FriendRig.LeftEye) part = 2;
+                    if (w.boneIndex0 == FriendRig.RightEye) part = 3;
+                }
+                owners[i] = part;
+                remap[i] = sizes[part]++;
+            }
+            for (int i = 0; i < indices.Length; i += 3)
+            {
+                int a = indices[i], b = indices[i+1], c = indices[i+2];
+                int part = owners[a];
+                if (part != owners[b] || part != owners[c]) return; // Future continuous mesh: keep the authored skin.
+                parts[part].Add(remap[a]);
+                parts[part].Add(remap[b]);
+                parts[part].Add(remap[c]);
+            }
+            var bounds = mesh.bounds;
+            var bind = mesh.bindposes;
+            var bodyWeights = new BoneWeight[sizes[0]];
+            for (int part = 0; part < parts.Length; part++)
+            {
+                int joint = part == 0 ? 0 : part == 1 ? FriendRig.Head : part == 2 ? FriendRig.LeftEye : FriendRig.RightEye;
+                var points = new Vector3[sizes[part]];
+                var directions = new Vector3[points.Length];
+                var paint = new Color32[points.Length];
+                for (int i = 0; i < vertices.Length; i++)
+                {
+                    if (owners[i] != part) continue;
+                    int k = remap[i];
+                    points[k] = part == 0 ? vertices[i] : vertices[i] - pivots[joint];
+                    if (part == 0) bodyWeights[k] = weights[i];
+                    directions[k] = normals[i];
+                    paint[k] = colors[i];
+                }
+                // Don't keep skinning a second, invisible copy of the head on mobile.
+                if (part == 0)
+                {
+                    mesh.Clear(false);
+                    mesh.vertices = points;
+                    mesh.normals = directions;
+                    mesh.colors32 = paint;
+                    mesh.SetTriangles(parts[0], 0, false);
+                    mesh.bindposes = bind;
+                    mesh.boneWeights = bodyWeights;
+                    mesh.bounds = bounds; // quiz scale uses the entire animal, including its face
+                    continue;
+                }
+                string name = part == 1 ? "Locked face" : "Blink eye";
+                var solid = new Mesh { name = name, vertices = points, normals = directions, colors32 = paint };
+                solid.SetTriangles(parts[part], 0);
+                solid.UploadMeshData(true);
+                rigidMeshes.Add(solid);
+                var node = new GameObject(name) { layer = Layer };
+                node.transform.SetParent(joints[joint], false);
+                // Seat the protruding eye caps slightly deeper in the skull.
+                if (part != 1) node.transform.localPosition = Vector3.forward * .014f;
+                node.AddComponent<MeshFilter>().sharedMesh = solid;
+                var renderer = node.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = CoatPaint;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
             }
         }
 
@@ -134,6 +227,7 @@ namespace Taltalk
             {
                 int parent = parents[i] = reader.ReadSByte();
                 if (parent >= i || parent < (i == 0 ? -1 : 0)) return false;
+                if ((i == FriendRig.LeftEye || i == FriendRig.RightEye) && parent != FriendRig.Head) return false;
                 pivots[i] = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
                 bind[i] = Matrix4x4.Translate(-pivots[i]);
             }
@@ -149,7 +243,7 @@ namespace Taltalk
             if (!mesh) return false;
             rigidMeshes.Add(mesh);
             if (mesh.vertexCount != count) return false;
-            importedModels[model] = mesh;
+            importedModels[model] = mesh; // Trail and quiz placement read the full authored bounds.
             mesh.bindposes = bind;
             mesh.boneWeights = weights;
             var root = new GameObject("Blender " + model) { layer = Layer };
@@ -162,6 +256,7 @@ namespace Taltalk
                 bones[i].SetParent(p < 0 ? root.transform : bones[p], false);
                 bones[i].localPosition = p < 0 ? pivots[i] : pivots[i] - pivots[p];
             }
+            MountFace(mesh, weights, pivots, bones);
             var skin = root.AddComponent<SkinnedMeshRenderer>();
             skin.sharedMaterial = CoatPaint;
             skin.bones = bones;

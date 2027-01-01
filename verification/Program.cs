@@ -1207,7 +1207,6 @@ for (int i = 0; i < AdventureTrail.SpeciesCount; i++)
         bottom = Math.Min(bottom, y); top = Math.Max(top, y);
         data.BaseStream.Position += 20;
     }
-    for (int j = 0; j < indices; j++) Check(data.ReadUInt16() < vertices, model + " mesh index");
     Check(Math.Abs(bottom) < .02f, model + " feet sit on the path");
     using var rig = new BinaryReader(File.OpenRead(Path.Combine(rigs, model + ".bytes")));
     Check(rig.ReadUInt32() == 0x31474952 && rig.ReadInt32() == vertices && rig.ReadInt32() == 14, model + " skin");
@@ -1217,11 +1216,21 @@ for (int i = 0; i < AdventureTrail.SpeciesCount; i++)
         for (int k = 0; k < 3; k++) Check(Math.Abs(rig.ReadSingle()) < 3, "pivot");
     }
     var usedBones = new HashSet<int>();
+    var facePart = new int[vertices];
     for (int v = 0; v < vertices; v++)
     {
         int mainBone = rig.ReadByte(), second = rig.ReadByte(), weight = rig.ReadByte();
         Check(mainBone < 14 && second < 14 && weight >= 128, "ordered skin weights");
+        if (weight == 255 && mainBone is 1 or 6 or 7) facePart[v] = mainBone;
         usedBones.Add(mainBone);
+    }
+    foreach (int joint in new[] {1, 6, 7})
+        Check(facePart.Count(x => x == joint) > 100, model + " missing face or eye");
+    for (int j = 0; j < indices; j += 3)
+    {
+        int a = data.ReadUInt16(), b = data.ReadUInt16(), c = data.ReadUInt16();
+        Check(a < vertices && b < vertices && c < vertices, "Animal triangle indices");
+        Check(facePart[a] == facePart[b] && facePart[b] == facePart[c], "No split face triangle");
     }
     Check(Enumerable.Range(0,8).All(usedBones.Contains) && rig.BaseStream.Position == rig.BaseStream.Length, model + " joints");
     friendBounds.Add(model, (right - left, top - bottom));
