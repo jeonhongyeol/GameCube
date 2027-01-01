@@ -46,6 +46,8 @@ Shader "Taltalk/Toy"
                 half2 plant : TEXCOORD4;
                 #elif defined(CLAW_FINISH)
                 half finish : TEXCOORD4;
+                #elif defined(SOFT_COAT)
+                half mark : TEXCOORD4;
                 #endif
             };
             Output vert(Input input)
@@ -69,6 +71,9 @@ Shader "Taltalk/Toy"
                 #if defined(CLAW_FINISH)
                 o.finish = input.color.a;
                 #endif
+                #if defined(SOFT_COAT)
+                o.mark = input.color.a;
+                #endif
                 o.pos = UnityObjectToClipPos(input.vertex);
                 o.normal = UnityObjectToWorldNormal(input.normal);
                 o.model = input.vertex.xyz;
@@ -82,6 +87,76 @@ Shader "Taltalk/Toy"
                 #endif
                 return o;
             }
+            half hash21(float2 p)
+            {
+                return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453);
+            }
+
+            float softNoise(float2 p)
+            {
+                float2 i = floor(p);
+                float2 f = frac(p);
+                f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+                float a = hash21(i);
+                float b = hash21(i + float2(1, 0));
+                float c = hash21(i + float2(0, 1));
+                float d = hash21(i + float2(1, 1));
+                return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
+            }
+
+            // Continuous short strands. Ridges stay connected along the comb,
+            // so a close crop reads as nap instead of broken dots.
+            float strandRidge(float across, float along, float spacing, float seed, float span)
+            {
+                float wander = (softNoise(float2(across / .12, along / .22 + seed)) - .5) * spacing * .28;
+                float lane = (across + wander) / max(spacing, 1e-5);
+                float centre = abs(frac(lane) - .5) * 2.0;
+                float px = saturate(span / max(spacing, 1e-5));
+                float ridge = exp(-centre * centre * (3.4 - px * 1.1));
+                float alongNap = softNoise(float2(across / .040 + seed, along / .055));
+                return ridge * (.78 + .22 * alongNap);
+            }
+
+            half coatPlane(float across, float along, float span, float seed, out half tips, out half coverOut)
+            {
+                // Strand spacing follows the pixel, but each ridge stays many pixels long.
+                float spacing = max(.0036, span * 1.22);
+                float flow = (softNoise(float2(across / .28, along / .24 + seed)) - .5) * .045;
+                float ca = cos(flow);
+                float sa = sin(flow);
+                float u = across * ca + along * sa;
+                float v = -across * sa + along * ca;
+                float a = strandRidge(u, v, spacing, seed, span);
+                float b = strandRidge(u + spacing * .50, v + spacing * 1.8, spacing * 1.06, seed + 2.4, span);
+                float crossU = u * .94 + v * .18;
+                float crossV = -u * .18 + v * .94;
+                float c = strandRidge(crossU, crossV, spacing * 1.35, seed + 5.1, span);
+                float cover = saturate(a * .58 + b * .30 + c * .16);
+                tips = saturate(a * .62 + b * .28);
+                coverOut = cover;
+                return cover;
+            }
+
+            half coatPile(float3 p, half3 n, float span, out half tips, out half cover)
+            {
+                // Stable object planes. A reconstructed tangent frame swirls and turns hairs into dots.
+                half3 w = abs(n);
+                w = w * w * w;
+                w /= max(w.x + w.y + w.z, 1e-4);
+                half frontTips, sideTips, topTips;
+                half frontCover, sideCover, topCover;
+                half front = coatPlane(p.x * .98, -p.y, span, .3, frontTips, frontCover);
+                half side = coatPlane(p.z, -p.y, span, 1.6, sideTips, sideCover);
+                half top = coatPlane(p.x, p.z * .92, span, 2.9, topTips, topCover);
+                // One comb direction per face. Blending planes swirls the nap into contours.
+                half frontW = step(w.x, w.z) * step(w.y, w.z);
+                half sideW = (1 - frontW) * step(w.y, w.x);
+                half topW = 1 - frontW - sideW;
+                tips = frontTips * frontW + sideTips * sideW + topTips * topW;
+                cover = frontCover * frontW + sideCover * sideW + topCover * topW;
+                return front * frontW + side * sideW + top * topW;
+            }
+
             fixed4 frag(Output input) : SV_Target
             {
                 half3 n = normalize(input.normal);
@@ -101,118 +176,172 @@ Shader "Taltalk/Toy"
                 // Object-locked short fur. Vertices stay with the mesh so eyes, nose,
                 // mouth and cheeks keep moving as one piece with the head.
                 float3 p = input.model;
-                // Stretch the nap down the body so clumps read as short combed fur,
-                // not isotropic plastic grain.
-                // The 512px nap texture already contains vertical strands. Keep the
-                // long axis at a lower frequency so screen mipmaps retain the grain.
-                // Short coat uses one channel of the nap. The colour channels of
-                // _Detail are a rainbow grain and read as scratches on a tinted body.
-                // Short pile. A slow vertical sample stretches the nap into long stripes
-                // and leaves the torso centre looking like painted plastic.
-                // Short pile follows the body. A crossed second sample reads as woven cloth.
-                // Higher frequency keeps the pile short across the torso centre, not a few long stripes.
-                float2 napUV = float2(p.x * 8.6 + p.z * 1.35, p.y * 7.4 + p.z * .28);
-                napUV.x += .022 * sin(8.2 * p.y + 2.1 * p.x);
-                half4 nap = tex2D(_Detail, napUV);
-                half4 fineNap = tex2D(_Detail, napUV * 1.74 + float2(.17, .09));
-                half4 clump = tex2D(_Detail, float2(p.x * 1.35 + p.z * .36, p.y * 1.05 + .11));
-                half napLuma = dot(nap.rgb, half3(.30, .59, .11));
-                half fineLuma = dot(fineNap.rgb, half3(.30, .59, .11));
-                half clumpLuma = dot(clump.rgb, half3(.30, .59, .11));
-                half fiber = (napLuma - .5) * 1.05 + (fineLuma - .5) * .48 + (clumpLuma - .5) * .34;
-                half undercoat = (nap.a - .5) * .36;
-                half tuft = (clumpLuma - .5) * .72;
+                // Short fur. Fine fibres stay on until the pixel is coarser than the nap.
+                float strandSpan = length(fwidth(p));
+                half tips;
+                half cover;
+                half pile = coatPile(p, n, strandSpan, tips, cover);
+                half fiber = cover - .52;
+                half undercoat = cover - .48;
+                half tuft = cover - .46;
                 // Only the darkest face paint stays glossy. Cocoa feet and warm stripes keep fur.
                 half shine = 1 - smoothstep(.04,.16,max(max(input.tint.r,input.tint.g),input.tint.b));
                 half3 ambient = half3(.48,.51,.38);
                 if (_High > .5)
                 {
-                    half4 finer = tex2D(_Detail, napUV * 2.15 + float2(.17, .41));
-                    fiber = fiber * .78 + (dot(finer.rgb, half3(.30, .59, .11)) - .5) * .22;
-                    tuft = tuft * .86 + (clumpLuma - .5) * .14;
+                    fiber = fiber * .90 + (cover - .52) * .10;
                     // Reuse the regional light probe for view-dependent glass reflections.
                     half2 probe = lerp(n.xy, reflect(-view,n).xy, shine);
                     ambient = tex2D(_Environment, float2(.5,.5)+probe*float2(.28,.19)).rgb;
                 }
-                // Keep the nap readable at quiz size. A hard fwidth fade was flattening the torso.
-                half fade = saturate(1.62 - length(fwidth(p)) * 2.2);
+                // Quiz pixels still cover the short pile, so the coat does not fade to flat paint.
+                // Keep the nap until a pixel is much coarser than one strand.
+                half fade = saturate(1.55 - strandSpan * .18);
                 fiber *= fade;
                 undercoat *= fade;
                 tuft *= fade;
                 half maxc = max(max(input.tint.r,input.tint.g),input.tint.b);
                 half minc = min(min(input.tint.r,input.tint.g),input.tint.b);
-                half iris = saturate((.60 - maxc) / .22) * saturate((maxc - .34) / .10);
+                half3 irisPaint = half3(.420, .227, .118);
+                half iris = 1 - smoothstep(.035, .10, distance(input.tint, irisPaint));
+                iris *= step(.96, p.y) * step(p.y, 1.38) * step(.40, -p.z);
+                // Cheek paint is darker than a pink coat. A light pink body keeps its fur.
                 half blush = saturate((input.tint.r - input.tint.g - .10) / .18)
                            * saturate((input.tint.r - input.tint.b - .12) / .18)
-                           * saturate((.20 - abs(input.tint.g - input.tint.b)) / .12);
+                           * saturate((.20 - abs(input.tint.g - input.tint.b)) / .12)
+                           * step(.40, input.tint.g)
+                           * step(input.tint.g, .58);
                 half catchlight = smoothstep(.90, .98, minc);
-                half paint = saturate(max(shine, max(iris, max(blush, catchlight))));
+                half glass = saturate(max(shine, iris));
+                // Cheeks keep the short coat. A flat blush patch reads as a sticker.
+                half paint = saturate(max(glass, catchlight));
                 half coatMask = 1 - paint;
-                // Wing membranes keep the short coat. Leaf veins on the dragon wings otherwise read as a smooth leaf.
-                half greenWing = step(input.tint.r + .02, input.tint.g) * step(input.tint.b + .06, input.tint.g);
-                half wingPaint = saturate((abs(p.x) - .50) * 4.2) * saturate((p.y - .42) * 3.0) * saturate((1.36 - p.y) * 3.0) * coatMask * greenWing;
-                half3 coatTint = lerp(input.tint, half3(.48, .66, .32), wingPaint * .22);
+                // Wing membranes are marked in vertex alpha. Coat paint stays on the body.
+                half wingPaint = step(input.mark, .92) * step(.78, input.mark) * coatMask;
+                // Jelly, seal and axolotl stay smooth. Alpha 236 is outside the wing band.
+                half smoothSkin = step(.915, input.mark) * step(input.mark, .945);
+                coatMask *= 1 - smoothSkin;
+                // Soft grooves follow the combed pile. Eyes and membranes keep the mesh normal.
+                float3 px = ddx(p);
+                float3 py = ddy(p);
+                half dx = ddx(pile);
+                half dy = ddy(pile);
+                float3 grad = px * dx / max(dot(px, px), 1e-8) + py * dy / max(dot(py, py), 1e-8);
+                grad -= n * dot(n, grad);
+                half3 coatN = normalize(n - grad * .016);
+                n = normalize(lerp(n, coatN, coatMask * (1 - wingPaint) * .30));
+                half3 coatTint = input.tint;
+                fiber *= 1 - wingPaint * .86;
+                tuft *= 1 - wingPaint * .86;
+                undercoat *= 1 - wingPaint * .86;
                 half luma = dot(coatTint, half3(.30,.59,.11));
-                // Cream belly and chest stay lighter, fluffier fur.
-                half belly = saturate((luma - .74) / .14) * saturate((coatTint.r - coatTint.b) / .16) * coatMask;
-                fiber = lerp(fiber, fiber * .55 + tuft * .28, belly);
-                // Strand slope shades the whole coat, including the torso centre and the wings.
-                // The silhouette fringe is the second pass.
-                half3 strand = normalize(n + half3(fiber * .92, tuft * .46, undercoat * .28) * (.86 * coatMask));
-                half wrap = saturate((dot(strand,key) + .62) / 1.62);
-                half fillWrap = saturate((dot(strand,fill) + .48) / 1.48);
-                // Strand light breaks the torso centre. A wide wrap alone still reads as plastic.
-                half furLight = (.30 + .52 * wrap + .18 * fillWrap) * (1 - .08 * saturate(-strand.y - .04));
-                half warmth = saturate(dot(strand,key) * .38 + .62);
-                half3 bounce = lerp(half3(.96,.92,.90), half3(1.03,1.01,.97), warmth);
-                half3 felt = coatTint * bounce * (.18 + .78 * furLight);
-                half breakup = (fiber * 1.05 + tuft * .55 + undercoat * .18) * coatMask;
-                felt *= 1 + breakup;
-                felt *= 1 - coatMask * saturate(-fiber) * .38;
-                felt *= 1 - coatMask * saturate(-tuft) * .26;
-                // Root shade in the valleys, tip light on the ridges, across the whole coat.
-                felt *= 1 - coatMask * saturate(-fiber - tuft * .4) * .16;
-                felt += coatTint * coatMask * saturate(fiber) * .08;
-                // A second, softer pile keeps the torso, cheeks and wing roots from reading as plastic.
-                half comb = (dot(tex2D(_Detail, napUV * 1.46 + float2(.21, .08)).rgb, half3(.30, .59, .11)) - .5) * fade * coatMask;
-                felt *= 1 + comb * .30;
-                felt += coatTint * pow(edge, 1.35) * .10 * coatMask;
-                // Wings keep the same short coat. Backlight shows through the thin membrane.
+                // Follow the painted cream. A tight luma gate turned the fade into a rim.
+                // Soft belly. A tight luma gate drew a cream panel with a hard rim.
+                half belly = smoothstep(.54, .92, luma) * saturate((coatTint.r - coatTint.b - .06) / .36) * coatMask;
+                // Keep the body nap on the belly. A second stripe field made a hard panel.
+                half bellyTips = tips;
+                half bellyCover = cover;
+                half bellyPile = pile;
+                // Light the coat from the surface. The pile only shifts the colour.
+                half wrap = saturate((dot(n,key) + .62) / 1.62);
+                half fillWrap = saturate((dot(n,fill) + .46) / 1.46);
+                half furLight = .46 + .40 * wrap + .14 * fillWrap;
+                half warmth = saturate(dot(n,key) * .34 + .58);
+                half3 bounce = lerp(half3(.98,.96,.92), half3(1.03,1.02,.98), warmth);
+                half3 felt = coatTint * bounce * furLight;
+                // Fine short nap. Fibre roots sit in the coat and tips catch a little light.
+                half coatFur = fade * coatMask * (1 - wingPaint);
+                half valley = saturate(1.0 - cover);
+                half napAmt = coatFur * lerp(1.0, 1.28, belly);
+                felt *= 1 - valley * napAmt * .075;
+                felt *= 1 + (cover - .42) * napAmt * .055;
+                felt += coatTint * tips * cover * napAmt * .045;
+                half lock = softNoise(float2(p.x / .070 + p.z / .080, -p.y / .090));
+                felt *= 1 + (lock - .5) * .025 * coatFur;
+                half3 halfV = normalize(key + view);
+                half3 comb = normalize(float3(p.x * .05, -1, p.z * .03));
+                half tDotH = dot(comb, halfV);
+                half aniso = pow(saturate(1.0 - tDotH * tDotH), 8.0);
+                felt += coatTint * aniso * .055 * coatMask * (1 - wingPaint);
+                // Cheek fur stays pink. The coat only softens the painted blush.
+                felt = lerp(felt, felt * half3(1.04, .96, .98) + coatTint * .04, blush * coatMask * .35);
+                felt += coatTint * pow(edge, 1.55) * .07 * coatMask;
+                // Leaf membrane keeps the cupped form. Thin edges and the rim pass light.
                 half wing = wingPaint;
-                felt = lerp(felt, felt * .72 + coatTint * .28, wing);
-                felt += coatTint * half3(.10, .16, .06) * wing * saturate(-dot(n, key) + .48);
-                felt += coatTint * half3(.08, .12, .05) * wing * pow(edge, 1.4);
-                felt *= 1 + wing * (fiber * .55 + tuft * .25);
-                felt = lerp(felt, felt * half3(1.08,1.05,1.00) + coatTint * .14, belly * .72);
-                felt *= 1 + belly * (tuft * .22 + fiber * .12);
-                felt += coatTint * ambient * (.11 - .05 * warmth);
+                half grain = softNoise(float2(p.y * 5.6 + p.x * 1.1, p.x * 4.4 - p.z * 1.2));
+                half back = saturate(-dot(n, key));
+                half lumaWing = dot(coatTint, half3(.30,.59,.11));
+                half veinDark = saturate((.74 - lumaWing) / .16);
+                half thin = saturate((lumaWing - .34) / .20) * (1 - veinDark * .70);
+                half rimPass = pow(saturate((edge - .10) / .90), .90);
+                half through = saturate(.36 + back * .48 + rimPass * .62) * (1 - veinDark * .40);
+                half wingLit = .52 + .30 * saturate(dot(n, key)) + .16 * saturate(dot(n, fill));
+                half3 leaf = coatTint * wingLit;
+                leaf *= 1 + (grain - .5) * .010 * thin;
+                half3 glowTint = coatTint * half3(1.16, 1.22, .62) + half3(.10, .14, .03);
+                leaf = lerp(leaf, glowTint, through * thin * .78);
+                leaf = lerp(leaf, glowTint, rimPass * (1 - veinDark) * .62);
+                leaf *= 1 - veinDark * .26;
+                leaf += coatTint * pow(saturate(dot(n, key)), 8) * .10 * (1 - veinDark);
+                leaf += glowTint * rimPass * thin * .50;
+                felt = lerp(felt, leaf, wing);
+                felt = lerp(felt, felt * half3(1.03,1.02,1.00) + coatTint * .04, belly * .04);
+                // Smooth skin keeps form light, a soft sheen and the same contact shade.
+                half3 satin = coatTint * (.40 + .46 * saturate((dot(n, key) + .50) / 1.50) + .16 * saturate(dot(n, fill)));
+                satin += coatTint * pow(edge, 1.7) * .08;
+                satin += half3(1,.97,.94) * pow(saturate(dot(n, normalize(key + view))), 18) * .10;
+                satin *= 1 - .12 * saturate(-n.y - .05);
+                felt = lerp(felt, satin, smoothSkin * (1 - glass) * (1 - catchlight));
+                // Downward paw faces stay a touch darker so the pads read as soft soles.
+                half sole = coatMask * saturate(-n.y - .18) * saturate(.42 - p.y);
+                felt *= 1 - sole * .10;
+                felt += coatTint * ambient * (.12 - .04 * warmth);
                 // Rim fuzz and a wide sheen. Tight highlights stay on dark face paint only.
-                half fuzzNoise = .70 + .55 * saturate(fiber + tuft + .5);
-                half fuzz = pow(edge, 1.12) * (.18 + .38 * saturate(n.y + .22)) * coatMask * fuzzNoise;
+                half fuzzNoise = .86 + .14 * saturate(cover);
+                half fuzz = pow(edge, 1.28) * (.12 + .22 * saturate(n.y + .22)) * coatMask * fuzzNoise;
                 felt += input.tint * half3(.055,.072,.095) * (1 - warmth) * occlusion;
                 half kicker = saturate(dot(n, half3(.56,.66,.38))) * edge;
-                half sheen = pow(saturate(dot(strand, normalize(key + view))), 6)
-                           * (.035 + .075 * saturate(fiber + .45));
+                half sheen = pow(saturate(dot(n, normalize(key + view))), 8) * .028;
                 // Coat sheen stays wide and weak. A tight highlight reads as plastic.
-                felt += half3(1,.90,.72) * (fuzz + .10 * kicker * coatMask + sheen * .45 * coatMask);
-                felt += half3(1,.97,.94) * spec * (.86 * shine);
-                // Glass depth stays on the dark eye paint, which remains part of the head.
-                half skyBand = smoothstep(.10,.58,n.y) * (1 - smoothstep(.58,.98,n.y));
-                felt += ambient * skyBand * shine * .28;
-                half cornea = pow(saturate(dot(n, normalize(key + view))), 22) * shine;
-                felt += half3(1,.98,.94) * cornea * .58;
-                felt *= 1 - shine * .08 * edge;
-                felt *= 1 - shine * .10 * saturate(.42 - n.y);
+                felt += half3(1,.90,.72) * (fuzz + .08 * kicker * coatMask + sheen * .40 * coatMask);
+                felt += half3(1,.97,.94) * spec * (.86 * glass);
+                // Glass depth stays on the eye paint, which remains part of the head.
+                half skyBand = smoothstep(.08,.55,n.y) * (1 - smoothstep(.55,.98,n.y));
+                felt += ambient * skyBand * glass * .40;
+                half cornea = pow(saturate(dot(n, normalize(key + view))), 28) * glass;
+                felt += half3(1,.99,.96) * cornea * 2.15;
+                felt += half3(1,.97,.92) * pow(saturate(dot(n, normalize(fill + view))), 48) * glass * .48;
+                felt += half3(.72,.86,1) * glass * pow(edge, 2.2) * .18;
+                felt *= 1 - glass * .30 * pow(edge, 1.15);
+                felt += half3(.62,.78,.98) * glass * pow(edge, 1.5) * .20;
+                felt += ambient * glass * saturate(n.y) * .12;
+                felt += half3(.20,.28,.40) * glass * saturate(-n.z) * .06;
+                half irisRing = glass * smoothstep(.08, .36, edge) * (1 - smoothstep(.52, .90, edge));
+                felt *= 1 - irisRing * .16;
+                felt *= 1 - iris * .06 * smoothstep(.22, .62, edge);
+                felt *= 1 - glass * .10 * edge;
+                felt *= 1 - glass * .12 * saturate(.58 - n.y);
+                felt *= 1 - iris * .08 * saturate(n.y - .08);
+                felt *= 1 - shine * .10 * saturate(-n.z);
+                felt = lerp(felt, felt * half3(1.06, .98, .86) + coatTint * .14, iris * .72);
+                felt *= 1 - glass * .03;
+                felt *= lerp(.78 + .22 * saturate(dot(n, view)), .90 + .10 * saturate(dot(n, view)), iris);
                 // Eyes, nose and mouth stay on the head mesh; only their form lighting changes.
-                half form = saturate(n.y * .42 + .50) * paint;
-                felt *= 1 - form * .10;
-                felt += input.tint * shine * saturate(dot(n, key)) * .10;
-                half cavity = paint * (1 - shine) * saturate(-n.z);
-                felt *= 1 - cavity * .16;
+                half feature = paint * (1 - glass);
+                half form = saturate(n.y * .55 + .42) * feature;
+                felt *= 1 - form * .06;
+                felt += input.tint * feature * saturate(dot(n, key)) * .18;
+                half cavity = feature * saturate(-n.z * .22 + saturate(-n.y) * .78);
+                felt *= 1 - cavity * .48;
+                felt += input.tint * feature * saturate(n.z) * .14;
+                felt += half3(1,.96,.92) * feature * pow(saturate(dot(n, normalize(key + view))), 22) * .28;
+                felt *= 1 - feature * .10 * saturate(.42 - n.y);
                 // Roll off highlights before writing the 8-bit stage, preserving the fur hue.
                 half peak = max(felt.r, max(felt.g, felt.b));
                 half excess = max(0, peak - .76);
                 felt *= 1 - excess * excess / ((.24 + excess) * max(.76, peak));
+                // Wings are drawn in the transparent pass so the trail shows through.
+                clip(.5 - wingPaint);
                 return fixed4(felt,1);
                 #elif defined(CANOPY)
                 half height = input.plant.x;
@@ -357,9 +486,10 @@ Shader "Taltalk/Toy"
         // Short fringe outside the coat. Face paint, canvas hats and leaves stay smooth.
         Pass
         {
-            Tags { "Queue"="AlphaTest" "RenderType"="TransparentCutout" }
+            Tags { "Queue"="Transparent" "RenderType"="Transparent" }
+            Blend SrcAlpha OneMinusSrcAlpha
             Cull Off
-            ZWrite On
+            ZWrite Off
             CGPROGRAM
             #pragma multi_compile_local _ SOFT_COAT PLUSH_FABRIC
             #pragma target 3.0
@@ -380,6 +510,8 @@ Shader "Taltalk/Toy"
                 fixed3 tint : TEXCOORD1;
                 half coat : TEXCOORD2;
                 half3 normal : TEXCOORD3;
+                half mark : TEXCOORD4;
+                half3 view : TEXCOORD5;
             };
             FurOut furVert(FurIn input)
             {
@@ -394,40 +526,119 @@ Shader "Taltalk/Toy"
                 half maxc = max(max(tint.r, tint.g), tint.b);
                 half minc = min(min(tint.r, tint.g), tint.b);
                 half shine = 1 - smoothstep(.04, .16, maxc);
-                half blush = saturate((tint.r - tint.g - .10) / .18) * saturate((tint.r - tint.b - .12) / .18);
                 half catchlight = smoothstep(.90, .98, minc);
                 half canvas = saturate((tint.r - tint.b - .22) * 2.4) * saturate(tint.g - .52) * saturate(.92 - tint.b);
-                half coat = 1 - saturate(max(max(shine, blush), max(catchlight, canvas)));
+                half iris = 1 - smoothstep(.035, .10, distance(tint, half3(.420, .227, .118)));
+                half coat = 1 - saturate(max(shine, max(max(catchlight, canvas), iris)));
                 #if !defined(SOFT_COAT) && !defined(PLUSH_FABRIC)
                 coat = 0;
                 #endif
-                float2 napUV = float2(input.vertex.x * 3.15 + input.vertex.z * .78, input.vertex.y * 2.55 + input.vertex.z * .32);
-                half4 napTex = tex2Dlod(_Detail, float4(napUV, 0, 0));
-                half nap = dot(napTex.rgb, half3(.30, .59, .11));
+                half nap = frac(sin(dot(floor(float2(input.vertex.x * 48.0, input.vertex.y * 18.0)), float2(127.1, 311.7))) * 43758.5453);
                 half luma = dot(tint, half3(.30, .59, .11));
-                half belly = saturate((luma - .72) / .16) * coat;
-                // Long enough to break the quiz silhouette. Cream belly and paws grow farther.
-                float len = (.056 + .030 * nap + .028 * belly) * coat;
+                half wing = step(input.color.a, .92) * step(.78, input.color.a);
+                half smoothSkin = step(.915, input.color.a) * step(input.color.a, .945);
+                // Paw pads stay inside the foot. A long cream shell read as a white halo.
+                half pad = step(.78, luma) * step(input.vertex.y, .30);
+                // Chin shelf stays smooth. A shell there printed the dark jagged line.
+                half chin = step(.74, input.vertex.y) * step(input.vertex.y, .98) * step(input.vertex.z, -.62) * step(abs(input.vertex.x), .30);
+                // Short silhouette fringe. Wing membranes and smooth skin stay clean.
+                // Quiz-size coats need clumps of fur, not a second smooth oval.
+                half strand = frac(sin(dot(input.vertex.xy * float2(36.0, 26.0), float2(12.7, 8.3))) * 43758.5453);
+                // Short fringe. A long shell read as spikes at quiz size.
+                float len = (.112 + .030 * strand) * coat * (1 - wing) * (1 - smoothSkin) * (1 - pad) * (1 - chin);
                 input.vertex.xyz += input.normal * len;
                 o.pos = UnityObjectToClipPos(input.vertex);
                 o.model = input.vertex.xyz;
                 o.tint = tint;
                 o.coat = coat;
                 o.normal = UnityObjectToWorldNormal(input.normal);
+                o.mark = input.color.a;
+                o.view = UnityWorldSpaceViewDir(mul(unity_ObjectToWorld, input.vertex).xyz);
                 return o;
             }
             fixed4 furFrag(FurOut input) : SV_Target
             {
                 clip(input.coat - .42);
-                float2 napUV = float2(input.model.x * 3.15 + input.model.z * .78, input.model.y * 2.55);
-                half nap = dot(tex2D(_Detail, napUV).rgb, half3(.30, .59, .11));
-                half strand = dot(tex2D(_Detail, napUV * 1.35 + float2(.19, .07)).rgb, half3(.30, .59, .11));
-                // Keep a continuous fringe. The old .38 cut left gaps along the outline.
-                clip(max(nap, strand) - .12);
+                // Wing sheets stay open. A fur shell there would hide the trail.
+                half wing = step(input.mark, .92) * step(.78, input.mark);
+                clip(.5 - wing);
                 half3 n = normalize(input.normal);
-                half lit = .40 + .60 * saturate(dot(n, normalize(half3(-.65, .67, -.36))));
-                half3 tip = input.tint * (lit + .10) + input.tint * .05;
-                return fixed4(tip, 1);
+                half3 view = normalize(input.view);
+                half facing = abs(dot(n, view));
+                // Keep the fringe on the silhouette. A full shell reads as a smooth oval.
+                half rim = smoothstep(.01, .46, 1.0 - facing);
+                clip(rim - .01);
+                // Soft continuous fringe. A hash clip left square speckles on the outline.
+                half tuft = smoothstep(.02, .55, rim);
+                half alpha = tuft * saturate(.70 + .24 * rim);
+                clip(alpha - .02);
+                half lit = .50 + .50 * saturate(dot(n, normalize(half3(-.65, .67, -.36))));
+                half3 tip = input.tint * (lit + .26) + input.tint * .16;
+                return fixed4(tip, saturate(alpha));
+            }
+            ENDCG
+        }
+        // Leaf wings let the trail show through. The body pass clips these sheets.
+        Pass
+        {
+            Tags { "Queue"="Transparent" "RenderType"="Transparent" }
+            // Premultiplied leaf over the trail already in the stage.
+            Blend One OneMinusSrcAlpha, One OneMinusSrcAlpha
+            ZWrite Off
+            Cull Off
+            CGPROGRAM
+            #pragma multi_compile_local _ SOFT_COAT
+            #pragma target 3.0
+            #pragma vertex wingVert
+            #pragma fragment wingFrag
+            #include "UnityCG.cginc"
+            fixed4 _Color;
+            half _VertexPaint;
+            struct WingIn { float4 vertex : POSITION; half3 normal : NORMAL; fixed4 color : COLOR; };
+            struct WingOut
+            {
+                float4 pos : SV_POSITION;
+                half3 normal : TEXCOORD0;
+                float3 model : TEXCOORD1;
+                fixed3 tint : TEXCOORD2;
+                float3 view : TEXCOORD3;
+                half mark : TEXCOORD4;
+            };
+            WingOut wingVert(WingIn input)
+            {
+                WingOut o;
+                o.pos = UnityObjectToClipPos(input.vertex);
+                o.normal = UnityObjectToWorldNormal(input.normal);
+                o.model = input.vertex.xyz;
+                o.tint = lerp(_Color.rgb, input.color.rgb, _VertexPaint);
+                o.view = UnityWorldSpaceViewDir(mul(unity_ObjectToWorld, input.vertex).xyz);
+                o.mark = input.color.a;
+                return o;
+            }
+            fixed4 wingFrag(WingOut input) : SV_Target
+            {
+                #if !defined(SOFT_COAT)
+                clip(-1);
+                #endif
+                half wing = step(input.mark, .92) * step(.78, input.mark);
+                clip(wing - .5);
+                half3 n = normalize(input.normal);
+                half3 key = normalize(half3(-.65,.67,-.36));
+                half3 fill = normalize(half3(.76,.25,-.52));
+                half3 view = normalize(input.view);
+                half edge = saturate(1 - dot(n, view));
+                half luma = dot(input.tint, half3(.30,.59,.11));
+                half vein = saturate((.70 - luma) / .16);
+                half lit = .46 + .28 * saturate(dot(n, key)) + .14 * saturate(dot(n, fill));
+                half3 leaf = input.tint * lit;
+                half3 glow = input.tint * half3(1.02, 1.10, .78) + half3(.04, .08, .02);
+                leaf = lerp(leaf, glow, saturate(.22 + edge * .40) * (1 - vein * .55));
+                leaf += glow * pow(edge, 1.4) * .16 * (1 - vein);
+                // Blade stays thin enough for the trail to show. Veins keep more of the leaf colour.
+                half alpha = lerp(.28, .48, vein);
+                alpha = lerp(alpha, .36, edge * .28);
+                // Premultiply. The stage composite blends One OneMinusSrcAlpha over the trail.
+                return fixed4(leaf * alpha, alpha);
             }
             ENDCG
         }

@@ -254,7 +254,7 @@ namespace Taltalk
             var bind = mesh.bindposes;
             int source = positions.Count;
             if (source < 3 || weights.Count != source || bind == null || bind.Length == 0) return;
-            int step = GroomStep(source, 1, 6);
+            int step = GroomStep(source, CountTufts(positions, normals, colors, source), 3);
             AppendTufts(positions, normals, colors, weights, indices, source, step, face: false);
             if (positions.Count > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.Clear(false);
@@ -279,7 +279,7 @@ namespace Taltalk
             var bind = mesh.bindposes;
             int source = positions.Count;
             if (source < 3) return;
-            int step = GroomStep(source, 1, 6);
+            int step = GroomStep(source, CountTufts(positions, normals, colors, source), 3);
             bool skinned = sourceWeights != null && sourceWeights.Length == source;
             var weights = skinned ? new List<BoneWeight>(sourceWeights) : null;
             AppendTufts(positions, normals, colors, weights, indices, source, step, face);
@@ -300,12 +300,28 @@ namespace Taltalk
         }
 
         // Stay inside 16-bit indices when the device cannot draw a 32-bit mesh.
-        private static int GroomStep(int source, int wanted, int extra)
+        private static int GroomStep(int source, int tufts, int extra)
         {
-            int step = Mathf.Max(1, wanted);
-            if (SystemInfo.supports32bitsIndexBuffer) return step;
-            while (step < 8 && source + ((source + step - 1) / step) * extra > 65535) step++;
+            int step = 1;
+            // Budget the tufts that will actually grow. Counting every vertex
+            // skipped the outline and left a smooth quiz silhouette.
+            while (step < 12 && source + ((tufts + step - 1) / step) * extra > 65535) step++;
             return step;
+        }
+
+        private static bool SilhouetteTuft(Vector3 position, Vector3 normal, Color32 paint)
+        {
+            // Mouth, nose and the chin shelf stay painted. Front tufts there printed a dark jagged line.
+            if (position.y > .74f && position.y < .98f && position.z < -.62f && Mathf.Abs(position.x) < .30f)
+                return false;
+            // Paw pads stay soles. Outline tufts there read as white spikes.
+            if (position.y < .28f)
+            {
+                float luma = (paint.r * .30f + paint.g * .59f + paint.b * .11f) / 255f;
+                if (luma > .72f && paint.r > paint.b + 8) return false;
+            }
+            float edge = 1f - Mathf.Abs(normal.z);
+            return edge >= .32f || normal.y <= -.16f;
         }
 
         private static bool LeafPaint(Color32 paint)
@@ -337,7 +353,8 @@ namespace Taltalk
             // Cream belly and muzzle stay below near-white. Only catchlights are skipped.
             if (peak < 52 || low > 246) return false;
             if (skipLeaf && LeafPaint(paint)) return false;
-            bool blush = paint.r > paint.g + 28 && paint.r > paint.b + 32 && Mathf.Abs(paint.g - paint.b) < 36;
+            // Cheek blush is darker than a pink body coat, so pink friends keep their fur.
+            bool blush = paint.r > paint.g + 28 && paint.r > paint.b + 32 && Mathf.Abs(paint.g - paint.b) < 36 && paint.g < 148;
             return !blush;
         }
 
@@ -348,6 +365,21 @@ namespace Taltalk
                 (byte)Mathf.Clamp(Mathf.RoundToInt(paint.g * scale), 0, 255),
                 (byte)Mathf.Clamp(Mathf.RoundToInt(paint.b * scale), 0, 255),
                 paint.a);
+        }
+
+        private static int CountTufts(List<Vector3> positions, List<Vector3> normals, List<Color32> colors, int source)
+        {
+            bool skipLeaf = !CoatIsGreen(colors, source);
+            int tufts = 0;
+            for (int i = 0; i < source; i++)
+            {
+                Color32 paint = colors[i];
+                if (!CoatTuft(paint, skipLeaf) || paint.a < 240) continue;
+                Vector3 n = normals[i].normalized;
+                if (!SilhouetteTuft(positions[i], n, paint)) continue;
+                tufts++;
+            }
+            return tufts;
         }
 
         private void AppendTufts(List<Vector3> positions, List<Vector3> normals, List<Color32> colors,
@@ -378,49 +410,37 @@ namespace Taltalk
                 if (comb.sqrMagnitude < .2f) comb = Vector3.down;
                 comb.Normalize();
                 if (comb.y > 0f) comb = -comb;
+                // Front faces keep the shaded short coat. The outline grows the soft fringe.
+                if (!SilhouetteTuft(positions[i], n, paint)) continue;
+                // Wing membranes stay smooth. Alpha 220 marks those sheets.
+                if (paint.a < 240) continue;
+                // Stay inside 16-bit meshes even if a later friend grows a denser outline.
+                if (positions.Count + 3 > 65535) break;
                 float luma = (paint.r * .30f + paint.g * .59f + paint.b * .11f) / 255f;
-                // Cream belly, muzzle and paw pads grow longer so they read as fluff.
-                float fluff = luma > .78f && paint.r > paint.b + 12 ? 1.28f : 1f;
-                // Short pile that still lifts off the torso centre. Flat strokes vanish into plastic.
-                float len = ((face ? .018f : .032f) + .008f * Next()) * fluff;
-                bool front = n.z < -.18f;
-                if (front) len *= face ? .92f : 1f;
-                // Wide enough that neighbouring strokes meet across the cheeks and belly.
-                float wide = face ? .0062f : .0084f;
-                Vector3 root = positions[i] - n * .0012f;
-                Color32 rootPaint = Shade(paint, .78f);
-                Color32 tipPaint = Shade(paint, 1.10f);
-                // Lift along the normal so the centre pile catches light instead of lying flush.
-                float lift = front ? (face ? .016f : .026f) + .008f * Next() : len;
-                Vector3 tip = root + n * lift + comb * (len * (front ? .55f : .28f))
+                // Cream belly, muzzle and paw pads grow a little longer so they read as fluff.
+                float fluff = luma > .78f && paint.r > paint.b + 12 ? 1.12f : 1f;
+                // Short coat tips. Long cards read as spikes once the quiz shrinks the friend.
+                // Quiz scale needs a readable fringe. These stay short enough not to read as spikes.
+                float len = ((face ? .072f : .098f) + .024f * Next()) * fluff;
+                float wide = face ? .0280f : .0360f;
+                Vector3 root = positions[i] - n * .0008f;
+                // Root and tip stay close to the coat colour so the fringe does not hatch.
+                Color32 rootPaint = Shade(paint, .97f);
+                Color32 tipPaint = Shade(paint, 1.18f);
+                float lift = len * (.78f + .14f * Next());
+                Vector3 tip = root + n * lift + comb * (len * .16f)
                     + side * ((Next() - .5f) * .010f);
                 int first = positions.Count;
                 positions.Add(root - side * wide);
                 positions.Add(root + side * wide);
                 positions.Add(tip);
-                normals.Add(n); normals.Add(n); normals.Add((n + comb * .35f).normalized);
+                normals.Add(n); normals.Add(n); normals.Add((n + comb * .12f).normalized);
                 colors.Add(rootPaint); colors.Add(rootPaint); colors.Add(tipPaint);
                 if (weights != null)
                 {
                     weights.Add(weights[i]); weights.Add(weights[i]); weights.Add(weights[i]);
                 }
                 indices.Add(first); indices.Add(first + 1); indices.Add(first + 2);
-                // A second stroke fills the gaps so the torso centre is not bare between hairs.
-                {
-                    Vector3 tip2 = root + n * (lift * .72f) - comb * (len * .46f)
-                        + side * ((Next() - .5f) * .010f);
-                    int second = positions.Count;
-                    positions.Add(root - side * (wide * .78f) + n * .004f);
-                    positions.Add(root + side * (wide * .78f) + n * .004f);
-                    positions.Add(tip2);
-                    normals.Add(n); normals.Add(n); normals.Add((n - comb * .28f).normalized);
-                    colors.Add(rootPaint); colors.Add(rootPaint); colors.Add(Shade(paint, 1.05f));
-                    if (weights != null)
-                    {
-                        weights.Add(weights[i]); weights.Add(weights[i]); weights.Add(weights[i]);
-                    }
-                    indices.Add(second); indices.Add(second + 1); indices.Add(second + 2);
-                }
             }
         }
 
