@@ -25,6 +25,17 @@ namespace Taltalk
         private int probeRegion;
         private Material timber, lantern;
 
+        // Multi-material tails keep their light tips when the rest of the body is batched.
+        private readonly Dictionary<Color32, Material> coatTints = new Dictionary<Color32, Material>();
+        private Material CoatTint(Color32 tint)
+        {
+            if (coatTints.TryGetValue(tint, out var paint)) return paint;
+            paint = new Material(CoatPaint) { color = tint };
+            paint.SetFloat("_VertexPaint", 0);
+            coatTints.Add(tint, paint);
+            return paint;
+        }
+
         private void NatureLight(Material paint)
         {
             paint.SetTexture("_Environment", Resources.Load<Texture2D>("Taltalk/NatureSky" + probeRegion));
@@ -38,6 +49,10 @@ namespace Taltalk
             probeRegion = region;
             if (vertexPaint) NatureLight(vertexPaint);
             if (coatPaint) NatureLight(coatPaint);
+            foreach (var tint in coatTints.Values) NatureLight(tint);
+            if (timber) NatureLight(timber);
+            if (lantern) NatureLight(lantern);
+            foreach (var glass in bubbleMaterials.Values) BindBubbleSky(glass);
         }
 
         private Material Weathered(bool lamp)
@@ -139,6 +154,8 @@ namespace Taltalk
         private void ReleaseRigidMeshes()
         {
             foreach (var mesh in rigidMeshes) Destroy(mesh);
+            foreach (var tint in coatTints.Values) Destroy(tint);
+            coatTints.Clear();
             if (vertexPaint != null) Destroy(vertexPaint);
             if (timber != null) Destroy(timber);
             if (lantern != null) Destroy(lantern);

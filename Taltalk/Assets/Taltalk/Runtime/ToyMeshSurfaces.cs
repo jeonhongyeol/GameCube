@@ -70,12 +70,18 @@ namespace Taltalk
             return contactQuad;
         }
 
+        private void BindBubbleSky(Material glass)
+        {
+            glass.SetTexture("_Environment", Resources.Load<Texture2D>("Taltalk/NatureSky" + probeRegion));
+        }
+
         private Material BubbleGlass(Color32 color)
         {
             if (bubbleMaterials.TryGetValue(color, out Material material)) return material;
             var glass = Resources.Load<Shader>("Taltalk/ToyBubble");
             if (glass == null || !glass.isSupported) return Paint(color);
             material = new Material(glass) { color = color };
+            BindBubbleSky(material);
             bubbleMaterials.Add(color, material);
             return material;
         }

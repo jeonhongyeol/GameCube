@@ -1,6 +1,10 @@
 Shader "Taltalk/ToyBubble"
 {
-    Properties { _Color ("Tint", Color) = (1,1,1,1) }
+    Properties
+    {
+        _Color ("Tint", Color) = (1,1,1,1)
+        _Environment ("Regional sky", 2D) = "gray" {}
+    }
     SubShader
     {
         Tags { "Queue"="Transparent" "RenderType"="Transparent" }
@@ -13,6 +17,7 @@ Shader "Taltalk/ToyBubble"
             #pragma fragment frag
             #include "UnityCG.cginc"
             fixed4 _Color;
+            sampler2D _Environment;
             struct Output { float4 pos : SV_POSITION; half3 normal : TEXCOORD0; half3 view : TEXCOORD1; };
             Output vert(appdata_base input)
             {
@@ -52,6 +57,10 @@ Shader "Taltalk/ToyBubble"
                 glass += half3(1.0, .93, .76) * bounce;
                 glass += lerp(pearl, half3(1, 1, 1), .55) * (innerRing * .34 + tightRim * .52);
 
+                // Concentrate the region reflection at the edge to keep letters legible.
+                half3 reflected = reflect(-normalize(input.view), n);
+                half3 sky = tex2D(_Environment, .5 + reflected.xy * half2(.44,.36)).rgb;
+                glass = lerp(glass, sky + pearl * .25, .32 * crescent);
                 glass += half3(.82,.95,1) * arc;
                 half alpha = saturate(.25 + .68 * rim + .24 * tightRim + .82 * glintMain + .42 * glintDot + bounce * .75 + innerRing * .28 + arc * .52);
                 return fixed4(glass, alpha);

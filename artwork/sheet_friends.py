@@ -26,7 +26,8 @@ palette = {
     'MintBat': ('88e3c7','327779','c2ffe0'),
     'Raccoon': ('af9174','4e352d','ffeac9'),
     'Axolotl': ('ffb5c7','e7547b','ffe7e1'),
-    'RedPanda': ('be5325','64261c','fff2de')
+    'RedPanda': ('be5325','64261c','fff2de'),
+    'LilacBunny': ('c39ae4','9169b5','fff1dc')
 }
 
 def sculpt(name, folder):
@@ -64,10 +65,32 @@ def sculpt(name, folder):
     ink='301826'
     blush='ff8891'
     oval(0,body,0,.51,0,.461,.496,.409,0,.12,16)
-    oval(0,cream,0,.436,-.214,.355,.347,.219,0,.08,14)
+    oval(0,cream,0,.436,-.267 if name=='LilacBunny' else -.214,.355,.347,.219,0,.08,18 if name=='LilacBunny' else 14)
     face = dark if name in ('SnowYeti','Lamb') else body
     oval(1,face,0,1.13,0,.668,.56,.535,0,.08,22)
-    for side in (-1,1):
+    if name=='LilacBunny':
+        oval(12,cream,0,.352,.451,.18,.18,.18,rings=15)
+        for side in (-1,1):
+            bone=int(side>0)
+            # The outer lip overlaps a recessed warm pink centre.
+            x=.35*side
+            oval(10+bone,body,x,1.626,.015,.159,.453,.16,side*9,.16,20)
+            oval(10+bone,dark,x,1.646,-.073,.116,.348,.089,side*9,.19,18)
+            oval(10+bone,'e490b0',x,1.647,-.09,.092,.304,.079,side*9,.19,18)
+            oval(4+bone,body,.30*side,.196,-.251,.211,.196,.259,rings=16)
+            oval(4+bone,'ec91a3',.30*side,.177,-.498,.119,.112,.033,rings=14)
+            oval(2+bone,body,.49*side,.622,-.186,.147,.251,.16,side*29,.13,16)
+            eye=6+bone
+            oval(eye,'29172b',.254*side,1.144,-.496,.12,.159,.083,rings=18)
+            oval(eye,'69384a',.254*side,1.089,-.539,.094,.092,.045,rings=14)
+            oval(eye,'1d1120',.254*side,1.168,-.55,.099,.115,.047,rings=14)
+            oval(eye,'fffaff',.254*side-.035,1.213,-.59,.03,.038,.015)
+            oval(eye,'ffe4f0',.254*side+.046,1.119,-.593,.011,.012,.009)
+            oval(1,'ff92aa',.407*side,1.015,-.42,.081,.051,.039,-side*16)
+        oval(1,'9a5779',0,1.059,-.538,.034,.019,.021)
+        oval(1,ink,0,.983,-.518,.086,.061,.027)
+        oval(1,'ed879c',0,.952,-.537,.051,.02,.013)
+    for side in (() if name=='LilacBunny' else (-1,1)):
         b=int(side>0)
         def pair(color,x,y,z,w,h,d,angle=0,taper=0,bone=1,r=10):
             oval(bone,color,x*side,y,z,w,h,d,side*angle,taper,r)
@@ -189,7 +212,9 @@ def sculpt(name, folder):
     if name in ('Lamb','SnowYeti','Calf','LionCub'):
         for i in range(-2,3):
             oval(1,body,i*.117,1.589-i*i*.015,-.258,.102,.134,.15,-i*24,.27)
-    if name=='Elephant':
+    if name=='LilacBunny':
+        pass  # Face and paws are modeled together above.
+    elif name=='Elephant':
         for i in range(11):
             oval(13,body,.002*i*i,1.064-.052*i+.0013*i*i,-.536-.017*i,.109-.003*i,.104,.093)
         oval(13,dark,.204,.674,-.766,.041,.037,.024)

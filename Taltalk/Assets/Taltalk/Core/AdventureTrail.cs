@@ -10,7 +10,8 @@ namespace Taltalk.Core
             ("Dragonling", 0.94f), ("LeafFox", 0.91f), ("BerryBear", 0.87f), ("LionCub", 0.99f), ("SnowYeti", 1.04f),
             ("WingPig", 0.94f), ("AcornSquirrel", 0.91f), ("MintTurtle", 0.87f), ("Lamb", 0.99f), ("Owl", 1.04f),
             ("Elephant", 0.94f), ("Bee", 0.91f), ("Seal", 0.87f), ("Hedgehog", 0.99f), ("JellyCat", 1.04f),
-            ("Calf", 0.94f), ("MintBat", 0.91f), ("Raccoon", 0.87f), ("Axolotl", 0.99f), ("RedPanda", 1.04f)
+            ("Calf", 0.94f), ("MintBat", 0.91f), ("Raccoon", 0.87f), ("Axolotl", 0.99f), ("RedPanda", 1.04f),
+            ("LilacBunny", .94f)
         };
         public static int SpeciesCount => Friends.Length;
         public string FriendModel => Friends[Species].Model;

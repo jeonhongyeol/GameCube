@@ -1214,7 +1214,7 @@ using (var poses = new BinaryReader(File.OpenRead(Path.Combine(rigs, "Motion.byt
     Check(active.Count == 14 && poses.BaseStream.Position == poses.BaseStream.Length, "complete motion");
 }
 var friendBounds = new Dictionary<string, (float width, float height)>();
-Check(AdventureTrail.SpeciesCount == 20, "Full animal roster");
+Check(AdventureTrail.SpeciesCount == 21, "Full animal roster");
 for (int i = 0; i < AdventureTrail.SpeciesCount; i++)
 {
     var friend = new AdventureTrail(i, 0);
@@ -1339,7 +1339,7 @@ for (int seed = 0; seed < 100; seed++)
             "Return to the same encounter after solving or resuming");
     }
 }
-Console.WriteLine("Verified all 20 animal meshes, trail and quiz sizes, shuffled encounters and replay across 100 seeds.");
+Console.WriteLine("Verified all 21 animal meshes, trail and quiz sizes, shuffled encounters and replay across 100 seeds.");
 
 static void CheckAdventureSets(IReadOnlyList<LessonItem> items)
 {

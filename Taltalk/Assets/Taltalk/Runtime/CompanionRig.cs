@@ -31,7 +31,7 @@ namespace Taltalk
         private static readonly Color32 SmileOutline = new Color32(84, 41, 29, 255);
         private static readonly Color32 TonguePink = new Color32(232, 118, 102, 255);
         private static readonly Color32 MouthCave = new Color32(96, 36, 32, 255);
-        private Mesh foxHead, foxEar, foxTuft, foxTail, littleLeaf, headRibbon, brow, upperLip, smileMesh;
+        private Mesh foxHead, foxEar, hatCrown, foxTail, littleLeaf, hatBand, brow, upperLip, smileMesh;
 
         private static Transform Joint(string name, Transform parent, Vector3 position)
         {
@@ -95,17 +95,6 @@ namespace Taltalk
                     new Vector4(0, .348f, .014f, .482f), new Vector4(0, .484f, .030f, .343f),
                     new Vector4(0, .564f, .045f, .173f), new Vector4(0, .602f, .053f, .001f));
                 Model(head, "Sculpted fox face", foxHead, FoxCoat);
-                foxTuft ??= SoftLoft("Mori forehead tuft", .65f, -1,
-                    new Vector4(0, 0, 0, .055f), new Vector4(.018f, .055f, -.005f, .048f),
-                    new Vector4(.038f, .112f, -.010f, .026f), new Vector4(.050f, .155f, -.012f, .002f));
-                var mainTuft = Model(head, "Forehead tuft", foxTuft, FoxCoat);
-                mainTuft.localPosition = new Vector3(-.02f, .53f, -.06f);
-                mainTuft.localScale = new Vector3(1.20f, 1.15f, 1.05f);
-                mainTuft.localRotation = Quaternion.Euler(10f, 0, 10f);
-                var sideTuft = Model(head, "Side tuft", foxTuft, new Color32(240, 126, 52, 255));
-                sideTuft.localPosition = new Vector3(.04f, .52f, -.08f);
-                sideTuft.localScale = new Vector3(.98f, .98f, .98f);
-                sideTuft.localRotation = Quaternion.Euler(14f, 0, -20f);
             }
             foreach (int side in new[] { -1, 1 })
             {
@@ -140,9 +129,9 @@ namespace Taltalk
                 new Color32(168, 108, 82, 255), 13);
             Piece(head, PrimitiveType.Sphere, 0, .036f, -.474f, .014f, .060f, .014f, SmileOutline);
 
-            if (!panda) AddHeadband(head);
+            if (!panda) AddExplorerHat(head);
             var leaf = Model(head, "Explorer leaf", Leaf(), new Color32(111, 168, 57, 255));
-            leaf.localPosition = panda ? new Vector3(-.29f, .464f, -.204f) : new Vector3(.268f, .438f, -.302f);
+            leaf.localPosition = panda ? new Vector3(-.29f, .464f, -.204f) : new Vector3(.252f, .562f, -.33f);
             leaf.localRotation = Quaternion.Euler(12, -9, panda ? 46 : -31);
             BakeRigidPieces(body.Root);
             foreach (var surface in body.Root.GetComponentsInChildren<MeshRenderer>())
@@ -321,23 +310,24 @@ namespace Taltalk
                 new Vector4(-.78f, .291f, -.036f, .165f), new Vector4(-.926f, .378f, -.075f, .002f));
             actor.Tail = Joint("Tail pivot", actor.Body.Root, new Vector3(-.197f, -.448f, .229f));
             var tail = Model(new Toy { Root = actor.Tail }, "Fox tail mesh", foxTail, FoxCoat);
-            tail.GetComponent<Renderer>().sharedMaterials = new[] { Paint(FoxCoat), Paint(PlushCream) };
+            tail.GetComponent<Renderer>().sharedMaterials = new[] { CoatTint(FoxCoat), CoatTint(PlushCream) };
         }
 
-        private void AddHeadband(Toy head)
+        private void AddExplorerHat(Toy head)
         {
-            headRibbon ??= SoftLoft("Curved explorer strap", .84f, -1,
-                new Vector4(-.488f, .343f, -.140f, .028f), new Vector4(-.286f, .427f, -.246f, .029f),
-                new Vector4(-.043f, .464f, -.286f, .028f), new Vector4(.216f, .448f, -.265f, .029f),
-                new Vector4(.449f, .353f, -.165f, .027f));
-            Model(head, "Leather headband", headRibbon, Satchel);
-            for (int i = 0; i < 14; i++)
-            {
-                float x = -.447f + i * .065f;
-                float arched = 1f - Mathf.Pow((x + .045f) / .515f, 2);
-                Piece(head, PrimitiveType.Sphere, x, .35f + .109f * arched, -.153f - .126f * arched,
-                    .10f, .046f, .040f, i % 2 == 0 ? new Color32(192, 127, 69, 255) : Satchel, -23);
-            }
+            // A shallow brim leaves the brows visible and the two ear pivots free.
+            hatCrown ??= SoftLoft("Sandstone canvas crown", .91f, -1,
+                new Vector4(0,.414f,0,.351f), new Vector4(0,.463f,0,.407f),
+                new Vector4(0,.558f,0,.385f), new Vector4(0,.663f,0,.310f),
+                new Vector4(0,.708f,0,.176f), new Vector4(0,.72f,0,.002f));
+            hatBand ??= SoftLoft("Chestnut hat band", .92f, -1,
+                new Vector4(0,.458f,0,.405f), new Vector4(0,.474f,0,.417f),
+                new Vector4(0,.522f,0,.409f), new Vector4(0,.538f,0,.395f));
+            var canvas = new Color32(218, 178, 117, 255);
+            Model(head, "Explorer crown", hatCrown, canvas);
+            Model(head, "Explorer band", hatBand, Satchel);
+            Piece(head, PrimitiveType.Sphere, 0,.44f,-.015f,1.19f,.079f,.986f, Satchel);
+            Piece(head, PrimitiveType.Sphere, 0,.453f,-.015f,1.18f,.079f,.98f, canvas);
         }
 
         private Mesh Leaf() => littleLeaf ??= SoftLoft("Shaped green leaf", .19f, -1,
@@ -533,7 +523,7 @@ namespace Taltalk
 
         private void ReleaseCompanionMeshes()
         {
-            foreach (Mesh mesh in new[] { foxHead, foxEar, foxTuft, foxTail, littleLeaf, headRibbon, brow, upperLip, smileMesh })
+            foreach (Mesh mesh in new[] { foxHead, foxEar, hatCrown, foxTail, littleLeaf, hatBand, brow, upperLip, smileMesh })
                 if (mesh != null) Destroy(mesh);
         }
     }

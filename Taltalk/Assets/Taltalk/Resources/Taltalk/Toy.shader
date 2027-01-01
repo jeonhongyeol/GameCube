@@ -98,16 +98,19 @@ Shader "Taltalk/Toy"
                 float3 p = input.model;
                 // Stretch the nap down the body so clumps read as short combed fur,
                 // not isotropic plastic grain.
-                float2 napUV = float2(p.x * 1.72 + p.z * .48, p.y * 5.65 + p.z * .14);
+                // The 512px nap texture already contains vertical strands. Keep the
+                // long axis at a lower frequency so screen mipmaps retain the grain.
+                float2 napUV = float2(p.x * .61 + p.z * .36, p.y * .32 + p.z * .09);
+                napUV.x += .023 * sin(9.0 * p.y + 3.0 * p.x);
                 half4 nap = tex2D(_Detail, napUV);
-                half4 clump = tex2D(_Detail, float2(p.x * .58 + p.z * .20, p.y * 1.18 + .07));
+                half4 clump = tex2D(_Detail, float2(p.x * .19 + p.z * .14, p.y * .12 + .07));
                 half fiber = nap.r - .5;
                 half undercoat = nap.a - .5;
                 half tuft = clump.r - .5;
                 half3 ambient = half3(.48,.51,.38);
                 if (_High > .5)
                 {
-                    half4 fine = tex2D(_Detail, float2(p.x * 3.55 + p.z * .85, p.y * 8.4 + p.x * .22));
+                    half4 fine = tex2D(_Detail, napUV * 2.15 + float2(.17, .41));
                     fiber = fiber * .58 + (fine.r - .5) * .52 + undercoat * .12;
                     tuft = tuft * .78 + (clump.g - .5) * .28;
                     ambient = tex2D(_Environment, float2(.5,.5)+n.xy*float2(.28,.19)).rgb;
@@ -139,7 +142,7 @@ Shader "Taltalk/Toy"
                 half warmth = saturate(dot(strand,key) * .38 + .62);
                 half3 bounce = lerp(half3(.94,.88,.90), half3(1.16,1.05,.90), warmth);
                 half3 felt = input.tint * bounce * (.24 + .78 * furLight);
-                half breakup = fiber * (.78 - .70 * paint) + tuft * .52 * coatMask + undercoat * .10 * coatMask;
+                half breakup = (fiber * .62 + tuft * .29 + undercoat * .08) * coatMask;
                 felt *= 1 + breakup;
                 felt *= 1 - coatMask * saturate(-fiber) * .18;
                 felt *= 1 - coatMask * saturate(-tuft) * .20;
@@ -154,6 +157,9 @@ Shader "Taltalk/Toy"
                            * (.08 + .14 * saturate(fiber + .45));
                 felt += half3(1,.90,.72) * (fuzz + .18 * kicker * coatMask + sheen * coatMask);
                 felt += half3(1,.97,.94) * spec * (.03 + .86 * shine);
+                // Broad sky reflection on the upper curve of dark eyes.
+                half skyBand = smoothstep(.14,.60,n.y) * (1 - smoothstep(.60,.96,n.y));
+                felt += ambient * skyBand * shine * .18;
                 return fixed4(felt,1);
                 #elif defined(CANOPY)
                 half height = input.plant.x;

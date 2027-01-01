@@ -33,7 +33,7 @@ namespace Taltalk
                 ShowStageCompanion(aboveHint);
                 return;
             }
-            stage.BuildLandscape(cleanBackground, landscapeMeshes, !ReduceMotion, painted && !finale);
+            stage.BuildLandscape(cleanBackground, landscapeMeshes, !ReduceMotion, painted);
             stage.Companion(WithPanda, !ReduceMotion, x: .154f, y: aboveHint ? .377f : .35f,
                 size: aboveHint ? 1.58f : 1.70f, cheerHeight: aboveHint ? .43f : .49f);
             if (encounter) stage.ShowChallenger(currentRoute);

@@ -18,7 +18,7 @@ from sheet_friends import palette, sculpt
 names = list(palette)
 bones = ['Body','Head','Arm.L','Arm.R','Foot.L','Foot.R','Eye.L','Eye.R','Wing.L','Wing.R','Ear.L','Ear.R','Tail','Trunk']
 parents = [-1,0,0,0,0,0,1,1,0,0,1,1,0,1]
-# A single action strip shared by all 20 armatures. End poses meet the next idle.
+# A single action strip shared by all 21 armatures. End poses meet the next idle.
 clips = [('Idle',72),('Wave',36),('Cheer',24),('Run',16)]
 export_only = '--' in sys.argv and 'export' in sys.argv[sys.argv.index('--')+1:]
 if not export_only:

@@ -92,8 +92,7 @@ namespace Taltalk
         private Rect canvasSize, designSize, canvasSafeArea;
         private Vector4 sceneryWindow = new Vector4(-6.4f, 6.4f, -3.6f, 3.6f);
 
-        // Keep the detailed storybook painting behind the play plane during exercises.
-        // Chapter finales open out into the full 3D set, including ground and skyline.
+        // Use the procedural sky and ground only when the regional backdrop is missing.
         internal void BuildLandscape(string theme, LandscapeMeshes assets, bool animate, bool illustrated)
         {
             landscape = theme switch

@@ -53,7 +53,12 @@ mat.node_tree.links.new(attr.outputs[0],bsdf.inputs['Base Color'])
 bsdf.inputs['Roughness'].default_value=.54
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from sheet_friends import palette
-names=list(palette)
+names=list(palette)[:20]  # original two sheets
+if "--bunny" in sys.argv:
+    names=["LilacBunny"]
+    camera.data.ortho_scale=3.3
+    scene.render.resolution_x=720
+    scene.render.resolution_y=640
 for i,name in enumerate(names):
     buf=(assets/(name+'.bytes')).read_bytes()
     _,n,m=struct.unpack_from('<4sII',buf)
@@ -71,7 +76,8 @@ for i,name in enumerate(names):
     scale=min(1.12,1.98/height)
     actor.scale=(scale,)*3
     base=2.48-2.34*(i//5)
-    actor.location=((i%5-2)*2.4,0,base)
+    if len(names)==1: base=-1.02
+    actor.location=((i%5-2)*2.4 if len(names)>1 else 0,0,base)
     actor.rotation_euler.z=math.radians([10,5,0,-5,-10][i%5])
     if i%5==0:
         shelf(base-.061,.04,1.22,.061,(.96,.63,.39))

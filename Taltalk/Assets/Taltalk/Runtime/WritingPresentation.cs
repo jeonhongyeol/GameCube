@@ -40,7 +40,7 @@ namespace Taltalk
             {
                 stage.BuildLandscape("WritingGarden", landscapeMeshes, !ReduceMotion, backdrop.texture != null);
                 stage.Companion(WithPanda, !ReduceMotion, .175f, .36f, 1.70f, cheerHeight: .38f);
-                if (guideInLesson && checkpoint?.EncounterReached == true) stage.ShowChallenger(currentRoute);
+                if (guideInLesson && checkpoint?.EncounterReached == true && currentRoute != null) stage.ShowChallenger(currentRoute);
                 stage.Decorate("WritingGarden", !ReduceMotion);
                 return;
             }
