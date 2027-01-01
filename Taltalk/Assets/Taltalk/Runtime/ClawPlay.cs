@@ -239,7 +239,7 @@ namespace Taltalk
             backAction = () => ShowClawMachine(clawAfterStage);
             sound.Prompt(fresh ? "ClawWon" : "ClawAgain");
             Place(ClawLayout.PrizePopup[2], "돌려 보기", WritingTone.Leaf, () => ShowDollTurn(id, true, 0, 0), 22, WritingIcon.Kind.Star);
-            Place(ClawLayout.PrizePopup[3], "컬렉션 보기", WritingTone.Aqua, () => ShowDollBook(0, 0), 22, WritingIcon.Kind.Book);
+            Place(ClawLayout.PrizePopup[3], "컬렉션 보기", WritingTone.Ivory, () => ShowDollBook(0, 0), 22, WritingIcon.Kind.Book);
             Place(ClawLayout.PrizePopup[4], "닫기", WritingTone.Ivory, () => ShowClawMachine(clawAfterStage), 22);
             page = machine;
         }
@@ -304,7 +304,7 @@ namespace Taltalk
             sound.Prompt(fromPull ? (fresh ? "ClawWon" : "ClawAgain") : "DollBookGuide");
             Place(ClawLayout.PrizeCard[3], "돌려 보기", WritingTone.Leaf,
                 () => ShowDollTurn(id, fromPull, pageIndex, filter), 22, WritingIcon.Kind.Star);
-            Place(ClawLayout.PrizeCard[4], "인형 도감", WritingTone.Aqua, () => ShowDollBook(pageIndex, filter), 22, WritingIcon.Kind.Book);
+            Place(ClawLayout.PrizeCard[4], "인형 도감", WritingTone.Ivory, () => ShowDollBook(pageIndex, filter), 22, WritingIcon.Kind.Book);
             Place(ClawLayout.PrizeCard[5], fromPull ? "한 번 더" : "그만", WritingTone.Ivory,
                 fromPull ? () => ShowClawMachine(clawAfterStage) : ShowHome, 22);
         }
@@ -354,7 +354,7 @@ namespace Taltalk
                 FitDollIcon(icon);
             }
             if (fromPull || Dolls().Owns(id))
-                Place(ClawLayout.Reveal[3], "카드 보기", WritingTone.Aqua,
+                Place(ClawLayout.Reveal[3], "카드 보기", WritingTone.Ivory,
                     () => ShowPrizeCard(id, false, fromPull, pageIndex, filter), 22, WritingIcon.Kind.Book);
             else
                 Place(ClawLayout.Reveal[3], "인형 뽑기", WritingTone.Honey, ShowClawMachine, 22, WritingIcon.Kind.Star);

@@ -334,10 +334,20 @@ namespace Taltalk
             if (FabricSlot(paint)) return true;
             int peak = Mathf.Max(paint.r, Mathf.Max(paint.g, paint.b));
             int low = Mathf.Min(paint.r, Mathf.Min(paint.g, paint.b));
-            if (peak < 52 || low > 232) return false;
+            // Cream belly and muzzle stay below near-white. Only catchlights are skipped.
+            if (peak < 52 || low > 246) return false;
             if (skipLeaf && LeafPaint(paint)) return false;
             bool blush = paint.r > paint.g + 28 && paint.r > paint.b + 32 && Mathf.Abs(paint.g - paint.b) < 36;
             return !blush;
+        }
+
+        private static Color32 Shade(Color32 paint, float scale)
+        {
+            return new Color32(
+                (byte)Mathf.Clamp(Mathf.RoundToInt(paint.r * scale), 0, 255),
+                (byte)Mathf.Clamp(Mathf.RoundToInt(paint.g * scale), 0, 255),
+                (byte)Mathf.Clamp(Mathf.RoundToInt(paint.b * scale), 0, 255),
+                paint.a);
         }
 
         private void AppendTufts(List<Vector3> positions, List<Vector3> normals, List<Color32> colors,
@@ -370,42 +380,41 @@ namespace Taltalk
                 if (comb.y > 0f) comb = -comb;
                 float luma = (paint.r * .30f + paint.g * .59f + paint.b * .11f) / 255f;
                 // Cream belly, muzzle and paw pads grow longer so they read as fluff.
-                float fluff = luma > .78f && paint.r > paint.b + 12 ? 1.16f : 1f;
-                // Short coat. Longer combed strokes read as scratches across the belly.
-                float len = ((face ? .026f : .034f) + .012f * Next()) * fluff;
-                // Front faces would hide an outward spike. Comb those hairs across the
-                // surface so the torso, belly, cheeks and wings read as short fur.
+                float fluff = luma > .78f && paint.r > paint.b + 12 ? 1.28f : 1f;
+                // Short pile that still lifts off the torso centre. Flat strokes vanish into plastic.
+                float len = ((face ? .018f : .032f) + .008f * Next()) * fluff;
                 bool front = n.z < -.18f;
-                if (front) len *= face ? .72f : .78f;
-                float wide = face ? .0032f : .0038f;
-                Vector3 root = positions[i] - n * .002f;
-                Vector3 tip = front
-                    ? root + n * (.010f + .006f * Next()) + comb * len + side * ((Next() - .5f) * .020f)
-                    : positions[i] + n * len + comb * (len * .28f) + side * ((Next() - .5f) * .016f)
-                        + Vector3.down * (.008f * Next());
+                if (front) len *= face ? .92f : 1f;
+                // Wide enough that neighbouring strokes meet across the cheeks and belly.
+                float wide = face ? .0062f : .0084f;
+                Vector3 root = positions[i] - n * .0012f;
+                Color32 rootPaint = Shade(paint, .78f);
+                Color32 tipPaint = Shade(paint, 1.10f);
+                // Lift along the normal so the centre pile catches light instead of lying flush.
+                float lift = front ? (face ? .016f : .026f) + .008f * Next() : len;
+                Vector3 tip = root + n * lift + comb * (len * (front ? .55f : .28f))
+                    + side * ((Next() - .5f) * .010f);
                 int first = positions.Count;
                 positions.Add(root - side * wide);
                 positions.Add(root + side * wide);
                 positions.Add(tip);
-                normals.Add(n); normals.Add(n); normals.Add(n);
-                colors.Add(paint); colors.Add(paint); colors.Add(paint);
+                normals.Add(n); normals.Add(n); normals.Add((n + comb * .35f).normalized);
+                colors.Add(rootPaint); colors.Add(rootPaint); colors.Add(tipPaint);
                 if (weights != null)
                 {
                     weights.Add(weights[i]); weights.Add(weights[i]); weights.Add(weights[i]);
                 }
                 indices.Add(first); indices.Add(first + 1); indices.Add(first + 2);
-                // A second stroke on the body and the outline keeps the quiz-size coat
-                // from reading as bare plastic between the silhouette hairs.
+                // A second stroke fills the gaps so the torso centre is not bare between hairs.
                 {
-                    Vector3 tip2 = front
-                        ? root + n * .008f - comb * (len * .72f) + side * ((Next() - .5f) * .022f)
-                        : positions[i] + n * (len * .86f) - side * ((Next() - .5f) * .018f) + comb * (len * .18f);
+                    Vector3 tip2 = root + n * (lift * .72f) - comb * (len * .46f)
+                        + side * ((Next() - .5f) * .010f);
                     int second = positions.Count;
-                    positions.Add(root - side * (wide * .72f) + n * .003f);
-                    positions.Add(root + side * (wide * .72f) + n * .003f);
+                    positions.Add(root - side * (wide * .78f) + n * .004f);
+                    positions.Add(root + side * (wide * .78f) + n * .004f);
                     positions.Add(tip2);
-                    normals.Add(n); normals.Add(n); normals.Add(n);
-                    colors.Add(paint); colors.Add(paint); colors.Add(paint);
+                    normals.Add(n); normals.Add(n); normals.Add((n - comb * .28f).normalized);
+                    colors.Add(rootPaint); colors.Add(rootPaint); colors.Add(Shade(paint, 1.05f));
                     if (weights != null)
                     {
                         weights.Add(weights[i]); weights.Add(weights[i]); weights.Add(weights[i]);

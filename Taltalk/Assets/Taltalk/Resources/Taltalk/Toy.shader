@@ -105,27 +105,37 @@ Shader "Taltalk/Toy"
                 // not isotropic plastic grain.
                 // The 512px nap texture already contains vertical strands. Keep the
                 // long axis at a lower frequency so screen mipmaps retain the grain.
-                float2 napUV = float2(p.x * .61 + p.z * .36, p.y * .32 + p.z * .09);
-                napUV.x += .023 * sin(9.0 * p.y + 3.0 * p.x);
+                // Short coat uses one channel of the nap. The colour channels of
+                // _Detail are a rainbow grain and read as scratches on a tinted body.
+                // Short pile. A slow vertical sample stretches the nap into long stripes
+                // and leaves the torso centre looking like painted plastic.
+                // Short pile follows the body. A crossed second sample reads as woven cloth.
+                // Higher frequency keeps the pile short across the torso centre, not a few long stripes.
+                float2 napUV = float2(p.x * 8.6 + p.z * 1.35, p.y * 7.4 + p.z * .28);
+                napUV.x += .022 * sin(8.2 * p.y + 2.1 * p.x);
                 half4 nap = tex2D(_Detail, napUV);
-                half4 clump = tex2D(_Detail, float2(p.x * .19 + p.z * .14, p.y * .12 + .07));
-                half fiber = nap.r - .5;
-                half undercoat = nap.a - .5;
-                half tuft = clump.r - .5;
+                half4 fineNap = tex2D(_Detail, napUV * 1.74 + float2(.17, .09));
+                half4 clump = tex2D(_Detail, float2(p.x * 1.35 + p.z * .36, p.y * 1.05 + .11));
+                half napLuma = dot(nap.rgb, half3(.30, .59, .11));
+                half fineLuma = dot(fineNap.rgb, half3(.30, .59, .11));
+                half clumpLuma = dot(clump.rgb, half3(.30, .59, .11));
+                half fiber = (napLuma - .5) * 1.05 + (fineLuma - .5) * .48 + (clumpLuma - .5) * .34;
+                half undercoat = (nap.a - .5) * .36;
+                half tuft = (clumpLuma - .5) * .72;
                 // Only the darkest face paint stays glossy. Cocoa feet and warm stripes keep fur.
                 half shine = 1 - smoothstep(.04,.16,max(max(input.tint.r,input.tint.g),input.tint.b));
                 half3 ambient = half3(.48,.51,.38);
                 if (_High > .5)
                 {
-                    half4 fine = tex2D(_Detail, napUV * 2.15 + float2(.17, .41));
-                    fiber = fiber * .58 + (fine.r - .5) * .52 + undercoat * .12;
-                    tuft = tuft * .78 + (clump.g - .5) * .28;
+                    half4 finer = tex2D(_Detail, napUV * 2.15 + float2(.17, .41));
+                    fiber = fiber * .78 + (dot(finer.rgb, half3(.30, .59, .11)) - .5) * .22;
+                    tuft = tuft * .86 + (clumpLuma - .5) * .14;
                     // Reuse the regional light probe for view-dependent glass reflections.
                     half2 probe = lerp(n.xy, reflect(-view,n).xy, shine);
                     ambient = tex2D(_Environment, float2(.5,.5)+probe*float2(.28,.19)).rgb;
                 }
                 // Keep the nap readable at quiz size. A hard fwidth fade was flattening the torso.
-                half fade = saturate(1.32 - length(fwidth(p)) * 3.6);
+                half fade = saturate(1.62 - length(fwidth(p)) * 2.2);
                 fiber *= fade;
                 undercoat *= fade;
                 tuft *= fade;
@@ -138,28 +148,44 @@ Shader "Taltalk/Toy"
                 half catchlight = smoothstep(.90, .98, minc);
                 half paint = saturate(max(shine, max(iris, max(blush, catchlight))));
                 half coatMask = 1 - paint;
-                half luma = dot(input.tint, half3(.30,.59,.11));
+                // Wing membranes keep the short coat. Leaf veins on the dragon wings otherwise read as a smooth leaf.
+                half greenWing = step(input.tint.r + .02, input.tint.g) * step(input.tint.b + .06, input.tint.g);
+                half wingPaint = saturate((abs(p.x) - .50) * 4.2) * saturate((p.y - .42) * 3.0) * saturate((1.36 - p.y) * 3.0) * coatMask * greenWing;
+                half3 coatTint = lerp(input.tint, half3(.48, .66, .32), wingPaint * .22);
+                half luma = dot(coatTint, half3(.30,.59,.11));
                 // Cream belly and chest stay lighter, fluffier fur.
-                half belly = saturate((luma - .74) / .14) * saturate((input.tint.r - input.tint.b) / .16) * coatMask;
-                fiber = lerp(fiber, fiber * .62 + tuft * .52, belly);
+                half belly = saturate((luma - .74) / .14) * saturate((coatTint.r - coatTint.b) / .16) * coatMask;
+                fiber = lerp(fiber, fiber * .55 + tuft * .28, belly);
                 // Strand slope shades the whole coat, including the torso centre and the wings.
                 // The silhouette fringe is the second pass.
-                half3 strand = normalize(n + half3(fiber * 1.62, tuft * .70, undercoat * .78) * (.86 * coatMask));
-                half wrap = saturate((dot(strand,key) + .74) / 1.74);
-                half fillWrap = saturate((dot(strand,fill) + .46) / 1.46);
-                half furLight = (.30 + .54 * wrap + .20 * fillWrap) * (1 - .12 * saturate(-strand.y - .04));
+                half3 strand = normalize(n + half3(fiber * .92, tuft * .46, undercoat * .28) * (.86 * coatMask));
+                half wrap = saturate((dot(strand,key) + .62) / 1.62);
+                half fillWrap = saturate((dot(strand,fill) + .48) / 1.48);
+                // Strand light breaks the torso centre. A wide wrap alone still reads as plastic.
+                half furLight = (.30 + .52 * wrap + .18 * fillWrap) * (1 - .08 * saturate(-strand.y - .04));
                 half warmth = saturate(dot(strand,key) * .38 + .62);
-                half3 bounce = lerp(half3(.94,.88,.90), half3(1.04,1.01,.96), warmth);
-                half3 felt = input.tint * bounce * (.13 + .80 * furLight);
-                half breakup = (fiber * 1.28 + tuft * .70 + undercoat * .28) * coatMask;
+                half3 bounce = lerp(half3(.96,.92,.90), half3(1.03,1.01,.97), warmth);
+                half3 felt = coatTint * bounce * (.18 + .78 * furLight);
+                half breakup = (fiber * 1.05 + tuft * .55 + undercoat * .18) * coatMask;
                 felt *= 1 + breakup;
-                felt *= 1 - coatMask * saturate(-fiber) * .46;
-                felt *= 1 - coatMask * saturate(-tuft) * .40;
-                // A second, finer comb keeps the middle of the body from reading as smooth plastic.
-                half comb = (tex2D(_Detail, napUV * 1.85 + float2(.31, .12)).g - .5) * fade * coatMask;
-                felt *= 1 + comb * .55;
-                felt = lerp(felt, felt * half3(1.08,1.05,1.00) + input.tint * .11, belly * .72);
-                felt += input.tint * ambient * (.11 - .05 * warmth);
+                felt *= 1 - coatMask * saturate(-fiber) * .38;
+                felt *= 1 - coatMask * saturate(-tuft) * .26;
+                // Root shade in the valleys, tip light on the ridges, across the whole coat.
+                felt *= 1 - coatMask * saturate(-fiber - tuft * .4) * .16;
+                felt += coatTint * coatMask * saturate(fiber) * .08;
+                // A second, softer pile keeps the torso, cheeks and wing roots from reading as plastic.
+                half comb = (dot(tex2D(_Detail, napUV * 1.46 + float2(.21, .08)).rgb, half3(.30, .59, .11)) - .5) * fade * coatMask;
+                felt *= 1 + comb * .30;
+                felt += coatTint * pow(edge, 1.35) * .10 * coatMask;
+                // Wings keep the same short coat. Backlight shows through the thin membrane.
+                half wing = wingPaint;
+                felt = lerp(felt, felt * .72 + coatTint * .28, wing);
+                felt += coatTint * half3(.10, .16, .06) * wing * saturate(-dot(n, key) + .48);
+                felt += coatTint * half3(.08, .12, .05) * wing * pow(edge, 1.4);
+                felt *= 1 + wing * (fiber * .55 + tuft * .25);
+                felt = lerp(felt, felt * half3(1.08,1.05,1.00) + coatTint * .14, belly * .72);
+                felt *= 1 + belly * (tuft * .22 + fiber * .12);
+                felt += coatTint * ambient * (.11 - .05 * warmth);
                 // Rim fuzz and a wide sheen. Tight highlights stay on dark face paint only.
                 half fuzzNoise = .70 + .55 * saturate(fiber + tuft + .5);
                 half fuzz = pow(edge, 1.12) * (.18 + .38 * saturate(n.y + .22)) * coatMask * fuzzNoise;
@@ -167,8 +193,9 @@ Shader "Taltalk/Toy"
                 half kicker = saturate(dot(n, half3(.56,.66,.38))) * edge;
                 half sheen = pow(saturate(dot(strand, normalize(key + view))), 6)
                            * (.035 + .075 * saturate(fiber + .45));
-                felt += half3(1,.90,.72) * (fuzz + .18 * kicker * coatMask + sheen * coatMask);
-                felt += half3(1,.97,.94) * spec * (.03 + .86 * shine);
+                // Coat sheen stays wide and weak. A tight highlight reads as plastic.
+                felt += half3(1,.90,.72) * (fuzz + .10 * kicker * coatMask + sheen * .45 * coatMask);
+                felt += half3(1,.97,.94) * spec * (.86 * shine);
                 // Glass depth stays on the dark eye paint, which remains part of the head.
                 half skyBand = smoothstep(.10,.58,n.y) * (1 - smoothstep(.58,.98,n.y));
                 felt += ambient * skyBand * shine * .28;
@@ -215,7 +242,10 @@ Shader "Taltalk/Toy"
                     half3 flesh = input.tint * (.48 + .46*diffuse) * (.92 + .10*detail.b);
                     leaf = lerp(cream, lerp(flesh, oak, cap), .88);
                     leaf *= 1 + rib*.16*(1-cap) - grit*.36;
-                    leaf *= 1 - cap * .06 * saturate(detail.r);
+                    leaf *= 1 - cap * .10 * saturate(detail.r);
+                    // Photographed cap highlights otherwise read as wet plastic.
+                    half capPeak = max(leaf.r, max(leaf.g, leaf.b));
+                    leaf = lerp(leaf, leaf * (.40 / max(capPeak, .40)), cap * saturate((capPeak - .28) * 4.6));
                 }
                 half sunThrough = saturate(dot(-n,key)) * height * (1-wood) * (1-toad);
                 leaf += input.tint * half3(.33,.23,.072) * sunThrough
@@ -371,12 +401,13 @@ Shader "Taltalk/Toy"
                 #if !defined(SOFT_COAT) && !defined(PLUSH_FABRIC)
                 coat = 0;
                 #endif
-                float2 napUV = float2(input.vertex.x * .61 + input.vertex.z * .36, input.vertex.y * .32 + input.vertex.z * .09);
-                half nap = tex2Dlod(_Detail, float4(napUV, 0, 0)).r;
+                float2 napUV = float2(input.vertex.x * 3.15 + input.vertex.z * .78, input.vertex.y * 2.55 + input.vertex.z * .32);
+                half4 napTex = tex2Dlod(_Detail, float4(napUV, 0, 0));
+                half nap = dot(napTex.rgb, half3(.30, .59, .11));
                 half luma = dot(tint, half3(.30, .59, .11));
                 half belly = saturate((luma - .72) / .16) * coat;
                 // Long enough to break the quiz silhouette. Cream belly and paws grow farther.
-                float len = (.048 + .028 * nap + .022 * belly) * coat;
+                float len = (.056 + .030 * nap + .028 * belly) * coat;
                 input.vertex.xyz += input.normal * len;
                 o.pos = UnityObjectToClipPos(input.vertex);
                 o.model = input.vertex.xyz;
@@ -388,9 +419,9 @@ Shader "Taltalk/Toy"
             fixed4 furFrag(FurOut input) : SV_Target
             {
                 clip(input.coat - .42);
-                float2 napUV = float2(input.model.x * 1.15 + input.model.z * .48, input.model.y * .86);
-                half nap = tex2D(_Detail, napUV).r;
-                half strand = tex2D(_Detail, napUV * 1.7 + float2(.19, .07)).g;
+                float2 napUV = float2(input.model.x * 3.15 + input.model.z * .78, input.model.y * 2.55);
+                half nap = dot(tex2D(_Detail, napUV).rgb, half3(.30, .59, .11));
+                half strand = dot(tex2D(_Detail, napUV * 1.35 + float2(.19, .07)).rgb, half3(.30, .59, .11));
                 // Keep a continuous fringe. The old .38 cut left gaps along the outline.
                 clip(max(nap, strand) - .12);
                 half3 n = normalize(input.normal);

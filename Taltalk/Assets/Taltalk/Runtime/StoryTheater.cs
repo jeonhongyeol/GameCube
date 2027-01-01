@@ -58,7 +58,7 @@ namespace Taltalk
             WritingButton(page, "영어 모험", .02f, .865f, .195f, .978f, WritingTone.Ivory, ShowEnglishMap, 22, WritingIcon.Kind.Back);
             StoryHeading("보리네 영어 동화책", .22f, .842f, .78f, .989f);
             Plaque(shortShelf ? "4장짜리 짧은 동화" : "한 편 약 3~4분", 21, .806f, .865f, .975f, .978f);
-            WritingButton(page, shortShelf ? "긴 동화" : "짧은 동화", .021f, .154f, .242f, .268f, WritingTone.Aqua,
+            WritingButton(page, shortShelf ? "긴 동화" : "짧은 동화", .021f, .154f, .242f, .268f, WritingTone.Ivory,
                 () => ShowStories(shelfStart + (shortShelf ? 0 : ListeningStories.FullBooksPerShelf)), 25, WritingIcon.Kind.Book);
             WritingButton(page, "연속 재생", .021f, .027f, .242f, .15f, WritingTone.Leaf,
                 () => PlayStory(selected, null, Playback.Continuous), 26, WritingIcon.Kind.Play);
@@ -76,7 +76,7 @@ namespace Taltalk
                 cover.Fill = cover.Rounded = true;
                 cover.raycastTarget = false;
                 var level = Rect(button.transform, "Reading level", .035f, .72f, .344f, .966f);
-                ApplyWritingFrame(level.gameObject.AddComponent<Image>(), book.Level == 1 ? WritingTone.Leaf : WritingTone.Aqua);
+                ApplyWritingFrame(level.gameObject.AddComponent<Image>(), book.Level == 1 ? WritingTone.Leaf : WritingTone.Honey);
                 Label(level, $"{book.Level}단계", 18, .03f, .10f, .97f, .94f, Color.clear).fontStyle = FontStyle.Bold;
                 bool earned = PlayerPrefs.GetInt(book.AwardKey, 0) == 1;
                 if (earned)
@@ -148,7 +148,7 @@ namespace Taltalk
             }
             Button mute = null;
             string SoundLabel() => sound.Muted ? "소리 켜기" : "소리 끄기";
-            mute = WritingButton(page, SoundLabel(), .825f, .879f, .982f, .988f, WritingTone.Aqua, () =>
+            mute = WritingButton(page, SoundLabel(), .825f, .879f, .982f, .988f, WritingTone.Ivory, () =>
             {
                 sound.ToggleMute();
                 sound.SetStoryPaused(paused);
@@ -187,7 +187,7 @@ namespace Taltalk
                 () => PlayStory(index, resumeLesson, mode, pageNumber - 1), 22, WritingIcon.Kind.Back);
             var next = WritingButton(page, "다음 쪽", .854f, .461f, .986f, .578f, WritingTone.Honey,
                 () => PlayStory(index, resumeLesson, mode, pageNumber + 1), 22, WritingIcon.Kind.Next, true);
-            WritingButton(page, "다시 듣기", .854f, .616f, .986f, .709f, WritingTone.Aqua, () =>
+            WritingButton(page, "다시 듣기", .854f, .616f, .986f, .709f, WritingTone.Honey, () =>
                 ReadCaption(true), 21, WritingIcon.Kind.Sound);
             var panel = Rect(page, "Listening caption", .064f, .132f, .936f, .274f);
             ApplyWritingFrame(panel.gameObject.AddComponent<Image>(), WritingTone.Ivory);
@@ -271,7 +271,7 @@ namespace Taltalk
             {
                 int slot = n;
                 float x = .28f + .365f * slot;
-                chips[n] = WritingButton(review, "표현", x, 0, x + .355f, 1, WritingTone.Aqua, () =>
+                chips[n] = WritingButton(review, "표현", x, 0, x + .355f, 1, WritingTone.Ivory, () =>
                 {
                     reviewTime = 2.5f;
                     Pronounce(PageStart() + slot * 2);
@@ -319,7 +319,7 @@ namespace Taltalk
             }, 23, WritingIcon.Kind.Pause);
             WritingButton(page, "처음부터", .237f, .01f, .442f, .127f, WritingTone.Ivory,
                 () => PlayStory(index, resumeLesson, mode), 22, WritingIcon.Kind.Reset);
-            repeat = WritingButton(page, PlayNames[(int)mode], .452f, .01f, .734f, .127f, WritingTone.Aqua, () =>
+            repeat = WritingButton(page, PlayNames[(int)mode], .452f, .01f, .734f, .127f, WritingTone.Ivory, () =>
             {
                 mode = (Playback)(((int)mode + 1) % PlayNames.Length);
                 SetStoryLabel(repeat, PlayNames[(int)mode]);

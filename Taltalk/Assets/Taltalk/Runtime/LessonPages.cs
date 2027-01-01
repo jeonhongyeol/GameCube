@@ -63,7 +63,7 @@ namespace Taltalk
             var hub = AdventureOverview("어디로 모험을 떠날까?");
             int routeFont = hub.Tablet ? 28 : 29;
             Place(hub.Route(0), "한글 모험", WritingTone.Honey, ShowHangulMap, routeFont, WritingIcon.Kind.Book, true);
-            Place(hub.Route(1), "수학 탐험", WritingTone.Aqua, ShowMath, routeFont, WritingIcon.Kind.Number, true);
+            Place(hub.Route(1), "수학 탐험", WritingTone.Ivory, ShowMath, routeFont, WritingIcon.Kind.Number, true);
             Place(hub.Route(2), "영어 모험", WritingTone.Leaf, ShowEnglishMap, routeFont, WritingIcon.Kind.Book, true);
             var daily = Place(hub.Shortcut(1), "오늘의 학습", WritingTone.Leaf, ShowToday, 27, WritingIcon.Kind.Play, true);
             GuideToward((RectTransform)daily.transform);

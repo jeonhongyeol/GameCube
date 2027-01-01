@@ -76,7 +76,7 @@ namespace Taltalk
             }
             string Volume() => track.mute ? "Sound on" : "Mute";
             Button volume = null;
-            volume = WritingButton(page, Volume(), .816f, .877f, .982f, .99f, WritingTone.Aqua, () =>
+            volume = WritingButton(page, Volume(), .816f, .877f, .982f, .99f, WritingTone.Ivory, () =>
             {
                 sound.ToggleMute();
                 track.mute = sound.Muted;
@@ -136,7 +136,7 @@ namespace Taltalk
             }, 25, WritingIcon.Kind.Pause);
             WritingButton(page, "Restart", .26f, .012f, .492f, .127f, WritingTone.Ivory,
                 () => PlaySong(index), 24, WritingIcon.Kind.Reset);
-            WritingButton(page, "Previous", .502f, .012f, .735f, .127f, WritingTone.Aqua,
+            WritingButton(page, "Previous", .502f, .012f, .735f, .127f, WritingTone.Ivory,
                 () => PlaySong((index + songs.Length - 1) % songs.Length), 24, WritingIcon.Kind.Back);
             WritingButton(page, "Next song", .745f, .012f, .98f, .127f, WritingTone.Leaf,
                 () => PlaySong((index + 1) % songs.Length), 24, WritingIcon.Kind.Next, true);
