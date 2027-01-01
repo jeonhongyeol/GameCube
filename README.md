@@ -114,11 +114,17 @@ Unity의 Test Runner에서 PlayMode 테스트를 실행하면 움직이는 그�
 blender -b artwork/TrailFriends.blend --python-exit-code 1 -P artwork/rig_friends.py -- export
 ```
 
-[원본 시트 20종](docs/trail-friends.png) · [보라색 토끼 숲 장면 · Blender 미리보기](docs/lilac-bunny.png)
+[솜털 적용 동물 20종 · Blender 미리보기](docs/trail-friends.png) · [보라색 토끼 숲 장면 · Blender 미리보기](docs/lilac-bunny.png)
 
 `blender -b --python-exit-code 1 -P artwork/preview_forest.py`로 게임용 메시와 TrailVista0 배경을 함께 렌더링한다. Unity에서는 도전하기 버튼이 나타날 때 동물의 키에 맞춰 고정 카메라로 전환한다. 모바일 셰이더와 접지 그림자는 Blender 조명과 차이가 있다.
 
 `artwork/sheet_friends.py`에서 모델과 뼈대, 액션을 처음부터 다시 만들 때만 `blender -b --python-exit-code 1 -P artwork/rig_friends.py`를 실행한다. 이 명령은 편집한 .blend 파일을 덮어쓴다.
+
+동물 21종의 솜털은 각 부위에 지정한 밀도로 생성하며 해당 부위의 뼈대를 따라 움직인다. 눈과 발바닥 등 장식 부위에는 밀도를 지정하지 않는다. 모델 수정 후에는 16비트 인덱스 한도와 눈꺼풀 분리를 검증하고 다음 명령으로 20종 비교 화면을 갱신한다.
+
+```sh
+blender -b --python-exit-code 1 -P artwork/preview_buddies.py -- "$PWD/docs/trail-friends.png"
+```
 
 Unity의 `TrailFriendRig.cs`가 Resources/Taltalk/Rigs의 RIG1 가중치와 ACT1 동작을 읽고 SkinnedMeshRenderer로 재생한다. 이동 중과 문제 화면에서 각각 움직임 줄이기 설정을 따른다. 리깅 파일이 없으면 기존 메시를 사용한다.
 

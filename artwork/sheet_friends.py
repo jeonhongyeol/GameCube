@@ -35,7 +35,10 @@ def sculpt(name, folder):
     body, dark, cream = palette[name]
     vertices, faces, joints = [], [], []
     groom = random.Random(7187)
-    def oval(bone, color, x,y,z, w,h,d, tilt=0, taper=0, rings=10):
+    # Short velvet on smooth animals, longer wool around the mane and fleece.
+    pile = (.52 if name in ('Axolotl','MintTurtle','Dragonling','Seal','Elephant','WingPig')
+            else 1.18 if name in ('Lamb','SnowYeti','LionCub') else 1.)
+    def oval(bone, color, x,y,z, w,h,d, tilt=0, taper=0, rings=10, density=0):
         # Local Y is up. Taper shapes ear tips and tufts, with analytic normals.
         rgb = bytes.fromhex(color)
         start = len(vertices)
@@ -65,10 +68,8 @@ def sculpt(name, folder):
                 if j: faces.append((a,b,e))
                 if j<rings-1: faces.append((b,f,e))
         # Bake tapered tufts into the existing skin. No extra render pass or particles.
-        if name != 'LilacBunny' or color not in (body, cream):
+        if not density:
             return
-        density = {1: 7450, 0: 1580, 12: 290, 2: 590, 3: 590, 4: 530, 5: 530,
-                   10: 830, 11: 830}[bone]
         for _ in range(density):
             v = groom.uniform(-1, 1)
             a = groom.random()*math.tau
@@ -80,7 +81,8 @@ def sculpt(name, folder):
             if py < .042 or (bone == 0 and py > .74): continue
             if bone == 1 and pz < -.28:
                 # Keep eyelids, lips and blush clean throughout their animation.
-                if ((abs(px)-.254)/.155)**2+((py-1.15)/.19)**2 < 1: continue
+                eye = .197 if name == 'Owl' else .155
+                if ((abs(px)-.254)/eye)**2+((py-1.15)/(eye+.035))**2 < 1: continue
                 if abs(px)<.125 and .891<py<1.101: continue
                 if abs(abs(px)-.407)<.095 and abs(py-1.015)<.06: continue
             if bone in (4,5) and pz < -.465: continue
@@ -97,8 +99,8 @@ def sculpt(name, folder):
             bx,by,bz = bx/mag,by/mag,bz/mag
             tx,ty,tz = ny*bz-nz*by,nz*bx-nx*bz,nx*by-ny*bx
             half = groom.uniform(.0027,.006)
-            rise = groom.uniform(.009,.024)
-            sweep = groom.uniform(.014,.039)
+            rise = pile*groom.uniform(.009,.024)
+            sweep = pile*groom.uniform(.014,.039)
             shade = groom.uniform(.89,1.055)
             first = len(vertices)
             for width,up,bend,gain in ((-half,-.005,0,.93),(half,-.005,0,.93),(0,rise,sweep,1.07)):
@@ -109,22 +111,22 @@ def sculpt(name, folder):
             faces.append((first,first+1,first+2))
     ink='301826'
     blush='ff8891'
-    oval(0,body,0,.51,0,.461,.496,.409,0,.12,16)
-    oval(0,cream,0,.436,-.267 if name=='LilacBunny' else -.214,.355,.347,.219,0,.08,18 if name=='LilacBunny' else 14)
+    oval(0,body,0,.51,0,.461,.496,.409,0,.12,16,density=1580)
+    oval(0,cream,0,.436,-.267 if name=='LilacBunny' else -.214,.355,.347,.219,0,.08,18 if name=='LilacBunny' else 14,density=1580)
     face = dark if name in ('SnowYeti','Lamb') else body
-    oval(1,face,0,1.13,0,.668,.56,.535,0,.14 if name=='LilacBunny' else .08,22)
+    oval(1,face,0,1.13,0,.668,.56,.535,0,.14 if name=='LilacBunny' else .08,22,density=7450)
     if name=='LilacBunny':
-        oval(12,cream,0,.352,.451,.18,.18,.18,rings=15)
+        oval(12,cream,0,.352,.451,.18,.18,.18,rings=15,density=290)
         for side in (-1,1):
             bone=int(side>0)
             # The outer lip overlaps a recessed warm pink centre.
             x=.344*side
-            oval(10+bone,body,x,1.626,.015,.173,.439,.16,side*5,.16,20)
+            oval(10+bone,body,x,1.626,.015,.173,.439,.16,side*5,.16,20,density=830)
             oval(10+bone,dark,x,1.646,-.073,.117,.348,.089,side*5,.19,18)
             oval(10+bone,'e490b0',x,1.647,-.09,.092,.304,.079,side*5,.19,18)
-            oval(4+bone,body,.30*side,.196,-.251,.211,.196,.259,rings=16)
+            oval(4+bone,body,.30*side,.196,-.251,.211,.196,.259,rings=16,density=530)
             oval(4+bone,'ec91a3',.30*side,.177,-.498,.119,.112,.033,rings=14)
-            oval(2+bone,body,.49*side,.622,-.186,.147,.251,.16,side*29,.13,16)
+            oval(2+bone,body,.49*side,.622,-.186,.147,.251,.16,side*29,.13,16,density=590)
             eye=6+bone
             oval(eye,'29172b',.254*side,1.144,-.496,.12,.159,.083,rings=18)
             oval(eye,'50232a',.254*side,1.081,-.539,.094,.083,.044,rings=14)
@@ -137,39 +139,39 @@ def sculpt(name, folder):
         oval(1,'ed879c',0,.952,-.537,.051,.02,.013)
     for side in (() if name=='LilacBunny' else (-1,1)):
         b=int(side>0)
-        def pair(color,x,y,z,w,h,d,angle=0,taper=0,bone=1,r=10):
-            oval(bone,color,x*side,y,z,w,h,d,side*angle,taper,r)
+        def pair(color,x,y,z,w,h,d,angle=0,taper=0,bone=1,r=10,density=0):
+            oval(bone,color,x*side,y,z,w,h,d,side*angle,taper,r,density)
         foot=dark if name in ('Calf','RedPanda','Raccoon','LeafFox','Lamb') else body
-        pair(foot,.297,.18,-.24,.208,.18,.248,12,0,4+b,14)
+        pair(foot,.297,.18,-.24,.208,.18,.248,12,0,4+b,14,density=530)
         pair(cream,.297,.155,-.476,.092,.076,.026,0,0,4+b)
         for i in (-1,0,1):
             pair(cream,.297+.068*i,.233+.02*(1-abs(i)),-.465,.027,.033,.018,0,0,4+b,6)
-        pair(foot if name in ('RedPanda','Raccoon') else body,.456,.516,-.133,.15,.259,.151,32,0,2+b,12)
+        pair(foot if name in ('RedPanda','Raccoon') else body,.456,.516,-.133,.15,.259,.151,32,0,2+b,12,density=590)
         if name in ('LeafFox','RedPanda','Raccoon','JellyCat','MintBat','Owl','AcornSquirrel'):
             large=name=='MintBat'
-            pair(body,.455,1.549,.035,.19,.385 if large else .282,.14,24,.71,10+b,14)
+            pair(body,.455,1.549,.035,.19,.385 if large else .282,.14,24,.71,10+b,14,density=660)
             pair(cream,.471,1.59,-.039,.146,.28 if large else .2,.095,24,.69,10+b)
             pair('f7959c',.483,1.62,-.093,.095,.213 if large else .144,.061,24,.64,10+b)
         if name in ('BerryBear','LionCub','Bee','Hedgehog'):
-            pair(body,.469,1.508,0,.194,.195,.146,0,0,10+b,14)
+            pair(body,.469,1.508,0,.194,.195,.146,0,0,10+b,14,density=390)
             pair(dark,.469,1.518,-.078,.129,.13,.091,0,0,10+b)
         if name in ('LionCub','SnowYeti','Hedgehog','Lamb'):
             for i in range(10):
                 a=(i+.5)*math.pi/10
                 color=body if name in ('Lamb','SnowYeti') else dark
                 pair(color,.563*math.sin(a),1.134+.459*math.cos(a),-.046,
-                     .157,.18 if name=='Lamb' else .255,.214,math.degrees(a),0 if name=='Lamb' else .64)
+                     .157,.18 if name=='Lamb' else .255,.214,math.degrees(a),0 if name=='Lamb' else .64,density=100)
         if name in ('Lamb','Calf','WingPig'):
-            pair(dark if name=='Calf' else body,.644,1.302,0,.131,.241,.12,96,.33,10+b)
+            pair(dark if name=='Calf' else body,.644,1.302,0,.131,.241,.12,96,.33,10+b,density=340)
             pair(blush,.665,1.295,-.07,.081,.185,.068,96,.3,10+b)
         if name in ('Dragonling','Calf','LionCub','SnowYeti'):
             pair('ffefba' if name!='SnowYeti' else dark,.335,1.646,0,.098,.227,.09,21,.73)
         if name=='Elephant':
-            pair(body,.645,1.151,.065,.348,.429,.156,14,-.18,10+b,15)
+            pair(body,.645,1.151,.065,.348,.429,.156,14,-.18,10+b,15,density=820)
             pair('e7a9b6',.678,1.137,-.017,.258,.338,.106,14,-.18,10+b,13)
         if name=='Axolotl':
             for i in range(3):
-                pair(dark,.682,1.365-.223*i,.05,.088,.296,.083,51+30*i,.4,10+b)
+                pair(dark,.682,1.365-.223*i,.05,.088,.296,.083,51+30*i,.4,10+b,density=135)
                 pair('ff819a',.687,1.39-.223*i,-.011,.04,.239,.041,51+30*i,.45,10+b)
         if name in ('Bee','WingPig','Dragonling','MintBat'):
             for i in range(3):
@@ -181,7 +183,7 @@ def sculpt(name, folder):
             pair(dark,.239,1.72,0,.026,.198,.026,31)
             pair(body,.335,1.879,0,.103,.103,.103)
         if name in ('RedPanda','LeafFox','Raccoon'):
-            pair(cream,.286,.984,-.39,.327,.172,.122,16,.1,1,14)
+            pair(cream,.286,.984,-.39,.327,.172,.122,16,.1,1,14,density=210)
             pair(cream,.242,1.34,-.434,.09,.04,.041,18)
         if name in ('Calf','Raccoon','Owl'):
             pair(cream if name=='Owl' else dark,.291,1.179,-.414,.246,.243,.108,19,.16,1,14)
@@ -198,7 +200,7 @@ def sculpt(name, folder):
         for i in range(8):
             stripe=cream if name=='LeafFox' and i>4 else dark if name in ('RedPanda','Raccoon') and i%4<2 else body
             radius=.168+.075*math.sin(math.pi*i/7)
-            oval(12,stripe,.32+.104*i-.005*i*i,.3+.037*i+.009*i*i,.321,radius,radius*1.16,radius,22,.16)
+            oval(12,stripe,.32+.104*i-.005*i*i,.3+.037*i+.009*i*i,.321,radius,radius*1.16,radius,22,.16,density=205)
     if name=='Owl':
         for row in range(3):
             for j in range(3-row):
@@ -256,12 +258,12 @@ def sculpt(name, folder):
             oval(0,dark,.518*math.sin(a),.621+.517*math.cos(a),.03,.133,.253,.186,math.degrees(a),.6)
     if name in ('Lamb','SnowYeti','Calf','LionCub'):
         for i in range(-2,3):
-            oval(1,body,i*.117,1.589-i*i*.015,-.258,.102,.134,.15,-i*24,.27)
+            oval(1,body,i*.117,1.589-i*i*.015,-.258,.102,.134,.15,-i*24,.27,density=85)
     if name=='LilacBunny':
         pass  # Face and paws are modeled together above.
     elif name=='Elephant':
         for i in range(11):
-            oval(13,body,.002*i*i,1.064-.052*i+.0013*i*i,-.536-.017*i,.109-.003*i,.104,.093)
+            oval(13,body,.002*i*i,1.064-.052*i+.0013*i*i,-.536-.017*i,.109-.003*i,.104,.093,density=54)
         oval(13,dark,.204,.674,-.766,.041,.037,.024)
     elif name=='MintTurtle':
         for i in range(-5,6):

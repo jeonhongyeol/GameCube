@@ -68,6 +68,7 @@ for i,name in enumerate(names):
     mesh.from_pydata([(v[0],v[2],v[1]) for v in verts],[],[(a,c,b) for a,b,c in faces])
     mesh.materials.append(mat)
     mesh.polygons.foreach_set('use_smooth',[True]*len(faces))
+    mesh.normals_split_custom_set_from_vertices([(v[3],v[5],v[4]) for v in verts])
     paint=mesh.color_attributes.new(name='Coat',type='FLOAT_COLOR',domain='POINT')
     paint.data.foreach_set('color',[(c/255)**2.2 for v in verts for c in v[6:]])
     actor=bpy.data.objects.new(name,mesh)

@@ -1256,6 +1256,7 @@ for (int i = 0; i < AdventureTrail.SpeciesCount; i++)
     }
     foreach (int joint in new[] {1, 6, 7})
         Check(facePart.Count(x => x == joint) > 100, model + " missing face or eye");
+    int coatTufts = 0;
     for (int j = 0; j < indices; j += 3)
     {
         int a = data.ReadUInt16(), b = data.ReadUInt16(), c = data.ReadUInt16();
@@ -1264,7 +1265,14 @@ for (int i = 0; i < AdventureTrail.SpeciesCount; i++)
         Check(System.Numerics.Vector3.Dot(front, normals[a] + normals[b] + normals[c]) > 0,
             "Animal triangle faces outward");
         Check(facePart[a] == facePart[b] && facePart[b] == facePart[c], "No split face triangle");
+        // Tapered fibers inherit a single skin normal at both roots and at the tip.
+        if (normals[a] == normals[b] && normals[b] == normals[c])
+        {
+            Check(facePart[a] != 6 && facePart[a] != 7, model + " fiber on blinking eye");
+            coatTufts++;
+        }
     }
+    Check(coatTufts >= 10000, model + " missing groomed coat");
     Check(Enumerable.Range(0,8).All(usedBones.Contains) && rig.BaseStream.Position == rig.BaseStream.Length, model + " joints");
     friendBounds.Add(model, (right - left, top - bottom));
 }
