@@ -78,8 +78,8 @@ Shader "Taltalk/TrailBotany"
                 albedo *= 1 - cactus * groove * .18;
                 half luma = (texel.r + texel.g + texel.b) * .333;
                 // Pale ridge fringe. Keep the warm hair colour; a white lift reads as a racing stripe.
-                half spine = saturate((luma - .47) * 3.1) * saturate((texel.r - texel.b) * 2.9) * cactus;
-                albedo = lerp(albedo, max(albedo, half3(.68, .60, .39)), spine * .16);
+                half spine = saturate((luma - .48) * 2.8) * saturate((texel.r - texel.b) * 2.0) * cactus;
+                albedo = lerp(albedo, max(albedo, half3(.76, .72, .60)), spine * .08);
                 // Dusty sunlit olive. Red stays beside green so the stem is not forest flesh.
                 albedo = lerp(albedo, albedo * half3(1.02, 1.00, .93) + half3(.008, .006, .002), cactus * (1 - groove) * (1 - spine) * .30);
                 albedo = max(albedo, cactus * half3(.24, .21, .12));
