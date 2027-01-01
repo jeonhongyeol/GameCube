@@ -1214,7 +1214,7 @@ using (var poses = new BinaryReader(File.OpenRead(Path.Combine(rigs, "Motion.byt
     Check(active.Count == 14 && poses.BaseStream.Position == poses.BaseStream.Length, "complete motion");
 }
 var friendBounds = new Dictionary<string, (float width, float height)>();
-Check(AdventureTrail.SpeciesCount == 16, "Full animal roster");
+Check(AdventureTrail.SpeciesCount == 20, "Full animal roster");
 for (int i = 0; i < AdventureTrail.SpeciesCount; i++)
 {
     var friend = new AdventureTrail(i, 0);
@@ -1224,13 +1224,18 @@ for (int i = 0; i < AdventureTrail.SpeciesCount; i++)
     int vertices = data.ReadInt32(), indices = data.ReadInt32();
     Check(vertices > 100 && vertices < 65536 && indices > 0 && indices % 3 == 0 &&
           data.BaseStream.Length == 12L + 28L * vertices + 2L * indices, model + " mesh length");
+    var points = new System.Numerics.Vector3[vertices];
+    var normals = new System.Numerics.Vector3[vertices];
     float left = float.MaxValue, right = float.MinValue, bottom = float.MaxValue, top = float.MinValue;
     for (int vertex = 0; vertex < vertices; vertex++)
     {
         float x = data.ReadSingle(), y = data.ReadSingle();
         left = Math.Min(left, x); right = Math.Max(right, x);
         bottom = Math.Min(bottom, y); top = Math.Max(top, y);
-        data.BaseStream.Position += 20;
+        points[vertex] = new System.Numerics.Vector3(x, y, data.ReadSingle());
+        normals[vertex] = new System.Numerics.Vector3(data.ReadSingle(), data.ReadSingle(), data.ReadSingle());
+        Check(Math.Abs(normals[vertex].LengthSquared() - 1) < .002f, "Unit coat normals");
+        data.ReadUInt32(); // RGBA
     }
     Check(Math.Abs(bottom) < .02f, model + " feet sit on the path");
     using var rig = new BinaryReader(File.OpenRead(Path.Combine(rigs, model + ".bytes")));
@@ -1255,6 +1260,9 @@ for (int i = 0; i < AdventureTrail.SpeciesCount; i++)
     {
         int a = data.ReadUInt16(), b = data.ReadUInt16(), c = data.ReadUInt16();
         Check(a < vertices && b < vertices && c < vertices, "Animal triangle indices");
+        var front = System.Numerics.Vector3.Cross(points[b] - points[a], points[c] - points[a]);
+        Check(System.Numerics.Vector3.Dot(front, normals[a] + normals[b] + normals[c]) > 0,
+            "Animal triangle faces outward");
         Check(facePart[a] == facePart[b] && facePart[b] == facePart[c], "No split face triangle");
     }
     Check(Enumerable.Range(0,8).All(usedBones.Contains) && rig.BaseStream.Position == rig.BaseStream.Length, model + " joints");
@@ -1331,7 +1339,7 @@ for (int seed = 0; seed < 100; seed++)
             "Return to the same encounter after solving or resuming");
     }
 }
-Console.WriteLine("Verified all 16 animal meshes, trail and quiz sizes, shuffled encounters and replay across 100 seeds.");
+Console.WriteLine("Verified all 20 animal meshes, trail and quiz sizes, shuffled encounters and replay across 100 seeds.");
 
 static void CheckAdventureSets(IReadOnlyList<LessonItem> items)
 {

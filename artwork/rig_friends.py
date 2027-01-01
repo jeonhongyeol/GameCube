@@ -13,11 +13,12 @@ source = Path(__file__).resolve().parent
 assets = source.parent / 'Taltalk/Assets/Taltalk/Resources/Taltalk'
 out = assets / 'Rigs'
 out.mkdir(exist_ok=True)
-names = 'Bunny Koala LionCub Puffin TigerCub Duckling Elephant Otter Calf PandaCub Giraffe Bee Seal StarFox Puppy Lamb'.split()
-legacy = {'Bunny','Bee','Puffin','StarFox'}
+sys.path.insert(0,str(source))
+from sheet_friends import palette, sculpt
+names = list(palette)
 bones = ['Body','Head','Arm.L','Arm.R','Foot.L','Foot.R','Eye.L','Eye.R','Wing.L','Wing.R','Ear.L','Ear.R','Tail','Trunk']
 parents = [-1,0,0,0,0,0,1,1,0,0,1,1,0,1]
-# A single action strip shared by all 16 armatures. End poses meet the next idle.
+# A single action strip shared by all 20 armatures. End poses meet the next idle.
 clips = [('Idle',72),('Wave',36),('Cheer',24),('Run',16)]
 export_only = '--' in sys.argv and 'export' in sys.argv[sys.argv.index('--')+1:]
 if not export_only:
@@ -57,44 +58,15 @@ def pose(clip, f, length):
     yield (0,22*sin(3*a),11*sin(2*a)), 1
     yield (6*sin(a*2),0,12*sin(a)+19*cheer), 1
 
-def islands(n, faces):
-    # Keep each separate, rounded part intact, including eye reflections and paw pads.
-    roots = list(range(n))
-    def root(i):
-        while i != roots[i]:
-            roots[i] = roots[roots[i]]
-            i = roots[i]
-        return i
-    for a,b,c in faces:
-        roots[root(a)] = root(b)
-        roots[root(c)] = root(b)
-    groups = {}
-    for i in range(n):
-        groups.setdefault(root(i), []).append(i)
-    return groups.values()
-
-def joint(name, x,h,z, span, head):
-    side = int(x>0)
-    # The lowest four locks of the mane sit below the neck height cutoff.
-    if name in ('LionCub','Lamb') and abs(z-.1)<.005 and .40<span<.45 and h>.60: return 1
-    if h<.23 and z<0: return 4+side
-    if z>.39: return 12
-    if name in ('Bee','StarFox') and z>.11 and abs(x)>.58: return 8+side
-    if abs(abs(x)-.46)<.03 and z<0 and .46<h<.6: return 2+side
-    if name=='Elephant' and abs(x)<.17 and z<-.52: return 13
-    if abs(abs(x)-.254)<.061 and abs(h-head-.04)<.076 and z<-.47 and span<.27: return 6+side
-    if name in ('Bunny','StarFox','Bee') and h>1.44: return 10+side
-    if name in ('Elephant','Puppy') and abs(x)>.6 and h>1: return 10+side
-    if h>head-.415 or (abs(x)>.49 and h>.68): return 1
-    return 0
-
 def build(name):
+    weights=sculpt(name, assets/'Models')
+    meta(assets/'Models'/(name+'.bytes'))
     buf=(assets/'Models'/(name+'.bytes')).read_bytes()
     magic,n,m=struct.unpack_from('<4sII',buf)
     assert magic==b'TRN1'
     verts=list(struct.iter_unpack('<6f4B',buf[12:12+n*28]))
     faces=list(struct.iter_unpack('<3H',buf[12+n*28:]))
-    head=1.03 if name in legacy else 1.42 if name=='Giraffe' else 1.04 if name=='Seal' else 1.13
+    head=1.13
     arm=bpy.data.armatures.new(name)
     rig=bpy.data.objects.new(name,arm)
     bpy.context.collection.objects.link(rig)
@@ -113,7 +85,7 @@ def build(name):
         if i: bone.parent=arm.edit_bones[bones[parents[i]]]
     bpy.ops.object.mode_set(mode='OBJECT')
     mesh=bpy.data.meshes.new(name)
-    mesh.from_pydata([(v[0],v[2],v[1]) for v in verts],[],faces)
+    mesh.from_pydata([(v[0],v[2],v[1]) for v in verts],[],[(a,c,b) for a,b,c in faces])
     mesh.polygons.foreach_set('use_smooth',[True]*len(faces))
     paint=mesh.color_attributes.new(name='Coat',type='FLOAT_COLOR',domain='POINT')
     paint.data.foreach_set('color',[(c/255)**2.2 for v in verts for c in v[6:]])
@@ -123,31 +95,15 @@ def build(name):
     mod=obj.modifiers.new('Friend skin','ARMATURE')
     mod.object=rig
     groups=[obj.vertex_groups.new(name=b) for b in bones]
-    for group in islands(n, faces):
-        bounds=[(min(axis),max(axis)) for axis in zip(*(verts[i][:3] for i in group))]
-        x,h,z=[(lo+hi)/2 for lo,hi in bounds]
-        j=joint(name,x,h,z,bounds[0][1]-bounds[0][0],head)
-        if j == 13:
-            for i in group:
-                t=min(1,max(.18,(pivots[j][1]-verts[i][1])/.18+.58))
-                groups[j].add([i],t,'REPLACE')
-                if t<1: groups[parents[j]].add([i],1-t,'REPLACE')
-        else:
-            groups[j].add(group,1,'REPLACE')
+    for j,g in enumerate(groups):
+        indices=[i for i,w in enumerate(weights) if w==j]
+        if indices: g.add(indices,1,'REPLACE')
     return rig
 
 def export_skin(name):
     arm=bpy.data.objects[name].data
     obj=bpy.data.objects[name+' coat']
     mesh=obj.data
-    # Upgrade the existing editable file on export too, without resetting hand-authored poses.
-    if export_only and name in ('LionCub','Lamb'):
-        for group in islands(len(mesh.vertices), (face.vertices for face in mesh.polygons)):
-            bounds=[(min(axis),max(axis)) for axis in zip(*(mesh.vertices[i].co for i in group))]
-            x,z,h=[(lo+hi)/2 for lo,hi in bounds]
-            if abs(z-.1)<.005 and .40<bounds[0][1]-bounds[0][0]<.45 and h>.60:
-                obj.vertex_groups['Body'].remove(group)
-                obj.vertex_groups['Head'].add(group,1,'REPLACE')
     n=len(mesh.vertices)
     buf=(assets/'Models'/(name+'.bytes')).read_bytes()
     assert struct.unpack_from('<I',buf,4)[0]==n
@@ -196,7 +152,7 @@ else:
         actor.animation_data_create().action=master.animation_data.action
 
     for i,rig in enumerate(actors):
-        rig.location=((i%4-1.5)*2.42,0,(1.5-i//4)*2.4-1)
+        rig.location=((i%5-2)*2.42,0,(1.5-i//5)*2.4-1)
         rig.show_in_front=False
     scene.frame_set(1)
     bpy.context.preferences.filepaths.save_version=0

@@ -10,25 +10,25 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 assets=Path(__file__).resolve().parents[1]/'Taltalk/Assets/Taltalk/Resources/Taltalk/Models'
 scene=bpy.context.scene
 scene.render.engine='CYCLES'
-scene.cycles.samples=28
+scene.cycles.samples=16
 scene.cycles.max_bounces=1
 scene.cycles.use_denoising=False
-scene.render.resolution_x=1280
-scene.render.resolution_y=1180
+scene.render.resolution_x=1500
+scene.render.resolution_y=1240
 scene.render.resolution_percentage=100
 scene.view_settings.view_transform='Standard'
 scene.world=bpy.data.worlds.new('Studio')
-scene.world.color=(.79,.76,.73)
+scene.world.color=(.55,.52,.50)
 bpy.ops.object.camera_add(location=(0,-28,3.4))
 camera=scene.camera=bpy.context.object
 camera.rotation_euler=(-camera.location).to_track_quat('-Z','Y').to_euler()
 camera.data.type='ORTHO'
-camera.data.ortho_scale=10.15
+camera.data.ortho_scale=12.2
 for loc,power in [((-4,-7,7),790),((6,-5,2),370)]:
     bpy.ops.object.light_add(type='AREA',location=loc)
     bulb=bpy.context.object
     bulb.rotation_euler=(-bulb.location).to_track_quat('-Z','Y').to_euler()
-    bulb.data.energy=power*.77
+    bulb.data.energy=power*.49
     bulb.data.size=4
 
 def shelf(z,y,w,h,c):
@@ -51,14 +51,16 @@ attr.layer_name='Coat'
 bsdf=mat.node_tree.nodes.get('Principled BSDF')
 mat.node_tree.links.new(attr.outputs[0],bsdf.inputs['Base Color'])
 bsdf.inputs['Roughness'].default_value=.54
-names='Bunny Koala LionCub Puffin TigerCub Duckling Elephant Otter Calf PandaCub Giraffe Bee Seal StarFox Puppy Lamb'.split()
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from sheet_friends import palette
+names=list(palette)
 for i,name in enumerate(names):
     buf=(assets/(name+'.bytes')).read_bytes()
     _,n,m=struct.unpack_from('<4sII',buf)
     verts=list(struct.iter_unpack('<6f4B',buf[12:12+28*n]))
     faces=list(struct.iter_unpack('<3H',buf[12+28*n:]))
     mesh=bpy.data.meshes.new(name)
-    mesh.from_pydata([(v[0],v[2],v[1]) for v in verts],[],faces)
+    mesh.from_pydata([(v[0],v[2],v[1]) for v in verts],[],[(a,c,b) for a,b,c in faces])
     mesh.materials.append(mat)
     mesh.polygons.foreach_set('use_smooth',[True]*len(faces))
     paint=mesh.color_attributes.new(name='Coat',type='FLOAT_COLOR',domain='POINT')
@@ -68,10 +70,10 @@ for i,name in enumerate(names):
     height=max(v[1] for v in verts)
     scale=min(1.12,1.98/height)
     actor.scale=(scale,)*3
-    base=2.48-2.34*(i//4)
-    actor.location=((i%4-1.5)*2.4,0,base)
-    actor.rotation_euler.z=math.radians([14,5,-6,-16][i%4])
-    if i%4==0:
+    base=2.48-2.34*(i//5)
+    actor.location=((i%5-2)*2.4,0,base)
+    actor.rotation_euler.z=math.radians([10,5,0,-5,-10][i%5])
+    if i%5==0:
         shelf(base-.061,.04,1.22,.061,(.96,.63,.39))
 scene.render.filepath=sys.argv[sys.argv.index('--')+1]
 bpy.ops.render.render(write_still=True)
