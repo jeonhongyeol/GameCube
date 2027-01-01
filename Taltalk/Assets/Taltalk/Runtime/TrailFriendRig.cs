@@ -378,14 +378,15 @@ namespace Taltalk
                 if (comb.sqrMagnitude < .2f) comb = Vector3.down;
                 comb.Normalize();
                 if (comb.y > 0f) comb = -comb;
-                // Front faces keep the soft coat. Wide dark-to-light strokes read as scratches.
-                // Short fringe stays on the silhouette, ears, and the lower belly.
+                // Front faces keep the shaded short coat. Mesh tufts stay on the silhouette.
                 float edge = 1f - Mathf.Abs(n.z);
-                if (edge < .42f && n.y > -.12f) continue;
+                if (edge < .62f && n.y > -.20f) continue;
+                // Wing membranes stay smooth. Alpha 220 marks those sheets.
+                if (paint.a < 240) continue;
                 float luma = (paint.r * .30f + paint.g * .59f + paint.b * .11f) / 255f;
                 // Cream belly, muzzle and paw pads grow a little longer so they read as fluff.
                 float fluff = luma > .78f && paint.r > paint.b + 12 ? 1.12f : 1f;
-                float len = ((face ? .010f : .016f) + .004f * Next()) * fluff;
+                float len = ((face ? .008f : .012f) + .003f * Next()) * fluff;
                 float wide = face ? .0022f : .0028f;
                 Vector3 root = positions[i] - n * .0008f;
                 // Root and tip stay close to the coat colour so the fringe does not hatch.
