@@ -235,13 +235,12 @@ Shader "Taltalk/Toy"
                 tuft *= 1 - wingPaint * .86;
                 undercoat *= 1 - wingPaint * .86;
                 half luma = dot(coatTint, half3(.30,.59,.11));
-                // Cream belly, muzzle and paw pads stay lighter, slightly fluffier fur.
-                half belly = saturate((luma - .70) / .16) * saturate((coatTint.r - coatTint.b) / .14) * coatMask;
-                half bellyTips, bellyCover;
-                half bellyPile = coatPlane(p.x * 1.05, -p.y * .92, strandSpan, 4.4, bellyTips, bellyCover);
-                cover = lerp(cover, bellyCover, belly);
-                tips = lerp(tips, bellyTips, belly);
-                pile = lerp(pile, bellyPile, belly);
+                // Follow the painted cream. A tight luma gate turned the fade into a rim.
+                half belly = smoothstep(.50, .90, luma) * saturate((coatTint.r - coatTint.b - .08) / .24) * coatMask;
+                // Keep the body nap on the belly. A second stripe field made a hard panel.
+                half bellyTips = tips;
+                half bellyCover = cover;
+                half bellyPile = pile;
                 // Light the coat from the surface. The pile only shifts the colour.
                 half wrap = saturate((dot(n,key) + .62) / 1.62);
                 half fillWrap = saturate((dot(n,fill) + .46) / 1.46);
@@ -285,7 +284,7 @@ Shader "Taltalk/Toy"
                 leaf += coatTint * pow(saturate(dot(n, key)), 8) * .10 * (1 - veinDark);
                 leaf += glowTint * rimPass * thin * .50;
                 felt = lerp(felt, leaf, wing);
-                felt = lerp(felt, felt * half3(1.08,1.05,1.00) + coatTint * .12, belly * .72);
+                felt = lerp(felt, felt * half3(1.03,1.02,1.00) + coatTint * .04, belly * .10);
                 // Smooth skin keeps form light, a soft sheen and the same contact shade.
                 half3 satin = coatTint * (.40 + .46 * saturate((dot(n, key) + .50) / 1.50) + .16 * saturate(dot(n, fill)));
                 satin += coatTint * pow(edge, 1.7) * .08;
@@ -486,9 +485,10 @@ Shader "Taltalk/Toy"
         // Short fringe outside the coat. Face paint, canvas hats and leaves stay smooth.
         Pass
         {
-            Tags { "Queue"="AlphaTest" "RenderType"="TransparentCutout" }
+            Tags { "Queue"="Transparent" "RenderType"="Transparent" }
+            Blend SrcAlpha OneMinusSrcAlpha
             Cull Off
-            ZWrite On
+            ZWrite Off
             CGPROGRAM
             #pragma multi_compile_local _ SOFT_COAT PLUSH_FABRIC
             #pragma target 3.0
@@ -539,8 +539,9 @@ Shader "Taltalk/Toy"
                 // Paw pads stay inside the foot. A long cream shell read as a white halo.
                 half pad = step(.78, luma) * step(input.vertex.y, .30);
                 // Short silhouette fringe. Wing membranes and smooth skin stay clean.
-                // Quiz-size coats need a visible rim. The old .011 shell was about two pixels.
-                float len = (.046 + .008 * nap) * coat * (1 - wing) * (1 - smoothSkin) * (1 - pad);
+                // Quiz-size coats need clumps of fur, not a second smooth oval.
+                half strand = frac(sin(dot(floor(float2(input.vertex.x * 36.0, input.vertex.y * 26.0)), float2(127.1, 311.7))) * 43758.5453);
+                float len = (.156 + .136 * strand) * coat * (1 - wing) * (1 - smoothSkin) * (1 - pad);
                 input.vertex.xyz += input.normal * len;
                 o.pos = UnityObjectToClipPos(input.vertex);
                 o.model = input.vertex.xyz;
@@ -554,14 +555,23 @@ Shader "Taltalk/Toy"
             fixed4 furFrag(FurOut input) : SV_Target
             {
                 clip(input.coat - .42);
+                // Wing sheets stay open. A fur shell there would hide the trail.
+                half wing = step(input.mark, .92) * step(.78, input.mark);
+                clip(.5 - wing);
                 half3 n = normalize(input.normal);
                 half3 view = normalize(input.view);
-                // A full offset shell covers the coat and reads as a smooth oval.
-                clip(.62 - abs(dot(n, view)));
-                // Soft continuous rim. Hash holes read as a torn edge, not short fur.
-                half lit = .48 + .52 * saturate(dot(n, normalize(half3(-.65, .67, -.36))));
-                half3 tip = input.tint * (lit + .10) + input.tint * .03;
-                return fixed4(tip, 1);
+                half facing = abs(dot(n, view));
+                // Keep the fringe on the silhouette. A full shell reads as a smooth oval.
+                half rim = smoothstep(.04, .46, 1.0 - facing);
+                clip(rim - .02);
+                // Soft clumps stay visible at quiz size. A hard clip left a stepped oval.
+                half clump = frac(sin(dot(floor(input.model.xy * float2(48.0, 34.0)), float2(127.1, 311.7))) * 43758.5453);
+                half tuft = smoothstep(.02, .62, clump + rim * .34);
+                half alpha = saturate(.30 + .52 * tuft) * saturate(.40 + .60 * rim);
+                clip(alpha - .05);
+                half lit = .50 + .50 * saturate(dot(n, normalize(half3(-.65, .67, -.36))));
+                half3 tip = input.tint * (lit + .18) + input.tint * .10;
+                return fixed4(tip, saturate(alpha));
             }
             ENDCG
         }
@@ -620,9 +630,9 @@ Shader "Taltalk/Toy"
                 half3 glow = input.tint * half3(1.08, 1.16, .72) + half3(.08, .12, .03);
                 leaf = lerp(leaf, glow, saturate(.28 + edge * .46) * (1 - vein * .55));
                 leaf += glow * pow(edge, 1.4) * .22 * (1 - vein);
-                // Blade stays thin. Veins keep more of the leaf colour.
-                half alpha = lerp(.38, .78, vein);
-                alpha = lerp(alpha, .62, edge * .35);
+                // Blade stays thin enough for the trail to show. Veins keep more of the leaf colour.
+                half alpha = lerp(.18, .46, vein);
+                alpha = lerp(alpha, .46, edge * .40);
                 return fixed4(leaf, alpha);
             }
             ENDCG

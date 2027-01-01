@@ -303,8 +303,8 @@ namespace Taltalk
         private static int GroomStep(int source, int wanted, int extra)
         {
             int step = Mathf.Max(1, wanted);
-            if (SystemInfo.supports32bitsIndexBuffer) return step;
-            while (step < 8 && source + ((source + step - 1) / step) * extra > 65535) step++;
+            // Keep the groomed mesh inside 16-bit indices on every device.
+            while (step < 12 && source + ((source + step - 1) / step) * extra > 65535) step++;
             return step;
         }
 
@@ -387,8 +387,9 @@ namespace Taltalk
                 float luma = (paint.r * .30f + paint.g * .59f + paint.b * .11f) / 255f;
                 // Cream belly, muzzle and paw pads grow a little longer so they read as fluff.
                 float fluff = luma > .78f && paint.r > paint.b + 12 ? 1.12f : 1f;
-                float len = ((face ? .014f : .024f) + .004f * Next()) * fluff;
-                float wide = face ? .0022f : .0028f;
+                // Silhouette tufts stay short on the face. Body tips break the quiz outline.
+                float len = ((face ? .034f : .118f) + .036f * Next()) * fluff;
+                float wide = face ? .0032f : .0072f;
                 Vector3 root = positions[i] - n * .0008f;
                 // Root and tip stay close to the coat colour so the fringe does not hatch.
                 Color32 rootPaint = Shade(paint, .97f);

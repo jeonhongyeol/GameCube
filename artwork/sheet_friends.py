@@ -681,20 +681,37 @@ def sculpt(name, folder):
     body_rgb = bytes.fromhex(body)
     cream_rgb = bytes.fromhex(cream)
     for i, v in enumerate(vertices):
-        if v[9] < 240 or v[2] > -.06 or v[1] < .16 or v[1] > .76 or abs(v[0]) > .34:
+        if v[9] < 240 or v[2] > .22 or v[1] < .02 or v[1] > .84:
+            continue
+        # Paws sit low and outboard. A cream wash there reads as a second belly.
+        if v[1] < .20 and abs(v[0]) > .24:
             continue
         paint = v[6:9]
-        bodyish = abs(paint[0] - body_rgb[0]) < 36 and abs(paint[1] - body_rgb[1]) < 36 and abs(paint[2] - body_rgb[2]) < 36
-        if not bodyish or v[5] > -.08:
+        bodyish = abs(paint[0] - body_rgb[0]) < 56 and abs(paint[1] - body_rgb[1]) < 56 and abs(paint[2] - body_rgb[2]) < 56
+        if not bodyish or v[5] > .34:
             continue
+        # Wide uneven fade. A compact ellipse left a cream panel with a readable rim.
+        wobble = .16 * math.sin(v[0] * 4.2 + v[1] * 2.8) + .09 * math.sin(v[1] * 7.4 - v[0] * 3.1)
         dx = v[0] / .30
-        dy = (v[1] - .43) / .30
-        radial = math.sqrt(dx*dx + dy*dy)
-        if radial > 1.22:
+        dy = (v[1] - .40) / .36
+        radial = math.sqrt(dx * dx + dy * dy)
+        edge = 1.62 + wobble
+        inner = .16
+        if radial < edge:
+            t = 1.0 if radial < inner else (edge - radial) / (edge - inner)
+            t = t * t * (3.0 - 2.0 * t)
+        else:
+            t = 0.0
+        front = max(0.0, min(1.0, (-v[2] + .08) / .62))
+        front = front * front * (3.0 - 2.0 * front)
+        grain = .5 + .5 * math.sin(v[0] * 17.0 + v[1] * 11.0) * math.sin(v[1] * 9.0 - v[0] * 6.0)
+        # The chin overlaps the torso. A cream shelf there reads as a cut panel.
+        neck = 1.0 if v[1] < .56 else max(0.0, (.72 - v[1]) / .16)
+        neck = neck * neck * (3.0 - 2.0 * neck)
+        t *= .62 * front * neck * (.82 + .18 * grain)
+        if t <= .012:
             continue
-        t = 1.0 if radial < .58 else max(0.0, (1.22 - radial) / .64)
-        t = t * t * (3 - 2 * t)
-        mixed = tuple(int(round(body_rgb[k] * (1 - t) + cream_rgb[k] * t)) for k in range(3))
+        mixed = tuple(int(round(paint[k] * (1.0 - t) + cream_rgb[k] * t)) for k in range(3))
         vertices[i] = v[:6] + mixed + (v[9],)
     assert len(vertices)<65535
     path=folder/(name+'.bytes')
