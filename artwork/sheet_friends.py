@@ -85,7 +85,7 @@ def sculpt(name, folder):
                 eye = .210 if name == 'Owl' else (.176 if name == 'Dragonling' else .152)
                 if ((abs(px)-.250)/eye)**2+((py-1.164)/(eye+.028))**2 < 1: continue
                 if abs(px)<.070 and .955<py<1.055: continue
-                if name=='Dragonling' and abs(px)<.150 and .840<py<1.100: continue
+                if name=='Dragonling' and abs(px)<.180 and .820<py<1.120: continue
                 if abs(abs(px)-.407)<.095 and abs(py-1.015)<.06: continue
             if name in ('Dragonling', 'MintBat') and abs(px) > .50 and .46 < py < 1.24 and pz > .02:
                 continue
@@ -275,7 +275,7 @@ def sculpt(name, folder):
         base = bytes.fromhex(color)
         rib = bytes.fromhex(vein)
         glow = bytes(min(230, round(base[k] * .98 + (28 if k == 1 else 22 if k == 0 else 8))) for k in range(3))
-        cols, rows = 41, 29
+        cols, rows = 37, 25
         ca, sa = math.cos(math.radians(ang)), math.sin(math.radians(ang))
         samples = []
         for j in range(rows):
@@ -284,24 +284,20 @@ def sculpt(name, folder):
             row = []
             for i in range(cols):
                 u = i / (cols - 1)
-                # Ovate leaf: full middle and a blunt round tip, not a long point.
-                belly = math.sin(min(1.0, max(0.0, (u - .02) / .96)) * math.pi) ** .22
-                if u > .70:
-                    end = (u - .70) / .30
-                    belly *= math.sqrt(max(0.0, 1.0 - end * end))
-                if u < .14:
-                    belly *= .62 + .38 * (u / .14)
-                taper = max(.16, belly)
+                # Oval leaf. The outline stays round at the base and the tip.
+                oval = ((u - .50) / .50) ** 2
+                taper = math.sqrt(max(0.0, 1.0 - oval))
+                taper = max(.08, taper)
                 along = (u - .18) * length
                 lat = across * width * .5 * taper
                 # Veins stay wider than one mesh cell so they read as continuous ribs.
-                mid = math.exp(-(across / .058) ** 2) * (1.0 - .04 * u)
+                mid = math.exp(-(across / .046) ** 2) * (1.0 - .02 * u)
                 side_v = 0.0
                 for centre, reach_v, aim, span in (
-                    (.16, .48, .52, .050),
-                    (.32, .54, .68, .046),
-                    (.48, .50, .62, .044),
-                    (.64, .38, .46, .040),
+                    (.14, .52, .58, .038),
+                    (.30, .56, .74, .034),
+                    (.46, .50, .68, .032),
+                    (.62, .36, .50, .030),
                 ):
                     t = (u - centre) / reach_v
                     if t < -.02 or t > 1.08:
@@ -318,14 +314,14 @@ def sculpt(name, folder):
                 # Blade stays a leaf green. The rim lightens so transmission can read.
                 blade = [min(228, base[k] + (10 if k == 1 else 8 if k == 0 else 2)) for k in range(3)]
                 tint = bytes(min(242, max(0, round(
-                    blade[k] * (1.0 - .48 * vein_w) + rib[k] * (.48 * vein_w)
-                    + (min(246, glow[k] + 18) - blade[k]) * (1.25 * margin) * (1.0 - .16 * vein_w)
+                    blade[k] * (1.0 - .52 * vein_w) + rib[k] * (.52 * vein_w)
+                    + (min(246, glow[k] + 16) - blade[k]) * (1.15 * margin) * (1.0 - .12 * vein_w)
                 ))) for k in range(3))
                 # Cup and bow so the blade shades as a curved leaf, not a flat sheet.
-                cup = (across * across) * .22
-                bow = math.sin(u * math.pi) * .16
-                curl = math.sin(u * math.pi) * across * .055
-                ridge = mid * .022 + side_v * .010
+                cup = (across * across) * .28
+                bow = math.sin(u * math.pi) * .18
+                curl = math.sin(u * math.pi) * across * .070
+                ridge = mid * .028 + side_v * .014
                 x = cx + ca * along - sa * lat
                 y = cy + sa * along + ca * lat
                 z = cz + cup - bow + curl - ridge
@@ -389,12 +385,10 @@ def sculpt(name, folder):
                 faces.append((ring_f[0], ring_f[1], ring_b[0]))
                 faces.append((ring_f[1], ring_b[1], ring_b[0]))
     def leaf_fan(bone, color, vein, side):
-        # Four overlapping leaf blades beside the head. All vertices stay on the wing joint.
+        # Two round leaves beside the head. All vertices stay on the wing joint.
         for ang, cx, cy, cz, length, width in (
-            (28, .38, 1.10, -.02, .56, .50),
-            (2, .44, .98, -.04, .70, .58),
-            (-18, .42, .84, -.02, .62, .54),
-            (-38, .38, .72, .00, .48, .42),
+            (28, .32, 1.10, -.06, .70, .62),
+            (-18, .34, .82, -.04, .66, .58),
         ):
             leaf_sheet(bone, color, vein, side, cx, cy, cz, length, width, ang)
     ink='301826'
@@ -431,14 +425,15 @@ def sculpt(name, folder):
             oval(eye,'fffdf8',.254*side-.032,1.214,-.700,.022,.024,.012)
             oval(eye,'e7f4ff',.254*side+.024,1.120,-.682,.010,.011,.006)
             oval(1,'ed8da9',.407*side,1.015,-.417,.076,.045,.025,-side*16)
-        oval(1,'e08aaa',0,1.078,-.628,.074,.056,.062,rings=16)
-        oval(1,'c45c80',0,1.072,-.664,.056,.038,.036,rings=14)
-        oval(1,'3a1820',-.028,1.086,-.688,.018,.014,.012,rings=8)
-        oval(1,'3a1820',.028,1.086,-.688,.018,.014,.012,rings=8)
-        oval(1,'fff6f8',-.012,1.098,-.692,.010,.007,.006,rings=6)
-        oval(1,'4a2430',0,.958,-.608,.072,.026,.022,0,-.10,rings=14)
-        oval(1,'2a1218',0,.954,-.618,.048,.012,.010,rings=10)
-        oval(1,'e87890',0,.950,-.624,.030,.007,.006,rings=8)
+        oval(1,cream,0,1.010,-.560,.168,.120,.110,rings=16)
+        oval(1,'e08aaa',0,1.086,-.668,.082,.062,.070,rings=16)
+        oval(1,'b44868',0,1.078,-.708,.060,.042,.042,rings=14)
+        oval(1,'3a1820',-.030,1.092,-.732,.020,.016,.014,rings=8)
+        oval(1,'3a1820',.030,1.092,-.732,.020,.016,.014,rings=8)
+        oval(1,'fff6f8',-.014,1.104,-.736,.012,.008,.007,rings=6)
+        oval(1,'4a2430',0,.952,-.640,.080,.030,.026,0,-.10,rings=14)
+        oval(1,'2a1218',0,.946,-.652,.054,.016,.012,rings=10)
+        oval(1,'e87890',0,.942,-.658,.034,.010,.008,rings=8)
     for side in (() if name=='LilacBunny' else (-1,1)):
         b=int(side>0)
         def pair(color,x,y,z,w,h,d,angle=0,taper=0,bone=1,r=10,density=0,mark=255):
@@ -486,7 +481,7 @@ def sculpt(name, folder):
             wing_membrane(bone, tint, vein, side, scale=1.02, drop=.02)
         if name in ('Dragonling','MintBat'):
             # Leaf green stays close to the coat. Pale paint reads as a white membrane.
-            membrane, vein = ('c6e878', '3a6a22') if name=='Dragonling' else ('96d4b4', '2c6450')
+            membrane, vein = ('c8e878', '3f6e22') if name=='Dragonling' else ('a8dcc0', '2f6450')
             bone = 8 + b
             pair(body,.42,.98,.04,.10,.12,.07,16,.10,bone,12,density=28)
             leaf_fan(bone, membrane, vein, side)
@@ -505,15 +500,17 @@ def sculpt(name, folder):
         pair(body,.250,1.164,depth+.090,rad*1.62,rad*1.56,.096,0,0,6+b,16)
         pair(body,.250,1.200+rad*.40,depth-.020,rad*1.36,rad*.42,.060,0,0,6+b,12)
         pair(body,.250,1.108-rad*.34,depth-.030,rad*1.26,rad*.40,.054,0,0,6+b,12)
+        if name=='LeafFox':
+            pair(cream,.250,1.164,depth+.070,rad*1.42,rad*1.36,.080,0,0,6+b,14)
         pair('0c0908',.250,1.164,depth+.004,rad*1.10,rad*1.08,.062,0,0,6+b,22)
-        pair('6b3a1e',.250,1.162,depth-.070,rad*.98,rad*.96,.150,0,0,6+b,22)
-        pair('1a100a',.250,1.162,depth-.168,rad*.62,rad*.60,.070,0,0,6+b,18)
-        pair('060504',.250,1.164,depth-.214,rad*.40,rad*.42,.042,0,0,6+b,16)
-        glint = .026 if name=='Dragonling' else .032
-        pair('fffdf8',.250-side*.042,1.216,depth-.242,glint,glint*1.08,.016,0,0,6+b)
-        pair('d7ecff',.250+side*.036,1.126,depth-.232,glint*.42,glint*.46,.010,0,0,6+b,8)
-        if name=='Dragonling':
-            pair('f4fbff',.250+side*.008,1.190,depth-.246,glint*.20,glint*.16,.007,0,0,6+b,8)
+        pair('6b3a1e',.250,1.162,depth-.078,rad*1.02,rad*1.00,.168,0,0,6+b,22)
+        pair('3a2214',.250,1.162,depth-.150,rad*.74,rad*.72,.090,0,0,6+b,18)
+        pair('1a100a',.250,1.162,depth-.196,rad*.58,rad*.56,.062,0,0,6+b,18)
+        pair('060504',.250,1.164,depth-.236,rad*.36,rad*.38,.040,0,0,6+b,16)
+        glint = .030 if name=='Dragonling' else .034
+        pair('fffdf8',.250-side*.040,1.220,depth-.268,glint,glint*1.10,.018,0,0,6+b)
+        pair('d7ecff',.250+side*.034,1.128,depth-.254,glint*.46,glint*.50,.012,0,0,6+b,8)
+        pair('f4fbff',.250+side*.006,1.192,depth-.270,glint*.22,glint*.18,.008,0,0,6+b,8)
         pair(blush,.400,1.012,-.490,.098,.050,.032,-16)
     if name in ('LeafFox','RedPanda','AcornSquirrel','Raccoon'):
         for i in range(8):
@@ -526,23 +523,23 @@ def sculpt(name, folder):
                 oval(0,'c49661',(j-1+row*.5)*.122,.547-.099*row,-.433,.032,.057,.016,0,-.58,rings=7)
     if name=='Dragonling':
         # Fur muzzle, nose and smile stay on the head joint and move with the head.
-        oval(1,body,0,.988,-.772,.368,.210,.286,0,-.02,22,density=200)
-        oval(1,body,0,.962,-.972,.278,.162,.204,0,-.02,18,density=160)
-        oval(1,body,-.188,.996,-.910,.148,.116,.128,0,0,14)
-        oval(1,body,.188,.996,-.910,.148,.116,.128,0,0,14)
-        oval(1,'5a3a2c',0,1.056,-1.132,.086,.052,.038,0,-.12,16)
-        oval(1,'3e2a20',0,1.046,-1.158,.066,.032,.022,0,-.10,14)
-        oval(1,'0c0806',-.038,1.048,-1.176,.030,.020,.014,rings=12)
-        oval(1,'0c0806',.038,1.048,-1.176,.030,.020,.014,rings=12)
-        oval(1,'f4e6da',-.018,1.064,-1.180,.012,.009,.006,rings=6)
-        oval(1,'d2b8a8',0,1.062,-1.172,.013,.008,.006,rings=6)
-        oval(1,'4a3024',0,.896,-1.118,.164,.058,.050,0,-.18,16)
-        oval(1,'2a1812',0,.878,-1.144,.124,.036,.030,rings=14)
-        oval(1,'e87888',0,.866,-1.156,.084,.022,.018,rings=12)
-        oval(1,'fff8f0',-.038,.900,-1.146,.018,.014,.010,rings=6)
-        oval(1,'fff8f0',.038,.900,-1.146,.018,.014,.010,rings=6)
-        oval(1,'3a2218',-.128,.922,-1.108,.032,.016,.014,22,0,10)
-        oval(1,'3a2218',.128,.922,-1.108,.032,.016,.014,-22,0,10)
+        oval(1,body,0,.986,-.790,.392,.228,.310,0,-.02,22,density=220)
+        oval(1,body,0,.958,-1.010,.304,.176,.230,0,-.02,18,density=160)
+        oval(1,body,-.206,.994,-.930,.164,.126,.140,0,0,14)
+        oval(1,body,.206,.994,-.930,.164,.126,.140,0,0,14)
+        oval(1,'4a3024',0,1.062,-1.176,.112,.066,.054,0,-.12,16)
+        oval(1,'2e1c14',0,1.050,-1.210,.086,.042,.034,0,-.10,14)
+        oval(1,'0c0806',-.046,1.054,-1.234,.038,.028,.018,rings=12)
+        oval(1,'0c0806',.046,1.054,-1.234,.038,.028,.018,rings=12)
+        oval(1,'f7ebe2',-.020,1.068,-1.224,.014,.010,.007,rings=6)
+        oval(1,'e4cfc2',.016,1.064,-1.216,.012,.008,.006,rings=6)
+        oval(1,'3a241c',0,.888,-1.150,.176,.064,.056,0,-.18,16)
+        oval(1,'241410',0,.868,-1.178,.136,.040,.034,rings=14)
+        oval(1,'ef8090',0,.856,-1.190,.092,.026,.020,rings=12)
+        oval(1,'fff8f0',-.042,.894,-1.178,.020,.016,.012,rings=6)
+        oval(1,'fff8f0',.042,.894,-1.178,.020,.016,.012,rings=6)
+        oval(1,'3a2218',-.140,.916,-1.138,.036,.018,.016,22,0,10)
+        oval(1,'3a2218',.140,.916,-1.138,.036,.018,.016,-22,0,10)
         for j in range(3):
             oval(1,dark,0,1.511+.074*j,-.344+.115*j,.044,.074,.072,0,.4)
     if name=='JellyCat':
@@ -550,12 +547,26 @@ def sculpt(name, folder):
             for i in range(3):
                 oval(1,'fff5ae',side*(.42-.057*i),1.362+.044*i,-.345,.025,.023,.018)
             oval(0,'ffdf76',side*.268,.472,-.383,.072,.046,.027,side*32,.42)
+        oval(1,cream,0,1.000,-.600,.150,.100,.090,rings=14)
+        oval(1,'3a2428',0,1.062,-.680,.052,.036,.040,rings=12)
+        oval(1,'1a1216',-.018,1.070,-.704,.013,.010,.009,rings=8)
+        oval(1,'1a1216',.018,1.070,-.704,.013,.010,.009,rings=8)
+        oval(1,'fff6f4',-.008,1.078,-.706,.008,.006,.005,rings=6)
     if name=='LeafFox':
         for i in range(-2,3):
             oval(0,cream,i*.094,.59+.018*abs(i),-.389,.083,.198-.03*abs(i),.073,i*-14,-.54)
 
         oval(1,'739c39',.034,1.668,-.223,.119,.235,.061,62,.54)
         oval(1,'a9c745',.087,1.69,-.271,.018,.154,.019,62)
+        oval(1,cream,0,1.004,-.640,.236,.154,.148,rings=16,density=160)
+        oval(1,'2e1c16',0,1.080,-.790,.072,.050,.054,0,-.08,14)
+        oval(1,'1a100e',0,1.074,-.818,.052,.032,.032,0,-.12,12)
+        oval(1,'100c0a',-.024,1.086,-.834,.017,.013,.011,rings=8)
+        oval(1,'100c0a',.024,1.086,-.834,.017,.013,.011,rings=8)
+        oval(1,'fff4ea',-.012,1.098,-.836,.012,.008,.006,rings=6)
+        oval(1,'4a2428',0,.946,-.720,.088,.034,.030,0,-.10,14)
+        oval(1,'2a1218',0,.940,-.734,.060,.016,.014,rings=10)
+        oval(1,'e87888',0,.936,-.740,.040,.010,.008,rings=10)
     if name=='MintTurtle':
         oval(0,'40878c',.203,.548,.205,.574,.503,.525,rings=16)
         for side in (-1,1):
@@ -572,6 +583,14 @@ def sculpt(name, folder):
             oval(12,body,.613+side*.119,.367,.327,.111,.276,.09,side*42)
             for i in range(3):
                 oval(1,dark,side*.339,1-.044*i,-.507,.218,.007,.008,side*(10*i-12))
+        oval(1,cream,0,1.010,-.590,.210,.140,.120,rings=16)
+        oval(1,'2c2428',0,1.070,-.700,.064,.044,.046,0,-.10,14)
+        oval(1,'161214',0,1.064,-.728,.046,.028,.026,rings=12)
+        oval(1,'0c0a0c',-.022,1.076,-.744,.015,.012,.010,rings=8)
+        oval(1,'0c0a0c',.022,1.076,-.744,.015,.012,.010,rings=8)
+        oval(1,'f4f8fa',-.012,1.086,-.746,.010,.007,.006,rings=6)
+        oval(1,'3a2428',0,.948,-.640,.078,.028,.024,rings=12)
+        oval(1,'e87888',0,.942,-.654,.046,.014,.012,rings=10)
     if name=='Bee':
         oval(0,'9b5727',-.148,.365,-.543,.026,.282,.026,46)
         for j in range(4):
@@ -615,15 +634,16 @@ def sculpt(name, folder):
         oval(1,'4a2428',0,.930,-.560,.070,.036,.028,rings=12)
         oval(1,'e87888',0,.918,-.578,.042,.018,.014,rings=10)
     elif name in ('Calf','WingPig'):
-        oval(1,'ff9997',0,1.012,-.522,.226,.132,.1,rings=16)
+        oval(1,'ffb0ae' if name=='WingPig' else 'ff9997',0,1.008,-.560,.248,.148,.128,rings=16)
+        oval(1,'f08a96' if name=='WingPig' else 'e87880',0,1.012,-.640,.200,.112,.070,rings=14)
         for side in (-1,1):
-            oval(1,'6a2428',side*.079,1.018,-.628,.034,.046,.024)
-            oval(1,'2a1014',side*.079,1.016,-.652,.018,.024,.012)
-            oval(1,'c46868',side*.072,1.028,-.656,.008,.007,.005,rings=6)
-        oval(1,'4a2428',0,.930,-.560,.090,.040,.030,rings=12)
-        oval(1,'f08aa0',0,.918,-.578,.056,.022,.016,rings=10)
+            oval(1,'6a2428',side*.084,1.020,-.690,.038,.050,.028)
+            oval(1,'2a1014',side*.084,1.018,-.716,.020,.026,.014)
+            oval(1,'f0b0b0',side*.076,1.032,-.720,.010,.008,.006,rings=6)
+        oval(1,'4a2428',0,.922,-.620,.098,.044,.034,rings=12)
+        oval(1,'f08aa0',0,.908,-.642,.062,.024,.018,rings=10)
     else:
-        if name not in ('JellyCat','Dragonling','MintTurtle','Axolotl','SnowYeti'):
+        if name not in ('JellyCat','Dragonling','MintTurtle','Axolotl','SnowYeti','Seal','LeafFox'):
             oval(1,cream,0,.994,-.572,.198,.136,.128,rings=16)
             oval(1,'4a3028',0,1.086,-.708,.060,.042,.048,0,-.08,14)
             oval(1,'2c1c18',0,1.082,-.712,.044,.028,.028,0,-.12,12)
@@ -635,16 +655,28 @@ def sculpt(name, folder):
             z=-.670
         else:
             z=-.548
-            if name!='Dragonling':
+            if name=='Axolotl':
+                oval(1,cream,0,1.000,-.600,.150,.104,.092,rings=14)
+                oval(1,'3a2428',0,1.060,-.690,.056,.040,.042,rings=12)
+                oval(1,'221418',0,1.054,-.716,.042,.026,.024,rings=12)
+                oval(1,'100c10',-.020,1.066,-.736,.015,.012,.010,rings=8)
+                oval(1,'100c10',.020,1.066,-.736,.015,.012,.010,rings=8)
+                oval(1,'fff4f0',-.010,1.074,-.738,.009,.007,.006,rings=6)
+            elif name not in ('Dragonling','Seal','JellyCat'):
                 oval(1,'3a2428',0,1.058,z-.056,.058,.040,.042,0,-.16,14)
                 oval(1,'221418',0,1.052,z-.080,.044,.028,.026,0,-.16,12)
                 oval(1,'100c10',-.022,1.066,z-.098,.016,.012,.010,rings=8)
                 oval(1,'100c10',.022,1.066,z-.098,.016,.012,.010,rings=8)
                 oval(1,'fff4f0',-.010,1.074,z-.100,.008,.006,.005,rings=6)
-        if name!='Dragonling':
+        if name not in ('Dragonling','Seal','LeafFox'):
             oval(1,'4a2428',0,.956,z-.028,.078,.028,.024,0,-.10,14)
             oval(1,'2a1218',0,.952,z-.040,.052,.014,.012,rings=10)
             oval(1,'e87888',0,.948,z-.046,.034,.008,.008,rings=10)
+    if name in ('JellyCat', 'Seal', 'Axolotl'):
+        # Smooth skin. Alpha stays above the wing band and below the fur batch.
+        for i, v in enumerate(vertices):
+            if v[9] == 255:
+                vertices[i] = v[:9] + (236,)
     assert len(vertices)<65535
     path=folder/(name+'.bytes')
     with path.open('wb') as f:
