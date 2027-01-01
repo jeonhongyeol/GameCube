@@ -102,7 +102,7 @@ Shader "Taltalk/StageLandscape"
                     // Fly-agaric caps stay matte. Smooth red ovals otherwise read as plastic.
                     half cap = saturate((input.tint.r - input.tint.g - .16) * 3.1) * saturate(input.tint.r - .42);
                     half pore = sin(input.local.x * 27.0 + input.local.z * 19.0) * sin(input.local.y * 23.0);
-                    surface = lerp(surface, input.tint * (.58 + .30 * facingLight) * (1 + .05 * pore), cap * .55);
+                    surface = lerp(surface, input.tint * (.62 + .26 * facingLight) * (1 + .07 * pore), cap * .74);
                 }
                 half haze = 1-exp2(-.033*max(0,input.local.z-4));
                 return fixed4(lerp(surface, _Horizon.rgb, haze), 1);

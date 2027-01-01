@@ -57,17 +57,22 @@ Shader "Taltalk/TrailBotany"
                 half bark = saturate((texel.r - texel.g) * 3.4) * saturate((texel.g - texel.b) * 2.2 + .15);
                 // Red caps are not bark. Keep the photographed fly-agaric colour.
                 bark *= 1 - saturate((texel.r - texel.g - .28) * 3.2);
+                // Cactus stamp lives in the atlas band at (626,22)-(802,230). Colour alone
+                // also hits sandstone and straw, so the tile decides the saguaro shade.
+                half cactus = step(.611, i.uv.x) * step(i.uv.x, .784) * step(.021, i.uv.y) * step(i.uv.y, .226);
+                bark *= 1 - cactus;
                 half foliage = saturate((texel.g - texel.r) * 2.6);
                 half dry = saturate((texel.r - .42) * (texel.g - .32) * 2.1) * (1 - foliage);
                 half3 albedo = texel.rgb;
                 albedo *= lerp(half3(1,1,1), half3(.78,.72,.62), bark);
                 albedo *= 1 - bark * .08;
                 // Rib grooves and pale spine clusters on the cactus wrap.
-                half cactus = saturate((texel.g - texel.r) * 1.7) * saturate(texel.g - .16) * (1 - bark);
-                half groove = saturate(.55 - texel.g);
-                albedo *= 1 - cactus * groove * .16;
-                half spine = saturate((texel.r + texel.g + texel.b) * .333 - .58) * cactus;
-                albedo += spine * half3(.08, .07, .04);
+                half groove = saturate((.38 - texel.g) * 1.7 + (.32 - texel.b));
+                albedo *= 1 - cactus * groove * .20;
+                half spine = saturate((texel.r + texel.g + texel.b) * .333 - .52) * cactus;
+                albedo += spine * half3(.07, .06, .035);
+                // Left-lit desert key: ridges stay warm, grooves fall toward brown shade.
+                albedo = lerp(albedo, albedo * half3(1.04, .98, .86), cactus * (1 - groove) * .28);
                 // Fly-agaric caps stay matte; the photographed red should not read as plastic.
                 half cap = saturate((texel.r - texel.g - .18) * 2.6) * saturate(texel.r - .35);
                 wrap = lerp(wrap, .90 + .08 * saturate(view.y), cap);

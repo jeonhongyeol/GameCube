@@ -239,6 +239,56 @@ namespace Taltalk
             }
         }
 
+        // Short tufts on the skinned body so the silhouette is fur, not a plastic outline.
+        // Face and eye meshes stay separate and keep moving with the head joint.
+        private void GroomSkin(Mesh mesh)
+        {
+            var positions = new List<Vector3>(mesh.vertices);
+            var normals = new List<Vector3>(mesh.normals);
+            var colors = new List<Color32>(mesh.colors32);
+            var weights = new List<BoneWeight>(mesh.boneWeights);
+            var indices = new List<int>(mesh.triangles);
+            var bind = mesh.bindposes;
+            int source = positions.Count;
+            if (source < 3 || weights.Count != source || bind == null || bind.Length == 0) return;
+            var random = new System.Random(source ^ 0x51F);
+            float Next() => (float)random.NextDouble();
+            int step = highDetail ? 2 : 3;
+            for (int i = 0; i < source; i += step)
+            {
+                Color32 paint = colors[i];
+                int peak = Mathf.Max(paint.r, Mathf.Max(paint.g, paint.b));
+                if (peak < 46) continue;
+                Vector3 n = normals[i].normalized;
+                Vector3 side = Vector3.Cross(n, Vector3.up);
+                if (side.sqrMagnitude < .2f) side = Vector3.Cross(n, Vector3.right);
+                side.Normalize();
+                float len = .012f + .016f * Next();
+                Vector3 root = positions[i] - n * .002f;
+                Vector3 tip = positions[i] + n * len + side * ((Next() - .5f) * .01f);
+                int first = positions.Count;
+                positions.Add(root - side * .0035f);
+                positions.Add(root + side * .0035f);
+                positions.Add(tip);
+                normals.Add(n); normals.Add(n); normals.Add(n);
+                colors.Add(paint); colors.Add(paint); colors.Add(paint);
+                weights.Add(weights[i]); weights.Add(weights[i]); weights.Add(weights[i]);
+                indices.Add(first); indices.Add(first + 1); indices.Add(first + 2);
+            }
+            if (positions.Count > 65535 && !SystemInfo.supports32bitsIndexBuffer) return;
+            if (positions.Count > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.Clear(false);
+            mesh.SetVertices(positions);
+            mesh.SetNormals(normals);
+            mesh.SetColors(colors);
+            mesh.boneWeights = weights.ToArray();
+            mesh.bindposes = bind;
+            mesh.SetTriangles(indices, 0, false);
+            var bounds = mesh.bounds;
+            bounds.Expand(.06f);
+            mesh.bounds = bounds;
+        }
+
         private bool TryAttachRig(Toy toy, string model, bool quiz)
         {
             var asset = Resources.Load<TextAsset>("Taltalk/Rigs/" + model);
@@ -288,6 +338,7 @@ namespace Taltalk
                 bones[i].localPosition = p < 0 ? pivots[i] : pivots[i] - pivots[p];
             }
             MountFace(mesh, weights, pivots, bones);
+            GroomSkin(mesh);
             var skin = root.AddComponent<SkinnedMeshRenderer>();
             skin.sharedMaterial = CoatPaint;
             skin.bones = bones;

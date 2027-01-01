@@ -537,6 +537,7 @@ namespace Taltalk
             if (smoothSphereMesh != null) Destroy(smoothSphereMesh);
             if (cylinderMesh != null) Destroy(cylinderMesh);
             if (contactShadow != null) Destroy(contactShadow);
+            if (characterShadow != null) Destroy(characterShadow);
             if (stageComposite != null) Destroy(stageComposite);
             if (starMesh != null) Destroy(starMesh);
             ReleaseCompanionMeshes();

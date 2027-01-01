@@ -66,7 +66,7 @@ namespace Taltalk
                 Piece(pedestal, PrimitiveType.Cylinder, 0, -.816f, 0, 1.64f, .042f, 1.06f, Color.Lerp(baseColor, Color.white, .14f));
                 BakeRigidPieces(pedestal.Root);
             }
-            GroundShadow(pedestal, -.77f);
+            GroundCharacterShadow(pedestal, -.77f, false);
 
             Color32 coat = panda ? FurBlue : FoxCoat;
             var torso = Piece(body, PrimitiveType.Sphere, 0, -.262f, .045f, .68f, .89f, .54f, coat);
@@ -136,7 +136,8 @@ namespace Taltalk
             leaf.localRotation = Quaternion.Euler(12, -9, panda ? 46 : -31);
             BakeRigidPieces(body.Root, skull, torso);
             foreach (var surface in body.Root.GetComponentsInChildren<MeshRenderer>())
-                if (surface.enabled && surface.sharedMaterial == VertexPaint)
+                if (surface.enabled && surface.sharedMaterial == VertexPaint &&
+                    !surface.name.Contains("Explorer") && !surface.name.Contains("leaf") && !surface.name.Contains("Leaf"))
                     surface.sharedMaterial = CoatPaint;
             PoseMouth(actor, 0f);
         }

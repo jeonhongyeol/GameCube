@@ -56,13 +56,14 @@ def materials():
     moss_tile[:, :, 1] += np.clip(noise(14, 12, 220), 0, 1) * 10
     paste_rgb(surface(moss_tile), 620, 268)
 
-    grit = 154 + noise(16, 15, 220) * 18 + noise(48, 44, 220) * 12 + noise(90, 80, 220) * 8
+    grit = 148 + noise(16, 15, 220) * 16 + noise(48, 44, 220) * 11 + noise(90, 80, 220) * 7
     yy = np.mgrid[:220, :220][0]
-    strata = np.sin(yy * .21 + noise(7, 18, 220) * 1.6) * 16 + np.sin(yy * .07) * 9
+    strata = np.sin(yy * .21 + noise(7, 18, 220) * 1.6) * 18 + np.sin(yy * .07) * 11
+    # Warm sandstone, close to the TrailVista1 desert rocks rather than cool gray chip.
     stone = np.stack([
-        grit * 1.08 + strata * .55,
-        grit * .86 + strata * .18,
-        grit * .62 - strata * .12,
+        grit * 1.22 + strata * .72,
+        grit * .80 + strata * .24,
+        grit * .50 - strata * .06,
     ], axis=-1)
     paste_rgb(surface(stone), 820, 268)
 

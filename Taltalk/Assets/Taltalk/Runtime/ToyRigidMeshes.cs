@@ -93,6 +93,9 @@ namespace Taltalk
                 {
                     if (child.childCount != 0 || !child.TryGetComponent(out MeshFilter filter) ||
                         !child.TryGetComponent(out MeshRenderer renderer)) continue;
+                    // Keep the explorer hat and leaf off the fur batch so their edges stay cloth and leaf.
+                    if (child.name.Contains("Explorer") || child.name.Contains("leaf") || child.name.Contains("Leaf"))
+                        continue;
                     var mesh = filter.sharedMesh;
                     var paint = renderer.sharedMaterial;
                     if (renderer.enabled && mesh != null && mesh.isReadable && mesh.subMeshCount == 1 &&
@@ -133,7 +136,9 @@ namespace Taltalk
                     indices.Add(source.Indices[i + (mirrored ? 2 : 1)] + offset);
                     indices.Add(source.Indices[i + (mirrored ? 1 : 2)] + offset);
                 }
-                if (part.transform == skull || part.transform == torso)
+                float coatMax = Mathf.Max(color.r, Mathf.Max(color.g, color.b));
+                bool accessory = part.name.Contains("Explorer") || part.name.Contains("Leaf") || part.name.Contains("leaf");
+                if (!accessory && coatMax > .18f && (skull != null || part.transform == skull || part.transform == torso))
                     GroomGuide(offset, source.Indices, part.transform == skull, color);
             }
 
@@ -143,7 +148,7 @@ namespace Taltalk
             {
                 var random = new System.Random(head ? 918 : 122);
                 float Next() => (float)random.NextDouble();
-                float density = highDetail ? 1650 : 850;
+                float density = highDetail ? 2100 : 1100;
                 for (int j = 0; j < triangles.Length; j += 3)
                 {
                     int a = start + triangles[j], b = start + triangles[j+1], c = start + triangles[j+2];
@@ -159,7 +164,7 @@ namespace Taltalk
                         Vector3 comb = new Vector3(point.x + Next()*.6f-.3f, -1, Next()*.6f-.3f);
                         Vector3 side = Vector3.Cross(comb, n).normalized;
                         if (side.sqrMagnitude < .5f) continue;
-                        Vector3 tip = point + n*(.006f+.012f*Next()) + Vector3.Cross(n,side)*(.012f+.018f*Next());
+                        Vector3 tip = point + n*(.010f+.018f*Next()) + Vector3.Cross(n,side)*(.016f+.024f*Next());
                         Vector3 foot = point - n*.003f;
                         int first = positions.Count;
                         positions.Add(foot - side*.004f);

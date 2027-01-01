@@ -197,12 +197,12 @@ namespace Taltalk
             mesh.Clear();
             Rect box = rectTransform.rect;
             float radius = Mathf.Min(box.height * .32f, box.width * .15f);
-            var border = new Color32(198, 138, 76, 255);
-            var creamTop = new Color32(255, 254, 243, 255);
-            var creamBottom = new Color32(255, 243, 207, 255);
+            var border = new Color32(188, 124, 66, 255);
+            var creamTop = new Color32(255, 253, 240, 255);
+            var creamBottom = new Color32(255, 240, 202, 255);
             // Soft drop shadow + warm wooden outer rim + creamy pillow fill + outlined pointer tail.
             StrokePad.Box(mesh, new Rect(box.x - 2, box.y - 7, box.width + 4, box.height + 3),
-                radius + 2, new Color32(64, 41, 22, 58));
+                radius + 2, new Color32(64, 41, 22, 78));
             float x = box.xMin + box.width * .28f;
             int shadowTip = mesh.currentVertCount;
             mesh.AddVert(new Vector2(x - 3, box.yMin + 1), border, Vector2.zero);

@@ -1,5 +1,10 @@
 Shader "Taltalk/ToyContact"
 {
+    Properties
+    {
+        _Tint ("Shade", Color) = (.115,.079,.082,1)
+        _Gain ("Strength", Float) = 1
+    }
     SubShader
     {
         Tags { "Queue"="Transparent" "RenderType"="Transparent" }
@@ -12,6 +17,8 @@ Shader "Taltalk/ToyContact"
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
+            fixed4 _Tint;
+            half _Gain;
             struct Output { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
             Output vert(appdata_base input)
             {
@@ -25,8 +32,8 @@ Shader "Taltalk/ToyContact"
                 float2 center = input.uv * 2 - 1;
                 half penumbra = saturate(1 - dot(center, center));
                 half core = saturate(1 - 3.7 * dot(center, center));
-                half opacity = .31 * penumbra * penumbra + .23 * core * core;
-                return fixed4(.115, .079, .082, opacity);
+                half opacity = (.31 * penumbra * penumbra + .23 * core * core) * _Gain;
+                return fixed4(_Tint.rgb, opacity);
             }
             ENDCG
         }

@@ -141,7 +141,7 @@ Shader "Taltalk/Toy"
                 // Cream belly and chest stay lighter, fluffier fur.
                 half belly = saturate((luma - .78) / .12) * saturate((input.tint.r - input.tint.b) / .16) * coatMask;
                 fiber = lerp(fiber, fiber * .72 + tuft * .40, belly);
-                // Strand slope is lighting only; it does not offset the silhouette.
+                // Strand slope shades the coat. The silhouette fringe is the second pass.
                 half3 strand = normalize(n + half3(fiber * 1.15, tuft * .42, undercoat * .55) * (.62 * coatMask));
                 half wrap = saturate((dot(strand,key) + .74) / 1.74);
                 half fillWrap = saturate((dot(strand,fill) + .46) / 1.46);
@@ -149,15 +149,15 @@ Shader "Taltalk/Toy"
                 half warmth = saturate(dot(strand,key) * .38 + .62);
                 half3 bounce = lerp(half3(.94,.88,.90), half3(1.04,1.01,.96), warmth);
                 half3 felt = input.tint * bounce * (.14 + .79 * furLight);
-                half breakup = (fiber * .74 + tuft * .34 + undercoat * .10) * coatMask;
+                half breakup = (fiber * .86 + tuft * .42 + undercoat * .16) * coatMask;
                 felt *= 1 + breakup;
-                felt *= 1 - coatMask * saturate(-fiber) * .22;
-                felt *= 1 - coatMask * saturate(-tuft) * .24;
+                felt *= 1 - coatMask * saturate(-fiber) * .28;
+                felt *= 1 - coatMask * saturate(-tuft) * .30;
                 felt = lerp(felt, felt * half3(1.07,1.05,1.02) + input.tint * .07, belly * .55);
                 felt += input.tint * ambient * (.11 - .05 * warmth);
                 // Rim fuzz and a wide sheen. Tight highlights stay on dark face paint only.
                 half fuzzNoise = .70 + .55 * saturate(fiber + tuft + .5);
-                half fuzz = pow(edge, 1.22) * (.14 + .32 * saturate(n.y + .22)) * coatMask * fuzzNoise;
+                half fuzz = pow(edge, 1.12) * (.18 + .38 * saturate(n.y + .22)) * coatMask * fuzzNoise;
                 felt += input.tint * half3(.055,.072,.095) * (1 - warmth) * occlusion;
                 half kicker = saturate(dot(n, half3(.56,.66,.38))) * edge;
                 half sheen = pow(saturate(dot(strand, normalize(key + view))), 6)
@@ -167,6 +167,10 @@ Shader "Taltalk/Toy"
                 // Broad sky reflection on the upper curve of dark eyes.
                 half skyBand = smoothstep(.14,.60,n.y) * (1 - smoothstep(.60,.96,n.y));
                 felt += ambient * skyBand * shine * .18;
+                // Eyes, nose and mouth stay on the head mesh; only their form lighting changes.
+                half form = saturate(n.y * .35 + .55) * paint;
+                felt *= 1 - form * .06;
+                felt += input.tint * shine * saturate(dot(n, key)) * .08;
                 // Roll off highlights before writing the 8-bit stage, preserving the fur hue.
                 half peak = max(felt.r, max(felt.g, felt.b));
                 half excess = max(0, peak - .76);
@@ -302,6 +306,70 @@ Shader "Taltalk/Toy"
                 half aerial = smoothstep(15,41,length(input.view)) * .42;
                 surface = lerp(surface, half3(.78,.83,.90), aerial);
                 return fixed4(surface, 1);
+            }
+            ENDCG
+        }
+        // Short fringe outside the coat. Face paint, canvas hats and leaves stay smooth.
+        Pass
+        {
+            Tags { "Queue"="AlphaTest" "RenderType"="TransparentCutout" }
+            Cull Off
+            ZWrite On
+            CGPROGRAM
+            #pragma multi_compile_local _ SOFT_COAT
+            #pragma target 3.0
+            #pragma vertex furVert
+            #pragma fragment furFrag
+            #include "UnityCG.cginc"
+            fixed4 _Color;
+            half _VertexPaint;
+            sampler2D _Detail;
+            struct FurIn { float4 vertex : POSITION; half3 normal : NORMAL; fixed4 color : COLOR; };
+            struct FurOut
+            {
+                float4 pos : SV_POSITION;
+                float3 model : TEXCOORD0;
+                fixed3 tint : TEXCOORD1;
+                half coat : TEXCOORD2;
+                half3 normal : TEXCOORD3;
+            };
+            FurOut furVert(FurIn input)
+            {
+                FurOut o;
+                fixed3 tint = lerp(_Color.rgb, input.color.rgb, _VertexPaint);
+                half maxc = max(max(tint.r, tint.g), tint.b);
+                half minc = min(min(tint.r, tint.g), tint.b);
+                half shine = 1 - smoothstep(.04, .16, maxc);
+                half blush = saturate((tint.r - tint.g - .10) / .18) * saturate((tint.r - tint.b - .12) / .18);
+                half catchlight = smoothstep(.90, .98, minc);
+                half canvas = saturate((tint.r - tint.b - .22) * 2.4) * saturate(tint.g - .52) * saturate(.92 - tint.b);
+                half coat = 1 - saturate(max(max(shine, blush), max(catchlight, canvas)));
+                #if !defined(SOFT_COAT)
+                coat = 0;
+                #endif
+                float2 napUV = float2(input.vertex.x * .61 + input.vertex.z * .36, input.vertex.y * .32 + input.vertex.z * .09);
+                half nap = tex2Dlod(_Detail, float4(napUV, 0, 0)).r;
+                half luma = dot(tint, half3(.30, .59, .11));
+                half belly = saturate((luma - .72) / .16) * coat;
+                float len = (.007 + .013 * nap + .006 * belly) * coat;
+                input.vertex.xyz += input.normal * len;
+                o.pos = UnityObjectToClipPos(input.vertex);
+                o.model = input.vertex.xyz;
+                o.tint = tint;
+                o.coat = coat;
+                o.normal = UnityObjectToWorldNormal(input.normal);
+                return o;
+            }
+            fixed4 furFrag(FurOut input) : SV_Target
+            {
+                clip(input.coat - .45);
+                float2 napUV = float2(input.model.x * .92 + input.model.z * .40, input.model.y * .70);
+                half nap = tex2D(_Detail, napUV).r;
+                clip(nap - .38);
+                half3 n = normalize(input.normal);
+                half lit = .42 + .58 * saturate(dot(n, normalize(half3(-.65, .67, -.36))));
+                half3 tip = input.tint * (lit + .08) + input.tint * .06;
+                return fixed4(tip, 1);
             }
             ENDCG
         }

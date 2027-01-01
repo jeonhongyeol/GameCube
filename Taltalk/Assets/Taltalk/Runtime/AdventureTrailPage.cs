@@ -375,8 +375,14 @@ namespace Taltalk
             friendScale = quiz ? route.QuizScale(extent.x, extent.y) : route.FriendScale;
             monster.Root.localScale = Vector3.one * friendScale;
             ringScale = Mathf.Clamp(extent.x * friendScale / 1.62f, .72f, 1.29f);
-            if (quiz) GroundShadow(monster, 0);
-            if (loaded) return monster;
+            if (!route.Hovers) GroundCharacterShadow(monster, 0, false);
+            else GroundCharacterShadow(monster, 0, true);
+            if (loaded)
+            {
+                foreach (var surface in monster.Root.GetComponentsInChildren<Renderer>())
+                    if (surface.sharedMaterial == VertexPaint) surface.sharedMaterial = CoatPaint;
+                return monster;
+            }
 
             var fur = new Color32(213, 140, 68, 255);
             var belly = new Color32(255, 231, 173, 255);
@@ -395,6 +401,9 @@ namespace Taltalk
             }
             Piece(monster, PrimitiveType.Sphere, 0, .66f, -.563f, .21f, .09f, .061f, dark);
             BakeRigidPieces(monster.Root);
+            foreach (var surface in monster.Root.GetComponentsInChildren<MeshRenderer>())
+                if (surface.enabled && surface.sharedMaterial == VertexPaint)
+                    surface.sharedMaterial = CoatPaint;
             return monster;
         }
 

@@ -174,6 +174,32 @@ namespace Taltalk
             shadow.GetComponent<Renderer>().sharedMaterial = contactShadow;
         }
 
+        private Material characterShadow;
+
+        private void GroundCharacterShadow(Toy toy, float y, bool hover)
+        {
+            if (characterShadow == null)
+            {
+                var effect = Resources.Load<Shader>("Taltalk/ToyContact");
+                if (effect == null || !effect.isSupported) return;
+                characterShadow = new Material(effect);
+                characterShadow.SetFloat("_Gain", hover ? 1.05f : 1.55f);
+                characterShadow.SetColor("_Tint", new Color(.14f, .09f, .05f, 1f));
+            }
+            var shadow = Model(toy, "Contact shadow", ShadowQuad(), Color.white);
+            shadow.localPosition = new Vector3(0, y, .54f);
+            shadow.localScale = hover ? new Vector3(1.15f, .22f, 1) : new Vector3(1.72f, .32f, 1);
+            if (landscapes != null)
+            {
+                shadow.localPosition = new Vector3(0, y + .006f, .08f);
+                shadow.localRotation = Quaternion.Euler(90, 0, 0);
+                shadow.localScale = hover ? new Vector3(1.15f, .62f, 1) : new Vector3(1.72f, .96f, 1);
+                toy.SurfaceShadow = shadow;
+                toy.ShadowHeight = y + .006f;
+            }
+            shadow.GetComponent<Renderer>().sharedMaterial = characterShadow;
+        }
+
         private void SetFruitShadow(Toy fruit)
         {
             var root = fruit.Root;
