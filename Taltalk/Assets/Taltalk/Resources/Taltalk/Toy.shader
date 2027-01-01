@@ -104,33 +104,53 @@ Shader "Taltalk/Toy"
                 return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
             }
 
-            // Soft short pile. Fibres are a little longer than they are wide.
-            // Angle jitter keeps neighbouring hairs from lining up into scratches.
-            half combedPile(float across, float along, float acrossScale, float alongScale, float seed, float flow, float warpAmt)
+            // Short hair capsules. Patch flow stays small so the coat does not comb into swirls.
+            half strandLayer(float across, float along, float spacing, float length, float width, float seed, float sway)
             {
-                float ang = (softNoise(float2(across / .20, along / .18 + seed)) - .5) * flow;
-                float warp = (softNoise(float2(across / .11, along / .10 + seed)) - .5) * warpAmt;
-                float u = across + warp;
-                float ca = cos(ang);
-                float sa = sin(ang);
-                float x = u * ca + along * sa;
-                float y = -u * sa + along * ca;
-                return softNoise(float2(x / acrossScale, y / alongScale + seed));
+                float flow = (softNoise(float2(across / .24, along / .24 + seed)) - .5) * sway;
+                float ca = cos(flow);
+                float sa = sin(flow);
+                float u = across * ca + along * sa;
+                float v = -across * sa + along * ca;
+                float cx = floor(u / spacing);
+                float cy = floor(v / spacing);
+                float acc = 0;
+                for (int oy = -1; oy <= 2; oy++)
+                for (int ox = -1; ox <= 1; ox++)
+                {
+                    float ix = cx + ox;
+                    float iy = cy + oy;
+                    float h1 = hash21(float2(ix + seed, iy * 1.7));
+                    float h2 = hash21(float2(ix * 1.3 + 8.1, iy + seed));
+                    float h3 = hash21(float2(ix - 3.3, iy + seed * 2.0));
+                    float rootU = (ix + .15 + .70 * h1) * spacing;
+                    float rootV = (iy + h2) * spacing;
+                    float ang = (h3 - .5) * 1.35;
+                    float ax = sin(ang);
+                    float ay = cos(ang);
+                    float du = u - rootU;
+                    float dv = v - rootV;
+                    float t = du * ax + dv * ay;
+                    float dist = length(float2(du - t * ax, dv - t * ay));
+                    float hairLen = length * (.78 + .36 * h1);
+                    float hairW = width * (.80 + .35 * h2);
+                    float radial = exp(-.55 * (dist / max(hairW, 1e-5)) * (dist / max(hairW, 1e-5)));
+                    float shaft = saturate(t / (hairLen * .18)) * saturate((hairLen - t) / (hairLen * .28));
+                    acc += radial * shaft * (.55 + .45 * h3);
+                }
+                return 1 - exp(-acc * .92);
             }
 
             half coatPlane(float across, float along, half fineKeep, float seed, out half tips)
             {
-                // Short velvet fibres. Each patch turns, so hairs do not line up into scratches.
-                // Quiz size keeps the broader nap; close views add the finer pile.
-                half clump = combedPile(across, along, .034, .046, seed, .36, .007);
-                half nap = combedPile(across, along, .012, .019, seed + 2.1, 1.05, .006);
-                half fine = combedPile(across, along, .0070, .0115, seed + 4.4, .86, .004);
-                half cross = combedPile(along, across, .018, .026, seed + 6.3, .70, .005);
-                half pile = .50 + (clump - .50) * .44;
-                pile += (nap - .50) * .22 * (.62 + .38 * fineKeep);
-                pile += (fine - .50) * .10 * fineKeep;
-                pile += (cross - .50) * .08;
-                tips = saturate((fine - .46) * .62) * fineKeep;
+                // Round clumps and short fibres. Quiz size keeps the broader nap.
+                half clump = softNoise(float2(across / .050, along / .046 + seed));
+                half broad = strandLayer(across, along, .040, .034, .0110, seed + 1.7, .10);
+                half fine = strandLayer(across, along, .015, .018, .0052, seed + 4.6, .12);
+                half pile = .50 + (clump - .50) * .10;
+                pile += (broad - .40) * .36;
+                pile += (fine - .38) * .16 * fineKeep;
+                tips = saturate((fine - .40) * .55) * fineKeep;
                 return saturate(pile);
             }
 
@@ -186,7 +206,7 @@ Shader "Taltalk/Toy"
                     ambient = tex2D(_Environment, float2(.5,.5)+probe*float2(.28,.19)).rgb;
                 }
                 // Quiz pixels still cover the short pile, so the coat does not fade to flat paint.
-                half fade = saturate(1.95 - strandSpan * .62);
+                half fade = saturate(2.15 - strandSpan * .42);
                 fiber *= fade;
                 undercoat *= fade;
                 tuft *= fade;
@@ -214,8 +234,8 @@ Shader "Taltalk/Toy"
                 half dy = ddy(pile);
                 float3 grad = px * dx / max(dot(px, px), 1e-8) + py * dy / max(dot(py, py), 1e-8);
                 grad -= n * dot(n, grad);
-                half3 coatN = normalize(n - grad * .016);
-                n = normalize(lerp(n, coatN, coatMask * (1 - wingPaint) * .20));
+                half3 coatN = normalize(n - grad * .008);
+                n = normalize(lerp(n, coatN, coatMask * (1 - wingPaint) * .12));
                 half3 coatTint = input.tint;
                 fiber *= 1 - wingPaint * .86;
                 tuft *= 1 - wingPaint * .86;
@@ -233,10 +253,10 @@ Shader "Taltalk/Toy"
                 half3 felt = coatTint * bounce * furLight;
                 // Soft short nap. Enough grain for quiz size, not scratches or dots.
                 half nap = (pile - .50) * fade * coatMask * (1 - wingPaint * .9);
-                nap *= lerp(1.0, 1.02, belly);
-                felt *= 1 + nap * .62;
-                felt += coatTint * tips * fade * coatMask * (1 - wingPaint) * .028;
-                felt *= 1 - saturate(.43 - pile) * fade * coatMask * (1 - wingPaint) * .12;
+                nap *= lerp(1.0, 1.28, belly);
+                felt *= 1 + nap * .78;
+                felt += coatTint * tips * fade * coatMask * (1 - wingPaint) * .040;
+                felt *= 1 - saturate(.42 - pile) * fade * coatMask * (1 - wingPaint) * .10;
                 half3 halfV = normalize(key + view);
                 half aniso = pow(saturate(1.0 - abs(dot(normalize(float3(p.x * .10, -1, p.z * .04)), halfV))), 6.0);
                 felt += coatTint * aniso * .018 * coatMask * (1 - wingPaint);
@@ -250,14 +270,14 @@ Shader "Taltalk/Toy"
                 half veinDark = saturate((.46 - lumaWing) / .20);
                 half thin = saturate((lumaWing - .28) / .28) * (1 - veinDark);
                 half rimPass = pow(edge, 1.15);
-                half through = saturate(.16 + back * .22 + rimPass * .42) * (1 - veinDark * .86);
-                half wingLit = .52 + .32 * saturate(dot(n, key)) + .12 * saturate(dot(n, fill));
+                half through = saturate(.22 + back * .34 + rimPass * .58) * (1 - veinDark * .80);
+                half wingLit = .58 + .30 * saturate(dot(n, key)) + .12 * saturate(dot(n, fill));
                 half3 leaf = coatTint * wingLit;
-                leaf *= 1 + (grain - .5) * .030 * thin;
-                half3 glowTint = coatTint * half3(1.06, 1.10, .72);
-                leaf = lerp(leaf, glowTint, through * thin * .42);
-                leaf = lerp(leaf, glowTint, through * rimPass * .58);
-                leaf *= 1 - veinDark * .08;
+                leaf *= 1 + (grain - .5) * .024 * thin;
+                half3 glowTint = coatTint * half3(1.08, 1.16, .74);
+                leaf = lerp(leaf, glowTint, through * thin * .46);
+                leaf = lerp(leaf, glowTint, through * rimPass * .64);
+                leaf *= 1 - veinDark * .10;
                 felt = lerp(felt, leaf, wing);
                 felt = lerp(felt, min(felt, coatTint * 1.14 + .02), wing * .55);
                 felt = lerp(felt, felt * half3(1.06,1.04,1.00) + coatTint * .10, belly * .64);
