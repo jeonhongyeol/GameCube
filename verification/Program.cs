@@ -486,6 +486,10 @@ Check(pictures.Take(3).Select(q => q.Options[q.Answer]).SequenceEqual(new[] { "ë
 Check(LessonPlan.HangulWorlds.SequenceEqual(new[] { LessonMode.HangulSounds, LessonMode.HangulWords, LessonMode.HangulWriting }),
     "Picture listening leaves the established advancement and saved routes intact");
 
+Check(StageRenderQuality.WidthCap(1536, true, 6144) == 1536 &&
+    StageRenderQuality.WidthCap(1536, false, 6144) == 2048 &&
+    StageRenderQuality.WidthCap(1536, false, 3072) == 1600 &&
+    StageRenderQuality.WidthCap(720, true, 6144) == 960, "High resolution stage budgets");
 var quality = new StageRenderQuality();
 for (int i = 0; i < 300; i++) quality.Advance(1f / 60);
 quality.Advance(.24f);

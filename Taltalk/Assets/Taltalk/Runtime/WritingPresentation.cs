@@ -80,7 +80,26 @@ namespace Taltalk
         private Button WritingButton(Transform parent, string caption, float left, float bottom, float right, float top,
             WritingTone tone, UnityAction action, int size, WritingIcon.Kind? icon = null, bool iconOnRight = false)
         {
+            // Keep localized names for screen readers and navigation tests.
+            bool compact = true;
+            switch (caption)
+            {
+                case "홈": icon = WritingIcon.Kind.Home; break;
+                case "뒤로": case "이전": case "이전 쪽": icon = WritingIcon.Kind.Back; break;
+                case "다음": case "다음 쪽": icon = WritingIcon.Kind.Next; break;
+                case "잠깐 쉬기": icon = WritingIcon.Kind.Pause; break;
+                case "다시 듣기": icon = WritingIcon.Kind.Sound; break;
+                default: compact = false; break;
+            }
             var shell = Rect(parent, caption, left, bottom, right, top);
+            if (compact)
+            {
+                shell.name = caption + " slot";
+                shell = Rect(shell, caption, 0, 0, 1, 1);
+                var fit = shell.gameObject.AddComponent<AspectRatioFitter>();
+                fit.aspectRatio = 1.08f;
+                fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            }
             var image = shell.gameObject.AddComponent<Image>();
             ApplyWritingFrame(image, tone);
             Color textColor = tone == WritingTone.Leaf ? new Color32(31, 72, 45, 255) : tone == WritingTone.Aqua
@@ -89,12 +108,14 @@ namespace Taltalk
                 .16f, icon.HasValue && iconOnRight ? .75f : .92f, .92f, Color.clear);
             label.color = textColor;
             StyleMenuText(label);
+            if (compact) label.enabled = false;
             var highlight = label.gameObject.AddComponent<Shadow>();
             highlight.effectColor = new Color32(255, 250, 228, 155);
             highlight.effectDistance = new Vector2(0, -1.6f);
             if (icon.HasValue)
             {
-                var slot = Rect(shell, "Control icon", iconOnRight ? .695f : .095f, .27f, iconOnRight ? .875f : .265f, .81f);
+                var slot = compact ? Rect(shell, "Control icon", .17f, .20f, .83f, .88f)
+                    : Rect(shell, "Control icon", iconOnRight ? .695f : .095f, .27f, iconOnRight ? .875f : .265f, .81f);
                 var symbol = slot.gameObject.AddComponent<WritingIcon>();
                 symbol.Symbol = icon.Value;
                 symbol.color = textColor;
@@ -338,7 +359,9 @@ namespace Taltalk
                 case Kind.Home:
                     // Cozy little roof + house body.
                     Triangle(mesh, new Vector2(-.44f, .02f), new Vector2(0, .44f), new Vector2(.44f, .02f));
-                    Line(mesh, -.27f, -.14f, .27f, -.14f, .40f);
+                    Line(mesh, -.30f, -.03f, .30f, -.03f, .18f);
+                    Line(mesh, -.20f, -.10f, -.20f, -.38f, .20f);
+                    Line(mesh, .20f, -.10f, .20f, -.38f, .20f);
                     break;
                 case Kind.Pause:
                     Line(mesh, -.18f, -.32f, -.18f, .32f, .18f);

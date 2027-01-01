@@ -119,8 +119,11 @@ namespace Taltalk
             float canvasScale = image.canvas != null ? image.canvas.scaleFactor : 1;
             Rect logical = pageSpace.rect;
             float aspect = Mathf.Max(1f, logical.width) / Mathf.Max(1f, logical.height);
+            int cap = StageRenderQuality.WidthCap(Mathf.Min(Screen.width, Screen.height),
+                sceneryOnly, SystemInfo.systemMemorySize);
+            float scale = Application.isMobilePlatform ? renderQuality.Scale : 1f;
             int width = StageRenderQuality.SurfaceWidth(Mathf.RoundToInt(view.width * canvasScale),
-                sceneryOnly ? 960 : 1600, Application.isMobilePlatform ? renderQuality.Scale : 1);
+                cap, scale);
             int height = Mathf.Max(170, Mathf.RoundToInt(width * Mathf.Max(1, view.height) / Mathf.Max(1, view.width)));
             var size = new Vector2Int(width, height);
             bool differentRequest = size != requestedSize;
@@ -133,7 +136,8 @@ namespace Taltalk
             {
                 var descriptor = new RenderTextureDescriptor(width, height, RenderTextureFormat.ARGB32, 16)
                 {
-                    msaaSamples = Application.isMobilePlatform ? (sceneryOnly ? 1 : 2) : (sceneryOnly || width > 1200 ? 2 : 4),
+                    msaaSamples = scale < 1f ? (sceneryOnly ? 1 : 2) :
+                        (!sceneryOnly && (width <= 1200 || cap == 2048 && SystemInfo.systemMemorySize >= 6144) ? 4 : 2),
                     useMipMap = false
                 };
                 descriptor.msaaSamples = Mathf.Max(1, SystemInfo.GetRenderTextureSupportedMSAASampleCount(descriptor));
@@ -231,7 +235,7 @@ namespace Taltalk
             Mesh mesh = primitive switch
             {
                 PrimitiveType.Cube => ToyBox(),
-                PrimitiveType.Sphere => ToySphere(),
+                PrimitiveType.Sphere => ToySphere(Mathf.Max(sx, Mathf.Max(sy, sz)) >= .5f),
                 PrimitiveType.Cylinder => ToyCylinder(),
                 _ => throw new System.ArgumentOutOfRangeException(nameof(primitive), primitive, "Unsupported toy shape.")
             };
@@ -541,6 +545,7 @@ namespace Taltalk
             foreach (Material material in materials.Values) Destroy(material);
             foreach (Mesh mesh in fruitMeshes.Values) Destroy(mesh);
             if (sphereMesh != null) Destroy(sphereMesh);
+            if (smoothSphereMesh != null) Destroy(smoothSphereMesh);
             if (cylinderMesh != null) Destroy(cylinderMesh);
             if (contactShadow != null) Destroy(contactShadow);
             if (stageComposite != null) Destroy(stageComposite);

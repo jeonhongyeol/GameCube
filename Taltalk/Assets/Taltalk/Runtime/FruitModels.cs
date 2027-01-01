@@ -8,7 +8,7 @@ namespace Taltalk
     {
         private readonly Dictionary<FruitKind, Mesh> fruitMeshes = new Dictionary<FruitKind, Mesh>();
         private Material contactShadow;
-        private Mesh sphereMesh, cylinderMesh;
+        private Mesh sphereMesh, smoothSphereMesh, cylinderMesh;
 
         private Transform Model(Toy toy, string title, Mesh mesh, Color32 color)
         {
@@ -69,13 +69,20 @@ namespace Taltalk
             return mesh;
         }
 
-        private Mesh ToySphere()
+        private Mesh ToySphere(bool detailed = false)
         {
-            if (sphereMesh == null)
-                sphereMesh = RoundMesh("Rounded toy part", 16, 24, (latitude, rotation) =>
+            ref Mesh cached = ref (detailed ? ref smoothSphereMesh : ref sphereMesh);
+            if (cached == null)
+            {
+                cached = RoundMesh("Rounded toy part", detailed ? 24 : 16, detailed ? 48 : 24, (latitude, rotation) =>
                     new Vector3(Mathf.Sin(latitude) * Mathf.Cos(rotation), Mathf.Cos(latitude),
                         Mathf.Sin(latitude) * Mathf.Sin(rotation)) * .5f);
-            return sphereMesh;
+                // Radial normals keep highlights smooth at poles and across triangle diagonals.
+                var normals = cached.vertices;
+                for (int i = 0; i < normals.Length; i++) normals[i] = normals[i].normalized;
+                cached.normals = normals;
+            }
+            return cached;
         }
 
         private static Mesh RoundMesh(string name, int rings, int sides, System.Func<float, float, Vector3> surface)

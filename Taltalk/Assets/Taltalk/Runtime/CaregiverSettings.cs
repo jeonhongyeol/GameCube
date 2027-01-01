@@ -35,7 +35,7 @@ namespace Taltalk
                 stage.Companion(WithPanda, !ReduceMotion, .148f, .395f, 1.47f, welcome: true, cheerHeight: .58f);
                 stage.Decorate("Garden", !ReduceMotion);
             }
-            WoodButton("홈", .025f, .86f, .13f, .97f, Cream, ShowHome, 23);
+            WritingButton(page, "홈", .025f, .86f, .13f, .97f, WritingTone.Ivory, ShowHome, 23);
             Heading("설정", .25f, .75f, .93f, .92f);
             Plaque(ReduceMotion ? "움직임 꺼짐" : "움직임 켜짐", 23, .025f, .096f, .259f, .205f);
             WoodButton(sound.Muted ? "소리 켜기" : "소리 끄기", .28f, .50f, .59f, .65f, Cream, () =>

@@ -52,6 +52,13 @@ namespace Taltalk.Core
             settling = .65f;
         }
 
+        // Use pixel density of the output, independent of the physical device category.
+        public static int WidthCap(int shortEdge, bool scenery, int memoryMb)
+        {
+            if (shortEdge < 1080 || memoryMb < 4096) return scenery ? 960 : 1600;
+            return scenery ? 1536 : 2048;
+        }
+
         public static int SurfaceWidth(int screenWidth, int cap, float scale)
         {
             int full = Math.Max(320, Math.Min(screenWidth, cap));
