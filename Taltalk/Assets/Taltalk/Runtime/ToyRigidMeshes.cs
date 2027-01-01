@@ -83,7 +83,7 @@ namespace Taltalk
         }
 
         // Bake static pieces together inside each moving joint. Eyes, arms and wheels keep their own pivots.
-        private void BakeRigidPieces(Transform root)
+        private void BakeRigidPieces(Transform root, Transform skull = null, Transform torso = null)
         {
             var parts = new List<MeshRenderer>(24);
             foreach (Transform joint in root.GetComponentsInChildren<Transform>(true))
@@ -99,11 +99,11 @@ namespace Taltalk
                         paint != null && paint.shader == shader)
                         parts.Add(renderer);
                 }
-                if (parts.Count >= 2) BakeJoint(joint, parts);
+                if (parts.Count >= 2) BakeJoint(joint, parts, skull, torso);
             }
         }
 
-        private void BakeJoint(Transform joint, List<MeshRenderer> parts)
+        private void BakeJoint(Transform joint, List<MeshRenderer> parts, Transform skull, Transform torso)
         {
             var positions = new List<Vector3>();
             var normals = new List<Vector3>();
@@ -132,6 +132,46 @@ namespace Taltalk
                     indices.Add(source.Indices[i] + offset);
                     indices.Add(source.Indices[i + (mirrored ? 2 : 1)] + offset);
                     indices.Add(source.Indices[i + (mirrored ? 1 : 2)] + offset);
+                }
+                if (part.transform == skull || part.transform == torso)
+                    GroomGuide(offset, source.Indices, part.transform == skull, color);
+            }
+
+            // Sample by surface area so extra topology at the poles doesn't form a dark ring.
+            // Keep the tufts in the same draw call and joint as the underlying skin.
+            void GroomGuide(int start, int[] triangles, bool head, Color tint)
+            {
+                var random = new System.Random(head ? 918 : 122);
+                float Next() => (float)random.NextDouble();
+                float density = highDetail ? 1650 : 850;
+                for (int j = 0; j < triangles.Length; j += 3)
+                {
+                    int a = start + triangles[j], b = start + triangles[j+1], c = start + triangles[j+2];
+                    Vector3 ab = positions[b] - positions[a], ac = positions[c] - positions[a];
+                    int count = Mathf.FloorToInt(Vector3.Cross(ab, ac).magnitude * .5f * density + Next());
+                    for (int k = 0; k < count; k++)
+                    {
+                        float u = Next(), v = Next();
+                        if (u + v > 1) { u = 1-u; v = 1-v; }
+                        Vector3 point = positions[a] + ab*u + ac*v;
+                        if (point.z < (head ? -.21f : -.11f)) continue;
+                        Vector3 n = (normals[a]*(1-u-v) + normals[b]*u + normals[c]*v).normalized;
+                        Vector3 comb = new Vector3(point.x + Next()*.6f-.3f, -1, Next()*.6f-.3f);
+                        Vector3 side = Vector3.Cross(comb, n).normalized;
+                        if (side.sqrMagnitude < .5f) continue;
+                        Vector3 tip = point + n*(.006f+.012f*Next()) + Vector3.Cross(n,side)*(.012f+.018f*Next());
+                        Vector3 foot = point - n*.003f;
+                        int first = positions.Count;
+                        positions.Add(foot - side*.004f);
+                        positions.Add(foot + side*.004f);
+                        positions.Add(tip);
+                        for (int m = 0; m < 3; m++)
+                        {
+                            indices.Add(first+m);
+                            normals.Add(n);
+                            colors.Add(tint * (m == 2 ? 1.04f : .92f));
+                        }
+                    }
                 }
             }
 

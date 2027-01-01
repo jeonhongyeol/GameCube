@@ -69,7 +69,7 @@ namespace Taltalk
             GroundShadow(pedestal, -.77f);
 
             Color32 coat = panda ? FurBlue : FoxCoat;
-            Piece(body, PrimitiveType.Sphere, 0, -.262f, .045f, .68f, .89f, .54f, coat);
+            var torso = Piece(body, PrimitiveType.Sphere, 0, -.262f, .045f, .68f, .89f, .54f, coat);
             Piece(body, PrimitiveType.Sphere, .01f, -.251f, -.172f, .496f, .64f, .21f, PlushCream);
             if (!panda) AddFoxTail(actor);
             foreach (int side in new[] { -1, 1 })
@@ -86,7 +86,8 @@ namespace Taltalk
 
             actor.Head = Joint("Head pivot", body.Root, new Vector3(0, .202f, -.025f));
             var head = new Toy { Root = actor.Head };
-            if (panda) Piece(head, PrimitiveType.Sphere, 0, .192f, .015f, 1.10f, .83f, .74f, PlushCream);
+            Transform skull;
+            if (panda) skull = Piece(head, PrimitiveType.Sphere, 0, .192f, .015f, 1.10f, .83f, .74f, PlushCream);
             else
             {
                 foxHead ??= SoftLoft("Mori sculpted head", .75f, -1,
@@ -94,7 +95,7 @@ namespace Taltalk
                     new Vector4(0, .013f, -.013f, .525f), new Vector4(0, .171f, .002f, .545f),
                     new Vector4(0, .348f, .014f, .482f), new Vector4(0, .484f, .030f, .343f),
                     new Vector4(0, .564f, .045f, .173f), new Vector4(0, .602f, .053f, .001f));
-                Model(head, "Sculpted fox face", foxHead, FoxCoat);
+                skull = Model(head, "Sculpted fox face", foxHead, FoxCoat);
             }
             foreach (int side in new[] { -1, 1 })
             {
@@ -133,7 +134,7 @@ namespace Taltalk
             var leaf = Model(head, "Explorer leaf", Leaf(), new Color32(111, 168, 57, 255));
             leaf.localPosition = panda ? new Vector3(-.29f, .464f, -.204f) : new Vector3(.252f, .562f, -.33f);
             leaf.localRotation = Quaternion.Euler(12, -9, panda ? 46 : -31);
-            BakeRigidPieces(body.Root);
+            BakeRigidPieces(body.Root, skull, torso);
             foreach (var surface in body.Root.GetComponentsInChildren<MeshRenderer>())
                 if (surface.enabled && surface.sharedMaterial == VertexPaint)
                     surface.sharedMaterial = CoatPaint;

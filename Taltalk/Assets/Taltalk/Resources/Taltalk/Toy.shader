@@ -141,26 +141,30 @@ Shader "Taltalk/Toy"
                 half fillWrap = saturate((dot(strand,fill) + .46) / 1.46);
                 half furLight = (.32 + .52 * wrap + .20 * fillWrap) * (1 - .10 * saturate(-strand.y - .04));
                 half warmth = saturate(dot(strand,key) * .38 + .62);
-                half3 bounce = lerp(half3(.94,.88,.90), half3(1.16,1.05,.90), warmth);
-                half3 felt = input.tint * bounce * (.24 + .78 * furLight);
+                half3 bounce = lerp(half3(.94,.88,.90), half3(1.04,1.01,.96), warmth);
+                half3 felt = input.tint * bounce * (.14 + .79 * furLight);
                 half breakup = (fiber * .62 + tuft * .29 + undercoat * .08) * coatMask;
                 felt *= 1 + breakup;
                 felt *= 1 - coatMask * saturate(-fiber) * .18;
                 felt *= 1 - coatMask * saturate(-tuft) * .20;
                 felt = lerp(felt, felt * half3(1.07,1.05,1.02) + input.tint * .07, belly * .55);
-                felt += input.tint * ambient * (.18 - .07 * warmth);
+                felt += input.tint * ambient * (.11 - .05 * warmth);
                 // Rim fuzz and a wide sheen. Tight highlights stay on dark face paint only.
                 half fuzzNoise = .70 + .55 * saturate(fiber + tuft + .5);
-                half fuzz = pow(edge, 1.35) * (.24 + .48 * saturate(n.y + .22)) * coatMask * fuzzNoise;
+                half fuzz = pow(edge, 1.35) * (.10 + .26 * saturate(n.y + .22)) * coatMask * fuzzNoise;
                 felt += input.tint * half3(.055,.072,.095) * (1 - warmth) * occlusion;
                 half kicker = saturate(dot(n, half3(.56,.66,.38))) * edge;
                 half sheen = pow(saturate(dot(strand, normalize(key + view))), 6)
-                           * (.08 + .14 * saturate(fiber + .45));
+                           * (.035 + .075 * saturate(fiber + .45));
                 felt += half3(1,.90,.72) * (fuzz + .18 * kicker * coatMask + sheen * coatMask);
                 felt += half3(1,.97,.94) * spec * (.03 + .86 * shine);
                 // Broad sky reflection on the upper curve of dark eyes.
                 half skyBand = smoothstep(.14,.60,n.y) * (1 - smoothstep(.60,.96,n.y));
                 felt += ambient * skyBand * shine * .18;
+                // Roll off highlights before writing the 8-bit stage, preserving the fur hue.
+                half peak = max(felt.r, max(felt.g, felt.b));
+                half excess = max(0, peak - .76);
+                felt *= 1 - excess * excess / ((.24 + excess) * max(.76, peak));
                 return fixed4(felt,1);
                 #elif defined(CANOPY)
                 half height = input.plant.x;
@@ -245,7 +249,9 @@ Shader "Taltalk/Toy"
                 half detail = 1 - smoothstep(.002,.012,length(fwidth(input.model)));
                 half underChin = 1.0 - .19 * saturate(1.0 - abs(input.model.y + .185) * 7.0)
                                     * saturate(1.4 - abs(input.model.x) * 3.0);
-                half3 cotton = input.tint * (.39 + .60 * diffuse + fleck * detail * .19) * underChin;
+                half2 pileUV = input.model.xy * half2(.94,.52) + input.model.z * half2(.43,.28);
+                half pile = tex2D(_Detail, pileUV).r - .5;
+                half3 cotton = input.tint * (.29 + .68 * diffuse + fleck * detail * .11 + pile * .21) * underChin;
                 cotton *= lerp(half3(1,.91,.91), half3(1,1,.99), saturate(n.y+.55));
                 half nap = edge * edge * (.09 + .13 * saturate(dot(n,fill)+.2));
                 cotton += half3(1,.90,.83) * (nap + .05 * spec);

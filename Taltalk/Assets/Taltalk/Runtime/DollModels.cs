@@ -72,7 +72,7 @@ namespace Taltalk
         internal void DisplayShelves(bool book)
         {
             var shelf = Root("Maple display", .5f, .5f, 1);
-            shelf.FitWidth = 1;
+            fullBleedShelf = shelf;
             Position(shelf);
             var maple = new Color32(246, 199, 149, 255);
             var edge = new Color32(255, 224, 182, 255);

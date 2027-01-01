@@ -182,9 +182,12 @@ namespace Taltalk
             BakeRigidPieces(millRotor);
         }
 
+        private Toy fullBleedShelf;
+
         private void UpdateLandscapeFrame()
         {
-            if (landscapes == null || image.canvas == null) return;
+            // Trail and shelf fill the panel behind the cutout. UI stays on pageSpace.
+            if (image.canvas == null || (landscapes == null && trackedTrail == null && fullBleedShelf == null)) return;
             var canvas = (RectTransform)image.canvas.rootCanvas.transform;
             Rect logical = pageSpace.rect, screen = canvas.rect;
             if (logical.width <= 1 || logical.height <= 1 || screen.width <= 1 || screen.height <= 1) return;
@@ -197,6 +200,18 @@ namespace Taltalk
             Vector2 max = pageSpace.InverseTransformPoint(canvas.TransformPoint(screen.max));
             rendered.offsetMin = min - logical.min;
             rendered.offsetMax = max - logical.max;
+            if (fullBleedShelf != null)
+            {
+                // Keep the dolls in safe-area coordinates so the catalog hit boxes still line up.
+                float units = StageHeight / logical.height;
+                Vector2 center = ((min + max) * .5f - logical.center) * units;
+                stageCamera.orthographicSize = (max.y - min.y) * units * .5f;
+                stageCamera.transform.localPosition = new Vector3(center.x, center.y, -CameraDistance);
+                fullBleedShelf.Position = new Vector2(.5f + center.x / (logical.width * units), .5f);
+                fullBleedShelf.FitWidth = (max.x - min.x) / logical.width;
+                Position(fullBleedShelf);
+            }
+            if (landscapes == null) return;
             float unit = StageHeight / Mathf.Max(1, logical.height);
             sceneryWindow = new Vector4((min.x - logical.center.x) * unit, (max.x - logical.center.x) * unit,
                 (min.y - logical.center.y) * unit, (max.y - logical.center.y) * unit);

@@ -190,8 +190,10 @@ namespace Taltalk
                 Vector3 north = Vector3.Cross(east, axis);
                 float phase = Range(0, 6);
                 bool cactus = tile.Equals(Cactus);
-                float fluteAmp = cactus ? .28f : .21f;
-                int ribs = cactus ? 14 : 8;
+                float fluteAmp = cactus ? .055f : .21f;
+                int ribs = cactus ? Mathf.Min(10, sides / 3) : 8;
+                if (cactus) sides = Mathf.Max(sides, high ? 24 : 16);
+                int capStart = points.Count;
                 for (int i = 0; i <= sides; i++)
                 {
                     float u = (float)i / sides;
@@ -209,6 +211,31 @@ namespace Taltalk
                     if (i == 0) continue;
                     Quad(indices, n-3, n-2, n+1, n);
                     Quad(indices, n-2, n-1, n+2, n+1);
+                }
+                if (!cactus) return;
+                // Round the open end with two rings and a crown, sharing the stem seam.
+                int previous = capStart + 2, stride = 3;
+                for (int row = 1; row <= 2; row++)
+                {
+                    float angle = row * Mathf.PI / 6;
+                    int first = points.Count;
+                    for (int i = 0; i <= sides; i++)
+                    {
+                        Vector3 radial = points[capStart + 2 + 3*i] - c;
+                        Vertex(c + radial * Mathf.Cos(angle) + axis * (tip * Mathf.Sin(angle)),
+                            tile, (float)i / sides, 1 - .05f * row, tint * (.88f + .05f * row), bend);
+                        if (i > 0) Quad(indices, previous + (i-1)*stride, first+i-1, first+i, previous+i*stride);
+                    }
+                    previous = first;
+                    stride = 1;
+                }
+                int peak = points.Count;
+                Vertex(c + axis * tip, tile, .5f, .87f, tint, bend);
+                for (int i = 0; i < sides; i++)
+                {
+                    indices.Add(previous+i);
+                    indices.Add(peak);
+                    indices.Add(previous+i+1);
                 }
             }
 

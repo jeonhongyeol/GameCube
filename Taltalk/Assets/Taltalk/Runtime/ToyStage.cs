@@ -123,11 +123,14 @@ namespace Taltalk
             Rect view = rect.rect;
             float canvasScale = image.canvas != null ? image.canvas.scaleFactor : 1;
             Rect logical = pageSpace.rect;
+            if (trackedTrail != null) logical = view;
             float aspect = Mathf.Max(1f, logical.width) / Mathf.Max(1f, logical.height);
             int cap = StageRenderQuality.WidthCap(Mathf.Min(Screen.width, Screen.height),
                 sceneryOnly, SystemInfo.systemMemorySize);
             float scale = Application.isMobilePlatform ? renderQuality.Scale : 1f;
-            if (!highDetail) cap = Mathf.Min(cap, sceneryOnly ? 960 : 1440);
+            if (!highDetail && sceneryOnly) cap = Mathf.Min(cap, 960);
+            // A stationary collectible or encounter needs clear fine features after a slow walk.
+            if (visitorPortrait || fullBleedShelf != null) scale = Mathf.Max(.90f, scale);
             int width = StageRenderQuality.SurfaceWidth(Mathf.RoundToInt(view.width * canvasScale),
                 cap, scale);
             int height = Mathf.Max(170, Mathf.RoundToInt(width * Mathf.Max(1, view.height) / Mathf.Max(1, view.width)));

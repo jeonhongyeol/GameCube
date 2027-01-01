@@ -71,6 +71,20 @@ namespace Taltalk
                 if (indices[i] >= vertexCount) return null;
             }
 
+            // Legacy Blender TRN1 files swap Y/Z without reversing the triangle order.
+            // Use the supplied outward normals to distinguish them from native Unity meshes.
+            int orientation = 0;
+            for (int i = 0; i < indexCount; i += 3)
+            {
+                int a = indices[i], b = indices[i + 1], c = indices[i + 2];
+                Vector3 face = Vector3.Cross(positions[b] - positions[a], positions[c] - positions[a]);
+                float alignment = Vector3.Dot(face, normals[a] + normals[b] + normals[c]);
+                if (alignment != 0) orientation += alignment > 0 ? 1 : -1;
+            }
+            if (orientation < 0)
+                for (int i = 0; i < indexCount; i += 3)
+                    (indices[i + 1], indices[i + 2]) = (indices[i + 2], indices[i + 1]);
+
             var mesh = new Mesh { name = model, vertices = positions, normals = normals, colors32 = colors };
             mesh.SetTriangles(indices, 0);
             if (!keepReadable) mesh.UploadMeshData(true);
