@@ -397,16 +397,24 @@ namespace Taltalk
                 // Vista areoles are short dusty tufts standing on the ridge, not pale dots or dashes.
                 Color hair = Color.Lerp(flesh, new Color(.36f, .35f, .20f), .62f);
                 Color tipHair = Color.Lerp(hair, new Color(.44f, .42f, .24f), .22f);
-                int hairs = high ? 4 + (int)(Range(0f, 1.2f)) : 4;
+                int hairs = high ? 7 + (int)(Range(0f, 1.4f)) : 5;
                 Vector3 seat = root + along * Range(-.0064f, .0064f) + side * Range(-.0036f, .0036f);
-                // Thin photographed needles. A wide triangle printed pale teeth on the outline.
-                float wide = high ? .0024f : .0018f;
-                Vector3 lift = radial * .0040f;
+                // Dusty areole bunch on the ridge. A single needle read as a contour dot.
+                float wide = high ? .0042f : .0032f;
+                Vector3 lift = radial * .0036f;
+                float pad = high ? .0064f : .0048f;
+                int seatFirst = cactusPoints.Count;
+                SkinVertex(seat - side * pad - along * pad * .50f, 1.35f, .42f, hair, bend);
+                SkinVertex(seat + side * pad - along * pad * .50f, 1.35f, .42f, hair, bend);
+                SkinVertex(seat + radial * .0045f + along * pad * .30f, 1.35f, .42f, hair, bend);
+                cactusIndices.Add(seatFirst);
+                cactusIndices.Add(seatFirst + 1);
+                cactusIndices.Add(seatFirst + 2);
                 for (int h = 0; h < hairs; h++)
                 {
-                    float fan = (h - (hairs - 1) * .5f) * .34f + Range(-.28f, .28f);
+                    float fan = (h - (hairs - 1) * .5f) * .36f + Range(-.22f, .22f);
                     // Short ridge tuft, long enough to read on the photographed rib.
-                    float reach = Range(high ? .014f : .010f, high ? .020f : .016f);
+                    float reach = Range(high ? .026f : .018f, high ? .042f : .030f);
                     Vector3 origin = seat + side * fan * .0022f + along * Range(-.0024f, .0024f) + lift;
                     Vector3 tip = origin + radial * reach * .92f + along * reach * .18f + side * fan * .0034f;
                     int first = cactusPoints.Count;
@@ -996,22 +1004,41 @@ namespace Taltalk
                 // Match the photographed cluster. A short card stretched the petals into a pink band.
                 // Trail size hid the earlier card. Match the vista cluster: most of the crown, still on the dome.
                 // Keep the photographed cluster aspect. A short card squashed the petal ridges.
-                float halfW = radius * .96f;
-                float halfH = (2f * halfW) / 1.52f;
-                // Seat the petal cluster on the dome face. A small card read as a pink lid.
-                Vector3 seat = peak + cam * (radius * .46f) + up * (-radius * .08f);
+                float halfW = radius * 1.02f;
+                float halfH = halfW * .62f;
+                // Seat a puffy petal cluster on the dome. A flat card read as a pink lid.
+                Vector3 seat = peak + cam * (radius * .42f) + up * (radius * .02f);
                 Color petal = Color.white;
                 int first = cactusPoints.Count;
-                SkinVertexMapped(seat - right * halfW - up * halfH * .55f, 3.0f, 0f, petal, bend);
-                SkinVertexMapped(seat + right * halfW - up * halfH * .55f, 3.999f, 0f, petal, bend);
-                SkinVertexMapped(seat + right * halfW + up * halfH * .70f, 3.999f, 1f, petal, bend);
-                SkinVertexMapped(seat - right * halfW + up * halfH * .70f, 3.0f, 1f, petal, bend);
-                cactusIndices.Add(first);
-                cactusIndices.Add(first + 1);
-                cactusIndices.Add(first + 2);
-                cactusIndices.Add(first);
-                cactusIndices.Add(first + 2);
-                cactusIndices.Add(first + 3);
+                const int cols = 12;
+                const int rows = 8;
+                for (int j = 0; j <= rows; j++)
+                {
+                    float v = j / (float)rows;
+                    for (int i = 0; i <= cols; i++)
+                    {
+                        float u = i / (float)cols;
+                        float nx = (u - .5f) * 2f;
+                        float ny = (v - .42f) * 2.1f;
+                        float puff = Mathf.Max(0f, 1f - nx * nx) * Mathf.Max(0f, 1f - ny * ny);
+                        float lobe = .55f + .45f * Mathf.Cos(Mathf.Atan2(ny, nx) * 8f);
+                        Vector3 p = seat + right * (nx * halfW) + up * ((v - .40f) * halfH)
+                            + cam * (radius * .36f * puff * lobe) + up * (radius * .14f * puff);
+                        SkinVertexMapped(p, 3.0f + u * .999f, v, petal, bend);
+                    }
+                }
+                for (int j = 0; j < rows; j++)
+                {
+                    for (int i = 0; i < cols; i++)
+                    {
+                        int a = first + j * (cols + 1) + i;
+                        int b = a + 1;
+                        int c = a + (cols + 1);
+                        int d = c + 1;
+                        cactusIndices.Add(a); cactusIndices.Add(b); cactusIndices.Add(c);
+                        cactusIndices.Add(b); cactusIndices.Add(d); cactusIndices.Add(c);
+                    }
+                }
             }
 
             private void Arm(Vector3 joint, float side, float girth, float rise, Color flesh)

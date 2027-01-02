@@ -41,7 +41,7 @@ namespace Taltalk
                     WritingTone.Ivory, () => PlaySong(index), 22);
                 var cardContact = card.gameObject.AddComponent<Shadow>();
                 cardContact.effectColor = new Color32(24, 12, 6, 200);
-                cardContact.effectDistance = new Vector2(1.4f, -16f);
+                cardContact.effectDistance = new Vector2(6.0f, -44f);
                 var art = Rect(card.transform, "Song cover", .039f, .274f, .961f, .949f)
                     .gameObject.AddComponent<FittedArtwork>();
                 art.texture = Resources.Load<Texture2D>(BookFolder + song.Key + song.Cover);

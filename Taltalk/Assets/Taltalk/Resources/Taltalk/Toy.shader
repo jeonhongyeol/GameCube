@@ -260,12 +260,12 @@ Shader "Taltalk/Toy"
                 half coatFur = fade * coatMask * (1 - wingPaint);
                 half valley = saturate(1.0 - cover);
                 half napAmt = coatFur * lerp(1.0, 1.22, belly);
-                felt *= 1 - valley * napAmt * .42;
-                felt *= 1 + (cover - .50) * napAmt * .46;
-                felt += coatTint * tips * cover * napAmt * .22;
+                felt *= 1 - valley * napAmt * .34;
+                felt *= 1 + (cover - .50) * napAmt * .32;
+                felt += coatTint * tips * cover * napAmt * .16;
                 // Cream feathers into the nap. A hard belly mix printed a pale panel.
-                felt = lerp(felt, coatTint * .98, belly * .42);
-                felt = lerp(felt, coatTint * .62 + half3(.95, .88, .64) * .38, belly * .58);
+                felt = lerp(felt, coatTint * .98, belly * .22);
+                felt = lerp(felt, coatTint * .78 + half3(.90, .84, .62) * .22, belly * .32);
                 felt *= 1 - valley * napAmt * belly * .06;
                 felt *= 1 + belly * .04 * sin(p.y * 46.0 + p.x * 9.0);
                 half lock = softNoise(float2(p.x / .048 + p.z / .054, p.y / .050));

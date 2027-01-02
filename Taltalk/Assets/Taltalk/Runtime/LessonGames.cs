@@ -176,7 +176,7 @@ namespace Taltalk
                 outline.effectDistance = new Vector2(2.3f, -2.3f);
                 var drop = choice.gameObject.AddComponent<Shadow>();
                 drop.effectColor = new Color32(42, 24, 12, 176);
-                drop.effectDistance = new Vector2(1.4f, -14.0f);
+                drop.effectDistance = new Vector2(6.0f, -42.0f);
                 var hit = choice.transform.parent.GetComponent<Image>();
                 hit.raycastTarget = true;
                 hit.canvasRenderer.cullTransparentMesh = false;

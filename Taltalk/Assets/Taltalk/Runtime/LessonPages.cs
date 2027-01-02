@@ -207,7 +207,7 @@ namespace Taltalk
             // The painted grove left the card sitting flat. A contact shadow seats the plate.
             var cardSeat = frame.gameObject.AddComponent<Shadow>();
             cardSeat.effectColor = new Color32(42, 24, 12, 196);
-            cardSeat.effectDistance = new Vector2(9.2f, -54f);
+            cardSeat.effectDistance = new Vector2(16.0f, -92f);
             var cardContact = frame.gameObject.AddComponent<Shadow>();
             cardContact.effectColor = new Color32(28, 14, 7, 190);
             cardContact.effectDistance = new Vector2(1.1f, -12f);
