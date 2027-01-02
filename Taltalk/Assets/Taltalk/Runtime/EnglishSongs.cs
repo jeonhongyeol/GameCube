@@ -39,6 +39,9 @@ namespace Taltalk
                 float y = .435f - slot / 3 * .405f;
                 var card = WritingButton(page, "", x, y, x + .234f, y + .392f,
                     WritingTone.Ivory, () => PlaySong(index), 22);
+                var cardContact = card.gameObject.AddComponent<Shadow>();
+                cardContact.effectColor = new Color32(24, 12, 6, 200);
+                cardContact.effectDistance = new Vector2(1.4f, -16f);
                 var art = Rect(card.transform, "Song cover", .039f, .274f, .961f, .949f)
                     .gameObject.AddComponent<FittedArtwork>();
                 art.texture = Resources.Load<Texture2D>(BookFolder + song.Key + song.Cover);
@@ -94,7 +97,7 @@ namespace Taltalk
             ApplyWritingFrame(frame.gameObject.AddComponent<Image>(), WritingTone.Ivory);
             var frameSeat = frame.gameObject.AddComponent<Shadow>();
             frameSeat.effectColor = new Color32(42, 24, 12, 210);
-            frameSeat.effectDistance = new Vector2(3.2f, -20f);
+            frameSeat.effectDistance = new Vector2(7.2f, -40f);
             var frameContact = frame.gameObject.AddComponent<Shadow>();
             frameContact.effectColor = new Color32(36, 20, 10, 150);
             frameContact.effectDistance = new Vector2(0.8f, -9f);
@@ -113,7 +116,7 @@ namespace Taltalk
             ApplyWritingFrame(panel.gameObject.AddComponent<Image>(), WritingTone.Ivory);
             var lyricSeat = panel.gameObject.AddComponent<Shadow>();
             lyricSeat.effectColor = new Color32(42, 24, 12, 210);
-            lyricSeat.effectDistance = new Vector2(3.2f, -20f);
+            lyricSeat.effectDistance = new Vector2(5.0f, -28f);
             var lyricContact = panel.gameObject.AddComponent<Shadow>();
             lyricContact.effectColor = new Color32(36, 20, 10, 150);
             lyricContact.effectDistance = new Vector2(0.8f, -9f);

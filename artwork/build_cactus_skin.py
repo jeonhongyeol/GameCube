@@ -2321,18 +2321,14 @@ def main():
     # Photographed bloom stays. A red lift painted the crown into a flat pink lid.
     rgba = np.dstack([rgb, np.full((height, width), 255.0)])
     atlas = Image.fromarray(rgba.astype(np.uint8), "RGBA")
-    # Native columns are only a few dozen pixels wide. A 2x atlas keeps the photographed ribs
-    # from smearing when the stem is drawn large.
-    # Nearest keeps the photographed arm ribs. LANCZOS mixed neighbouring grooves into a tube.
-    atlas = atlas.resize((atlas.width * 3, atlas.height * 3), Image.Resampling.NEAREST)
-    # A light unsharp restores rib contrast. A hard mask printed saw teeth on the outline.
-    blur = atlas.filter(ImageFilter.GaussianBlur(radius=0.7))
-    sharp = np.clip(
-            np.asarray(atlas).astype(np.float32) * 1.08
-            - np.asarray(blur).astype(np.float32) * 0.08,
-        0,
-        255,
-    )
+    # Native columns are only a few dozen pixels wide. A continuous upsample keeps the
+    # photographed grain. Nearest blocks read as a different skin from the vista columns.
+    atlas = atlas.resize((atlas.width * 3, atlas.height * 3), Image.Resampling.LANCZOS)
+    # Unsharp across the ribs only. A round blur mixed neighbouring grooves into a tube.
+    pix0 = np.asarray(atlas).astype(np.float32)
+    across = pix0.copy()
+    across[:, 1:-1] = pix0[:, :-2] * 0.22 + pix0[:, 1:-1] * 0.56 + pix0[:, 2:] * 0.22
+    sharp = np.clip(pix0 + (pix0 - across) * 0.85, 0, 255)
     atlas = Image.fromarray(sharp.astype(np.uint8), "RGBA")
     # Crown bloom stays the photographed salmon. The lift had browned the petals.
     pix = np.array(atlas).astype(np.float32)

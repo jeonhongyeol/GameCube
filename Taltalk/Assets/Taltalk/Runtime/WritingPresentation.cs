@@ -129,10 +129,10 @@ namespace Taltalk
             // Photoreal backdrops leave a flat plate. A short contact shadow seats the button.
             var seat = shell.gameObject.AddComponent<Shadow>();
             seat.effectColor = new Color32(22, 11, 5, 242);
-            seat.effectDistance = new Vector2(7.2f, -46f);
+            seat.effectDistance = new Vector2(8.4f, -48f);
             var contact = shell.gameObject.AddComponent<Shadow>();
             contact.effectColor = new Color32(12, 6, 3, 250);
-            contact.effectDistance = new Vector2(1.4f, -22f);
+            contact.effectDistance = new Vector2(1.6f, -26f);
             var ground = shell.gameObject.AddComponent<Shadow>();
             ground.effectColor = new Color32(32, 16, 7, 196);
             ground.effectDistance = new Vector2(0f, -14f);
@@ -161,11 +161,11 @@ namespace Taltalk
             var speech = Rect(page, "Companion speech", .023f, .716f, .348f, .840f);
             var surface = speech.gameObject.AddComponent<StorySpeech>();
             var speechSeat = speech.gameObject.AddComponent<Shadow>();
-            speechSeat.effectColor = new Color32(42, 24, 12, 204);
-            speechSeat.effectDistance = new Vector2(3.2f, -20f);
+            speechSeat.effectColor = new Color32(18, 8, 4, 240);
+            speechSeat.effectDistance = new Vector2(5.4f, -34f);
             var speechContact = speech.gameObject.AddComponent<Shadow>();
-            speechContact.effectColor = new Color32(36, 20, 10, 150);
-            speechContact.effectDistance = new Vector2(0.8f, -9f);
+            speechContact.effectColor = new Color32(10, 5, 2, 220);
+            speechContact.effectDistance = new Vector2(1.2f, -16f);
             var button = speech.gameObject.AddComponent<Button>();
             button.targetGraphic = surface;
             button.transition = Selectable.Transition.None;

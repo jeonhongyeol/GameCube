@@ -3,6 +3,7 @@ Shader "Taltalk/TrailBotany"
     Properties
     {
         _MainTex ("Bark and foliage", 2D) = "white" {}
+        _BloomTex ("Saguaro bloom", 2D) = "white" {}
         _Seconds ("Breeze", Float) = 0
         _Mist ("Horizon", Color) = (.84,.89,.72,1)
     }
@@ -20,6 +21,7 @@ Shader "Taltalk/TrailBotany"
             #pragma fragment frag
             #include "UnityCG.cginc"
             sampler2D _MainTex;
+            sampler2D _BloomTex;
             float _Seconds;
             half3 _Mist;
             struct Input
@@ -53,10 +55,17 @@ Shader "Taltalk/TrailBotany"
             {
                 #if defined(CACTUS_SKIN)
                 // Spine cards sit outside the wrap. They keep the vista dusty areole.
+                if (i.uv.x >= 3.0)
+                {
+                    // Photographed vista bloom. A flat petal colour read as a pink star.
+                    fixed4 bloom = tex2D(_BloomTex, float2(saturate(i.uv.x - 3.0), saturate(i.uv.y)));
+                    clip(bloom.a - .12);
+                    return fixed4(lerp(bloom.rgb * i.light.rgb, _Mist, i.light.a), 1);
+                }
                 if (i.uv.x > 1.2)
                 {
                     // Dusty areole sits in the same desert light as the photographed stem.
-                    half3 hair = half3(.82, .78, .52) * i.light.rgb;
+                    half3 hair = half3(.36, .35, .20) * i.light.rgb;
                     return fixed4(lerp(hair, _Mist, i.light.a), 1);
                 }
                 // Full-stem wrap. The old atlas stamp crushed ridge spines into ticks.

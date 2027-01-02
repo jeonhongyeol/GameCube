@@ -244,7 +244,7 @@ Shader "Taltalk/Toy"
                 // Soft belly. A tight luma gate drew a cream panel with a hard rim.
                 // Cream paint only. The green coat is bright enough to trip a luma gate and draw a pale panel.
                 // Cream paint has red close to green. A red-minus-green gate missed the belly.
-                half belly = smoothstep(.48, .86, luma) * saturate((coatTint.r - coatTint.b - .08) / .20) * saturate((coatTint.g - coatTint.b - .06) / .20) * saturate((coatTint.r - coatTint.g + .10) / .14) * coatMask;
+                half belly = smoothstep(.52, .78, luma) * saturate((coatTint.r - coatTint.b - .08) / .16) * saturate((coatTint.g - coatTint.b - .06) / .16) * saturate((coatTint.r - coatTint.g + .16) / .14) * coatMask;
                 // Keep the body nap on the belly. A second stripe field made a hard panel.
                 half bellyTips = tips;
                 half bellyCover = cover;
@@ -263,8 +263,10 @@ Shader "Taltalk/Toy"
                 felt *= 1 - valley * napAmt * .32;
                 felt *= 1 + (cover - .50) * napAmt * .34;
                 felt += coatTint * tips * cover * napAmt * .16;
-                felt = lerp(felt, coatTint * .98, belly * .90);
-                felt = lerp(felt, coatTint * .70 + half3(.95, .88, .64) * .30, belly * .78);
+                // Cream feathers into the nap. A hard belly mix printed a pale panel.
+                felt = lerp(felt, coatTint * .98, belly * .42);
+                felt = lerp(felt, coatTint * .62 + half3(.95, .88, .64) * .38, belly * .58);
+                felt *= 1 - valley * napAmt * belly * .06;
                 felt *= 1 + belly * .04 * sin(p.y * 46.0 + p.x * 9.0);
                 half lock = softNoise(float2(p.x / .048 + p.z / .054, p.y / .050));
                 felt *= 1 + (lock - .5) * .03 * coatFur;
@@ -283,14 +285,14 @@ Shader "Taltalk/Toy"
                 half lumaWing = dot(coatTint, half3(.30,.59,.11));
                 half veinDark = saturate((.74 - lumaWing) / .16);
                 half thin = saturate((lumaWing - .34) / .20) * (1 - veinDark * .70);
-                half rimPass = pow(saturate((edge - .04) / .96), .72);
+                half rimPass = pow(saturate((edge - .10) / .90), .90);
                 half through = saturate(.36 + back * .48 + rimPass * .62) * (1 - veinDark * .40);
                 half wingLit = .52 + .30 * saturate(dot(n, key)) + .16 * saturate(dot(n, fill));
                 half3 leaf = coatTint * wingLit;
                 leaf *= 1 + (grain - .5) * .010 * thin;
                 half3 glowTint = coatTint * half3(1.04, 1.08, .94) + half3(.02, .04, .02);
-                leaf = lerp(leaf, glowTint, through * thin * .94);
-                leaf = lerp(leaf, glowTint, rimPass * (1 - veinDark) * .86);
+                leaf = lerp(leaf, glowTint, through * thin * .78);
+                leaf = lerp(leaf, glowTint, rimPass * (1 - veinDark) * .62);
                 leaf *= 1 - veinDark * .26;
                 leaf += coatTint * pow(saturate(dot(n, key)), 8) * .10 * (1 - veinDark);
                 leaf += glowTint * rimPass * thin * .50;
@@ -308,7 +310,7 @@ Shader "Taltalk/Toy"
                 felt += coatTint * ambient * (.12 - .04 * warmth);
                 // Rim fuzz and a wide sheen. Tight highlights stay on dark face paint only.
                 half fuzzNoise = .86 + .14 * saturate(cover);
-                half fuzz = pow(edge, .92) * (.24 + .34 * saturate(n.y + .22)) * coatMask * fuzzNoise;
+                half fuzz = pow(edge, 1.05) * (.18 + .28 * saturate(n.y + .22)) * coatMask * fuzzNoise;
                 felt += input.tint * half3(.055,.072,.095) * (1 - warmth) * occlusion;
                 half kicker = saturate(dot(n, half3(.56,.66,.38))) * edge;
                 half sheen = pow(saturate(dot(n, normalize(key + view))), 8) * .028;
@@ -559,7 +561,7 @@ Shader "Taltalk/Toy"
                 // Short fringe. A longer shell printed triangle teeth on horns, feet and the crown.
                 // Short fringe long enough to round horns, feet and the crown. A longer shell printed teeth.
                 // Short shell. A longer offset printed thin teeth on horns, feet and the crown.
-                float len = (.0082 + .0026 * strand) * coat * (1 - wing) * (1 - smoothSkin) * (1 - pad) * (1 - chin);
+                float len = (.0064 + .0022 * strand) * coat * (1 - wing) * (1 - smoothSkin) * (1 - pad) * (1 - chin);
                 input.vertex.xyz += input.normal * len;
                 o.pos = UnityObjectToClipPos(input.vertex);
                 o.model = input.vertex.xyz;
@@ -652,14 +654,14 @@ Shader "Taltalk/Toy"
                 leaf += glow * pow(edge, 1.6) * .05 * (1 - vein);
                 // Soft rim. A hard leaf edge read as a flat card in front of the trail.
                 half rim = smoothstep(.04, 1.0, edge);
-                // The blade stays a green leaf. A thin wash let the trail bleach it beige.
-                half alpha = lerp(.34, .14, rim);
-                alpha = lerp(alpha, min(.42, alpha + .03), vein);
+                // Faint translucent leaf. An opaque blade read as a cut card.
+                half alpha = lerp(.52, .28, rim);
+                alpha = lerp(alpha, min(.74, alpha + .06), vein);
                 // Continuous fade across the whole rim. A stepped edge printed dots.
-                alpha = lerp(alpha, .10, rim * rim * (3.0 - 2.0 * rim));
+                alpha = lerp(alpha, .34, rim * rim * (3.0 - 2.0 * rim));
                 // Geometric leaf rim is marked in vertex alpha. A view rim alone left a hard cut.
                 half edgeMark = saturate((.96 - input.mark) / .28);
-                alpha = lerp(alpha, .12, edgeMark * edgeMark);
+                alpha = lerp(alpha, .32, edgeMark * edgeMark);
                 // Premultiply. The stage composite blends One OneMinusSrcAlpha over the trail.
                 return fixed4(leaf * alpha, alpha);
             }
