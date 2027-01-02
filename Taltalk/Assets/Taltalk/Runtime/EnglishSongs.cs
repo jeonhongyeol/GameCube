@@ -49,8 +49,8 @@ namespace Taltalk
                 var badge = Rect(card.transform, "Play song", .04f, .68f, .288f, .969f);
                 ApplyWritingFrame(badge.gameObject.AddComponent<Image>(), WritingTone.Honey);
                 var badgeSeat = badge.gameObject.AddComponent<Shadow>();
-                badgeSeat.effectColor = new Color32(58, 36, 20, 100);
-                badgeSeat.effectDistance = new Vector2(0, -3f);
+                badgeSeat.effectColor = new Color32(42, 24, 12, 188);
+                badgeSeat.effectDistance = new Vector2(2.0f, -12f);
                 var icon = Rect(badge, "Play", .27f, .25f, .76f, .78f).gameObject.AddComponent<WritingIcon>();
                 icon.Symbol = WritingIcon.Kind.Play;
                 icon.color = Wood;
@@ -93,8 +93,11 @@ namespace Taltalk
             fit.aspectRatio = 16f / 9;
             ApplyWritingFrame(frame.gameObject.AddComponent<Image>(), WritingTone.Ivory);
             var frameSeat = frame.gameObject.AddComponent<Shadow>();
-            frameSeat.effectColor = new Color32(58, 36, 20, 110);
-            frameSeat.effectDistance = new Vector2(0, -4f);
+            frameSeat.effectColor = new Color32(42, 24, 12, 210);
+            frameSeat.effectDistance = new Vector2(1.8f, -12f);
+            var frameContact = frame.gameObject.AddComponent<Shadow>();
+            frameContact.effectColor = new Color32(36, 20, 10, 150);
+            frameContact.effectDistance = new Vector2(0.4f, -4f);
             var inset = Rect(frame, "Song scene", .018f, .04f, .982f, .966f);
             inset.gameObject.AddComponent<RectMask2D>();
             var picture = Rect(inset, "Singing picture", 0, 0, 1, 1).gameObject.AddComponent<StoryPainting>();
@@ -109,8 +112,11 @@ namespace Taltalk
             var panel = Rect(page, "Lyrics", .064f, .132f, .936f, .327f);
             ApplyWritingFrame(panel.gameObject.AddComponent<Image>(), WritingTone.Ivory);
             var lyricSeat = panel.gameObject.AddComponent<Shadow>();
-            lyricSeat.effectColor = new Color32(58, 36, 20, 110);
-            lyricSeat.effectDistance = new Vector2(0, -4f);
+            lyricSeat.effectColor = new Color32(42, 24, 12, 210);
+            lyricSeat.effectDistance = new Vector2(1.8f, -12f);
+            var lyricContact = panel.gameObject.AddComponent<Shadow>();
+            lyricContact.effectColor = new Color32(36, 20, 10, 150);
+            lyricContact.effectDistance = new Vector2(0.4f, -4f);
             var lyric = Label(panel, "", 45, .03f, .21f, .97f, .943f, Color.clear);
             lyric.supportRichText = true;
             lyric.color = new Color32(84, 47, 28, 255);

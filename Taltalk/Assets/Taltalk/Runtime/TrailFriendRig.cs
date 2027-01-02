@@ -366,6 +366,8 @@ namespace Taltalk
             // Cream belly and muzzle stay below near-white. Only catchlights are skipped.
             if (peak < 52 || low > 246) return false;
             if (skipLeaf && LeafPaint(paint)) return false;
+            // Cream horns stay the photographed cream. A coat tuft speckled them gray.
+            if (paint.r > 220 && paint.g > 190 && paint.b > 140 && paint.r > paint.b + 40) return false;
             // Cheek blush is darker than a pink body coat, so pink friends keep their fur.
             bool blush = paint.r > paint.g + 28 && paint.r > paint.b + 32 && Mathf.Abs(paint.g - paint.b) < 36 && paint.g < 148;
             return !blush;
@@ -432,17 +434,17 @@ namespace Taltalk
                 if (positions.Count + 3 > 65535) break;
                 float luma = (paint.r * .30f + paint.g * .59f + paint.b * .11f) / 255f;
                 // Cream belly, muzzle and paw pads grow a little longer so they read as fluff.
-                float fluff = luma > .78f && paint.r > paint.b + 12 ? 1.12f : 1f;
+                float fluff = luma > .78f && paint.r > paint.b + 12 ? 1.04f : 1f;
                 // Short coat tips. Long cards read as spikes once the quiz shrinks the friend.
-                // Quiz scale needs a readable fringe. These stay short enough not to read as spikes.
+                // Wide blunt cards keep a round outline. A narrow tip printed a sawtooth.
                 float len = silhouette
-                    ? ((face ? .022f : .028f) + .006f * Next()) * fluff
-                    : ((face ? .016f : .020f) + .005f * Next()) * fluff;
-                float wide = silhouette ? (face ? .0300f : .0360f) : (face ? .0220f : .0240f);
+                    ? ((face ? .0046f : .0054f) + .0012f * Next()) * fluff
+                    : ((face ? .0048f : .0056f) + .0012f * Next()) * fluff;
+                float wide = silhouette ? (face ? .050f : .058f) : (face ? .034f : .038f);
                 Vector3 root = positions[i] - n * .0008f;
                 // Root and tip stay close to the coat colour so the fringe does not hatch.
                 Color32 rootPaint = Shade(paint, .97f);
-                Color32 tipPaint = Shade(paint, 1.08f);
+                Color32 tipPaint = Shade(paint, 1.03f);
                 float lift = len * (.78f + .14f * Next());
                 Vector3 tip = root + n * lift + comb * (len * .16f)
                     + side * ((Next() - .5f) * .010f);

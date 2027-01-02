@@ -250,8 +250,8 @@ namespace Taltalk
             ApplyWoodSurface(plate, Cream);
             // A cream chip on a painted trail otherwise sits flat against the photograph.
             var seat = plate.gameObject.AddComponent<Shadow>();
-            seat.effectColor = new Color32(58, 36, 20, 110);
-            seat.effectDistance = new Vector2(0, -4f);
+            seat.effectColor = new Color32(42, 24, 12, 188);
+            seat.effectDistance = new Vector2(2.2f, -13f);
             return label;
         }
 

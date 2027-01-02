@@ -175,8 +175,8 @@ namespace Taltalk
                     i == 1 ? new Color32(129, 62, 18, 255) : new Color32(122, 42, 69, 255);
                 outline.effectDistance = new Vector2(2.3f, -2.3f);
                 var drop = choice.gameObject.AddComponent<Shadow>();
-                drop.effectColor = new Color32(62, 32, 24, 145);
-                drop.effectDistance = new Vector2(0, -4.0f);
+                drop.effectColor = new Color32(42, 24, 12, 176);
+                drop.effectDistance = new Vector2(0.6f, -8.0f);
                 var hit = choice.transform.parent.GetComponent<Image>();
                 hit.raycastTarget = true;
                 hit.canvasRenderer.cullTransparentMesh = false;
@@ -454,8 +454,8 @@ namespace Taltalk
             ApplyWritingFrame(card.gameObject.AddComponent<Image>(), WritingTone.Ivory);
             card.GetComponent<Image>().raycastTarget = false;
             var cardSeat = card.gameObject.AddComponent<Shadow>();
-            cardSeat.effectColor = new Color32(58, 36, 20, 110);
-            cardSeat.effectDistance = new Vector2(0, -4f);
+            cardSeat.effectColor = new Color32(42, 24, 12, 188);
+            cardSeat.effectDistance = new Vector2(2.2f, -13f);
             var slot = Rect(card, "Picture", .10f, .13f, .90f, .91f);
             var texture = PictureArt.Load(cue);
             if (texture == null)
@@ -495,8 +495,8 @@ namespace Taltalk
             ApplyWritingFrame(equationPlate.gameObject.AddComponent<Image>(), WritingTone.Ivory);
             equationPlate.GetComponent<Image>().raycastTarget = false;
             var equationSeat = equationPlate.gameObject.AddComponent<Shadow>();
-            equationSeat.effectColor = new Color32(58, 36, 20, 110);
-            equationSeat.effectDistance = new Vector2(0, -4f);
+            equationSeat.effectColor = new Color32(42, 24, 12, 188);
+            equationSeat.effectDistance = new Vector2(2.2f, -13f);
             StoryHeading($"{exercise.Left} {(remove ? "−" : "+")} {exercise.Right} = ?", .380f, .680f, .872f, .800f, size: 40);
             string initial = remove ? $"블록 {exercise.Right}개를 덜어 봐!" : $"블록 {exercise.Right}개를 더 담아 봐!";
             Text hint = StoryPrompt(initial);
@@ -647,8 +647,8 @@ namespace Taltalk
             ApplyWritingFrame(comparePlate.gameObject.AddComponent<Image>(), WritingTone.Ivory);
             comparePlate.GetComponent<Image>().raycastTarget = false;
             var compareSeat = comparePlate.gameObject.AddComponent<Shadow>();
-            compareSeat.effectColor = new Color32(58, 36, 20, 110);
-            compareSeat.effectDistance = new Vector2(0, -4f);
+            compareSeat.effectColor = new Color32(42, 24, 12, 188);
+            compareSeat.effectDistance = new Vector2(2.2f, -13f);
             StoryHeading(comparison, .380f, .680f, .872f, .800f, size: 37);
             CreateStage("CreekClean");
             GuideToward(Rect(page, "Compare choices cue", .609f, .265f, .609f, .265f));

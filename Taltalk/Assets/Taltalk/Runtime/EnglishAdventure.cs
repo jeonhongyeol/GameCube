@@ -77,8 +77,8 @@ namespace Taltalk
                 ApplyWritingFrame(face, i == 0 ? WritingTone.Aqua : WritingTone.Honey);
                 face.raycastTarget = false;
                 var tileSeat = tile.gameObject.AddComponent<Shadow>();
-                tileSeat.effectColor = new Color32(58, 36, 20, 110);
-                tileSeat.effectDistance = new Vector2(0, -4f);
+                tileSeat.effectColor = new Color32(42, 24, 12, 188);
+                tileSeat.effectDistance = new Vector2(2.2f, -13f);
                 Color ink = i == 0 ? new Color32(24, 75, 106, 255) : new Color32(128, 61, 25, 255);
                 var glyph = Label(tile, pair[i].ToString(), 92, .06f, .235f, .94f, .948f, Color.clear);
                 glyph.fontStyle = FontStyle.Bold;
@@ -110,8 +110,8 @@ namespace Taltalk
             ApplyWritingFrame(badgeFrame, WritingTone.Honey);
             badgeFrame.raycastTarget = false;
             var badgeSeat = badge.gameObject.AddComponent<Shadow>();
-            badgeSeat.effectColor = new Color32(58, 36, 20, 100);
-            badgeSeat.effectDistance = new Vector2(0, -3f);
+            badgeSeat.effectColor = new Color32(42, 24, 12, 188);
+            badgeSeat.effectDistance = new Vector2(2.0f, -12f);
             var speaker = Rect(badge, "Speaker", .10f, .18f, .90f, .86f).gameObject.AddComponent<WritingIcon>();
             speaker.Symbol = WritingIcon.Kind.Sound;
             speaker.color = new Color32(137, 83, 44, 255);

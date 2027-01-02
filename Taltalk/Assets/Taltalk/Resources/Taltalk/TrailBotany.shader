@@ -56,7 +56,7 @@ Shader "Taltalk/TrailBotany"
                 if (i.uv.x > 1.2)
                 {
                     // Dusty areole sits in the same desert light as the photographed stem.
-                    half3 hair = half3(.56, .54, .36) * i.light.rgb;
+                    half3 hair = half3(.62, .60, .40) * i.light.rgb;
                     return fixed4(lerp(hair, _Mist, i.light.a), 1);
                 }
                 // Full-stem wrap. The old atlas stamp crushed ridge spines into ticks.
@@ -87,15 +87,16 @@ Shader "Taltalk/TrailBotany"
                 albedo *= 1 - bark * .08;
                 // The wrap already carries photographed ridge light. A second crush sank the stem below the vista.
                 half groove = saturate((.42 - texel.g) * 1.8 + (.34 - texel.b));
-                albedo *= 1 - cactus * groove * .10;
+                // Photographed grooves already darken. A second crush hid the vista ribs.
+                albedo *= 1 - cactus * groove * .06;
                 half luma = (texel.r + texel.g + texel.b) * .333;
                 // The wrap carries flesh and ribs. Spine cards supply the pale areole clusters.
                 half spine = saturate((luma - .52) * 1.8) * saturate((texel.r - texel.b) * 1.2) * cactus;
                 albedo = lerp(albedo, albedo * half3(.94, .95, .90) + half3(.010, .012, .006), spine * .28);
-                // Dusty sunlit olive. Red stays beside green so the stem is not forest flesh.
-                albedo = lerp(albedo, albedo * half3(1.02, 1.03, .96) + half3(.006, .010, .003), cactus * (1 - groove) * .18);
-                // Keep the photographed contrast and the vista brightness.
-                albedo *= lerp(1, 1.00, cactus);
+                // Vista trunks are dusty olive. A lime stem sat off that light.
+                albedo = lerp(albedo, albedo * half3(.94, 1.00, .90) + half3(.004, .004, .002), cactus * (1 - groove) * .52);
+                // Keep the photographed contrast and the vista brightness near 67.
+                albedo *= lerp(1, .94, cactus);
                 albedo = max(albedo, cactus * half3(.24, .24, .14));
                 // Fly-agaric caps stay matte. View wrap and a bright texel otherwise read as plastic.
                 half cap = saturate((texel.r - texel.g - .12) * 2.4) * saturate(texel.r - .28);
@@ -144,7 +145,7 @@ Shader "Taltalk/TrailBotany"
             {
                 FringeOut o;
                 #if defined(CACTUS_SKIN)
-                float crest = v.uv.x > 1.2 ? 0 : pow(saturate(cos(v.uv.x * 12.0 * 6.2831853)), 4.0);
+                float crest = v.uv.x > 1.2 ? 0 : pow(saturate(cos(v.uv.x * 16.0 * 6.2831853)), 4.0);
                 // Sparse silhouette dust. A regular crest lift reprints the ridge dashes.
                 float broken = step(.62, frac(sin(dot(v.vertex.xy, float2(12.7, 8.3))) * 43758.5453));
                 v.vertex.xyz += normalize(v.normal) * (.006 * crest * broken);

@@ -145,8 +145,8 @@ namespace Taltalk
             ApplyWritingFrame(titlePlate.gameObject.AddComponent<Image>(), WritingTone.Ivory);
             titlePlate.GetComponent<Image>().raycastTarget = false;
             var homeSeat = titlePlate.gameObject.AddComponent<Shadow>();
-            homeSeat.effectColor = new Color32(58, 36, 20, 110);
-            homeSeat.effectDistance = new Vector2(0, -4f);
+            homeSeat.effectColor = new Color32(42, 24, 12, 188);
+            homeSeat.effectDistance = new Vector2(2.2f, -13f);
             StoryHeading(title, heading.Left + .018f, heading.Bottom + .012f, heading.Right - .018f, heading.Top - .008f, size: 46);
             var stars = hub.Stars;
             JourneyBadge(stars.Left, stars.Bottom, stars.Right, stars.Top, openClaw: true);
@@ -178,8 +178,8 @@ namespace Taltalk
             ApplyWritingFrame(face, WritingTone.Honey);
             face.raycastTarget = openClaw;
             var badgeSeat = badge.gameObject.AddComponent<Shadow>();
-            badgeSeat.effectColor = new Color32(58, 36, 20, 110);
-            badgeSeat.effectDistance = new Vector2(0, -4f);
+            badgeSeat.effectColor = new Color32(42, 24, 12, 188);
+            badgeSeat.effectDistance = new Vector2(2.2f, -13f);
             if (openClaw)
             {
                 var entry = badge.gameObject.AddComponent<Button>();
@@ -204,6 +204,13 @@ namespace Taltalk
             var surface = frame.gameObject.AddComponent<JourneyFrame>();
             surface.color = border;
             surface.raycastTarget = false;
+            // The painted grove left the card sitting flat. A contact shadow seats the plate.
+            var cardSeat = frame.gameObject.AddComponent<Shadow>();
+            cardSeat.effectColor = new Color32(42, 24, 12, 196);
+            cardSeat.effectDistance = new Vector2(1.8f, -12f);
+            var cardContact = frame.gameObject.AddComponent<Shadow>();
+            cardContact.effectColor = new Color32(36, 20, 10, 150);
+            cardContact.effectDistance = new Vector2(0.4f, -4f);
             var art = Rect(frame, "World", .025f, .028f, .975f, .972f).gameObject.AddComponent<FittedArtwork>();
             art.texture = SceneArt(background);
             art.Fill = true;
@@ -224,8 +231,8 @@ namespace Taltalk
             ApplyWritingFrame(sign, WritingTone.Honey);
             sign.raycastTarget = false;
             var signSeat = signRect.gameObject.AddComponent<Shadow>();
-            signSeat.effectColor = new Color32(58, 36, 20, 110);
-            signSeat.effectDistance = new Vector2(0, -4f);
+            signSeat.effectColor = new Color32(42, 24, 12, 188);
+            signSeat.effectDistance = new Vector2(2.2f, -13f);
             var label = Label(sign.transform, title, nameplate.HasValue ? 23 : 25, .028f, .11f, .972f, .97f, Color.clear);
             StyleMenuText(label);
         }
@@ -285,8 +292,8 @@ namespace Taltalk
             ApplyWritingFrame(titlePlate.gameObject.AddComponent<Image>(), WritingTone.Ivory);
             titlePlate.GetComponent<Image>().raycastTarget = false;
             var mathSeat = titlePlate.gameObject.AddComponent<Shadow>();
-            mathSeat.effectColor = new Color32(58, 36, 20, 110);
-            mathSeat.effectDistance = new Vector2(0, -4f);
+            mathSeat.effectColor = new Color32(42, 24, 12, 188);
+            mathSeat.effectDistance = new Vector2(2.2f, -13f);
             StoryHeading("수학 탐험", .368f, .835f, .932f, .962f, size: 44);
             var fruit = WritingButton(page, "과일 세기", .37f, .49f, .63f, .64f, WritingTone.Leaf,
                 () => StartWorld(LessonMode.Counting), 31, WritingIcon.Kind.Number);
@@ -549,8 +556,8 @@ namespace Taltalk
             ApplyWritingFrame(plateImage, WritingTone.Ivory);
             plateImage.raycastTarget = false;
             var seat = plate.gameObject.AddComponent<Shadow>();
-            seat.effectColor = new Color32(58, 36, 20, 110);
-            seat.effectDistance = new Vector2(0, -4f);
+            seat.effectColor = new Color32(42, 24, 12, 188);
+            seat.effectDistance = new Vector2(2.2f, -13f);
             StoryHeading(title, l + .016f, b + .008f, r - .016f, t - .006f, size: size);
         }
 

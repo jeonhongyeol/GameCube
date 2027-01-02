@@ -220,8 +220,11 @@ namespace Taltalk
             var panel = Rect(page, "Prize modal", .12f, .042f, .88f, .958f).gameObject.AddComponent<Image>();
             ApplyWritingFrame(panel, WritingTone.Paper);
             var prizeSeat = panel.gameObject.AddComponent<Shadow>();
-            prizeSeat.effectColor = new Color32(58, 36, 20, 120);
-            prizeSeat.effectDistance = new Vector2(0, -5f);
+            prizeSeat.effectColor = new Color32(42, 24, 12, 210);
+            prizeSeat.effectDistance = new Vector2(1.6f, -12f);
+            var prizeContact = panel.gameObject.AddComponent<Shadow>();
+            prizeContact.effectColor = new Color32(36, 20, 10, 150);
+            prizeContact.effectDistance = new Vector2(0.4f, -4f);
             var title = ClawLayout.PrizePopup[1];
             PlacePlaque(title, (fresh ? "새 인형!  " : "또 만났어요!  ") + card.Name + " · " + look.RarityName, 26, Gold);
             var area = ClawLayout.PrizePopup[0];
@@ -262,8 +265,8 @@ namespace Taltalk
             var border = frame.gameObject.AddComponent<Image>();
             ApplyWritingFrame(border, WritingTone.Paper);
             var cardSeat = frame.gameObject.AddComponent<Shadow>();
-            cardSeat.effectColor = new Color32(58, 36, 20, 120);
-            cardSeat.effectDistance = new Vector2(0, -5f);
+            cardSeat.effectColor = new Color32(42, 24, 12, 196);
+            cardSeat.effectDistance = new Vector2(0.4f, -8f);
             var face = Rect(frame, "Card face", .03f, .03f, .97f, .97f);
             var ribbon = Rect(face, "Grade ribbon", .08f, .864f, .92f, .872f).gameObject.AddComponent<Image>();
             ribbon.color = GradeColor(look.Rarity);

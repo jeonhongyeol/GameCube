@@ -174,7 +174,14 @@ namespace Taltalk
                 var status = Label(card, cleared ? "완료" : canEnter ? "열림" : "잠김", 21,
                     .29f, .833f, .71f, 1, Cream);
                 status.fontStyle = FontStyle.Bold;
-                ApplyWoodSurface(status.transform.parent.GetComponent<Image>(), cleared ? Green : canEnter ? Gold : Cream);
+                var statusPlate = status.transform.parent.GetComponent<Image>();
+                ApplyWoodSurface(statusPlate, cleared ? Green : canEnter ? Gold : Cream);
+                var statusSeat = statusPlate.gameObject.AddComponent<Shadow>();
+                statusSeat.effectColor = new Color32(42, 24, 12, 210);
+                statusSeat.effectDistance = new Vector2(1.8f, -12f);
+                var statusContact = statusPlate.gameObject.AddComponent<Shadow>();
+                statusContact.effectColor = new Color32(36, 20, 10, 150);
+                statusContact.effectDistance = new Vector2(0.4f, -4f);
                 if (first == null) first = enter;
                 if (i < 3 && recommended == null && canEnter && !cleared) recommended = enter;
                 unlocked &= cleared;

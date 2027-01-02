@@ -78,8 +78,8 @@ namespace Taltalk
                 var level = Rect(button.transform, "Reading level", .035f, .72f, .344f, .966f);
                 ApplyWritingFrame(level.gameObject.AddComponent<Image>(), book.Level == 1 ? WritingTone.Leaf : WritingTone.Honey);
                 var levelSeat = level.gameObject.AddComponent<Shadow>();
-                levelSeat.effectColor = new Color32(58, 36, 20, 100);
-                levelSeat.effectDistance = new Vector2(0, -3f);
+                levelSeat.effectColor = new Color32(42, 24, 12, 188);
+                levelSeat.effectDistance = new Vector2(2.0f, -12f);
                 Label(level, $"{book.Level}단계", 18, .03f, .10f, .97f, .94f, Color.clear).fontStyle = FontStyle.Bold;
                 bool earned = PlayerPrefs.GetInt(book.AwardKey, 0) == 1;
                 if (earned)
@@ -167,8 +167,11 @@ namespace Taltalk
             fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             ApplyWritingFrame(frame.gameObject.AddComponent<Image>(), WritingTone.Ivory);
             var frameSeat = frame.gameObject.AddComponent<Shadow>();
-            frameSeat.effectColor = new Color32(58, 36, 20, 110);
-            frameSeat.effectDistance = new Vector2(0, -4f);
+            frameSeat.effectColor = new Color32(42, 24, 12, 210);
+            frameSeat.effectDistance = new Vector2(1.8f, -12f);
+            var frameContact = frame.gameObject.AddComponent<Shadow>();
+            frameContact.effectColor = new Color32(36, 20, 10, 150);
+            frameContact.effectDistance = new Vector2(0.4f, -4f);
             var spread = Rect(frame, "Illustration", .017f, .039f, .983f, .973f);
             spread.gameObject.AddComponent<RectMask2D>();
             var painting = Rect(spread, "Story picture", 0, 0, 1, 1).gameObject.AddComponent<StoryPainting>();
@@ -198,8 +201,11 @@ namespace Taltalk
             var panel = Rect(page, "Listening caption", .064f, .132f, .936f, .274f);
             ApplyWritingFrame(panel.gameObject.AddComponent<Image>(), WritingTone.Ivory);
             var captionSeat = panel.gameObject.AddComponent<Shadow>();
-            captionSeat.effectColor = new Color32(58, 36, 20, 110);
-            captionSeat.effectDistance = new Vector2(0, -4f);
+            captionSeat.effectColor = new Color32(42, 24, 12, 210);
+            captionSeat.effectDistance = new Vector2(1.8f, -12f);
+            var captionContact = panel.gameObject.AddComponent<Shadow>();
+            captionContact.effectColor = new Color32(36, 20, 10, 150);
+            captionContact.effectDistance = new Vector2(0.4f, -4f);
             var subtitle = Label(panel, "", 38, .03f, .22f, .97f, .95f, Color.clear);
             subtitle.supportRichText = true;
             subtitle.color = new Color32(84, 47, 28, 255);
@@ -275,8 +281,8 @@ namespace Taltalk
             var headingChip = Rect(review, "Vocabulary title", 0, 0, .268f, 1);
             ApplyWritingFrame(headingChip.gameObject.AddComponent<Image>(), WritingTone.Honey);
             var chipSeat = headingChip.gameObject.AddComponent<Shadow>();
-            chipSeat.effectColor = new Color32(58, 36, 20, 110);
-            chipSeat.effectDistance = new Vector2(0, -4f);
+            chipSeat.effectColor = new Color32(42, 24, 12, 188);
+            chipSeat.effectDistance = new Vector2(2.2f, -13f);
             Label(headingChip, "오늘의 단어", 21, .03f, .095f, .97f, .94f, Color.clear).fontStyle = FontStyle.Bold;
             var chips = new Button[2];
             for (int n = 0; n < chips.Length; n++)

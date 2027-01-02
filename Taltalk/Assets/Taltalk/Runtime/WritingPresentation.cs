@@ -128,8 +128,11 @@ namespace Taltalk
             button.onClick.AddListener(action);
             // Photoreal backdrops leave a flat plate. A short contact shadow seats the button.
             var seat = shell.gameObject.AddComponent<Shadow>();
-            seat.effectColor = new Color32(58, 36, 20, 120);
-            seat.effectDistance = new Vector2(0, -5f);
+            seat.effectColor = new Color32(28, 14, 6, 236);
+            seat.effectDistance = new Vector2(3.2f, -24f);
+            var contact = shell.gameObject.AddComponent<Shadow>();
+            contact.effectColor = new Color32(16, 8, 4, 236);
+            contact.effectDistance = new Vector2(0.6f, -10f);
             if (!ReduceMotion) shell.gameObject.AddComponent<WoodButtonFeedback>();
             AccessibilityName(button, caption);
             return button;
@@ -155,8 +158,11 @@ namespace Taltalk
             var speech = Rect(page, "Companion speech", .023f, .716f, .348f, .840f);
             var surface = speech.gameObject.AddComponent<StorySpeech>();
             var speechSeat = speech.gameObject.AddComponent<Shadow>();
-            speechSeat.effectColor = new Color32(58, 36, 20, 100);
-            speechSeat.effectDistance = new Vector2(0, -4f);
+            speechSeat.effectColor = new Color32(42, 24, 12, 204);
+            speechSeat.effectDistance = new Vector2(1.6f, -11f);
+            var speechContact = speech.gameObject.AddComponent<Shadow>();
+            speechContact.effectColor = new Color32(36, 20, 10, 150);
+            speechContact.effectDistance = new Vector2(0.4f, -4f);
             var button = speech.gameObject.AddComponent<Button>();
             button.targetGraphic = surface;
             button.transition = Selectable.Transition.None;
@@ -184,10 +190,10 @@ namespace Taltalk
             mesh.Clear();
             Rect box = rectTransform.rect;
             float radius = Mathf.Min(box.width, box.height) * .088f;
-            StrokePad.Box(mesh, new Rect(box.x - 6, box.y - 13, box.width + 12, box.height + 11),
-                radius + 6, new Color32(53, 36, 25, 32));
-            StrokePad.Box(mesh, new Rect(box.x - 3, box.y - 7, box.width + 6, box.height + 6),
-                radius + 2, new Color32(62, 42, 26, 56));
+            StrokePad.Box(mesh, new Rect(box.x - 8, box.y - 16, box.width + 16, box.height + 14),
+                radius + 8, new Color32(53, 36, 25, 48));
+            StrokePad.Box(mesh, new Rect(box.x - 4, box.y - 9, box.width + 8, box.height + 8),
+                radius + 3, new Color32(62, 42, 26, 78));
             StrokePad.Box(mesh, new Rect(box.x - 2, box.y - 3, box.width + 4, box.height + 5),
                 radius + 2, new Color32(169, 114, 62, 255), new Color32(138, 86, 43, 255));
             // Rounded maple lip, honey bevel and a recessed edge against the painting.
