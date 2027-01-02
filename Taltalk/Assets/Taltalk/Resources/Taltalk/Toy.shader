@@ -260,9 +260,9 @@ Shader "Taltalk/Toy"
                 half coatFur = fade * coatMask * (1 - wingPaint);
                 half valley = saturate(1.0 - cover);
                 half napAmt = coatFur * lerp(1.0, 1.22, belly);
-                felt *= 1 - valley * napAmt * .32;
-                felt *= 1 + (cover - .50) * napAmt * .34;
-                felt += coatTint * tips * cover * napAmt * .16;
+                felt *= 1 - valley * napAmt * .42;
+                felt *= 1 + (cover - .50) * napAmt * .46;
+                felt += coatTint * tips * cover * napAmt * .22;
                 // Cream feathers into the nap. A hard belly mix printed a pale panel.
                 felt = lerp(felt, coatTint * .98, belly * .42);
                 felt = lerp(felt, coatTint * .62 + half3(.95, .88, .64) * .38, belly * .58);
@@ -289,11 +289,11 @@ Shader "Taltalk/Toy"
                 half through = saturate(.36 + back * .48 + rimPass * .62) * (1 - veinDark * .40);
                 half wingLit = .52 + .30 * saturate(dot(n, key)) + .16 * saturate(dot(n, fill));
                 half3 leaf = coatTint * wingLit;
-                leaf *= 1 + (grain - .5) * .010 * thin;
+                leaf *= 1 + (grain - .5) * .046 * thin;
                 half3 glowTint = coatTint * half3(1.04, 1.08, .94) + half3(.02, .04, .02);
                 leaf = lerp(leaf, glowTint, through * thin * .78);
                 leaf = lerp(leaf, glowTint, rimPass * (1 - veinDark) * .62);
-                leaf *= 1 - veinDark * .26;
+                leaf *= 1 - veinDark * .38;
                 leaf += coatTint * pow(saturate(dot(n, key)), 8) * .10 * (1 - veinDark);
                 leaf += glowTint * rimPass * thin * .50;
                 felt = lerp(felt, leaf, wing);

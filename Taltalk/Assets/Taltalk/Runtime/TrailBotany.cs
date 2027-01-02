@@ -397,7 +397,7 @@ namespace Taltalk
                 // Vista areoles are short dusty tufts standing on the ridge, not pale dots or dashes.
                 Color hair = Color.Lerp(flesh, new Color(.36f, .35f, .20f), .62f);
                 Color tipHair = Color.Lerp(hair, new Color(.44f, .42f, .24f), .22f);
-                int hairs = high ? 3 + (int)(Range(0f, 2f)) : 3;
+                int hairs = high ? 4 + (int)(Range(0f, 1.2f)) : 4;
                 Vector3 seat = root + along * Range(-.0064f, .0064f) + side * Range(-.0036f, .0036f);
                 // Thin photographed needles. A wide triangle printed pale teeth on the outline.
                 float wide = high ? .0024f : .0018f;
@@ -406,7 +406,7 @@ namespace Taltalk
                 {
                     float fan = (h - (hairs - 1) * .5f) * .34f + Range(-.28f, .28f);
                     // Short ridge tuft, long enough to read on the photographed rib.
-                    float reach = Range(high ? .012f : .009f, high ? .018f : .014f);
+                    float reach = Range(high ? .014f : .010f, high ? .020f : .016f);
                     Vector3 origin = seat + side * fan * .0022f + along * Range(-.0024f, .0024f) + lift;
                     Vector3 tip = origin + radial * reach * .92f + along * reach * .18f + side * fan * .0034f;
                     int first = cactusPoints.Count;
@@ -844,7 +844,7 @@ namespace Taltalk
                 // Photo ribs carry the arm. A deep flute reprinted a smooth striped pipe.
                 // Outline ribs need a visible scallop. A 0.58 flute printed a gear; a shallow flute left a tube.
                 // Outline ribs need a visible scallop. A 0.48 flute printed saw teeth.
-                float fluteAmp = .32f;
+                float fluteAmp = .40f;
                 int ribs = 16;
                 // Keep the photographed face toward the trail camera. A free phase spun a join onto the arm.
                 float phase = .40f;
@@ -888,7 +888,7 @@ namespace Taltalk
                         // Outline scallop stays readable at trail size. A shallow flute left a smooth tube.
                         float crest = Mathf.Max(wave, geo);
                         // Gentle outline ribs. A 0.62 scallop still printed saw teeth.
-                        flute = flute * (.55f + .22f * geo) + .30f * sil * (crest - .40f);
+                        flute = flute * (.62f + .24f * geo) + .40f * sil * (crest - .36f);
                         flute = FaceGroove(flute, radial, axis);
                         float sun = Mathf.Clamp01(.52f - radial.x * .58f + radial.y * .46f - radial.z * .22f);
                         float ridge = Mathf.Clamp01(flute / Mathf.Max(fluteHere, .001f));
@@ -922,7 +922,7 @@ namespace Taltalk
                             float midGeo = .5f + .5f * Mathf.Sin(ribs * angle + phase + midV * 5.4f);
                             float midFlute = fluteAmp * (.84f + .24f * Mathf.Sin(midV * 8.1f + phase)) * Mathf.Max(wave, 0f);
                             float midCrest = Mathf.Max(wave, midGeo);
-                            midFlute = midFlute * (.55f + .22f * midGeo) + .30f * sil * (midCrest - .40f);
+                            midFlute = midFlute * (.62f + .24f * midGeo) + .40f * sil * (midCrest - .36f);
                             midFlute = FaceGroove(midFlute, radial, axis);
                             SpineCluster(mid + radial * (midRadius * (1f + midFlute)), radial, axis, bend * v, tint);
                         }
@@ -996,10 +996,10 @@ namespace Taltalk
                 // Match the photographed cluster. A short card stretched the petals into a pink band.
                 // Trail size hid the earlier card. Match the vista cluster: most of the crown, still on the dome.
                 // Keep the photographed cluster aspect. A short card squashed the petal ridges.
-                float halfW = radius * .78f;
+                float halfW = radius * .96f;
                 float halfH = (2f * halfW) / 1.52f;
-                // Seat the petals on the dome face. A card above the crown floated off the saguaro.
-                Vector3 seat = peak + cam * (radius * .50f) + up * (-radius * .16f);
+                // Seat the petal cluster on the dome face. A small card read as a pink lid.
+                Vector3 seat = peak + cam * (radius * .46f) + up * (-radius * .08f);
                 Color petal = Color.white;
                 int first = cactusPoints.Count;
                 SkinVertexMapped(seat - right * halfW - up * halfH * .55f, 3.0f, 0f, petal, bend);

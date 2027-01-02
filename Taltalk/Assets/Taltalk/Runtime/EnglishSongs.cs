@@ -97,7 +97,7 @@ namespace Taltalk
             ApplyWritingFrame(frame.gameObject.AddComponent<Image>(), WritingTone.Ivory);
             var frameSeat = frame.gameObject.AddComponent<Shadow>();
             frameSeat.effectColor = new Color32(42, 24, 12, 210);
-            frameSeat.effectDistance = new Vector2(7.2f, -40f);
+            frameSeat.effectDistance = new Vector2(9.0f, -52f);
             var frameContact = frame.gameObject.AddComponent<Shadow>();
             frameContact.effectColor = new Color32(36, 20, 10, 150);
             frameContact.effectDistance = new Vector2(0.8f, -9f);

@@ -82,10 +82,10 @@ def sculpt(name, folder):
             if py < .042 or (bone == 0 and py > .74): continue
             if bone == 1 and pz < -.28:
                 # Keep eyelids, lips and blush clean throughout their animation.
-                eye = .210 if name == 'Owl' else (.188 if name == 'Dragonling' else .152)
+                eye = .210 if name == 'Owl' else (.220 if name == 'Dragonling' else .158)
                 if ((abs(px)-.250)/eye)**2+((py-1.164)/(eye+.028))**2 < 1: continue
                 if abs(px)<.070 and .955<py<1.055: continue
-                if name=='Dragonling' and abs(px)<.115 and .900<py<1.055: continue
+                if name=='Dragonling' and abs(px)<.130 and .840<py<1.055: continue
                 if abs(abs(px)-.407)<.062 and abs(py-1.015)<.040: continue
             if name in ('Dragonling', 'MintBat') and abs(px) > .50 and .46 < py < 1.24 and pz > .02:
                 continue
@@ -112,24 +112,25 @@ def sculpt(name, folder):
             if edge >= .12 or ny <= -.12:
                 # Short overlapping cards. A tall tip printed a thin sawtooth; a flat card left a hard rim.
                 # Short overlapping cards. Tall tips printed teeth; flat cards left a hard rim.
-                rise *= .07 * groom.uniform(.86, 1.06)
-                half *= 3.40
-                sweep *= .04
+                # Short fringe, not a flat card. The earlier .07 rise left a smooth toy outline.
+                rise *= .16 * groom.uniform(.86, 1.06)
+                half *= 2.70
+                sweep *= .08
             elif bone in (4, 5) or (name == 'Dragonling' and py > 1.52):
                 # Horns, feet and the crown keep a round fur rim, not a hard disk.
-                rise *= .06 * groom.uniform(.86, 1.06)
-                half *= 3.20
-                sweep *= .04
+                rise *= .14 * groom.uniform(.86, 1.06)
+                half *= 2.60
+                sweep *= .08
             elif nz < -.34 and bone in (0, 1):
-                # Front nap stays in the coat. Raised cards printed scratches across the face.
-                rise *= .34
-                sweep *= .28
-                half *= 1.8
+                # Front nap stays short. A taller card printed scratches across the face.
+                rise *= .46
+                sweep *= .34
+                half *= 1.55
             # Short cream pile on the horn rim. Skipping every cream card left a smooth toy horn.
             if name == 'Dragonling' and rgb[0] > 220 and rgb[1] > 190 and rgb[2] > 140:
-                rise *= .12
-                half *= 1.8
-                sweep *= .05
+                rise *= .22
+                half *= 1.6
+                sweep *= .08
             shade = groom.uniform(.995,1.005)
             first = len(vertices)
             for width,up,bend,gain in ((-half,-.002,0,.999),(half,-.002,0,.999),(0,rise,sweep,1.001)):
@@ -333,7 +334,7 @@ def sculpt(name, folder):
                     spoke = abs(abs(across) - target)
                     fade = math.sin(min(1.0, max(0.0, t)) * math.pi) ** .42
                     side_v = max(side_v, math.exp(-(spoke / span) ** 2) * fade)
-                vein_w = min(1.0, mid * .38 + side_v * .22)
+                vein_w = min(1.0, mid * .72 + side_v * .48)
                 margin = max(0.0, abs(across) - .56) / .44
                 margin = max(margin, max(0.0, u - .72) / .28)
                 margin *= .28 + .50 * math.sin(min(1.0, max(0.0, (u - .02) / .96)) * math.pi)
@@ -341,10 +342,10 @@ def sculpt(name, folder):
                 # Veins stop before the rim so the leaf edge stays a soft sheet.
                 vein_w *= 1.0 - margin * .92
                 # Blade stays a leaf green. The rim lightens so transmission can read.
-                blade = [min(228, base[k] + (10 if k == 1 else 8 if k == 0 else 2)) for k in range(3)]
-                tint = bytes(min(242, max(0, round(
-                    blade[k] * (1.0 - .34 * vein_w) + rib[k] * (.34 * vein_w)
-                    + (min(246, glow[k] + 16) - blade[k]) * (1.15 * margin) * (1.0 - .12 * vein_w)
+                blade = [min(236, base[k] + (18 if k == 1 else 14 if k == 0 else 6)) for k in range(3)]
+                tint = bytes(min(246, max(0, round(
+                    blade[k] * (1.0 - .62 * vein_w) + rib[k] * (.62 * vein_w)
+                    + (min(248, glow[k] + 22) - blade[k]) * (1.35 * margin) * (1.0 - .10 * vein_w)
                 ))) for k in range(3))
                 # Cup and bow so the blade shades as a curved leaf, not a flat sheet.
                 cup = (across * across) * .28
@@ -421,16 +422,19 @@ def sculpt(name, folder):
     def leaf_fan(bone, color, vein, side):
         # Two round leaves beside the head. All vertices stay on the wing joint.
         for ang, cx, cy, cz, length, width in (
-            (34, .36, 1.12, -.08, .84, .42),
-            (-24, .38, .80, -.05, .76, .38),
+            (38, .38, 1.14, -.08, .92, .46),
+            (-28, .40, .78, -.05, .84, .42),
         ):
             leaf_sheet(bone, color, vein, side, cx, cy, cz, length, width, ang)
     ink='301826'
     blush='f0a4a6'
-    oval(0,body,0,.51,0,.461,.496,.409,0,.12,16,density=1280)
+    # LionCub is already near the vertex cap. Other friends get a rounder body so the outline is not a facet.
+    body_rings = 16 if name == 'LionCub' else 18
+    head_rings = 22 if name == 'LionCub' else 26
+    oval(0,body,0,.51,0,.461,.496,.409,0,.12,body_rings,density=1280)
     # Cream belly is painted on the body. A second oval left a hard rim in front of the coat.
     face = dark if name in ('SnowYeti','Lamb') else body
-    oval(1,face,0,1.13,0,.668,.56,.535,0,.14 if name=='LilacBunny' else .08,22,density=5400)
+    oval(1,face,0,1.13,0,.668,.56,.535,0,.14 if name=='LilacBunny' else .08,head_rings,density=5400)
     if name=='LilacBunny':
         oval(12,cream,0,.352,.451,.18,.18,.18,rings=15,density=290)
         for side in (-1,1):
@@ -486,9 +490,10 @@ def sculpt(name, folder):
         if name in ('LeafFox','RedPanda','Raccoon','JellyCat','MintBat','Owl','AcornSquirrel'):
             large=name=='MintBat'
             # Round fur tips. A sharp taper printed teeth on the ear silhouette.
-            pair(body,.455,1.549,.035,.19,.385 if large else .282,.14,24,.56,10+b,14,density=660)
-            pair(cream,.471,1.59,-.039,.146,.28 if large else .2,.095,24,.54,10+b)
-            pair('f7959c',.483,1.62,-.093,.095,.213 if large else .144,.061,24,.50,10+b)
+            # Round ear tips. A sharp taper printed teeth on the silhouette.
+            pair(body,.455,1.549,.035,.19,.385 if large else .282,.14,24,.38,10+b,18,density=660)
+            pair(cream,.471,1.59,-.039,.146,.28 if large else .2,.095,24,.36,10+b,16)
+            pair('f7959c',.483,1.62,-.093,.095,.213 if large else .144,.061,24,.34,10+b,16)
         if name in ('BerryBear','LionCub','Bee','Hedgehog'):
             pair(body,.469,1.508,0,.194,.195,.146,0,0,10+b,14,density=390)
             pair(dark,.469,1.518,-.078,.129,.13,.091,0,0,10+b)
@@ -506,13 +511,13 @@ def sculpt(name, folder):
             horn = 'f7e6b0' if name=='Dragonling' else ('ffefba' if name!='SnowYeti' else dark)
             # Soft cream horn on the front crown. Green cards painted the photographed horn gray.
             # Light cream pile. A bare oval read as a smooth toy horn.
-            horn_density = 120 if name=='Dragonling' else 640
-            # Tapered cream horn. A round cap lost the photographed horn; a spike printed a tooth.
-            horn_taper = .22 if name=='Dragonling' else .04
-            horn_h = .196 if name=='Dragonling' else .132
-            horn_w = .088 if name=='Dragonling' else .102
+            horn_density = 180 if name=='Dragonling' else 640
+            # Soft cream horn. A sharp taper printed a tooth; a bare oval read as a plastic cone.
+            horn_taper = .12 if name=='Dragonling' else .04
+            horn_h = .178 if name=='Dragonling' else .132
+            horn_w = .102 if name=='Dragonling' else .102
             # Mark 236 is smooth cream. Coat shading turned the photographed horn gray.
-            pair(horn,.292,1.640,-.176,horn_w,horn_h,.078,10,horn_taper,r=18,density=horn_density,mark=236 if name=='Dragonling' else 255)
+            pair(horn,.292,1.640,-.176,horn_w,horn_h,.086,10,horn_taper,r=22,density=horn_density,mark=236 if name=='Dragonling' else 255)
         if name=='Elephant':
             pair(body,.645,1.151,.065,.348,.429,.156,14,-.18,10+b,15,density=820)
             pair('e7a9b6',.678,1.137,-.017,.258,.338,.106,14,-.18,10+b,13)
@@ -527,7 +532,7 @@ def sculpt(name, folder):
             wing_membrane(bone, tint, vein, side, scale=1.02, drop=.02)
         if name in ('Dragonling','MintBat'):
             # Leaf green stays close to the coat. Pale paint reads as a white membrane.
-            membrane, vein = ('7fb24a', '2f5c24') if name=='Dragonling' else ('7fbf9e', '2c5c48')
+            membrane, vein = ('9ccc62', '2a5420') if name=='Dragonling' else ('8ec9a6', '245848')
             bone = 8 + b
             pair(body,.42,.98,.04,.10,.12,.07,16,.10,bone,12,density=28)
             leaf_fan(bone, membrane, vein, side)
@@ -540,8 +545,8 @@ def sculpt(name, folder):
         if name in ('Calf','Raccoon','Owl'):
             pair(cream if name=='Owl' else dark,.291,1.179,-.414,.246,.243,.108,19,.16,1,14)
         # Optical layers share a single eyelid joint, including the two catchlights.
-        rad=.132 if name=='Owl' else (.118 if name=='Dragonling' else .122)
-        depth=-.548 if name in ('Calf','Raccoon','Owl') else (-.590 if name=='Dragonling' else -.538)
+        rad=.132 if name=='Owl' else (.148 if name=='Dragonling' else .128)
+        depth=-.548 if name in ('Calf','Raccoon','Owl') else (-.612 if name=='Dragonling' else -.538)
         # Glass eye sits in a fur rim. Socket, iris, pupil and catchlights blink together.
         pair(body,.250,1.164,depth+.090,rad*1.62,rad*1.56,.096,0,0,6+b,16)
         # Soft upper lid only. A lower rim cut the eye into an angry slit.
@@ -554,7 +559,7 @@ def sculpt(name, folder):
         pair('2c1c14' if name=='Dragonling' else '32241c',.250,1.162,depth-.150,rad*.38,rad*.40,.070,0,0,6+b,22)
         pair('1c120c' if name=='Dragonling' else '241810',.250,1.162,depth-.196,rad*.22,rad*.24,.046,0,0,6+b,20)
         pair('140e0a',.250,1.164,depth-.236,rad*.10,rad*.11,.030,0,0,6+b,18)
-        glint = .034 if name=='Dragonling' else .020
+        glint = .042 if name=='Dragonling' else .022
         pair('fffdf8',.250-side*.032,1.210,depth-.262,glint,glint*1.10,.010,0,0,6+b)
         pair('e7f2ff',.250+side*.028,1.134,depth-.248,glint*.30,glint*.34,.006,0,0,6+b,8)
         # Soft cheek. A hard pink oval read as a sticker on a toy face.
@@ -566,7 +571,7 @@ def sculpt(name, folder):
             stripe=cream if name=='LeafFox' and i>4 else dark if name in ('RedPanda','Raccoon') and i%4<2 else body
             radius=.168+.075*math.sin(math.pi*i/7)
             # Round tail tip. The last bead keeps a fur rim instead of a cut point.
-            tip = .04 if i == 7 else .16
+            tip = .12 if i == 7 else .16
             oval(12,stripe,.32+.104*i-.005*i*i,.3+.037*i+.009*i*i,.321,radius,radius*1.16,radius,22,tip,density=205)
     if name=='Owl':
         for row in range(3):
@@ -574,20 +579,20 @@ def sculpt(name, folder):
                 oval(0,'c49661',(j-1+row*.5)*.122,.547-.099*row,-.433,.032,.057,.016,0,-.58,rings=7)
     if name=='Dragonling':
         # Fur muzzle, nose and smile stay on the head joint and move with the head.
-        oval(1,body,0,.986,-.760,.360,.210,.250,0,-.02,22,density=320)
-        oval(1,body,0,.972,-.940,.278,.156,.176,0,-.02,18,density=240)
-        oval(1,body,-.206,.994,-.930,.164,.126,.140,0,0,14,density=90)
-        oval(1,body,.206,.994,-.930,.164,.126,.140,0,0,14,density=90)
-        oval(1,'6a4a38',0,1.048,-1.150,.078,.046,.036,0,-.12,16)
-        oval(1,'4a3228',0,1.040,-1.178,.056,.028,.022,0,-.10,14)
-        oval(1,'2a1c16',-.042,1.054,-1.228,.030,.022,.014,rings=12)
-        oval(1,'2a1c16',.042,1.054,-1.228,.030,.022,.014,rings=12)
-        oval(1,'f7ebe2',-.020,1.068,-1.224,.014,.010,.007,rings=6)
-        oval(1,'e4cfc2',.016,1.064,-1.216,.012,.008,.006,rings=6)
-        # Soft open smile in front of the muzzle. A thin line read as a scratch.
-        oval(1,'4a3228',0,.900,-1.196,.078,.030,.016,0,-.02,16)
-        oval(1,'3a2820',0,.896,-1.208,.054,.018,.012,rings=14)
-        oval(1,'d09096',0,.890,-1.214,.030,.010,.007,rings=12)
+        oval(1,body,0,.980,-.780,.372,.214,.258,0,-.02,22,density=320)
+        oval(1,body,0,.966,-.960,.286,.158,.184,0,-.02,18,density=240)
+        oval(1,body,-.214,.988,-.948,.170,.128,.146,0,0,16,density=90)
+        oval(1,body,.214,.988,-.948,.170,.128,.146,0,0,16,density=90)
+        oval(1,'6a4a38',0,1.042,-1.168,.086,.050,.040,0,-.12,16)
+        oval(1,'4a3228',0,1.034,-1.196,.062,.032,.024,0,-.10,14)
+        oval(1,'2a1c16',-.046,1.048,-1.246,.032,.024,.015,rings=12)
+        oval(1,'2a1c16',.046,1.048,-1.246,.032,.024,.015,rings=12)
+        oval(1,'f7ebe2',-.022,1.062,-1.242,.015,.011,.007,rings=6)
+        oval(1,'e4cfc2',.018,1.058,-1.234,.013,.009,.006,rings=6)
+        # Open smile in front of the muzzle. A thin line read as a scratch.
+        oval(1,'4a3228',0,.886,-1.214,.108,.046,.022,0,-.04,16)
+        oval(1,'3a181c',0,.878,-1.228,.078,.030,.016,rings=14)
+        oval(1,'e09098',0,.868,-1.236,.048,.016,.010,rings=12)
         # Simple smile. Extra teeth and cheek ticks read as a toy face.
         for j in range(3):
             oval(1,body,0,1.511+.074*j,-.344+.115*j,.038,.062,.058,0,.12,density=18)
@@ -775,8 +780,8 @@ def sculpt(name, folder):
             dy = (v[1] - .34) / .28
         radial = math.sqrt(dx * dx + dy * dy)
         # Cream stays in the middle. The rim reaches coat colour before the side.
-        edge = (2.55 if name == 'Dragonling' else 2.20) + wobble * (.26 if name == 'Dragonling' else .32)
-        inner = .14 if name == 'Dragonling' else .16
+        edge = (2.85 if name == 'Dragonling' else 2.45) + wobble * (.26 if name == 'Dragonling' else .32)
+        inner = .18 if name == 'Dragonling' else .18
         if radial < edge:
             t = 1.0 if radial < inner else (edge - radial) / (edge - inner)
             t = t * t * (3.0 - 2.0 * t)
@@ -823,7 +828,7 @@ def sculpt(name, folder):
                 wash = max(wash, t * t * (3.0 - 2.0 * t))
             if wash <= .04:
                 continue
-            mixed = tuple(int(round(paint[k] * (1.0 - .86 * wash) + blush_rgb[k] * .86 * wash)) for k in range(3))
+            mixed = tuple(int(round(paint[k] * (1.0 - .94 * wash) + blush_rgb[k] * .94 * wash)) for k in range(3))
             vertices[i] = v[:6] + mixed + (v[9],)
     # The chin oval overlaps the chest. Carry the chest colour up onto that rim
     # so the join is a coat, not a cut panel. Eyes, nose and mouth stay painted.

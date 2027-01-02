@@ -129,7 +129,7 @@ namespace Taltalk
             // Photoreal backdrops leave a flat plate. A short contact shadow seats the button.
             var seat = shell.gameObject.AddComponent<Shadow>();
             seat.effectColor = new Color32(22, 11, 5, 242);
-            seat.effectDistance = new Vector2(8.4f, -48f);
+            seat.effectDistance = new Vector2(10.2f, -58f);
             var contact = shell.gameObject.AddComponent<Shadow>();
             contact.effectColor = new Color32(12, 6, 3, 250);
             contact.effectDistance = new Vector2(1.6f, -26f);
