@@ -244,8 +244,14 @@ namespace Taltalk
 
         private Text Plaque(string text, int size, float l, float b, float r, float t)
         {
+            // Photoreal backdrops leave a flat plate. Seat the plaque with the same contact as the buttons.
             Text label = Label(page, text, size, l, b, r, t, Cream);
-            ApplyWoodSurface(label.transform.parent.GetComponent<Image>(), Cream);
+            var plate = label.transform.parent.GetComponent<Image>();
+            ApplyWoodSurface(plate, Cream);
+            // A cream chip on a painted trail otherwise sits flat against the photograph.
+            var seat = plate.gameObject.AddComponent<Shadow>();
+            seat.effectColor = new Color32(58, 36, 20, 110);
+            seat.effectDistance = new Vector2(0, -4f);
             return label;
         }
 

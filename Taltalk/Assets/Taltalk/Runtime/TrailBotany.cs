@@ -145,22 +145,24 @@ namespace Taltalk
                 Vector3 side = Vector3.Cross(along, radial);
                 if (side.sqrMagnitude < 1e-6f) side = Vector3.Cross(Vector3.up, radial);
                 side.Normalize();
-                Color hair = Color.Lerp(flesh, new Color(.78f, .74f, .50f), .70f);
-                Color tipHair = Color.Lerp(hair, new Color(.86f, .82f, .58f), .34f);
-                int hairs = high ? 7 : 4;
-                Vector3 seat = root + along * Range(-.012f, .012f) + side * Range(-.006f, .006f);
-                float wide = high ? .0046f : .0034f;
+                // Vista areoles are short dusty tufts standing on the ridge, not pale dots or dashes.
+                Color hair = Color.Lerp(flesh, new Color(.56f, .54f, .36f), .48f);
+                Color tipHair = Color.Lerp(hair, new Color(.64f, .61f, .40f), .16f);
+                int hairs = high ? 8 : 6;
+                Vector3 seat = root + along * Range(-.0008f, .0008f) + side * Range(-.0005f, .0005f);
+                // Wide enough to read as a short tuft. A hair-thin card vanished into pale dots.
+                float wide = high ? .0028f : .0022f;
+                Vector3 lift = radial * .0014f;
                 for (int h = 0; h < hairs; h++)
                 {
-                    float fan = (h - (hairs - 1) * .5f) * .62f + Range(-.22f, .22f);
-                    float reach = Range(high ? .026f : .018f, high ? .046f : .032f);
-                    Vector3 origin = seat + side * fan * .0042f + along * Range(-.005f, .005f);
-                    Vector3 lift = radial * .0030f;
-                    Vector3 tip = origin + radial * reach + side * fan * .010f + along * Range(-.006f, .006f);
+                    float fan = (h - (hairs - 1) * .5f) * .28f + Range(-.04f, .04f);
+                    float reach = Range(high ? .014f : .011f, high ? .022f : .017f);
+                    Vector3 origin = seat + side * fan * .0014f + along * Range(-.0012f, .0012f) + lift;
+                    Vector3 tip = origin + radial * reach * .90f + along * reach * .16f + side * fan * .0024f;
                     int first = cactusPoints.Count;
-                    SkinVertex(origin - side * wide + lift, 1.5f, .5f, hair, bend);
-                    SkinVertex(origin + side * wide + lift, 1.5f, .5f, hair, bend);
-                    SkinVertex(tip, 1.5f, .28f, tipHair, bend);
+                    SkinVertex(origin - along * wide, 1.5f, .42f, hair, bend);
+                    SkinVertex(origin + along * wide, 1.5f, .42f, hair, bend);
+                    SkinVertex(tip, 1.5f, .24f, tipHair, bend);
                     cactusIndices.Add(first);
                     cactusIndices.Add(first + 1);
                     cactusIndices.Add(first + 2);
@@ -443,8 +445,9 @@ namespace Taltalk
                 Vector3 axis = (c - a).normalized;
                 Vector3 east = Vector3.Cross(axis, Mathf.Abs(axis.z) < .88f ? Vector3.forward : Vector3.right).normalized;
                 Vector3 north = Vector3.Cross(east, axis);
-                float phase = Range(0, 6);
-                const float fluteAmp = .148f;
+                // Keep the photographed lit face toward the trail camera. A free phase spun the shade into view.
+                float phase = .40f + Range(-.10f, .10f);
+                const float fluteAmp = .092f;
                 const int ribs = 12;
                 sides = Mathf.Max(sides, high ? 48 : 28);
                 const int stations = 22;
@@ -473,15 +476,31 @@ namespace Taltalk
                         float flute = fluteHere * ribBias * wave;
                         float sun = Mathf.Clamp01(.52f - radial.x * .58f + radial.y * .46f - radial.z * .22f);
                         float ridge = Mathf.Clamp01(flute / Mathf.Max(fluteHere, .001f));
-                        var light = tint * (.86f + .10f * sun + .12f * ridge - .16f * (1f - ridge));
+                        // Photographed flesh already carries the vista light. A dark multiply sank the stem.
+                        var light = tint * (.97f + .03f * sun + .03f * ridge - .05f * (1f - ridge));
                         Vector3 skin = center + radial * (radius * (1f + flute));
                         SkinVertex(skin, u, t, light, bend * t);
-                        // Uneven areoles. A regular skip reprints a dotted ridge.
+                        // One cluster on the rib crest. Neighbouring crest vertices reprinted a dotted column.
                         int scatter = (i * 17 + station * 11 + (int)(phase * 13f)) & 15;
-                        bool crest = wave > .58f && i < sides;
-                        // Sparse areoles. A cluster on every crest vertex reprints a dotted column.
-                        if (crest && (scatter == 1 || scatter == 6 || scatter == 11))
+                        float wavePrev = Mathf.Cos(ribs * 2f * Mathf.PI * ((float)(i - 1) / sides));
+                        float waveNext = Mathf.Cos(ribs * 2f * Mathf.PI * ((float)(i + 1) / sides));
+                        bool crest = i > 0 && i < sides && wave >= wavePrev && wave >= waveNext && wave > .72f;
+                        // Ridge clusters at the vista spacing. Sparse crests left pale dots.
+                        if (crest)
                             SpineCluster(skin, radial, axis, bend * t, tint);
+                        // A second areole between rings. One row per station left wide gaps.
+                        if (crest && station + 1 < stations && (scatter & 1) == 0)
+                        {
+                            float tMid = (station + .5f) / (stations - 1);
+                            Vector3 mid = a * (1f - tMid) * (1f - tMid) + b * 2f * (1f - tMid) * tMid + c * tMid * tMid;
+                            float midRadius = tMid < .5f
+                                ? Mathf.Lerp(root, waist, tMid * 2f)
+                                : Mathf.Lerp(waist, tip, (tMid - .5f) * 2f);
+                            midRadius *= 1f + .035f * Mathf.Sin(tMid * Mathf.PI) + .012f * Mathf.Sin(tMid * 11.3f + phase);
+                            float midFlute = fluteAmp * (.78f + .22f * Mathf.Sin(tMid * 7.6f + phase)
+                                + .10f * Mathf.Sin(tMid * 15.2f + phase * 1.7f)) * ribBias * wave;
+                            SpineCluster(mid + radial * (midRadius * (1f + midFlute)), radial, axis, bend * tMid, tint);
+                        }
                     }
                     if (previous >= 0)
                     {
@@ -502,7 +521,7 @@ namespace Taltalk
                     {
                         Vector3 radial = cactusPoints[last + i] - c;
                         float crownAngle = 2f * Mathf.PI * i / sides + phase;
-                        float crownFlute = .148f * Mathf.Sin(ribs * 2f * Mathf.PI * i / sides) * Mathf.Cos(angle);
+                        float crownFlute = .080f * Mathf.Sin(ribs * 2f * Mathf.PI * i / sides) * Mathf.Cos(angle);
                         Vector3 crownRadial = radial.sqrMagnitude > 1e-6f ? radial.normalized : east;
                         SkinVertex(c + (radial + crownRadial * (tip * crownFlute)) * Mathf.Cos(angle) + axis * (tip * 1.08f * Mathf.Sin(angle)), (float)i / sides, 1f - .02f * row, tint * (.92f + .03f * Mathf.Sin(angle)), bend);
                         if (i > 0) SkinQuad( crown + i - 1, first + i - 1, first + i, crown + i);
@@ -539,7 +558,7 @@ namespace Taltalk
             // Separate limbs each pick their own frame and leave a gap at the elbow.
             private void Tube(Vector3[] centers, float[] radii, int sides, Color tint, float bend)
             {
-                float fluteAmp = .132f;
+                float fluteAmp = .088f;
                 int ribs = 12;
                 float phase = Range(0, 6);
                 Vector3 axis = (centers[1] - centers[0]).normalized;
@@ -572,13 +591,20 @@ namespace Taltalk
                         float flute = fluteHere * wave;
                         float sun = Mathf.Clamp01(.52f - radial.x * .58f + radial.y * .46f - radial.z * .22f);
                         float ridge = Mathf.Clamp01(flute / Mathf.Max(fluteHere, .001f));
-                        var light = tint * (.86f + .10f * sun + .12f * ridge - .16f * (1f - ridge));
+                        var light = tint * (.97f + .03f * sun + .03f * ridge - .05f * (1f - ridge));
                         Vector3 skin = centers[station] + radial * (radii[station] * (1 + flute));
                         SkinVertex(skin, u, v, light, bend * v);
                         int scatter = (i * 17 + station * 11 + (int)(phase * 13f)) & 15;
-                        bool crest = wave > .58f && i < sides;
-                        if (crest && (scatter == 1 || scatter == 6 || scatter == 11))
+                        bool crest = wave > .46f && i < sides;
+                        if (crest && (scatter & 3) != 0)
                             SpineCluster(skin, radial, axis, bend * v, tint);
+                        if (crest && station + 1 < centers.Length && (scatter & 1) == 0)
+                        {
+                            Vector3 mid = (centers[station] + centers[station + 1]) * .5f;
+                            float midRadius = (radii[station] + radii[station + 1]) * .5f;
+                            float midFlute = fluteAmp * (.84f + .24f * Mathf.Sin((v + .5f / (centers.Length - 1)) * 8.1f + phase)) * wave;
+                            SpineCluster(mid + radial * (midRadius * (1f + midFlute)), radial, axis, bend * v, tint);
+                        }
                     }
                     if (previous >= 0)
                     {

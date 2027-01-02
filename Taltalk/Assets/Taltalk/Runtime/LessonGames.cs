@@ -453,6 +453,9 @@ namespace Taltalk
             var card = Rect(page, "Word picture", l, b, r, t);
             ApplyWritingFrame(card.gameObject.AddComponent<Image>(), WritingTone.Ivory);
             card.GetComponent<Image>().raycastTarget = false;
+            var cardSeat = card.gameObject.AddComponent<Shadow>();
+            cardSeat.effectColor = new Color32(58, 36, 20, 110);
+            cardSeat.effectDistance = new Vector2(0, -4f);
             var slot = Rect(card, "Picture", .10f, .13f, .90f, .91f);
             var texture = PictureArt.Load(cue);
             if (texture == null)
@@ -491,6 +494,9 @@ namespace Taltalk
             var equationPlate = Rect(page, "Equation heading", .364f, .668f, .89f, .812f);
             ApplyWritingFrame(equationPlate.gameObject.AddComponent<Image>(), WritingTone.Ivory);
             equationPlate.GetComponent<Image>().raycastTarget = false;
+            var equationSeat = equationPlate.gameObject.AddComponent<Shadow>();
+            equationSeat.effectColor = new Color32(58, 36, 20, 110);
+            equationSeat.effectDistance = new Vector2(0, -4f);
             StoryHeading($"{exercise.Left} {(remove ? "−" : "+")} {exercise.Right} = ?", .380f, .680f, .872f, .800f, size: 40);
             string initial = remove ? $"블록 {exercise.Right}개를 덜어 봐!" : $"블록 {exercise.Right}개를 더 담아 봐!";
             Text hint = StoryPrompt(initial);
@@ -640,6 +646,9 @@ namespace Taltalk
             var comparePlate = Rect(page, "Compare heading", .364f, .668f, .89f, .812f);
             ApplyWritingFrame(comparePlate.gameObject.AddComponent<Image>(), WritingTone.Ivory);
             comparePlate.GetComponent<Image>().raycastTarget = false;
+            var compareSeat = comparePlate.gameObject.AddComponent<Shadow>();
+            compareSeat.effectColor = new Color32(58, 36, 20, 110);
+            compareSeat.effectDistance = new Vector2(0, -4f);
             StoryHeading(comparison, .380f, .680f, .872f, .800f, size: 37);
             CreateStage("CreekClean");
             GuideToward(Rect(page, "Compare choices cue", .609f, .265f, .609f, .265f));

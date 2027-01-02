@@ -21,7 +21,7 @@ namespace Taltalk
             songs ??= SingAlong.Parse(Resources.Load<TextAsset>(SongFolder + "Score").text);
             WritingButton(page, "English", .02f, .865f, .195f, .978f, WritingTone.Ivory,
                 ShowEnglishMap, 23, WritingIcon.Kind.Back);
-            StoryHeading("Sing Along", .215f, .839f, .785f, .989f);
+            PlatedHeading("Sing Along", .215f, .839f, .785f, .989f, 42);
             Plaque("1 min x 2", 24, .806f, .865f, .975f, .978f);
             var light = Rect(page, "Spotlight", -.04f, .045f, .34f, .80f).gameObject.AddComponent<FittedArtwork>();
             light.texture = Resources.Load<Texture2D>("Taltalk/Theater/Spotlight");
@@ -48,6 +48,9 @@ namespace Taltalk
                 title.fontStyle = FontStyle.Bold;
                 var badge = Rect(card.transform, "Play song", .04f, .68f, .288f, .969f);
                 ApplyWritingFrame(badge.gameObject.AddComponent<Image>(), WritingTone.Honey);
+                var badgeSeat = badge.gameObject.AddComponent<Shadow>();
+                badgeSeat.effectColor = new Color32(58, 36, 20, 100);
+                badgeSeat.effectDistance = new Vector2(0, -3f);
                 var icon = Rect(badge, "Play", .27f, .25f, .76f, .78f).gameObject.AddComponent<WritingIcon>();
                 icon.Symbol = WritingIcon.Kind.Play;
                 icon.color = Wood;
@@ -64,7 +67,7 @@ namespace Taltalk
             void Exit() => SongShelf(index / 6 * 6);
             backAction = Exit;
             WritingButton(page, "Songs", .018f, .877f, .185f, .99f, WritingTone.Ivory, Exit, 23, WritingIcon.Kind.Back);
-            StoryHeading(song.Title, .20f, .865f, .8f, .995f);
+            PlatedHeading(song.Title, .20f, .865f, .8f, .995f, 40);
             var track = page.gameObject.AddComponent<AudioSource>();
             track.playOnAwake = false;
             track.mute = sound.Muted;
@@ -89,6 +92,9 @@ namespace Taltalk
             fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             fit.aspectRatio = 16f / 9;
             ApplyWritingFrame(frame.gameObject.AddComponent<Image>(), WritingTone.Ivory);
+            var frameSeat = frame.gameObject.AddComponent<Shadow>();
+            frameSeat.effectColor = new Color32(58, 36, 20, 110);
+            frameSeat.effectDistance = new Vector2(0, -4f);
             var inset = Rect(frame, "Song scene", .018f, .04f, .982f, .966f);
             inset.gameObject.AddComponent<RectMask2D>();
             var picture = Rect(inset, "Singing picture", 0, 0, 1, 1).gameObject.AddComponent<StoryPainting>();
@@ -102,6 +108,9 @@ namespace Taltalk
             Actor(page, false, .911f, .32f, .174f, .416f);
             var panel = Rect(page, "Lyrics", .064f, .132f, .936f, .327f);
             ApplyWritingFrame(panel.gameObject.AddComponent<Image>(), WritingTone.Ivory);
+            var lyricSeat = panel.gameObject.AddComponent<Shadow>();
+            lyricSeat.effectColor = new Color32(58, 36, 20, 110);
+            lyricSeat.effectDistance = new Vector2(0, -4f);
             var lyric = Label(panel, "", 45, .03f, .21f, .97f, .943f, Color.clear);
             lyric.supportRichText = true;
             lyric.color = new Color32(84, 47, 28, 255);

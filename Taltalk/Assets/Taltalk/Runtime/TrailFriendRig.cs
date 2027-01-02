@@ -225,9 +225,9 @@ namespace Taltalk
                 string name = part == 1 ? "Locked face" : "Blink eye";
                 var solid = new Mesh { name = name, vertices = points, normals = directions, colors32 = paint };
                 solid.SetTriangles(parts[part], 0);
-                // Head coat is split off the skin, so groom it here. Eyes stay smooth.
-                // The mesh stays parented to the head joint, and so do these tufts.
-                if (part == 1) GroomRigid(solid, face: true);
+                // Head coat is split off the skin. Baked pile already sits on this mesh
+                // and stays parented to the head joint with the eyes, nose and mouth.
+                // Eyes stay smooth.
                 solid.UploadMeshData(true);
                 rigidMeshes.Add(solid);
                 var node = new GameObject(name) { layer = Layer };
@@ -312,7 +312,7 @@ namespace Taltalk
         private static bool SilhouetteTuft(Vector3 position, Vector3 normal, Color32 paint)
         {
             // Mouth, nose and the chin shelf stay painted. Front tufts there printed a dark jagged line.
-            if (position.y > .74f && position.y < .98f && position.z < -.62f && Mathf.Abs(position.x) < .30f)
+            if (position.y > .84f && position.y < .93f && position.z < -1.08f && Mathf.Abs(position.x) < .14f)
                 return false;
             // Paw pads stay soles. Outline tufts there read as white spikes.
             if (position.y < .28f)
@@ -321,7 +321,20 @@ namespace Taltalk
                 if (luma > .72f && paint.r > paint.b + 8) return false;
             }
             float edge = 1f - Mathf.Abs(normal.z);
-            return edge >= .32f || normal.y <= -.16f;
+            return edge >= .16f || normal.y <= -.16f;
+        }
+
+        private static bool FrontTuft(Vector3 position, Vector3 normal, Color32 paint)
+        {
+            // Short fur on the camera-facing coat. The shell alone left a smooth front.
+            if (position.y > .84f && position.y < .93f && position.z < -1.08f && Mathf.Abs(position.x) < .14f)
+                return false;
+            if (position.y < .28f)
+            {
+                float luma = (paint.r * .30f + paint.g * .59f + paint.b * .11f) / 255f;
+                if (luma > .72f && paint.r > paint.b + 8) return false;
+            }
+            return normal.z < -.34f;
         }
 
         private static bool LeafPaint(Color32 paint)
@@ -376,7 +389,7 @@ namespace Taltalk
                 Color32 paint = colors[i];
                 if (!CoatTuft(paint, skipLeaf) || paint.a < 240) continue;
                 Vector3 n = normals[i].normalized;
-                if (!SilhouetteTuft(positions[i], n, paint)) continue;
+                if (!SilhouetteTuft(positions[i], n, paint) && !FrontTuft(positions[i], n, paint)) continue;
                 tufts++;
             }
             return tufts;
@@ -410,8 +423,9 @@ namespace Taltalk
                 if (comb.sqrMagnitude < .2f) comb = Vector3.down;
                 comb.Normalize();
                 if (comb.y > 0f) comb = -comb;
-                // Front faces keep the shaded short coat. The outline grows the soft fringe.
-                if (!SilhouetteTuft(positions[i], n, paint)) continue;
+                // Front faces grow short fur. The outline keeps the soft fringe.
+                bool silhouette = SilhouetteTuft(positions[i], n, paint);
+                if (!silhouette && !FrontTuft(positions[i], n, paint)) continue;
                 // Wing membranes stay smooth. Alpha 220 marks those sheets.
                 if (paint.a < 240) continue;
                 // Stay inside 16-bit meshes even if a later friend grows a denser outline.
@@ -421,8 +435,10 @@ namespace Taltalk
                 float fluff = luma > .78f && paint.r > paint.b + 12 ? 1.12f : 1f;
                 // Short coat tips. Long cards read as spikes once the quiz shrinks the friend.
                 // Quiz scale needs a readable fringe. These stay short enough not to read as spikes.
-                float len = ((face ? .080f : .108f) + .026f * Next()) * fluff;
-                float wide = face ? .0300f : .0380f;
+                float len = silhouette
+                    ? ((face ? .022f : .028f) + .006f * Next()) * fluff
+                    : ((face ? .016f : .020f) + .005f * Next()) * fluff;
+                float wide = silhouette ? (face ? .0300f : .0360f) : (face ? .0220f : .0240f);
                 Vector3 root = positions[i] - n * .0008f;
                 // Root and tip stay close to the coat colour so the fringe does not hatch.
                 Color32 rootPaint = Shade(paint, .97f);
@@ -493,7 +509,7 @@ namespace Taltalk
                 bones[i].localPosition = p < 0 ? pivots[i] : pivots[i] - pivots[p];
             }
             MountFace(mesh, weights, pivots, bones);
-            GroomSkin(mesh);
+            // Baked pile already covers the skinned coat. A second groom speckled the front.
             var skin = root.AddComponent<SkinnedMeshRenderer>();
             skin.sharedMaterial = CoatPaint;
             skin.bones = bones;

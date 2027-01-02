@@ -126,6 +126,10 @@ namespace Taltalk
             colors.pressedColor = new Color(.92f, .89f, .84f, 1f);
             button.colors = colors;
             button.onClick.AddListener(action);
+            // Photoreal backdrops leave a flat plate. A short contact shadow seats the button.
+            var seat = shell.gameObject.AddComponent<Shadow>();
+            seat.effectColor = new Color32(58, 36, 20, 120);
+            seat.effectDistance = new Vector2(0, -5f);
             if (!ReduceMotion) shell.gameObject.AddComponent<WoodButtonFeedback>();
             AccessibilityName(button, caption);
             return button;
@@ -150,6 +154,9 @@ namespace Taltalk
             // Long Hangul/math cues wrap inside the bubble. Keep a gap under the pause control.
             var speech = Rect(page, "Companion speech", .023f, .716f, .348f, .840f);
             var surface = speech.gameObject.AddComponent<StorySpeech>();
+            var speechSeat = speech.gameObject.AddComponent<Shadow>();
+            speechSeat.effectColor = new Color32(58, 36, 20, 100);
+            speechSeat.effectDistance = new Vector2(0, -4f);
             var button = speech.gameObject.AddComponent<Button>();
             button.targetGraphic = surface;
             button.transition = Selectable.Transition.None;

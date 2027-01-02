@@ -112,7 +112,7 @@ namespace Taltalk
             SetBackdrop("Meadow");
             ReadMenu(HasAward(LessonMode.HangulSounds) ? "GuideHangulNext" : "GuidePictureMap");
             AnimateScenery("Meadow");
-            StoryHeading("한글 모험", .22f, .842f, .78f, .979f, size: 47);
+            PlatedHeading("한글 모험", .22f, .842f, .78f, .979f, 44);
             WritingButton(page, "홈", .024f, .86f, .142f, .975f, WritingTone.Ivory, ShowHome, 24, WritingIcon.Kind.Home);
             WritingButton(page, "도감", .846f, .86f, .976f, .975f, WritingTone.Ivory, ShowGallery, 24, WritingIcon.Kind.Book);
             var worlds = new[] { LessonMode.HangulSounds, LessonMode.HangulWords, LessonMode.HangulWriting,
@@ -275,7 +275,7 @@ namespace Taltalk
             NewPage();
             ShowWorldFinale(mode, true);
             backAction = () => OpenAlbum(sheet);
-            StoryHeading(WorldTitle(mode), .23f, .805f, .8f, .974f);
+            PlatedHeading(WorldTitle(mode), .23f, .805f, .8f, .974f, 42);
             WritingButton(page, "도감", .029f, .846f, .196f, .972f, WritingTone.Ivory,
                 () => OpenAlbum(sheet), 25, WritingIcon.Kind.Back);
             WritingButton(page, "한 번 더", .378f, .02f, .651f, .135f, WritingTone.Honey,

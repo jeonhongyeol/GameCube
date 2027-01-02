@@ -14,10 +14,7 @@ namespace Taltalk
             ReadMenu("EnglishMapGuide");
             AnimateScenery("Hub");
             // AdventureGrove canopy is bright behind the gold heading.
-            var titlePlate = Rect(page, "English title", .24f, .865f, .76f, .989f);
-            ApplyWritingFrame(titlePlate.gameObject.AddComponent<Image>(), WritingTone.Ivory);
-            titlePlate.GetComponent<Image>().raycastTarget = false;
-            StoryHeading("알파벳 정원", .258f, .873f, .742f, .981f, size: 44);
+            PlatedHeading("알파벳 정원", .24f, .865f, .76f, .989f, 44);
             WritingButton(page, "홈", .024f, .861f, .142f, .975f, WritingTone.Ivory, ShowHome, 25, WritingIcon.Kind.Home);
             ReplayButton(.816f, .864f, .974f, .975f, ReplayActivityInstruction, 22);
             // Preserve the furthest old checkpoint when folding both directions together.
@@ -79,6 +76,9 @@ namespace Taltalk
                 var face = tile.gameObject.AddComponent<Image>();
                 ApplyWritingFrame(face, i == 0 ? WritingTone.Aqua : WritingTone.Honey);
                 face.raycastTarget = false;
+                var tileSeat = tile.gameObject.AddComponent<Shadow>();
+                tileSeat.effectColor = new Color32(58, 36, 20, 110);
+                tileSeat.effectDistance = new Vector2(0, -4f);
                 Color ink = i == 0 ? new Color32(24, 75, 106, 255) : new Color32(128, 61, 25, 255);
                 var glyph = Label(tile, pair[i].ToString(), 92, .06f, .235f, .94f, .948f, Color.clear);
                 glyph.fontStyle = FontStyle.Bold;
@@ -109,6 +109,9 @@ namespace Taltalk
             var badgeFrame = badge.gameObject.AddComponent<Image>();
             ApplyWritingFrame(badgeFrame, WritingTone.Honey);
             badgeFrame.raycastTarget = false;
+            var badgeSeat = badge.gameObject.AddComponent<Shadow>();
+            badgeSeat.effectColor = new Color32(58, 36, 20, 100);
+            badgeSeat.effectDistance = new Vector2(0, -3f);
             var speaker = Rect(badge, "Speaker", .10f, .18f, .90f, .86f).gameObject.AddComponent<WritingIcon>();
             speaker.Symbol = WritingIcon.Kind.Sound;
             speaker.color = new Color32(137, 83, 44, 255);

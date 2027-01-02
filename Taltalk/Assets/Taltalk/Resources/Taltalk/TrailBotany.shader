@@ -55,8 +55,8 @@ Shader "Taltalk/TrailBotany"
                 // Spine cards sit outside the wrap. They keep the vista dusty areole.
                 if (i.uv.x > 1.2)
                 {
-                    // Dusty areole. Dark hair vanished into the ridge; a brighter card printed a tile.
-                    half3 hair = half3(.78, .74, .50) * (.96 + .04 * i.light.g);
+                    // Dusty areole sits in the same desert light as the photographed stem.
+                    half3 hair = half3(.56, .54, .36) * i.light.rgb;
                     return fixed4(lerp(hair, _Mist, i.light.a), 1);
                 }
                 // Full-stem wrap. The old atlas stamp crushed ridge spines into ticks.
@@ -85,23 +85,25 @@ Shader "Taltalk/TrailBotany"
                 half3 albedo = texel.rgb;
                 albedo *= lerp(half3(1,1,1), half3(.78,.72,.62), bark);
                 albedo *= 1 - bark * .08;
-                // Ridge depth has to read at trail distance. A shallow groove left a smooth cylinder.
-                half groove = saturate((.42 - texel.g) * 2.2 + (.36 - texel.b));
-                albedo *= 1 - cactus * groove * .28;
+                // The wrap already carries photographed ridge light. A second crush sank the stem below the vista.
+                half groove = saturate((.42 - texel.g) * 1.8 + (.34 - texel.b));
+                albedo *= 1 - cactus * groove * .10;
                 half luma = (texel.r + texel.g + texel.b) * .333;
                 // The wrap carries flesh and ribs. Spine cards supply the pale areole clusters.
                 half spine = saturate((luma - .52) * 1.8) * saturate((texel.r - texel.b) * 1.2) * cactus;
                 albedo = lerp(albedo, albedo * half3(.94, .95, .90) + half3(.010, .012, .006), spine * .28);
                 // Dusty sunlit olive. Red stays beside green so the stem is not forest flesh.
                 albedo = lerp(albedo, albedo * half3(1.02, 1.03, .96) + half3(.006, .010, .003), cactus * (1 - groove) * .18);
-                // Keep the photographed contrast. The old .872 crush flattened the stem into a toy tube.
-                albedo *= lerp(1, .96, cactus);
-                albedo = max(albedo, cactus * half3(.22, .23, .13));
+                // Keep the photographed contrast and the vista brightness.
+                albedo *= lerp(1, 1.00, cactus);
+                albedo = max(albedo, cactus * half3(.24, .24, .14));
                 // Fly-agaric caps stay matte. View wrap and a bright texel otherwise read as plastic.
                 half cap = saturate((texel.r - texel.g - .12) * 2.4) * saturate(texel.r - .28);
                 half capPeak = max(albedo.r, max(albedo.g, albedo.b));
                 albedo = lerp(albedo, albedo * (.40 / max(capPeak, .40)), cap * saturate((capPeak - .28) * 4.6));
                 wrap = lerp(wrap, 1, cap);
+                // Foreground stems sit in the same desert light as the painted saguaros.
+                wrap = lerp(wrap, .98 + .04 * saturate(view.y + .35), cactus);
                 half3 leaf = albedo * i.light.rgb * wrap;
                 // Bark stays matte; leaves and dry blades pick up a little transmitted light.
                 leaf += albedo * i.light.rgb * half3(.08, .12, .04) * foliage * saturate(1 - view.y) * (1 - cap);
@@ -160,14 +162,9 @@ Shader "Taltalk/TrailBotany"
                 #if !defined(CACTUS_SKIN)
                 clip(-1);
                 #endif
-                if (i.uv.x > 1.2) clip(-1);
-                // Sparse crest dust only. A solid crest read as a pale ridge dash.
-                float crest = pow(saturate(cos(i.uv.x * 12.0 * 6.2831853)), 3.2);
-                float broken = step(.64, frac(sin(dot(i.uv, float2(37.1, 19.7))) * 24634.6345));
-                clip(crest * broken - .40);
-                fixed4 texel = tex2D(_MainTex, i.uv);
-                half3 hair = lerp(texel.rgb, half3(.76, .72, .48), .62) * i.light.rgb;
-                return fixed4(lerp(hair, _Mist, i.light.a), 1);
+                // Spine clusters carry the areoles. A crest fringe reprinted pale ticks.
+                clip(-1);
+                return fixed4(0, 0, 0, 0);
             }
             ENDCG
         }

@@ -16,7 +16,7 @@ namespace Taltalk
             SetBackdrop("Meadow");
             ReadMenu("GuideCompanion");
             backAction = firstVisit ? (System.Action)(() => JoinCompanion(false)) : ShowHome;
-            StoryHeading("함께 갈 친구를 골라 봐!", .15f, .808f, .85f, .978f);
+            PlatedHeading("함께 갈 친구를 골라 봐!", .15f, .808f, .85f, .978f, 40);
             var foxCard = CompanionCard(false, .155f, .452f);
             var pandaCard = CompanionCard(true, .548f, .845f);
             stage = ToyStage.Attach(page, sound, renderQuality, behindArtwork: false);

@@ -130,7 +130,7 @@ namespace Taltalk
                 portrait.anchorMax = new Vector2(prizeX+.08f, bottom + portraitHeight + lift);
             }
 
-            StoryHeading("인형 뽑기", .28f, .842f, .62f, .989f);
+            PlatedHeading("인형 뽑기", .28f, .842f, .62f, .989f, 42);
             var layout = ClawLayout.Machine;
             Place(layout[0], "홈", WritingTone.Ivory, ShowHome, 24, WritingIcon.Kind.Home);
             var balance = JourneyBadge(.150f, .86f, .268f, .975f);
@@ -219,6 +219,9 @@ namespace Taltalk
             page = pauseOverlay;
             var panel = Rect(page, "Prize modal", .12f, .042f, .88f, .958f).gameObject.AddComponent<Image>();
             ApplyWritingFrame(panel, WritingTone.Paper);
+            var prizeSeat = panel.gameObject.AddComponent<Shadow>();
+            prizeSeat.effectColor = new Color32(58, 36, 20, 120);
+            prizeSeat.effectDistance = new Vector2(0, -5f);
             var title = ClawLayout.PrizePopup[1];
             PlacePlaque(title, (fresh ? "새 인형!  " : "또 만났어요!  ") + card.Name + " · " + look.RarityName, 26, Gold);
             var area = ClawLayout.PrizePopup[0];
@@ -251,13 +254,16 @@ namespace Taltalk
             var card = look.Card;
             NewPage();
             SetBackdrop("StarWorkshop");
-            StoryHeading(fromPull ? (fresh ? "새 인형 카드!" : "또 만난 카드!") : "인형 카드", .28f, .842f, .72f, .989f);
+            PlatedHeading(fromPull ? (fresh ? "새 인형 카드!" : "또 만난 카드!") : "인형 카드", .28f, .842f, .72f, .989f, 40);
             Place(ClawLayout.PrizeCard[0], "홈", WritingTone.Ivory, ShowHome, 24, WritingIcon.Kind.Home);
 
             var frame = Rect(page, "Prize card", ClawLayout.PrizeCard[2].Left, ClawLayout.PrizeCard[2].Bottom,
                 ClawLayout.PrizeCard[2].Right, ClawLayout.PrizeCard[2].Top);
             var border = frame.gameObject.AddComponent<Image>();
             ApplyWritingFrame(border, WritingTone.Paper);
+            var cardSeat = frame.gameObject.AddComponent<Shadow>();
+            cardSeat.effectColor = new Color32(58, 36, 20, 120);
+            cardSeat.effectDistance = new Vector2(0, -5f);
             var face = Rect(frame, "Card face", .03f, .03f, .97f, .97f);
             var ribbon = Rect(face, "Grade ribbon", .08f, .864f, .92f, .872f).gameObject.AddComponent<Image>();
             ribbon.color = GradeColor(look.Rarity);
@@ -336,7 +342,7 @@ namespace Taltalk
             NewPage();
             SetBackdrop("StarWorkshop");
             stage = ToyStage.Attach(page, sound, renderQuality, behindArtwork: false);
-            StoryHeading(look.Name + " · " + look.RarityName, .20f, .85f, .80f, .985f);
+            PlatedHeading(look.Name + " · " + look.RarityName, .20f, .85f, .80f, .985f, 40);
             Place(ClawLayout.Reveal[0], "홈", WritingTone.Ivory, ShowHome, 24, WritingIcon.Kind.Home);
             if (stage != null)
             {
@@ -380,7 +386,7 @@ namespace Taltalk
             NewPage();
             SetBackdrop("StarWorkshop");
             ReadMenu("DollBookGuide");
-            StoryHeading("인형 도감", .28f, .842f, .62f, .989f);
+            PlatedHeading("인형 도감", .28f, .842f, .62f, .989f, 42);
             Place(ClawLayout.Collection[0], "홈", WritingTone.Ivory, ShowHome, 24, WritingIcon.Kind.Home);
             PlacePlaque(ClawLayout.Collection[2], $"{Dolls().OwnedCount} / {DollCatalog.Count}", 22, Gold);
             Place(ClawLayout.Collection[3], "뽑기", WritingTone.Leaf, ShowClawMachine, 22, WritingIcon.Kind.Star);
