@@ -178,10 +178,10 @@ namespace Taltalk
                 ApplyWoodSurface(statusPlate, cleared ? Green : canEnter ? Gold : Cream);
                 var statusSeat = statusPlate.gameObject.AddComponent<Shadow>();
                 statusSeat.effectColor = new Color32(42, 24, 12, 210);
-                statusSeat.effectDistance = new Vector2(1.8f, -12f);
+                statusSeat.effectDistance = new Vector2(3.0f, -18f);
                 var statusContact = statusPlate.gameObject.AddComponent<Shadow>();
                 statusContact.effectColor = new Color32(36, 20, 10, 150);
-                statusContact.effectDistance = new Vector2(0.4f, -4f);
+                statusContact.effectDistance = new Vector2(0.8f, -8f);
                 if (first == null) first = enter;
                 if (i < 3 && recommended == null && canEnter && !cleared) recommended = enter;
                 unlocked &= cleared;

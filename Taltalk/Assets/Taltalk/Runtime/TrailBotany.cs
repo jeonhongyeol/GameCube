@@ -124,24 +124,24 @@ namespace Taltalk
 
             // Camera face is one photographed trunk. Joins stay off this span.
             private const float FrontU0 = .0000f;
-            private const float FrontU1 = .3442f;
-            private const float ArmLeftU1 = .5779f;
-            private const float ArmRightU1 = .7208f;
+            private const float FrontU1 = .3099f;
+            private const float ArmLeftU1 = .4718f;
+            private const float ArmRightU1 = .6972f;
 
             // Photographed rib light of each TrailVista1 trunk. An even cosine reprinted a machined pipe.
-            private static readonly float[] FrontRib = { 0.193f, 0.122f, 0.120f, 0.287f, 0.584f, 0.694f, 0.591f, 0.640f, 0.812f, 0.697f, 0.353f, 0.204f, 0.303f, 0.440f, 0.622f, 0.745f, 0.731f, 0.634f, 0.396f, 0.099f, -0.152f, -0.373f, -0.500f, -0.418f, -0.286f, -0.065f, 0.386f, 0.833f, 0.883f, 0.779f, 0.661f, 0.476f, 0.202f, -0.188f, -0.551f, -0.771f, -0.934f, -1.000f, -0.963f, -0.901f, -0.828f, -0.758f, -0.691f, -0.668f, -0.734f, -0.850f, -0.971f, -0.885f };
-            private static readonly float[] ArmLeftRib = { -0.621f, -0.377f, -0.132f, 0.122f, 0.393f, 0.665f, 0.809f, 0.916f, 0.986f, 0.870f, 0.754f, 0.554f, 0.288f, 0.022f, -0.190f, -0.399f, -0.501f, -0.388f, -0.276f, -0.057f, 0.203f, 0.444f, 0.529f, 0.614f, 0.610f, 0.517f, 0.424f, 0.228f, 0.019f, -0.198f, -0.436f, -0.674f, -0.798f, -0.866f, -0.932f, -0.966f, -1.000f, -0.976f, -0.880f, -0.784f, -0.441f, -0.049f, 0.274f, 0.352f, 0.430f, 0.402f, 0.306f, 0.211f };
-            private static readonly float[] ArmRightRib = { 0.726f, 0.623f, 0.519f, 0.459f, 0.412f, 0.484f, 0.666f, 0.823f, 0.919f, 1.000f, 0.777f, 0.555f, 0.248f, -0.078f, -0.292f, -0.421f, -0.459f, -0.315f, -0.148f, 0.250f, 0.648f, 0.734f, 0.767f, 0.618f, 0.357f, 0.095f, -0.168f, -0.419f, -0.592f, -0.766f, -0.765f, -0.745f, -0.670f, -0.568f, -0.486f, -0.431f, -0.382f, -0.355f, -0.327f, -0.353f, -0.381f, -0.431f, -0.490f, -0.487f, -0.417f, -0.341f, -0.245f, -0.148f };
-            private static readonly float[] BackRib = { 0.945f, 0.588f, 0.341f, 0.257f, 0.197f, 0.138f, 0.181f, 0.405f, 0.743f, 1.000f, 0.877f, 0.546f, 0.404f, 0.285f, 0.078f, -0.183f, -0.385f, -0.447f, -0.440f, -0.471f, -0.519f, -0.289f, 0.093f, 0.365f, 0.469f, 0.489f, 0.453f, 0.285f, 0.062f, 0.012f, -0.030f, -0.238f, -0.439f, -0.551f, -0.596f, -0.623f, -0.654f, -0.641f, -0.553f, -0.388f, -0.254f, -0.165f, -0.126f, -0.132f, -0.159f, -0.193f, -0.263f, -0.472f };
+            private static readonly float[] FrontRib = { 0.755f, 0.741f, 0.689f, 0.689f, 0.695f, 0.631f, 0.583f, 0.593f, 0.616f, 0.63f, 0.606f, 0.593f, 0.532f, 0.402f, 0.173f, -0.072f, -0.225f, -0.253f, -0.212f, -0.159f, -0.074f, 0.099f, 0.284f, 0.463f, 0.673f, 0.888f, 0.85f, 0.716f, 0.563f, 0.37f, 0.14f, -0.121f, -0.413f, -0.664f, -0.77f, -0.873f, -1.0f, -0.994f, -0.941f, -0.88f, -0.827f, -0.806f, -0.81f, -0.806f, -0.779f, -0.777f, -0.86f, -0.658f };
+            private static readonly float[] ArmLeftRib = { 1.2f, 1.2f, 1.2f, 1.043f, 0.915f, 0.585f, 0.645f, 0.727f, 1.2f, 1.2f, 1.2f, 1.2f, 1.2f, 0.769f, -0.002f, -0.01f, -0.126f, -0.17f, -0.029f, -0.012f, 0.614f, 1.2f, 1.2f, 1.041f, 0.978f, 0.43f, -0.001f, 0.02f, 0.138f, -0.004f, -0.011f, -0.017f, -0.242f, -0.247f, -0.467f, -0.607f, -0.607f, -0.335f, -0.13f, -0.015f, -0.015f, -0.015f, -0.018f, -0.017f, -0.01f, -0.001f, 0.001f, 0.091f };
+            private static readonly float[] ArmRightRib = { -0.055f, -0.105f, -0.337f, -0.324f, -0.286f, -0.119f, -0.119f, -0.256f, 1.133f, 1.2f, 1.2f, 1.2f, 1.2f, 0.429f, 0.675f, 0.712f, 0.442f, -0.331f, -0.502f, -1.083f, -0.971f, -0.837f, -0.678f, -0.545f, -0.236f, 0.113f, 0.341f, 0.683f, 1.082f, 0.817f, 0.593f, 0.275f, 0.047f, -0.108f, -0.286f, -0.641f, -0.822f, -0.831f, -0.525f, -0.28f, -0.034f, 0.034f, 0.281f, 0.249f, 0.443f, 0.502f, 0.593f, 1.004f };
+            private static readonly float[] BackRib = { 0.832f, 0.292f, 0.074f, 0.089f, 0.12f, 0.106f, 0.171f, 0.423f, 0.764f, 1.0f, 0.787f, 0.402f, 0.355f, 0.338f, 0.158f, -0.121f, -0.325f, -0.372f, -0.374f, -0.434f, -0.511f, -0.346f, -0.05f, 0.2f, 0.381f, 0.528f, 0.59f, 0.45f, 0.204f, 0.14f, 0.124f, -0.049f, -0.262f, -0.433f, -0.559f, -0.669f, -0.758f, -0.776f, -0.697f, -0.492f, -0.308f, -0.189f, -0.133f, -0.095f, -0.053f, -0.034f, -0.11f, -0.383f };
 
-            // The camera sees about a third of the stem. Spread that face across one photographed column
+            // The trail camera sees raw u about .44 to .94. Spread that face across one photographed column
             // so the ribs stay as wide as the vista trunk. A 1:1 wrap showed only a narrow smear.
             private static float FaceU(float u)
             {
                 u = Mathf.Repeat(u, 1f);
-                const float vis0 = .38f;
-                const float vis1 = .98f;
-                float inset = (FrontU1 - FrontU0) * .03f;
+                const float vis0 = .438f;
+                const float vis1 = .938f;
+                float inset = (FrontU1 - FrontU0) * .04f;
                 float face0 = FrontU0 + inset;
                 float face1 = FrontU1 - inset;
                 if (u >= vis0 && u <= vis1)
@@ -155,18 +155,29 @@ namespace Taltalk
                 return ArmRightU1 + (back / backSpan) * (1f - ArmRightU1);
             }
 
-            // Back columns after the wrap is rolled. Arms use these so the camera face is not repeated.
+            // Arms keep their own camera arc. The trunk window left the arm on a smooth slice.
             private static float ColumnU(float u, float start, float end)
             {
                 u = Mathf.Repeat(u, 1f);
                 float span = end > start ? end - start : (1f - start) + end;
-                // The trail camera sees raw u about .52 to .86. Spread that arc across
-                // this arm's own photographed column so the ribs stay as wide as the vista arm.
-                const float vis0 = .42f;
-                const float vis1 = .94f;
-                float inset = span * .03f;
-                float face0 = start + inset;
-                float face1 = end - inset;
+                float vis0 = start < ArmLeftU1 - .01f ? .443f : .432f;
+                float vis1 = start < ArmLeftU1 - .01f ? .943f : .932f;
+                // Camera face stays on the photographed ribs. The flanks of the arm column were flat or fringed.
+                float face0;
+                float face1;
+                if (start < ArmLeftU1 - .01f)
+                {
+                    // Stay on the photographed ribs. The right flank of this column is rock.
+                    // Camera arc covers the ribbed centre. The right flank of this column went flat.
+                    // Wider photographed span so the curved arm keeps rib grain, not one smooth band.
+                    face0 = .316f;
+                    face1 = .404f;
+                }
+                else
+                {
+                    face0 = .498f;
+                    face1 = .624f;
+                }
                 if (u >= vis0 && u <= vis1)
                 {
                     float t = (u - vis0) / (vis1 - vis0);
@@ -188,15 +199,119 @@ namespace Taltalk
                 float bloom0;
                 // Bloom sits in a band at the top of each photographed column.
                 // Spreading that band down the stem printed a tan arm cap.
-                if (u >= ArmRightU1) { v0 = .0388f; bloom0 = .84f; }
-                else if (u >= ArmLeftU1) { v0 = .7907f; bloom0 = .915f; }
-                else if (u >= FrontU1) { v0 = .5969f; bloom0 = .945f; }
-                else { v0 = 0f; bloom0 = .90f; }
+                // Walk only the photographed rows. The tiled foot under a short arm is not the face.
+                // Photographed rows from the latest TrailCactus bake. A stale foot hid the arm ribs.
+                if (u >= ArmRightU1) { v0 = .0882f; bloom0 = .9286f; }
+                else if (u >= ArmLeftU1) { v0 = .7395f; bloom0 = .9160f; }
+                else if (u >= FrontU1) { v0 = .8067f; bloom0 = .9454f; }
+                else { v0 = .0000f; bloom0 = .9496f; }
                 v = Mathf.Clamp01(v);
                 const float crown = .84f;
                 if (v <= crown)
                     return v0 + (v / crown) * (bloom0 - v0);
                 return bloom0 + ((v - crown) / (1f - crown)) * (1f - bloom0);
+            }
+
+            // Keep the stem U on the dome so photographed ribs climb a round crown.
+            // Remapping U by the screen radial printed a striped lid.
+            private static void FlowerSeat(float columnU, out float flowerU, out float flowerV)
+            {
+                columnU = Mathf.Repeat(columnU, 1f);
+                // Photographed bloom centres. FaceU(.50) landed on a dark gap beside the flower.
+                if (columnU < FrontU1) { flowerU = .2120f; flowerV = .982f; }
+                else if (columnU < ArmLeftU1) { flowerU = .3702f; flowerV = .967f; }
+                else if (columnU < ArmRightU1) { flowerU = .5679f; flowerV = .953f; }
+                else { flowerU = .8192f; flowerV = .977f; }
+            }
+
+            private static void CrownBand(float columnU, out float oliveTop)
+            {
+                // Stop the dome on the ribbed crown. The dark row under the bloom read as a lid.
+                if (columnU < FrontU1) oliveTop = .946f;
+                else if (columnU < ArmLeftU1) oliveTop = .940f;
+                else if (columnU < ArmRightU1) oliveTop = .910f;
+                else oliveTop = .922f;
+            }
+
+            // Ring angle from the camera meridian. A bent arm otherwise slides the photographed face.
+            private static float CameraU(Vector3 radial, Vector3 axis, float centre)
+            {
+                axis = axis.sqrMagnitude > 1e-8f ? axis.normalized : Vector3.up;
+                var cam = new Vector3(0f, 0f, -1f);
+                cam -= axis * Vector3.Dot(cam, axis);
+                if (cam.sqrMagnitude < 1e-6f) cam = Vector3.back;
+                cam.Normalize();
+                var side = Vector3.Cross(axis, cam);
+                if (side.sqrMagnitude < 1e-6f) return centre;
+                side.Normalize();
+                var radialP = radial - axis * Vector3.Dot(radial, axis);
+                if (radialP.sqrMagnitude < 1e-8f) return centre;
+                radialP.Normalize();
+                float ang = Mathf.Atan2(Vector3.Dot(radialP, side), Vector3.Dot(radialP, cam));
+                return Mathf.Repeat(centre + ang / (Mathf.PI * 2f), 1f);
+            }
+
+            // 1 faces the trail camera. A bent arm's outline is not world X.
+            private static float CameraFacing(Vector3 radial, Vector3 axis)
+            {
+                axis = axis.sqrMagnitude > 1e-8f ? axis.normalized : Vector3.up;
+                var cam = new Vector3(0f, 0f, -1f);
+                cam -= axis * Vector3.Dot(cam, axis);
+                if (cam.sqrMagnitude < 1e-6f) cam = Vector3.back;
+                cam.Normalize();
+                var radialP = radial - axis * Vector3.Dot(radial, axis);
+                if (radialP.sqrMagnitude < 1e-8f) return 1f;
+                radialP.Normalize();
+                return Vector3.Dot(radialP, cam);
+            }
+
+            private static float FaceGroove(float groove, Vector3 radial, Vector3 axis)
+            {
+                // Keep photographed ribs across the camera face. World-X fade flattened a bent arm.
+                float facing = CameraFacing(radial, axis);
+                if (facing < .52f) groove *= Mathf.Clamp01(facing / .52f);
+                return groove;
+            }
+
+            private static void CrownUV(float columnU, float across, float rise, out float u, out float v)
+            {
+                u = Mathf.Repeat(columnU, 1f);
+                across = Mathf.Clamp(across, -1f, 1f);
+                rise = Mathf.Clamp01(rise);
+                FlowerSeat(u, out float flowerU, out float flowerV);
+                CrownBand(u, out float oliveTop);
+                // Keep the photographed ribs on the dome. Pulling U to the flower printed a smooth lid.
+                float shoulder = ColumnV(u, .74f);
+                if (shoulder > oliveTop - .02f) shoulder = oliveTop - .02f;
+                if (rise < .58f)
+                {
+                    v = shoulder + (oliveTop - shoulder) * (rise / .58f);
+                }
+                else
+                {
+                    // The bloom covers the upper dome. A peak-only sample vanished at trail size.
+                    float tip = (rise - .58f) / .42f;
+                    tip = tip * tip * (3f - 2f * tip);
+                    u = Mathf.Lerp(u, flowerU, tip * .72f);
+                    v = Mathf.Lerp(oliveTop, flowerV, tip);
+                }
+                // Stay inside the photographed flesh. Edge samples picked up the brown column rim.
+                float u0, u1;
+                if (u < FrontU1) { u0 = FrontU0; u1 = FrontU1; }
+                else if (u < ArmLeftU1) { u0 = FrontU1; u1 = ArmLeftU1; }
+                else if (u < ArmRightU1) { u0 = ArmLeftU1; u1 = ArmRightU1; }
+                else { u0 = ArmRightU1; u1 = 1f; }
+                float inset = (u1 - u0) * .07f;
+                u = Mathf.Clamp(u, u0 + inset, u1 - inset);
+            }
+
+            private void SkinVertexMapped(Vector3 p, float u, float v, Color light, float bend = 0)
+            {
+                cactusPoints.Add(p);
+                cactusUv.Add(new Vector2(u, v));
+                if (linear) light = light.linear;
+                light.a = bend;
+                cactusColors.Add(light);
             }
 
             private void SkinVertex(Vector3 p, float u, float v, Color light, float bend = 0)
@@ -246,7 +361,7 @@ namespace Taltalk
             // Vista areoles skip and bunch. A cluster on every crest reads as a dotted barcode.
             private bool AreoleHere(int i, int station, float phase, float wave)
             {
-                if (wave < .16f) return false;
+                if (wave < .08f) return false;
                 float n = Mathf.PerlinNoise(i * .29f + phase, station * .41f + phase * .47f);
                 float bunch = Mathf.PerlinNoise(i * .08f + phase * .2f, station * .11f);
                 float gap = Mathf.PerlinNoise(i * .19f + 1.7f, station * .27f + phase);
@@ -255,7 +370,16 @@ namespace Taltalk
                 float skip = Mathf.PerlinNoise(i * .17f + 2.4f, station * .23f + phase * .6f);
                 float run = Mathf.PerlinNoise(station * .13f + phase * .4f, i * .05f + 1.8f);
                 float clump = Mathf.PerlinNoise(station * .07f + phase * .3f, i * .11f + 3.1f);
-                return bunch > .58f && n > .42f && gap > .38f && skip > .36f && run > .34f && clump > .48f;
+                return bunch > .46f && n > .34f && gap > .30f && skip > .28f && run > .26f && clump > .38f;
+            }
+
+            private bool ArmAreole(int i, int station, float phase, float wave)
+            {
+                if (wave < .18f) return false;
+                float bunch = Mathf.PerlinNoise(i * .11f + phase, station * .17f);
+                float skip = Mathf.PerlinNoise(station * .23f + 1.4f, i * .07f + phase);
+                // Arms are narrow. A trunk skip left the photographed ribs without tufts.
+                return bunch > .40f && skip > .34f && ((station + i) % 3) != 0;
             }
 
             // Radial areole tufts. A card drawn along the ridge reprints a pale dash.
@@ -272,12 +396,12 @@ namespace Taltalk
                 int hairs = high ? 4 + (int)(Range(0f, 4f)) : 3 + (int)(Range(0f, 3f));
                 Vector3 seat = root + along * Range(-.0064f, .0064f) + side * Range(-.0036f, .0036f);
                 // Short tufts long enough to read at trail scale. The previous hairs vanished into the flesh.
-                float wide = high ? .0034f : .0026f;
-                Vector3 lift = radial * .0024f;
+                float wide = high ? .0036f : .0026f;
+                Vector3 lift = radial * .0075f;
                 for (int h = 0; h < hairs; h++)
                 {
                     float fan = (h - (hairs - 1) * .5f) * .34f + Range(-.28f, .28f);
-                    float reach = Range(high ? .012f : .010f, high ? .020f : .016f);
+                    float reach = Range(high ? .028f : .020f, high ? .038f : .028f);
                     Vector3 origin = seat + side * fan * .0022f + along * Range(-.0024f, .0024f) + lift;
                     Vector3 tip = origin + radial * reach * .92f + along * reach * .18f + side * fan * .0034f;
                     int first = cactusPoints.Count;
@@ -567,13 +691,14 @@ namespace Taltalk
                 Vector3 east = Vector3.Cross(axis, Mathf.Abs(axis.z) < .88f ? Vector3.forward : Vector3.right).normalized;
                 Vector3 north = Vector3.Cross(east, axis);
                 // Keep the photographed lit face toward the trail camera. A free phase spun the shade into view.
-                float phase = .40f + Range(-.10f, .10f);
+                // Lock the photographed face to the trail camera. A free phase spun the ribs off the stem.
+                float phase = .40f;
                 // Photo ribs carry the groove. A deep flute printed a barcode and a scalloped pipe.
                 // Mild photographed relief. A deep flute printed a barcode; a flat tube hid the ribs.
                 // Shallow relief. The photographed ribs already carry the vista spacing.
-                const float fluteAmp = .07f;
+                const float fluteAmp = .078f;
                 const int ribs = 16;
-                sides = Mathf.Max(sides, high ? 64 : 36);
+                sides = Mathf.Max(sides, high ? 112 : 48);
                 const int stations = 22;
                 int previous = -1;
                 int last = -1;
@@ -599,23 +724,28 @@ namespace Taltalk
                         float ribBias = .78f + .22f * Mathf.Sin(angle * 2.4f + phase + t * 5.1f)
                             + .08f * Mathf.Sin(angle * 5.3f - t * 3.2f);
                         float flute = fluteHere * ribBias * wave;
+                        // Ribs stay on the camera face. A crest on the outline printed saw teeth.
+                        flute = FaceGroove(flute, radial, axis);
                         float sun = Mathf.Clamp01(.52f - radial.x * .58f + radial.y * .46f - radial.z * .22f);
                         float ridge = Mathf.Clamp01(flute / Mathf.Max(fluteHere, .001f));
                         // Photographed flesh already carries the vista light. A dark multiply sank the stem.
                         var light = tint * (.97f + .03f * sun + .03f * ridge - .05f * (1f - ridge));
                         Vector3 skin = center + radial * (radius * (1f + flute));
                         // Stem body only. Wrapping the photographed crown silhouette folded the dome.
-                        SkinVertex(skin, FaceU(u), .05f + .77f * t, light, bend * t);
+                        // Leave the upper ribs for the dome. Ending on the bloom printed a lid.
+                        SkinVertex(skin, FaceU(u), .04f + .70f * t, light, bend * t);
                         // One cluster on the rib crest. Neighbouring crest vertices reprinted a dotted column.
                         int scatter = (i * 17 + station * 11 + (int)(phase * 13f)) & 15;
                         float wavePrev = RibWave(FaceU((float)(i - 1) / sides), phase);
                         float waveNext = RibWave(FaceU((float)(i + 1) / sides), phase);
                         bool crest = i > 0 && i < sides && wave >= wavePrev && wave >= waveNext && wave > .12f;
+                        // Side spines stick out of the outline and read as saw teeth.
+                        bool silhouette = CameraFacing(radial, axis) < .62f;
                         // Ridge clusters at the vista spacing. Sparse crests left pale dots.
-                        if (crest && AreoleHere(i, station, phase, wave))
+                        if (crest && !silhouette && AreoleHere(i, station, phase, wave))
                             SpineCluster(skin, radial, axis, bend * t, tint);
                         // A second areole only inside a bunch. A mid-ring on every other crest made rows.
-                        if (crest && station + 1 < stations && AreoleHere(i, station + 5, phase + 1.3f, wave) && (scatter & 3) == 0)
+                        if (crest && !silhouette && station + 1 < stations && AreoleHere(i, station + 5, phase + 1.3f, wave) && (scatter & 3) == 0)
                         {
                             float tMid = (station + .35f + .30f * Mathf.PerlinNoise(i * .2f, station * .15f)) / (stations - 1);
                             Vector3 mid = a * (1f - tMid) * (1f - tMid) + b * 2f * (1f - tMid) * tMid + c * tMid * tMid;
@@ -623,8 +753,8 @@ namespace Taltalk
                                 ? Mathf.Lerp(root, waist, tMid * 2f)
                                 : Mathf.Lerp(waist, tip, (tMid - .5f) * 2f);
                             midRadius *= 1f + .035f * Mathf.Sin(tMid * Mathf.PI) + .012f * Mathf.Sin(tMid * 11.3f + phase);
-                            float midFlute = fluteAmp * (.78f + .22f * Mathf.Sin(tMid * 7.6f + phase)
-                                + .10f * Mathf.Sin(tMid * 15.2f + phase * 1.7f)) * ribBias * RibWave(FaceU((float)i / sides), phase);
+                            float midFlute = FaceGroove(fluteAmp * (.78f + .22f * Mathf.Sin(tMid * 7.6f + phase)
+                                + .10f * Mathf.Sin(tMid * 15.2f + phase * 1.7f)) * ribBias * RibWave(FaceU((float)i / sides), phase), radial, axis);
                             SpineCluster(mid + radial * (midRadius * (1f + midFlute)), radial, axis, bend * tMid, tint);
                         }
                     }
@@ -638,7 +768,7 @@ namespace Taltalk
                 }
                 if (!close) return;
                 int crown = last;
-                const int crownRows = 7;
+                const int crownRows = 12;
                 for (int row = 1; row <= crownRows; row++)
                 {
                     float angle = row * (Mathf.PI * .5f) / crownRows;
@@ -649,27 +779,32 @@ namespace Taltalk
                         float crownU = (float)i / sides;
                         float crownWave = RibWave(FaceU(crownU), phase);
                         // Scale the last ring onto the dome so the crown stays joined to the stem.
-                        float base = radial.magnitude;
-                        Vector3 crownRadial = base > 1e-6f ? radial / base : east;
+                        float span = radial.magnitude;
+                        Vector3 crownRadial = span > 1e-6f ? radial / span : east;
                         float dome = Mathf.Cos(angle);
                         // Ribs follow the last ring and close with the dome. A radius above the stem printed a lid.
-                        float rib = 1f + .16f * crownWave * dome;
+                        float rib = 1f + .05f * crownWave * dome;
+                        float crownFacing = CameraFacing(crownRadial, axis);
+                        if (crownFacing < .48f) rib = Mathf.Lerp(rib, 1f, Mathf.Clamp01((.48f - crownFacing) / .28f));
                         float scale = Mathf.Min(1f, dome * rib);
                         // Rounded crown. A shallow cap stretched the bloom into a lid.
-                        Vector3 crownSkin = c + crownRadial * (base * scale) + axis * (tip * .92f * Mathf.Sin(angle));
+                        Vector3 crownSkin = c + crownRadial * (span * scale) + axis * (tip * .92f * Mathf.Sin(angle));
                         // Walk the upper ribs onto the dome, then the photographed bloom at the peak.
-                        SkinVertex(crownSkin, FaceU(crownU), .80f + .195f * (row / 7f), tint * (.96f + .05f * crownWave), bend);
+                        CrownUV(FaceU(crownU), crownRadial.x, row / 12f, out float crownMapU, out float crownMapV);
+                        SkinVertexMapped(crownSkin, crownMapU, crownMapV, tint * (.96f + .05f * crownWave), bend);
                         if (i > 0) SkinQuad( crown + i - 1, first + i - 1, first + i, crown + i);
                         float crownPrev = RibWave(FaceU((float)(i - 1) / sides), phase);
                         float crownNext = RibWave(FaceU((float)(i + 1) / sides), phase);
-                        if (row <= 4 && i > 0 && i < sides && crownWave >= crownPrev && crownWave >= crownNext
+                        if (row <= 5 && i > 0 && i < sides && crownWave >= crownPrev && crownWave >= crownNext
+                            && CameraFacing(crownRadial, axis) > .42f
                             && AreoleHere(i, row + 20, phase, crownWave))
                             SpineCluster(crownSkin, crownRadial, axis, bend, tint);
                     }
                     crown = first;
                 }
                 int peak = cactusPoints.Count;
-                SkinVertex(c + axis * (tip * .94f), FaceU(.50f), .996f, tint * 1.02f, bend);
+                CrownUV(FaceU(.688f), 0f, 1f, out float peakU, out float peakV);
+                SkinVertexMapped(c + axis * (tip * .94f), peakU, peakV, tint * 1.02f, bend);
                 for (int i = 0; i < sides; i++)
                 {
                     cactusIndices.Add(crown + i);
@@ -700,10 +835,11 @@ namespace Taltalk
             {
                 // Arm ribs come from their own photographed column. A deep flute read as a smooth striped pipe.
                 // Arm ribs come from the photographed column. A deep flute read as a striped pipe.
-                float fluteAmp = .08f;
+                // Photo ribs carry the arm. A deep flute reprinted a smooth striped pipe.
+                float fluteAmp = .088f;
                 int ribs = 16;
                 // Keep the photographed face toward the trail camera. A free phase spun a join onto the arm.
-                float phase = .40f + Range(-.08f, .08f);
+                float phase = .40f;
                 Vector3 axis = (centers[1] - centers[0]).normalized;
                 Vector3 east = Vector3.Cross(axis, Mathf.Abs(axis.z) < .88f ? Vector3.forward : Vector3.right).normalized;
                 Vector3 north = Vector3.Cross(east, axis);
@@ -730,24 +866,34 @@ namespace Taltalk
                         float angle = 2 * Mathf.PI * u + phase;
                         var radial = east * Mathf.Cos(angle) + north * Mathf.Sin(angle);
                         float fluteHere = fluteAmp * (.84f + .24f * Mathf.Sin(v * 8.1f + phase));
-                        float wave = RibWave(ColumnU(u, column0, column1), phase);
-                        float flute = fluteHere * (.80f + .20f * Mathf.Sin(angle * 2.6f + phase + v * 4.2f)) * wave;
+                        float face = CameraU(radial, axis, column0 < ArmLeftU1 - .01f ? .693f : .682f);
+                        float wave = RibWave(ColumnU(face, column0, column1), phase);
+                        // Ribs follow the arm. A phase that climbed with the bend twisted the photographed grooves.
+                        float flute = fluteHere * (.86f + .14f * Mathf.Sin(angle * 2.2f + phase)) * wave;
+                        flute = FaceGroove(flute, radial, axis);
                         float sun = Mathf.Clamp01(.52f - radial.x * .58f + radial.y * .46f - radial.z * .22f);
                         float ridge = Mathf.Clamp01(flute / Mathf.Max(fluteHere, .001f));
                         var light = tint * (.97f + .03f * sun + .03f * ridge - .05f * (1f - ridge));
                         Vector3 skin = centers[station] + radial * (radii[station] * (1 + flute));
-                        SkinVertex(skin, ColumnU(u, column0, column1), .06f + .76f * v, light, bend * v);
+                        // Leave the upper arm ribs for the rounded tip.
+                        SkinVertex(skin, ColumnU(face, column0, column1), .05f + .69f * v, light, bend * v);
                         int scatter = (i * 17 + station * 11 + (int)(phase * 13f)) & 15;
-                        float wavePrev = RibWave(ColumnU((float)Mathf.Max(0, i - 1) / sides, column0, column1), phase);
-                        float waveNext = RibWave(ColumnU((float)Mathf.Min(sides, i + 1) / sides, column0, column1), phase);
+                        float centre = column0 < ArmLeftU1 - .01f ? .693f : .682f;
+                        float prevAng = 2f * Mathf.PI * (Mathf.Max(0, i - 1) / (float)sides) + phase;
+                        float nextAng = 2f * Mathf.PI * (Mathf.Min(sides, i + 1) / (float)sides) + phase;
+                        var prevRadial = east * Mathf.Cos(prevAng) + north * Mathf.Sin(prevAng);
+                        var nextRadial = east * Mathf.Cos(nextAng) + north * Mathf.Sin(nextAng);
+                        float wavePrev = RibWave(ColumnU(CameraU(prevRadial, axis, centre), column0, column1), phase);
+                        float waveNext = RibWave(ColumnU(CameraU(nextRadial, axis, centre), column0, column1), phase);
                         bool crest = i > 0 && i < sides && wave >= wavePrev && wave >= waveNext && wave > .12f;
-                        if (crest && AreoleHere(i, station, phase, wave))
+                        bool silhouette = CameraFacing(radial, axis) < .62f;
+                        if (crest && !silhouette && ArmAreole(i, station, phase, wave))
                             SpineCluster(skin, radial, axis, bend * v, tint);
-                        if (crest && station + 1 < centers.Length && AreoleHere(i, station + 5, phase + 1.1f, wave) && (scatter & 3) == 0)
+                        if (crest && !silhouette && station + 1 < centers.Length && ArmAreole(i, station + 5, phase + 1.1f, wave))
                         {
                             Vector3 mid = (centers[station] + centers[station + 1]) * .5f;
                             float midRadius = (radii[station] + radii[station + 1]) * .5f;
-                            float midFlute = fluteAmp * (.84f + .24f * Mathf.Sin((v + .5f / (centers.Length - 1)) * 8.1f + phase)) * wave;
+                            float midFlute = FaceGroove(fluteAmp * (.84f + .24f * Mathf.Sin((v + .5f / (centers.Length - 1)) * 8.1f + phase)) * wave, radial, axis);
                             SpineCluster(mid + radial * (midRadius * (1f + midFlute)), radial, axis, bend * v, tint);
                         }
                     }
@@ -763,33 +909,38 @@ namespace Taltalk
                 Vector3 tip = centers[centers.Length - 1];
                 float tipRadius = radii[radii.Length - 1];
                 int crown = lastRing;
-                for (int row = 1; row <= 4; row++)
+                for (int row = 1; row <= 8; row++)
                 {
-                    float angle = row * (Mathf.PI * .5f) / 4;
+                    float angle = row * (Mathf.PI * .5f) / 8;
                     int first = cactusPoints.Count;
                     for (int i = 0; i <= sides; i++)
                     {
                         Vector3 radial = cactusPoints[lastRing + i] - tip;
-                        float tipU = (float)i / sides;
-                        float tipWave = RibWave(ColumnU(tipU, column0, column1), phase);
-                        float base = radial.magnitude;
-                        Vector3 tipRadial = base > 1e-6f ? radial / base : east;
+                        float span = radial.magnitude;
+                        Vector3 tipRadial = span > 1e-6f ? radial / span : east;
+                        float tipFaceU = CameraU(tipRadial, axis, column0 < ArmLeftU1 - .01f ? .693f : .682f);
+                        float tipWave = RibWave(ColumnU(tipFaceU, column0, column1), phase);
                         float dome = Mathf.Cos(angle);
                         // Tip ribs stay on the arm radius and round off. A larger radius printed a pipe cap.
-                        float rib = 1f + .16f * tipWave * dome;
+                        float rib = 1f + .05f * tipWave * dome;
+                        float tipFacing = CameraFacing(tipRadial, axis);
+                        if (tipFacing < .48f) rib = Mathf.Lerp(rib, 1f, Mathf.Clamp01((.48f - tipFacing) / .28f));
                         float scale = Mathf.Min(1f, dome * rib);
                         // Rounded arm tip. A short cap printed a pipe lid.
-                        Vector3 tipSkin = tip + tipRadial * (base * scale) + axis * (tipRadius * .86f * Mathf.Sin(angle));
+                        Vector3 tipSkin = tip + tipRadial * (span * scale) + axis * (tipRadius * .86f * Mathf.Sin(angle));
                         // Tip keeps the column's photographed ribs and bloom.
-                        SkinVertex(tipSkin, ColumnU(tipU, column0, column1), .72f + .27f * (row / 4f), tint * (.96f + .05f * tipWave), bend);
+                        CrownUV(ColumnU(tipFaceU, column0, column1), tipRadial.x, row / 8f, out float tipMapU, out float tipMapV);
+                        SkinVertexMapped(tipSkin, tipMapU, tipMapV, tint * (.96f + .05f * tipWave), bend);
                         if (i > 0) SkinQuad( crown + i - 1, first + i - 1, crown + i, first + i);
-                        if (row <= 2 && i > 0 && i < sides && tipWave > .12f && AreoleHere(i, row + 30, phase, tipWave))
+                        if (row <= 2 && i > 0 && i < sides && tipWave > .12f && CameraFacing(tipRadial, axis) > .42f && ArmAreole(i, row + 30, phase, tipWave))
                             SpineCluster(tipSkin, radial.sqrMagnitude > 1e-6f ? radial.normalized : east, axis, bend, tint);
                     }
                     crown = first;
                 }
                 int peak = cactusPoints.Count;
-                SkinVertex(tip + axis * (tipRadius * .88f), ColumnU(.50f, column0, column1), .996f, tint, bend);
+                float tipFace = column0 < ArmLeftU1 - .01f ? .693f : .682f;
+                CrownUV(ColumnU(tipFace, column0, column1), 0f, 1f, out float tipPeakU, out float tipPeakV);
+                SkinVertexMapped(tip + axis * (tipRadius * .88f), tipPeakU, tipPeakV, tint, bend);
                 for (int i = 0; i < sides; i++)
                 {
                     cactusIndices.Add(crown + i);
@@ -820,8 +971,8 @@ namespace Taltalk
                     radii[i] = girth * (.78f - .22f * turn);
                 }
                 // Each arm keeps a different photographed column. Wrapping the camera face reprinted one trunk.
-                if (side < 0f) Tube(centers, radii, high ? 48 : 28, flesh * .99f, .06f, FrontU1, ArmLeftU1);
-                else Tube(centers, radii, high ? 48 : 28, flesh * .99f, .06f, ArmLeftU1, ArmRightU1);
+                if (side < 0f) Tube(centers, radii, high ? 120 : 56, flesh * .99f, .06f, FrontU1, ArmLeftU1);
+                else Tube(centers, radii, high ? 120 : 56, flesh * .99f, .06f, ArmLeftU1, ArmRightU1);
             }
 
             private void Saguaro(Vector3 p, float height, float girth)
@@ -829,7 +980,7 @@ namespace Taltalk
                 p = KeepBank(p, girth * 2.8f);
                 // Dusty olive. A green multiply read darker and greener than the painted saguaros.
                 Color flesh = new Color(.98f, 1.00f, .90f) * Range(.97f, 1.02f);
-                int sides = high ? 36 : 22;
+                int sides = high ? 72 : 44;
                 var waist = p + new Vector3(Range(-.04f,.04f), height * .50f, Range(-.03f,.03f));
                 var tip = waist + new Vector3(Range(-.05f,.05f), height * .50f, Range(-.03f,.03f));
                 // Slight taper and a rounded crown. The old .62 tip plus a shallow cap read as a cut tube.

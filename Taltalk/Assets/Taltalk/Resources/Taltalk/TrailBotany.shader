@@ -56,7 +56,7 @@ Shader "Taltalk/TrailBotany"
                 if (i.uv.x > 1.2)
                 {
                     // Dusty areole sits in the same desert light as the photographed stem.
-                    half3 hair = half3(.62, .60, .40) * i.light.rgb;
+                    half3 hair = half3(.82, .78, .52) * i.light.rgb;
                     return fixed4(lerp(hair, _Mist, i.light.a), 1);
                 }
                 // Full-stem wrap. The old atlas stamp crushed ridge spines into ticks.
@@ -94,7 +94,7 @@ Shader "Taltalk/TrailBotany"
                 half spine = saturate((luma - .52) * 1.8) * saturate((texel.r - texel.b) * 1.2) * cactus;
                 albedo = lerp(albedo, albedo * half3(.94, .95, .90) + half3(.010, .012, .006), spine * .28);
                 // Vista trunks are dusty olive. A lime stem sat off that light.
-                albedo = lerp(albedo, albedo * half3(.94, 1.00, .90) + half3(.004, .004, .002), cactus * (1 - groove) * .52);
+                albedo = lerp(albedo, albedo * half3(.94, 1.00, .90) + half3(.004, .004, .002), cactus * (1 - groove) * .16);
                 // Keep the photographed contrast and the vista brightness near 67.
                 albedo *= lerp(1, .94, cactus);
                 albedo = max(albedo, cactus * half3(.24, .24, .14));

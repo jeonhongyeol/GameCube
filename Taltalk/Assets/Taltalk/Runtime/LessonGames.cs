@@ -176,7 +176,7 @@ namespace Taltalk
                 outline.effectDistance = new Vector2(2.3f, -2.3f);
                 var drop = choice.gameObject.AddComponent<Shadow>();
                 drop.effectColor = new Color32(42, 24, 12, 176);
-                drop.effectDistance = new Vector2(0.6f, -8.0f);
+                drop.effectDistance = new Vector2(1.4f, -14.0f);
                 var hit = choice.transform.parent.GetComponent<Image>();
                 hit.raycastTarget = true;
                 hit.canvasRenderer.cullTransparentMesh = false;
@@ -455,7 +455,7 @@ namespace Taltalk
             card.GetComponent<Image>().raycastTarget = false;
             var cardSeat = card.gameObject.AddComponent<Shadow>();
             cardSeat.effectColor = new Color32(42, 24, 12, 188);
-            cardSeat.effectDistance = new Vector2(2.2f, -13f);
+            cardSeat.effectDistance = new Vector2(3.2f, -20f);
             var slot = Rect(card, "Picture", .10f, .13f, .90f, .91f);
             var texture = PictureArt.Load(cue);
             if (texture == null)
@@ -496,7 +496,7 @@ namespace Taltalk
             equationPlate.GetComponent<Image>().raycastTarget = false;
             var equationSeat = equationPlate.gameObject.AddComponent<Shadow>();
             equationSeat.effectColor = new Color32(42, 24, 12, 188);
-            equationSeat.effectDistance = new Vector2(2.2f, -13f);
+            equationSeat.effectDistance = new Vector2(3.4f, -22f);
             StoryHeading($"{exercise.Left} {(remove ? "−" : "+")} {exercise.Right} = ?", .380f, .680f, .872f, .800f, size: 40);
             string initial = remove ? $"블록 {exercise.Right}개를 덜어 봐!" : $"블록 {exercise.Right}개를 더 담아 봐!";
             Text hint = StoryPrompt(initial);

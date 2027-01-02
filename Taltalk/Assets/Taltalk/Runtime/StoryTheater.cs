@@ -168,10 +168,10 @@ namespace Taltalk
             ApplyWritingFrame(frame.gameObject.AddComponent<Image>(), WritingTone.Ivory);
             var frameSeat = frame.gameObject.AddComponent<Shadow>();
             frameSeat.effectColor = new Color32(42, 24, 12, 210);
-            frameSeat.effectDistance = new Vector2(1.8f, -12f);
+            frameSeat.effectDistance = new Vector2(3.2f, -20f);
             var frameContact = frame.gameObject.AddComponent<Shadow>();
             frameContact.effectColor = new Color32(36, 20, 10, 150);
-            frameContact.effectDistance = new Vector2(0.4f, -4f);
+            frameContact.effectDistance = new Vector2(0.8f, -9f);
             var spread = Rect(frame, "Illustration", .017f, .039f, .983f, .973f);
             spread.gameObject.AddComponent<RectMask2D>();
             var painting = Rect(spread, "Story picture", 0, 0, 1, 1).gameObject.AddComponent<StoryPainting>();
@@ -202,10 +202,10 @@ namespace Taltalk
             ApplyWritingFrame(panel.gameObject.AddComponent<Image>(), WritingTone.Ivory);
             var captionSeat = panel.gameObject.AddComponent<Shadow>();
             captionSeat.effectColor = new Color32(42, 24, 12, 210);
-            captionSeat.effectDistance = new Vector2(1.8f, -12f);
+            captionSeat.effectDistance = new Vector2(3.2f, -20f);
             var captionContact = panel.gameObject.AddComponent<Shadow>();
             captionContact.effectColor = new Color32(36, 20, 10, 150);
-            captionContact.effectDistance = new Vector2(0.4f, -4f);
+            captionContact.effectDistance = new Vector2(0.8f, -9f);
             var subtitle = Label(panel, "", 38, .03f, .22f, .97f, .95f, Color.clear);
             subtitle.supportRichText = true;
             subtitle.color = new Color32(84, 47, 28, 255);
